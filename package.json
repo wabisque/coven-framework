@@ -1,0 +1,52 @@
+{
+  "name": "@ighx/hex",
+  "version": "0.0.0",
+  "description": "A framework for creating web server applications with Node.js",
+  "main": "index.js",
+  "imports": {
+    "#~/*": "./*",
+    "#config/*": "./src/config/*",
+    "#core/*": "./src/core/*",
+    "#util/*": "./src/util/*"
+  },
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "files": [
+    "./index.js",
+    "./src/**/*",
+    "./types/**/*"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "engines": {
+    "node": ">=25.6.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/innova-ghx/hex-framework.git"
+  },
+  "keywords": [
+    "hex",
+    "framework",
+    "server",
+    "application",
+    "app",
+    "backend"
+  ],
+  "author": "Innova GHX",
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/innova-ghx/hex-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/hex-framework#readme",
+  "devDependencies": {
+    "@types/node": "^25.2.3",
+    "typescript": "^5.9.3"
+  }
+}
