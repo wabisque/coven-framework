@@ -36,11 +36,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/innova-ghx/hex-framework.git"
+    "url": "git+https://github.com/innova-ghx/hex-framework.git"
   },
   "keywords": [
     "hex",
     "framework",
+    "web",
     "server",
     "application",
     "app",
