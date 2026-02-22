@@ -1,0 +1,188 @@
+/**
+ * @import Application from '#core/Application.js';
+ */
+
+import { readFile } from 'node:fs/promises';
+import { parseEnv } from 'node:util';
+
+export default class Environment {
+  /**
+   * @private
+   * @readonly
+   * @type {Application}
+   */
+  _app;
+  /**
+   * @private
+   * @readonly
+   * @type {Record<string, *>}
+   */
+  _cache;
+  /**
+   * @private
+   * @type {boolean}
+   */
+  _loaded;
+
+  /**
+   * @param {Application} app
+   */
+  constructor(app) {
+    this._app = app;
+
+    this._cache = {};
+    this._loaded = false;
+  }
+
+  /**
+   * @returns {Record<string, *>}
+   */
+  all() {
+    return this.only(...Object.keys(process.env));
+  }
+
+  /**
+   * @param  {string[]} keys
+   * @returns {Record<string, *>}
+   */
+  except(...keys) {
+    return this.only(...Object.keys(process.env).filter(key => !keys.includes(key)));
+  }
+
+  /**
+   * @param {string} key
+   * @param {*} [fallback = null]
+   * @returns {*}
+   */
+  get(key, fallback = null) {
+    if(key in this._cache)
+      return this._cache[key] ?? fallback;
+
+    if(key in process.env && process.env[key] != null) {
+      /**
+       * @type {*}
+       */
+      let value = process.env[key];
+
+      switch(true) {
+        case /^true|\(true\)$/i.test(value):
+          value = true;
+          break;
+        case /^false|\(false\)$/i.test(value):
+          value = false;
+          break;
+        case /^empty|\(empty\)$/i.test(value):
+          value = '';
+          break;
+        case /^null|\(null\)$/i.test(value):
+          value = null;
+          break;
+        case /^[-+]?(\d+\.?\d*|\d*\.\d+)(e[+-]?\d+)?$/i.test(value):
+          value = Number(value);
+          break;
+      }
+
+      return (this._cache[key] = value) ?? fallback;
+    }
+    
+    return fallback;
+  }
+
+  /**
+   * @param {string} key
+   * @returns {boolean}
+   */
+  has(key) {
+    return this.get(key) != null;
+  }
+
+  /**
+   * @returns {Promise<void>}
+   */
+  async load() {
+    if(this._loaded)
+      throw new Error('Environment already loaded.');
+
+    const source = await readFile(new URL(this._app.envPath));
+    const dictionary = parseEnv(source.toString());
+    /**
+     * @type {string[]}
+     */
+    const tracks = [];
+
+    for(const key in dictionary)
+      this._insert(key, dictionary, tracks);
+
+    this._loaded = true;
+  }
+
+  /**
+   * @param {string[]} keys
+   * @returns {Record<string, *>}
+   */
+  only(...keys) {
+    /**
+     * @type {Record<string, *>}
+     */
+    const result = {};
+
+    for(const key of keys)
+      result[key] = this.get(key);
+
+    return result;
+  }
+
+  /**
+   * @private
+   * @param {string} key
+   * @param {Record<string, string | undefined>} dictionary
+   * @param {string[]} tracks
+   * @returns {void}
+   */
+  _insert(key, dictionary, tracks) {
+    if(!(key in dictionary))
+      return;
+
+    let value = dictionary[key];
+
+    if(typeof value == 'string') {
+      const matches = [...value.matchAll(/\$(?:(?<dependency>[A-Za-z_][A-Za-z_\d]*)|\{\s*(?<dependency>[A-Za-z_][A-Za-z_\d]*)\s*(?:(?<force>:)?\s*(?<check>[+-])\s*(?<fallback>[A-Za-z_][A-Za-z_\d]*))?\s*\})/g)];
+
+      if(matches.length >= 1) {
+        if(tracks.includes(key))
+          throw new Error(`Circular dependency detected: [${key}]`);
+
+        tracks.push(key);
+        
+        let offset = 0;
+
+        for(const match of matches) {
+          const dependency = /** @type {string} */ (match.groups?.dependency);
+          const fallback = match.groups?.fallback ?? '';
+
+          this._insert(dependency, dictionary, tracks);
+
+          if(!!fallback)
+            this._insert(fallback, dictionary, tracks);
+
+          const check = match.groups?.check;
+          const force = !!match.groups?.force;
+          const useFallback = (check == '-' && (!(dependency in process.env) || force && !process.env[dependency]))
+            || (check == '+' && dependency in process.env && (!force || !!process.env[dependency]));
+          const interpolation = (useFallback ? process.env[fallback] : process.env[dependency]) ?? '';
+          const start = match.index + offset;
+          const length = match[0].length;
+
+          value = value.slice(0, start) + interpolation + value.slice(start + length);
+          offset += interpolation.length - length;
+        }
+      }
+    }
+
+    process.env[key] = value ?? process.env[key];
+
+    tracks.splice(tracks.indexOf(key), 1);
+
+    delete dictionary[key]; 
+  }
+}

@@ -1,0 +1,68 @@
+export default class Route {
+    /**
+     * @param {HttpMethod[]} methods
+     * @param {string} signature
+     * @param {RouteAction} action
+     * @param {MiddlewareAssignable[]} [middleware = []]
+     * @param {string?} [name = null]
+     */
+    constructor(methods: HttpMethod[], signature: string, action: RouteAction, middleware?: MiddlewareAssignable[], name?: string | null);
+    /**
+     * @readonly
+     * @type {RouteAction}
+     */
+    readonly action: RouteAction;
+    /**
+     * @readonly
+     * @type {string?}
+     */
+    readonly name: string | null;
+    /**
+     * @readonly
+     * @type {string}
+     */
+    readonly signature: string;
+    /**
+     * @private
+     * @readonly
+     * @type {HttpMethod[]}
+     */
+    private readonly _methods;
+    /**
+     * @private
+     * @readonly
+     * @type {MiddlewareAssignable[]}
+     */
+    private readonly _middleware;
+    /**
+     * @private
+     * @readonly
+     * @type {RegExp}
+     */
+    private readonly _regexp;
+    /**
+     * @readonly
+     * @type {HttpMethod[]}
+     */
+    readonly get methods(): HttpMethod[];
+    /**
+     * @readonly
+     * @type {MiddlewareAssignable[]}
+     */
+    readonly get middleware(): MiddlewareAssignable[];
+    /**
+     * @readonly
+     * @type {RegExp}
+     */
+    readonly get regexp(): RegExp;
+    /**
+     * @param {HttpMethod} method
+     * @param {string} url
+     * @returns {Record<string, string>?}
+     */
+    matches(method: HttpMethod, url: string): Record<string, string> | null;
+}
+import type { RouteAction } from '#~/index.js';
+import type { HttpMethod } from '#~/index.js';
+import type { MiddlewareAssignable } from '#~/index.js';
+//# sourceMappingURL=Route.d.ts.map

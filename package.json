@@ -7,6 +7,13 @@
     "#~/*": "./*",
     "#config/*": "./src/config/*",
     "#core/*": "./src/core/*",
+    "#env/*": "./src/env/*",
+    "#error/*": "./src/error/*",
+    "#facade/*": "./src/facade/*",
+    "#internal/*": "./src/internal/*",
+    "#provider/*": "./src/provider/*",
+    "#middleware/*": "./src/middleware/*",
+    "#routing/*": "./src/routing/*",
     "#util/*": "./src/util/*"
   },
   "exports": {
