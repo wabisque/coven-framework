@@ -66,7 +66,7 @@ export default class Pipeline {
     if(this._done)
       return /** @type {TOutput} */ (this._output);
 
-    if(index > this._pipes.length) {
+    if(index >= this._pipes.length) {
       this._returnable = await this._pump(this._input);
       this._done = true;
 

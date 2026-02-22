@@ -132,7 +132,7 @@ export default class RouteMatch {
         pipes.push(!!args
           ? /** @type {PipelinePipeExecutableAction<Request, Response>} */ ([middleware, ...args])
           : /** @type {MiddlewareAction} */ (middleware));
-    } 
+    }
 
     return pipes;
   }
