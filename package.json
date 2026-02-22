@@ -14,6 +14,7 @@
     "#provider/*": "./src/provider/*",
     "#middleware/*": "./src/middleware/*",
     "#routing/*": "./src/routing/*",
+    "#server/*": "./src/server/*",
     "#util/*": "./src/util/*"
   },
   "exports": {

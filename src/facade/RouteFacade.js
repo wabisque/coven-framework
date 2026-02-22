@@ -54,7 +54,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @param {RouteGroup} group
+   * @param {Partial<RouteGroup>} group
    * @param {RouteGroupCallback} callback
    * @returns {Promise<void>}
    */

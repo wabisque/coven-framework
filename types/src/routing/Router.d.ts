@@ -40,10 +40,10 @@ export default class Router {
     fallback(action: RouteAction, middleware?: MiddlewareAssignable[]): void;
     /**
      * @param {RouteGroup} group
-     * @param {string | RouteGroupCallback} callback
+     * @param {RouteGroupCallback} callback
      * @returns {Promise<void>}
      */
-    group(group: RouteGroup, callback: string | RouteGroupCallback): Promise<void>;
+    group(group: RouteGroup, callback: RouteGroupCallback): Promise<void>;
     /**
      * @param {HttpMethod} method
      * @param {string} url

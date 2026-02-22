@@ -10,6 +10,8 @@ import ServerHttpError from '#error/ServerHttpError.js';
 import RouteFacade from '#facade/RouteFacade.js';
 import Middleware from '#middleware/Middleware.js';
 import MiddlewareHandler from '#middleware/MiddlewareHandler.js';
+import ConfigurationProvider from '#provider/ConfigurationProvider.js';
+import EnvironmentProvider from '#provider/EnvironmentProvider.js';
 import Provider from '#provider/Provider.js';
 import Route from '#routing/Route.js';
 import RouteBuilder from '#routing/RouteBuilder.js';
@@ -18,6 +20,7 @@ import RouteGroupBuilder from '#routing/RouteGroupBuilder.js';
 import RouteMatch from '#routing/RouteMatch.js';
 import Router from '#routing/Router.js';
 import RouterContext from '#routing/RouterContext.js';
+import HttpServer from '#server/HttpServer.js';
 import Container from '#util/Container.js';
 import DataBag from '#util/DataBag.js';
 import * as helpers from '#util/helpers.js';
@@ -150,7 +153,11 @@ import Pipeline from '#util/Pipeline.js';
  */
 
 /**
- * @callback RouteGroupCallback
+ * @typedef {string | RouteGroupCallbackAction} RouteGroupCallback
+ */
+
+/**
+ * @callback RouteGroupCallbackAction
  * @returns {void | Promise<void>}
  */
 
@@ -174,6 +181,8 @@ export { default as ServerHttpError } from '#error/ServerHttpError.js';
 export { default as RouteFacade } from '#facade/RouteFacade.js';
 export { default as Middleware } from '#middleware/Middleware.js';
 export { default as MiddlewareHandler } from '#middleware/MiddlewareHandler.js';
+export { default as ConfigurationProvider } from '#provider/ConfigurationProvider.js';
+export { default as EnvironmentProvider } from '#provider/EnvironmentProvider.js';
 export { default as Provider } from '#provider/Provider.js';
 export { default as Route } from '#routing/Route.js';
 export { default as RouteBuilder } from '#routing/RouteBuilder.js';
@@ -182,6 +191,7 @@ export { default as RouteGroupBuilder } from '#routing/RouteGroupBuilder.js';
 export { default as RouteMatch } from '#routing/RouteMatch.js';
 export { default as Router } from '#routing/Router.js';
 export { default as RouterContext } from '#routing/RouterContext.js';
+export { default as HttpServer } from '#server/HttpServer.js';
 export { default as Container } from '#util/Container.js';
 export { default as DataBag } from '#util/DataBag.js';
 export * from '#util/helpers.js';
@@ -200,6 +210,8 @@ export default {
   RouteFacade,
   Middleware,
   MiddlewareHandler,
+  ConfigurationProvider,
+  EnvironmentProvider,
   Provider,
   Route,
   RouteBuilder,
@@ -208,6 +220,7 @@ export default {
   RouteMatch,
   Router,
   RouterContext,
+  HttpServer,
   Container,
   DataBag,
   ...helpers,

@@ -17,10 +17,9 @@ export default class Provider {
      */
     boot(): Promise<void>;
     /**
-     * @param {number} v
      * @returns {void}
      */
-    register(v: number): void;
+    register(): void;
 }
 import type Application from '#core/Application.js';
 //# sourceMappingURL=Provider.d.ts.map

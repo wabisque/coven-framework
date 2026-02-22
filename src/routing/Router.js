@@ -69,7 +69,7 @@ export default class Router {
 
   /**
    * @param {RouteGroup} group
-   * @param {string | RouteGroupCallback} callback
+   * @param {RouteGroupCallback} callback
    * @returns {Promise<void>}
    */
   async group(group, callback) {

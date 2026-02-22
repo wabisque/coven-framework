@@ -25,10 +25,9 @@ export default class Provider {
   }
 
   /**
-   * @param {number} v
    * @returns {void}
    */
-  register(v) {
+  register() {
     //
   }
 }

@@ -29,11 +29,11 @@ export default class RouteFacade {
      */
     static get(signature: string, action: RouteAction): RouteBuilder;
     /**
-     * @param {RouteGroup} group
+     * @param {Partial<RouteGroup>} group
      * @param {RouteGroupCallback} callback
      * @returns {Promise<void>}
      */
-    static group(group: RouteGroup, callback: RouteGroupCallback): Promise<void>;
+    static group(group: Partial<RouteGroup>, callback: RouteGroupCallback): Promise<void>;
     /**
      * @param {HttpMethod | HttpMethod[]} methods
      * @param {string} signature
