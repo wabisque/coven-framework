@@ -2,6 +2,7 @@
   "name": "@ighx/hex",
   "version": "0.0.0",
   "description": "A framework for creating web server applications with Node.js",
+  "type": "module",
   "main": "index.js",
   "imports": {
     "#~/*": "./*",
