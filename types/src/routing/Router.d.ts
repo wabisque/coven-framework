@@ -33,11 +33,13 @@ export default class Router {
      */
     private readonly _routes;
     /**
-     * @param {RouteAction} action
+     * @template {Object} [TController = *]
+     *
+     * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
      * @returns {void}
      */
-    fallback(action: RouteAction, middleware?: MiddlewareAssignable[]): void;
+    fallback<TController extends Object = any>(action: RouteAction<TController>, middleware?: MiddlewareAssignable[]): void;
     /**
      * @param {RouteGroup} group
      * @param {RouteGroupCallback} callback
@@ -50,13 +52,16 @@ export default class Router {
      */
     match(method: HttpMethod, url: string): RouteMatch | null;
     /**
+     * @template {Object} [TController = *]
+     *
      * @param {HttpMethod[]} methods
      * @param {string} signature
-     * @param {RouteAction} action
+     * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
      * @param {string} [name]
+     * @returns {void}
      */
-    register(methods: HttpMethod[], signature: string, action: RouteAction, middleware?: MiddlewareAssignable[], name?: string): void;
+    register<TController extends Object = any>(methods: HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string): void;
     /**
      * @private
      * @param {MiddlewareAssignable[]} [middleware]

@@ -1,17 +1,20 @@
-export default class Route {
+/**
+ * @template {Object} [TController = *]
+ */
+export default class Route<TController extends Object = any> {
     /**
      * @param {HttpMethod[]} methods
      * @param {string} signature
-     * @param {RouteAction} action
+     * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware = []]
      * @param {string?} [name = null]
      */
-    constructor(methods: HttpMethod[], signature: string, action: RouteAction, middleware?: MiddlewareAssignable[], name?: string | null);
+    constructor(methods: HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null);
     /**
      * @readonly
-     * @type {RouteAction}
+     * @type {RouteAction<TController>}
      */
-    readonly action: RouteAction;
+    readonly action: RouteAction<TController>;
     /**
      * @readonly
      * @type {string?}

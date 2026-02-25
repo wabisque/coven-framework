@@ -59,7 +59,9 @@ import Pipeline from '#util/Pipeline.js';
  */
 
 /**
- * @typedef {string | MiddlewareUsable} MiddlewareAssignable
+ * @template {Middleware} [TMiddleware = *]
+ * 
+ * @typedef {string | MiddlewareUsable<TMiddleware>} MiddlewareAssignable
  */
 
 /**
@@ -73,7 +75,9 @@ import Pipeline from '#util/Pipeline.js';
  */
 
 /**
- * @typedef {typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract | MiddlewareExecutableAction} MiddlewareUsable
+ * @template {Middleware} [TMiddleware = *]
+ * 
+ * @typedef {typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction} MiddlewareUsable
  */
 
 /**
@@ -100,7 +104,7 @@ import Pipeline from '#util/Pipeline.js';
 /**
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
- * @template {PipelinePipeAction<TInput, TOutput>} [TAction = *]
+ * @template {PipelinePipeAction<TInput, TOutput>} [TAction = PipelinePipeAction<TInput, TOutput>]
  * 
  * @typedef {[pipe: TAction, ...args: Parameters<TAction> extends [*, *, ...infer IRest] ? IRest : never]} PipelinePipeExecutableAction
  */
@@ -108,7 +112,7 @@ import Pipeline from '#util/Pipeline.js';
 /**
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
- * @template {PipelinePipeEntity<TInput, TOutput>} [TEntity = *]
+ * @template {PipelinePipeEntity<TInput, TOutput>} [TEntity = PipelinePipeEntity<TInput, TOutput>]
  * 
  * @typedef {[pipe: TEntity, ...args: Parameters<TEntity['handle']> extends [*, *, ...infer IRest] ? IRest : never]} PipelinePipeExecutableEntity
  */
@@ -142,7 +146,19 @@ import Pipeline from '#util/Pipeline.js';
  */
 
 /**
- * @typedef {PipelinePump<Request>} RouteAction
+ * @template {Object} [TController = *]
+ * 
+ * @typedef {RouteActionFunction | RouteActionTuple<TController>} RouteAction
+ */
+
+/**
+ * @typedef {PipelinePump<Request>} RouteActionFunction
+ */
+
+/**
+ * @template {Object} [TController = *]
+ * 
+ * @typedef {[controller: new (...args: *[]) => TController, action: keyof {[K in keyof TController]: TController[K] extends RouteActionFunction ? K : never}]} RouteActionTuple
  */
 
 /**

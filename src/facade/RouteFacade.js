@@ -19,7 +19,9 @@ export default class RouteFacade {
   }
 
   /**
-   * @param {RouteAction} action
+   * @template {Object} [TController = *]
+   * 
+   * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} middleware
    * @returns {void}
    */
@@ -28,8 +30,10 @@ export default class RouteFacade {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static delete(signature, action) {
@@ -37,7 +41,9 @@ export default class RouteFacade {
   }
 
   /**
-   * @param {RouteAction} action
+   * @template {Object} [TController = *]
+   * 
+   * @param {RouteAction<TController>} action
    * @returns {RouteFallbackBuilder}
    */
   static fallback(action) {
@@ -45,8 +51,10 @@ export default class RouteFacade {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static get(signature, action) {
@@ -70,9 +78,11 @@ export default class RouteFacade {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {HttpMethod | HttpMethod[]} methods
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @returns {RouteBuilder}
    */
   static match(methods, signature, action) {
@@ -101,8 +111,10 @@ export default class RouteFacade {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static patch(signature, action) {
@@ -110,8 +122,10 @@ export default class RouteFacade {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static post(signature, action) {
@@ -127,8 +141,10 @@ export default class RouteFacade {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static put(signature, action) {
@@ -136,9 +152,11 @@ export default class RouteFacade {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {HttpMethod | HttpMethod[]} methods
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
    * @param {string} [name]
    * @returns {void}

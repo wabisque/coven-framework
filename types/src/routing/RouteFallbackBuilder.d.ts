@@ -2,16 +2,19 @@
  * @import Router from './Router.js';
  * @import { MiddlewareAssignable, RouteAction } from '#~/index.js';
  */
-export default class RouteFallbackBuilder {
+/**
+ * @template {Object} [TController = *]
+ */
+export default class RouteFallbackBuilder<TController extends Object = any> {
     /**
      * @param {Router} router
-     * @param {RouteAction} action
+     * @param {RouteAction<TController>} action
      */
-    constructor(router: Router, action: RouteAction);
+    constructor(router: Router, action: RouteAction<TController>);
     /**
      * @private
      * @readonly
-     * @type {RouteAction}
+     * @type {RouteAction<TController>}
      */
     private readonly _action;
     /**

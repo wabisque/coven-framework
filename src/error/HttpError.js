@@ -31,7 +31,7 @@ export default class HttpError extends Error {
    * @param {string} [message = STATUS_CODES[code] ?? 'Whoops! Something went wrong.']
    * @param {ErrorOptions} [options]
    */
-  constructor(code, message= STATUS_CODES[code] ?? 'Whoops! Something went wrong.', options = undefined) {
+  constructor(code, message = STATUS_CODES[code] ?? 'Whoops! Something went wrong.', options = undefined) {
     super(message, options);
 
     this.code = code;

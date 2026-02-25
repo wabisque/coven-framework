@@ -4,10 +4,13 @@
 
 import { routeSignatureToPattern, trimHttpPath, validateRouteSignature } from '#util/helpers.js';
 
+/**
+ * @template {Object} [TController = *]
+ */
 export default class Route {
   /**
    * @readonly
-   * @type {RouteAction}
+   * @type {RouteAction<TController>}
    */
   action;
   /**
@@ -66,7 +69,7 @@ export default class Route {
   /**
    * @param {HttpMethod[]} methods
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware = []]
    * @param {string?} [name = null]
    */

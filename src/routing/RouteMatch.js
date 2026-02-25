@@ -78,7 +78,9 @@ export default class RouteMatch {
     this._pipeline ??= new Pipeline(
       request,
       async request => {
-        const response = await this._route.action(request);
+        const response = await (Array.isArray(this._route.action)
+          ? request.app.make(this._route.action[0])[this._route.action[1]](request)
+          : this._route.action(request));
 
         return response instanceof Response ? response : new Response(response);
       },

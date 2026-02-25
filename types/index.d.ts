@@ -153,21 +153,23 @@ export type ContainerBindingFactory<TContainer extends Container = any, TValue e
 export type HttpMethod = "ACL" | "BIND" | "CHECKOUT" | "CONNECT" | "COPY" | "DELETE" | "GET" | "HEAD" | "LINK" | "LOCK" | "M-SEARCH" | "MERGE" | "MKACTIVITY" | "MKCALENDAR" | "MKCOL" | "MOVE" | "NOTIFY" | "OPTIONS" | "PATCH" | "POST" | "PROPFIND" | "PROPPATCH" | "PURGE" | "PUT" | "QUERY" | "REBIND" | "REPORT" | "SEARCH" | "SOURCE" | "SUBSCRIBE" | "TRACE" | "UNBIND" | "UNLINK" | "UNLOCK" | "UNSUBSCRIBE";
 export type HttpStatusCode = 100 | 101 | 102 | 103 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226 | 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308 | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 421 | 422 | 423 | 424 | 425 | 426 | 428 | 429 | 431 | 451 | 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 509 | 510 | 511;
 export type MiddlewareAction = PipelinePipeAction<Request, Response>;
-export type MiddlewareAssignable = string | MiddlewareUsable;
+export type MiddlewareAssignable<TMiddleware extends Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
 export type MiddlewareExecutableAction = PipelinePipeExecutableAction<Request, Response, MiddlewareAction>;
-export type MiddlewareUsable = typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract | MiddlewareExecutableAction;
+export type MiddlewareUsable<TMiddleware extends Middleware = any> = typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction;
 export type PipelineAdvance<TOutput extends unknown = any> = () => Promise<TOutput>;
 export type PipelinePipe<TInput extends unknown = any, TOutput extends unknown = any> = PipelinePipeAction<TInput, TOutput> | PipelinePipeEntity<TInput, TOutput> | PipelinePipeExecutable<TInput, TOutput>;
 export type PipelinePipeExecutable<TInput extends unknown = any, TOutput extends unknown = any> = PipelinePipeExecutableAction<TInput, TOutput> | PipelinePipeExecutableEntity<TInput, TOutput>;
-export type PipelinePipeExecutableAction<TInput extends unknown = any, TOutput extends unknown = any, TAction extends PipelinePipeAction<TInput, TOutput> = any> = [pipe: TAction, ...args: Parameters<TAction> extends [any, any, ...infer IRest] ? IRest : never];
-export type PipelinePipeExecutableEntity<TInput extends unknown = any, TOutput extends unknown = any, TEntity extends PipelinePipeEntity<TInput, TOutput> = any> = [pipe: TEntity, ...args: Parameters<TEntity["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
+export type PipelinePipeExecutableAction<TInput extends unknown = any, TOutput extends unknown = any, TAction extends PipelinePipeAction<TInput, TOutput> = PipelinePipeAction<TInput, TOutput>> = [pipe: TAction, ...args: Parameters<TAction> extends [any, any, ...infer IRest] ? IRest : never];
+export type PipelinePipeExecutableEntity<TInput extends unknown = any, TOutput extends unknown = any, TEntity extends PipelinePipeEntity<TInput, TOutput> = PipelinePipeEntity<TInput, TOutput>> = [pipe: TEntity, ...args: Parameters<TEntity["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
 export type PipelinePipeAction<TInput extends unknown = any, TOutput extends unknown = any> = (input: TInput, next: PipelineAdvance<TOutput>, ...args: (any | never)[]) => TOutput | Promise<TOutput>;
 export type PipelinePipeEntity<TInput extends unknown = any, TOutput extends unknown = any> = {
     handle: PipelinePipeAction<TInput, TOutput>;
 };
 export type PipelinePump<TInput extends unknown = any, TOutput extends unknown = any> = (input: TInput) => TOutput | Promise<TOutput>;
-export type RouteAction = PipelinePump<Request>;
+export type RouteAction<TController extends Object = any> = RouteActionFunction | RouteActionTuple<TController>;
+export type RouteActionFunction = PipelinePump<Request>;
+export type RouteActionTuple<TController extends Object = any> = [controller: new (...args: any[]) => TController, action: keyof { [K in keyof TController]: TController[K] extends RouteActionFunction ? K : never; }];
 export type RouteGroup = {
     prefix: string | null;
     middleware: MiddlewareAssignable[] | null;

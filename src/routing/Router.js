@@ -1,5 +1,5 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~/index.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteActionFunction, RouteActionTuple, RouteGroup, RouteGroupCallback } from '#~/index.js';
  * @import Application from '#core/Application.js';
  */
 
@@ -51,7 +51,9 @@ export default class Router {
   }
 
   /**
-   * @param {RouteAction} action
+   * @template {Object} [TController = *]
+   * 
+   * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
    * @returns {void}
    */
@@ -62,7 +64,7 @@ export default class Router {
     this._fallback = new Route(
       ['ACL', 'BIND', 'CHECKOUT', 'CONNECT', 'COPY', 'DELETE', 'GET', 'HEAD', 'LINK', 'LOCK', 'M-SEARCH', 'MERGE', 'MKACTIVITY', 'MKCALENDAR', 'MKCOL', 'MOVE', 'NOTIFY', 'OPTIONS', 'PATCH', 'POST', 'PROPFIND', 'PROPPATCH', 'PURGE', 'PUT', 'QUERY', 'REBIND', 'REPORT', 'SEARCH', 'SOURCE', 'SUBSCRIBE', 'TRACE', 'UNBIND', 'UNLINK', 'UNLOCK', 'UNSUBSCRIBE'],
       '',
-      action,
+      /** @type {*} */ (action),
       this._sanitizeMiddleware(middleware),
     );
   }
@@ -103,11 +105,14 @@ export default class Router {
   }
 
   /**
+   * @template {Object} [TController = *]
+   * 
    * @param {HttpMethod[]} methods
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
    * @param {string} [name]
+   * @returns {void}
    */
   register(methods, signature, action, middleware = undefined, name = undefined) {
     name = this._sanitizeName(name);
@@ -118,7 +123,7 @@ export default class Router {
     const route = new Route(
       methods,
       this._sanitizeSignature(signature),
-      action,
+      /** @type {*} */ (action),
       this._sanitizeMiddleware(middleware),
       name
     );

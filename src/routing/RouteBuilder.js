@@ -1,13 +1,16 @@
 /**
  * @import Router from './Router.js';
- * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~/index.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteActionFunction, RouteActionTuple } from '#~/index.js';
  */
 
+/**
+ * @template {Object} [TController = *]
+ */
 export default class RouteBuilder {
   /**
    * @private
    * @readonly
-   * @type {RouteAction}
+   * @type {RouteAction<TController>}
    */
   _action;
   /**
@@ -48,7 +51,7 @@ export default class RouteBuilder {
    * @param {Router} router
    * @param {HttpMethod[]} methods
    * @param {string} signature
-   * @param {RouteAction} action
+   * @param {RouteAction<TController>} action
    */
   constructor(router, methods, signature, action) {
     this._router = router;
@@ -69,7 +72,7 @@ export default class RouteBuilder {
     this._router.register(
       this._methods,
       this._signature,
-      this._action,
+      /** @type {*} */ (this._action),
       this._middleware,
       this._name
     );
