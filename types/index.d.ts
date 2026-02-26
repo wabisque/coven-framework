@@ -23,10 +23,13 @@ export { default as RouterContext } from "#routing/RouterContext.js";
 export { default as HttpServer } from "#server/HttpServer.js";
 export { default as Container } from "#util/Container.js";
 export { default as DataBag } from "#util/DataBag.js";
+export { default as FiniteAutomaton } from "#util/FiniteAutomaton.js";
 export * from "#util/helpers.js";
 export { default as Pipeline } from "#util/Pipeline.js";
+export { default as RouteSignatureParser } from "#util/RouteSignatureParser.js";
 declare const _default: {
     Pipeline: typeof Pipeline;
+    RouteSignatureParser: typeof RouteSignatureParser;
     app(): Application;
     /**
      * @overload
@@ -143,6 +146,7 @@ declare const _default: {
     HttpServer: typeof HttpServer;
     Container: typeof Container;
     DataBag: typeof DataBag;
+    FiniteAutomaton: typeof FiniteAutomaton;
 };
 export default _default;
 export type ContainerBinding<TContainer extends Container = any, TValue extends unknown = any> = {
@@ -150,6 +154,7 @@ export type ContainerBinding<TContainer extends Container = any, TValue extends 
     shared: boolean;
 };
 export type ContainerBindingFactory<TContainer extends Container = any, TValue extends unknown = any, TAbstract extends new (...args: any[]) => TValue = any> = (container: TContainer, ...args: Partial<ConstructorParameters<TAbstract>>[]) => TValue;
+export type FiniteAutomatonTransition<TContext extends Object = any, TInput extends unknown = any> = (context: TContext, input: TInput, previousState: string | null) => string | null | undefined | void;
 export type HttpMethod = "ACL" | "BIND" | "CHECKOUT" | "CONNECT" | "COPY" | "DELETE" | "GET" | "HEAD" | "LINK" | "LOCK" | "M-SEARCH" | "MERGE" | "MKACTIVITY" | "MKCALENDAR" | "MKCOL" | "MOVE" | "NOTIFY" | "OPTIONS" | "PATCH" | "POST" | "PROPFIND" | "PROPPATCH" | "PURGE" | "PUT" | "QUERY" | "REBIND" | "REPORT" | "SEARCH" | "SOURCE" | "SUBSCRIBE" | "TRACE" | "UNBIND" | "UNLINK" | "UNLOCK" | "UNSUBSCRIBE";
 export type HttpStatusCode = 100 | 101 | 102 | 103 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226 | 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308 | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 421 | 422 | 423 | 424 | 425 | 426 | 428 | 429 | 431 | 451 | 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 509 | 510 | 511;
 export type MiddlewareAction = PipelinePipeAction<Request, Response>;
@@ -177,6 +182,17 @@ export type RouteGroup = {
 };
 export type RouteGroupCallback = string | RouteGroupCallbackAction;
 export type RouteGroupCallbackAction = () => void | Promise<void>;
+export type RouteSignatureParsingContext = {
+    buffer: string;
+    braces: string;
+    tokens: RouteSignatureParsingToken[];
+};
+export type RouteSignatureParsingToken = {
+    type: "LITERAL" | "SEPARATOR" | "PARAMETER";
+    value: string;
+    regex?: string | undefined;
+    optional?: boolean | undefined;
+};
 export type ServerMessage = {
     method: HttpMethod;
     url: string;

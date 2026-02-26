@@ -2,7 +2,8 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~/index.js';
  */
 
-import { routeSignatureToPattern, trimHttpPath, validateRouteSignature } from '#util/helpers.js';
+import { trimHttpPath } from '#util/helpers.js';
+import RouteSignatureParser from '#util/RouteSignatureParser.js';
 
 /**
  * @template {Object} [TController = *]
@@ -47,7 +48,7 @@ export default class Route {
    * @type {HttpMethod[]}
    */
   get methods() {
-    return [ ...this._methods ];
+    return [...this._methods];
   }
 
   /**
@@ -55,7 +56,7 @@ export default class Route {
    * @type {MiddlewareAssignable[]}
    */
   get middleware() {
-    return [ ...this._middleware ];
+    return [...this._middleware];
   }
 
   /**
@@ -74,15 +75,13 @@ export default class Route {
    * @param {string?} [name = null]
    */
   constructor(methods, signature, action, middleware = [], name = null) {
-    validateRouteSignature(signature = trimHttpPath(signature));
-
-    this._methods = [ ...new Set(methods) ];
-    this.signature = signature;
+    this._methods = [...new Set(methods)];
+    this.signature = trimHttpPath(signature);
     this.action = action;
     this._middleware = middleware;
     this.name = name;
 
-    this._regexp = new RegExp(`^${routeSignatureToPattern(this.signature)}$`);
+    this._regexp = RouteSignatureParser.compile(this.signature);
   }
 
   /**
@@ -91,14 +90,14 @@ export default class Route {
    * @returns {Record<string, string>?}
    */
   matches(method, url) {
-    if(this._methods.includes(method)) {
-      const match = this._regexp.exec(trimHttpPath(new URL(url, 'file:///').pathname));
+    if (this._methods.includes(method)) {
+      const match = this._regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
 
-      if(!!match) {
+      if (!!match) {
         const params = match.groups ?? {};
 
-        for(const key in params) {
-          if(params[key] == undefined)
+        for (const key in params) {
+          if (params[key] == undefined)
             delete params[key];
         }
 

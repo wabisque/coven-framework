@@ -83,7 +83,7 @@ export default class Request {
     this.body = message.body;
     this.route = route;
 
-    const parsedUrl = new URL(message.url, 'file:///');
+    const parsedUrl = new URL(message.url, 'file://');
 
     this.path = parsedUrl.pathname;
     this.search = parsedUrl.search;

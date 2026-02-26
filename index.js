@@ -23,8 +23,10 @@ import RouterContext from '#routing/RouterContext.js';
 import HttpServer from '#server/HttpServer.js';
 import Container from '#util/Container.js';
 import DataBag from '#util/DataBag.js';
+import FiniteAutomaton from '#util/FiniteAutomaton.js';
 import * as helpers from '#util/helpers.js';
 import Pipeline from '#util/Pipeline.js';
+import RouteSignatureParser from '#util/RouteSignatureParser.js';
 
 /**
  * @template {Container} [TContainer = *]
@@ -44,6 +46,17 @@ import Pipeline from '#util/Pipeline.js';
  * @param {TContainer} container
  * @param {...Partial<ConstructorParameters<TAbstract>>} args
  * @returns {TValue}
+ */
+
+/**
+ * @template {Object} [TContext = *]
+ * @template {*} [TInput = *]
+ * 
+ * @callback FiniteAutomatonTransition
+ * @param {TContext} context
+ * @param {TInput} input
+ * @param {string?} previousState
+ * @returns {string | null | undefined | void}
  */
 
 /**
@@ -178,6 +191,21 @@ import Pipeline from '#util/Pipeline.js';
  */
 
 /**
+ * @typedef RouteSignatureParsingContext
+ * @property {string} buffer
+ * @property {string} braces
+ * @property {RouteSignatureParsingToken[]} tokens
+ */
+
+/**
+ * @typedef RouteSignatureParsingToken
+ * @property {'LITERAL' | 'SEPARATOR' | 'PARAMETER'} type
+ * @property {string} value
+ * @property {string} [regex]
+ * @property {boolean} [optional]
+ */
+
+/**
  * @typedef ServerMessage
  * @property {HttpMethod} method
  * @property {string} url
@@ -210,8 +238,10 @@ export { default as RouterContext } from '#routing/RouterContext.js';
 export { default as HttpServer } from '#server/HttpServer.js';
 export { default as Container } from '#util/Container.js';
 export { default as DataBag } from '#util/DataBag.js';
+export { default as FiniteAutomaton } from '#util/FiniteAutomaton.js';
 export * from '#util/helpers.js';
 export { default as Pipeline } from '#util/Pipeline.js';
+export { default as RouteSignatureParser } from '#util/RouteSignatureParser.js';
 
 export default {
   Configuration,
@@ -239,6 +269,8 @@ export default {
   HttpServer,
   Container,
   DataBag,
+  FiniteAutomaton,
   ...helpers,
   Pipeline,
+  RouteSignatureParser,
 };
