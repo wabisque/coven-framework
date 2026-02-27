@@ -26,9 +26,11 @@ export { default as DataBag } from "#util/DataBag.js";
 export { default as FiniteAutomaton } from "#util/FiniteAutomaton.js";
 export * from "#util/helpers.js";
 export { default as Pipeline } from "#util/Pipeline.js";
+export { default as QueryParser } from "#util/QueryParser.js";
 export { default as RouteSignatureParser } from "#util/RouteSignatureParser.js";
 declare const _default: {
     Pipeline: typeof Pipeline;
+    QueryParser: typeof QueryParser;
     RouteSignatureParser: typeof RouteSignatureParser;
     app(): Application;
     /**
@@ -199,6 +201,10 @@ export type PipelinePipeEntity<TInput extends unknown = any, TOutput extends unk
     handle: PipelinePipeAction<TInput, TOutput>;
 };
 export type PipelinePump<TInput extends unknown = any, TOutput extends unknown = any> = (input: TInput) => TOutput | Promise<TOutput>;
+export type QueryParsingToken = {
+    key: string;
+    value: string;
+};
 export type RouteAction<TController extends Object = any> = RouteActionFunction | RouteActionTuple<TController>;
 export type RouteActionFunction = PipelinePump<Request>;
 export type RouteActionTuple<TController extends Object = any> = [controller: new (...args: any[]) => TController, action: keyof { [K in keyof TController]: TController[K] extends RouteActionFunction ? K : never; }];
@@ -217,7 +223,7 @@ export type RouteSignatureParsingContext = {
 export type RouteSignatureParsingToken = {
     type: "LITERAL" | "SEPARATOR" | "PARAMETER";
     value: string;
-    regex?: string | undefined;
+    regexp?: string | undefined;
     optional?: boolean | undefined;
 };
 export type ServerMessage = {

@@ -26,6 +26,7 @@ import DataBag from '#util/DataBag.js';
 import FiniteAutomaton from '#util/FiniteAutomaton.js';
 import * as helpers from '#util/helpers.js';
 import Pipeline from '#util/Pipeline.js';
+import QueryParser from '#util/QueryParser.js';
 import RouteSignatureParser from '#util/RouteSignatureParser.js';
 
 /**
@@ -159,6 +160,12 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
  */
 
 /**
+ * @typedef QueryParsingToken
+ * @property {string} key
+ * @property {string} value
+ */
+
+/**
  * @template {Object} [TController = *]
  * 
  * @typedef {RouteActionFunction | RouteActionTuple<TController>} RouteAction
@@ -201,7 +208,7 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
  * @typedef RouteSignatureParsingToken
  * @property {'LITERAL' | 'SEPARATOR' | 'PARAMETER'} type
  * @property {string} value
- * @property {string} [regex]
+ * @property {string} [regexp]
  * @property {boolean} [optional]
  */
 
@@ -241,6 +248,7 @@ export { default as DataBag } from '#util/DataBag.js';
 export { default as FiniteAutomaton } from '#util/FiniteAutomaton.js';
 export * from '#util/helpers.js';
 export { default as Pipeline } from '#util/Pipeline.js';
+export { default as QueryParser } from '#util/QueryParser.js';
 export { default as RouteSignatureParser } from '#util/RouteSignatureParser.js';
 
 export default {
@@ -272,5 +280,6 @@ export default {
   FiniteAutomaton,
   ...helpers,
   Pipeline,
+  QueryParser,
   RouteSignatureParser,
 };

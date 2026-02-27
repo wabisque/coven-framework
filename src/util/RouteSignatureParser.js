@@ -106,9 +106,9 @@ export default class RouteSignatureParser {
 
             if (!context.braces) {
               if (/\?\<[A-Za-z_$][A-Za-z\d_$]*\>/.test(context.buffer))
-                throw new Error(`Invalid parameter regex: \`${context.buffer}\``);
+                throw new Error(`Invalid parameter regexp: \`${context.buffer}\``);
 
-              return /** @type {RouteSignatureParsingToken} */ (context.tokens.at(-1)).regex = context.buffer, context.buffer = '', 'PARAMETER_REGEXP_END';
+              return /** @type {RouteSignatureParsingToken} */ (context.tokens.at(-1)).regexp = context.buffer, context.buffer = '', 'PARAMETER_REGEXP_END';
             }
           }
         },
@@ -176,7 +176,7 @@ export default class RouteSignatureParser {
           break;
         case 'PARAMETER': {
           // @ts-ignore
-          const next = tokens[index + 1], previous = tokens[index - 1], regexp = !!token.regex ? token.regex.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
+          const next = tokens[index + 1], previous = tokens[index - 1], regexp = !!token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
 
           result += `(${previous.type == 'SEPARATOR' ? previous.value : ''}(?<${token.value}>${regexp}))${!!token.optional ? '?' : ''}`;
           break;

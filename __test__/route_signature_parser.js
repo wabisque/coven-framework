@@ -191,9 +191,9 @@ function parse(signature) {
 
           if (!context.braces) {
             if (/\?\<[A-Za-z_$][A-Za-z\d_$]*\>/.test(context.buffer))
-              throw new Error(`Invalid param regex: [${context.buffer}]`);
+              throw new Error(`Invalid param regexp: [${context.buffer}]`);
 
-            context.tokens.at(-1).regex = context.buffer;
+            context.tokens.at(-1).regexp = context.buffer;
             context.buffer = '';
 
             return 'PARAM_REGEX_END';
@@ -254,9 +254,9 @@ function parse(signature) {
         case 'PARAM': {
           const next = tokens[index + 1];
           const prev = tokens[index - 1];
-          const regex = !!token.regex ? token.regex.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
+          const regexp = !!token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
 
-          acc += `(${prev.type == 'SEP' ? prev.value : ''}(?<${token.value}>${regex}))${!!token.optional ? '?' : ''}`;
+          acc += `(${prev.type == 'SEP' ? prev.value : ''}(?<${token.value}>${regexp}))${!!token.optional ? '?' : ''}`;
           break;
         }
         default:
