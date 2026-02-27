@@ -10,7 +10,7 @@ export default class DataBag {
    * @param {Record<string, *>} [initialValues = {}]
    */
   constructor(initialValues = {}) {
-    this._values = initialValues;
+    this._values = Object.setPrototypeOf(initialValues, null);
   }
 
   /**
@@ -45,17 +45,26 @@ export default class DataBag {
   }
 
   /**
+   * @param {Record<string, *>} record
+   * @returns {void}
+   */
+  merge(record) {
+    for (const key in record)
+      this._insert(key, record[key]);
+  }
+
+  /**
    * @param  {string[]} keys
    * @returns {Record<string, *>}
    */
   only(...keys) {
     const result = {};
-    const values = Object.fromEntries(keys.map(key => [ key, this._dig(key) ]));
+    const values = Object.fromEntries(keys.map(key => [key, this._dig(key)]));
 
-    for(const key in values) {
+    for (const key in values) {
       const value = values[key];
 
-      if(value !== undefined)
+      if (value !== undefined)
         this._insert(key, values[key], result);
     }
 
@@ -78,13 +87,13 @@ export default class DataBag {
    * @returns {*}
    */
   _dig(key, scope = this._values) {
-    if(key in scope)
+    if (key in scope)
       return scope[key];
 
-    if(key.includes('.')) {
+    if (key.includes('.')) {
       const [head, ...trail] = key.split('.');
 
-      if(head in scope && typeof scope[head] == 'object' && !!scope[head])
+      if (head in scope && typeof scope[head] == 'object' && !!scope[head])
         return this._dig(trail.join('.'), scope[head]);
     }
 
@@ -102,20 +111,20 @@ export default class DataBag {
     const tail = /** @type {string} */ (splits.pop());
     let scope = initialScope;
 
-    for(let index = 0; index < splits.length; index++) {
+    for (let index = 0; index < splits.length; index++) {
       const split = splits[index];
 
-      if(!(split in scope && typeof scope[split] == 'object' && !!scope[split]))
+      if (!(split in scope && typeof scope[split] == 'object' && !!scope[split]))
         scope[split] = {};
 
-      const keys = Object.keys(scope[split]).concat(splits[index + 1] ??tail);
+      const keys = Object.keys(scope[split]).concat(splits[index + 1] ?? tail);
       const sequential = keys.every(key => /^[1-9]\d*$/.test(key)
         && keys.some(otherKey => key == '0'
           || Number(key) - Number(otherKey) == 1));
 
-      if(Array.isArray(scope[split]) && !sequential)
+      if (Array.isArray(scope[split]) && !sequential)
         scope[split] = { ...scope[split] };
-      else if(sequential)
+      else if (sequential)
         scope[split] = keys
           .toSorted((key, otherKey) => Number(key) - Number(otherKey))
           .map(key => scope[split][key]);

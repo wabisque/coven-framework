@@ -29,6 +29,11 @@ export default class DataBag {
      */
     has(key: string): boolean;
     /**
+     * @param {Record<string, *>} record
+     * @returns {void}
+     */
+    merge(record: Record<string, any>): void;
+    /**
      * @param  {string[]} keys
      * @returns {Record<string, *>}
      */
