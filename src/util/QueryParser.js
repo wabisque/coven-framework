@@ -5,6 +5,11 @@
 export default class QueryParser {
   /**
    * @private
+   * @type {RegExp}
+   */
+  _regexp;
+  /**
+   * @private
    * @type {string}
    */
   _query;
@@ -19,6 +24,8 @@ export default class QueryParser {
    */
   constructor(query) {
     this._query = query;
+
+    this._regexp = /^0|[1-9]\d*$/;
   }
 
   /**
@@ -39,7 +46,6 @@ export default class QueryParser {
     this._result = Object.create(null);
 
     const tokens = this._tokenize();
-    const indexRegexp = /^0|[1-9]\d*$/;
 
     for (const token of tokens) {
       let scope = /** @type {Record<string, *>} */ (this._result);
@@ -50,28 +56,28 @@ export default class QueryParser {
 
         for (let index = 0; index < segments.length - 1; index++) {
           let current = segments[index];
-          const next = segments[index + 1];
+          const indexedNext = !segments[index + 1] || this._regexp.test(segments[index + 1]);
 
           if (current in scope) {
             if (typeof scope[current] == 'object' && !!scope[current]) {
-              if (Array.isArray(scope[current]) && next && !indexRegexp.test(next))
+              if (Array.isArray(scope[current]) && !indexedNext)
                 scope[current] = { ...scope[current] };
 
               scope = scope[current];
             } else
-              scope = scope[current] = !next || indexRegexp.test(next) ? [scope[current]] : { '0': scope[current] };
+              scope = scope[current] = indexedNext ? [scope[current]] : { '0': scope[current] };
           } else {
-            current ||= (Array.isArray(scope) ? scope.length : Math.max(-1, ...Object.keys(scope).filter(key => indexRegexp.test(key)).map(Number)) + 1).toString();
-            scope = scope[current] = !next || indexRegexp.test(next) ? [] : {};
+            current ||= this._next(scope);
+            scope = scope[current] = indexedNext ? [] : {};
           }
         }
 
-        key = segments.at(-1) || (Array.isArray(scope) ? scope.length : Math.max(-1, ...Object.keys(scope).filter(key => indexRegexp.test(key)).map(Number)) + 1).toString();
+        key = segments.at(-1) || this._next(scope);
       }
 
       if (key in scope) {
         if (typeof scope[key] == 'object' && !!scope[key]) {
-          const subkey = (Array.isArray(scope[key]) ? scope[key].length : Math.max(-1, ...Object.keys(scope[key]).filter(key => indexRegexp.test(key)).map(Number)) + 1);
+          const subkey = this._next(scope[key]);
 
           scope[key][subkey] = token.value;
         } else
@@ -81,6 +87,15 @@ export default class QueryParser {
     }
 
     return structuredClone(/** @type {Record<string, *>} */(this._result));
+  }
+
+  /**
+   * @private
+   * @param {Record<string, *> | *[]} scope
+   * @returns {string}
+   */
+  _next(scope) {
+    return (Array.isArray(scope) ? scope.length : Math.max(-1, ...Object.keys(scope).filter(key => this._regexp.test(key)).map(Number)) + 1).toString();
   }
 
   /**

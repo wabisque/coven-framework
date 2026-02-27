@@ -13,6 +13,11 @@ export default class QueryParser {
     constructor(query: string);
     /**
      * @private
+     * @type {RegExp}
+     */
+    private _regexp;
+    /**
+     * @private
      * @type {string}
      */
     private _query;
@@ -25,6 +30,12 @@ export default class QueryParser {
      * @returns {Record<string, *>}
      */
     parse(): Record<string, any>;
+    /**
+     * @private
+     * @param {Record<string, *> | *[]} scope
+     * @returns {string}
+     */
+    private _next;
     /**
      * @private
      * @returns {QueryParsingToken[]}
