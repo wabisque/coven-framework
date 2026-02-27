@@ -33,7 +33,7 @@ export function app() {
 export function config(key = undefined, fallback = undefined) {
   const config = getConfig();
 
-  if(!key)
+  if (!key)
     return config;
 
   return config.get(key, fallback);
@@ -49,23 +49,38 @@ export function config(key = undefined, fallback = undefined) {
  * @returns {*}
  * 
  * @param {string} [key]
- * @param {*} [fallback] 
+ * @param {*} [fallback]
  * @returns {*}
  */
 export function env(key = undefined, fallback = undefined) {
   const env = getEnv();
 
-  if(!key)
+  if (!key)
     return env;
 
   return env.get(key, fallback);
 }
 
 /**
+ * @overload
+ * @returns {Request}
+ * 
+ * @overload
+ * @param {string} key
+ * @param {*} [fallback]
+ * @returns {*}
+ * 
+ * @param {string} [key]
+ * @param {*} [fallback]
  * @returns {Request}
  */
-export function request() {
-  return getContext();
+export function request(key = undefined, fallback = undefined) {
+  const response = getContext();
+
+  if (!key)
+    return response;
+
+  return response.get(key, fallback);
 }
 
 /**
@@ -79,15 +94,15 @@ export function routeSignatureToPattern(signature) {
     .reduce((acc, segment, index) => {
       const regexp = /\{(?<name>[A-Za-z_$][A-Za-z\d_$]*)(?<optional>\?)?\}/g;
 
-      if(regexp.test(segment)) {
-        if(index == 0)
+      if (regexp.test(segment)) {
+        if (index == 0)
           acc.push('/');
-          
+
         let matchIndex = 0;
-        
-        for(const match of segment.matchAll((regexp.lastIndex = 0, regexp))) {
-          if(match.index > matchIndex) {
-            if(matchIndex == 0)
+
+        for (const match of segment.matchAll((regexp.lastIndex = 0, regexp))) {
+          if (match.index > matchIndex) {
+            if (matchIndex == 0)
               acc.push('/');
 
             acc.push(segment.substring(matchIndex, match.index));
@@ -101,7 +116,7 @@ export function routeSignatureToPattern(signature) {
         acc.push('/', RegExp.escape(segment));
 
       return acc;
-    }, /** @type {string[]} */ ([]));
+    }, /** @type {string[]} */([]));
 
   return `^${segments.join('')}$`;
 }
@@ -111,10 +126,10 @@ export function routeSignatureToPattern(signature) {
  * @returns {Buffer}
  */
 export function toBuffer(value) {
-  if(value instanceof Buffer)
+  if (value instanceof Buffer)
     return value;
-  
-  if(typeof value == 'string')
+
+  if (typeof value == 'string')
     return Buffer.from(value);
 
   try {
@@ -159,7 +174,7 @@ export function validateRouteSignature(signature, assert = false) {
         optional: false,
       };
 
-      if(match.groups?.param) {
+      if (match.groups?.param) {
         const match0 = /(?<name>[A-Za-z_$][A-Za-z\d_$]*)(?<optional>\?)?/g.exec(match.groups.param);
 
         param.name = match0?.groups?.name ?? match.groups?.param;
@@ -178,21 +193,21 @@ export function validateRouteSignature(signature, assert = false) {
   const uniqueParams = !duplicateParam;
   const trailingOptionalParams = firstOptionalParamIndex < 0 || firstOptionalParamIndex > lastNonoptionalParamIndex;
 
-  if(!assert)
+  if (!assert)
     return balancedBrackets && separatedBrackets && validParams && uniqueParams && trailingOptionalParams;
 
-  if(!balancedBrackets)
+  if (!balancedBrackets)
     throw new Error(`Invalid route "${signature}": Unbalanced braces.`);
 
-  if(!separatedBrackets)
+  if (!separatedBrackets)
     throw new Error(`Invalid route "${signature}": Parameters cannot be adjacent.`);
 
-  if(!validParams)
+  if (!validParams)
     throw new Error(`Invalid route "${signature}": Invalid parameter name "{${invalidParam?.name ?? ''}}".`);
 
-  if(!uniqueParams)
+  if (!uniqueParams)
     throw new Error(`Invalid route "${signature}": Duplicate parameter "{${duplicateParam?.name}}".`);
 
-  if(!trailingOptionalParams)
+  if (!trailingOptionalParams)
     throw new Error(`Invalid route "${signature}": Required parameters cannot follow optional parameters.`);
 }

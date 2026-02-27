@@ -59,9 +59,33 @@ export function env(): Environment;
  */
 export function env(key: string, fallback?: any): any;
 /**
+ * @overload
+ * @returns {Request}
+ *
+ * @overload
+ * @param {string} key
+ * @param {*} [fallback]
+ * @returns {*}
+ *
+ * @param {string} [key]
+ * @param {*} [fallback]
  * @returns {Request}
  */
 export function request(): Request;
+/**
+ * @overload
+ * @returns {Request}
+ *
+ * @overload
+ * @param {string} key
+ * @param {*} [fallback]
+ * @returns {*}
+ *
+ * @param {string} [key]
+ * @param {*} [fallback]
+ * @returns {Request}
+ */
+export function request(key: string, fallback?: any): any;
 /**
  * @param {string} signature
  * @returns {string}

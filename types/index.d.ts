@@ -87,7 +87,34 @@ declare const _default: {
      * @returns {*}
      */
     env(key: string, fallback?: any): any;
+    /**
+     * @overload
+     * @returns {Request}
+     *
+     * @overload
+     * @param {string} key
+     * @param {*} [fallback]
+     * @returns {*}
+     *
+     * @param {string} [key]
+     * @param {*} [fallback]
+     * @returns {Request}
+     */
     request(): Request;
+    /**
+     * @overload
+     * @returns {Request}
+     *
+     * @overload
+     * @param {string} key
+     * @param {*} [fallback]
+     * @returns {*}
+     *
+     * @param {string} [key]
+     * @param {*} [fallback]
+     * @returns {Request}
+     */
+    request(key: string, fallback?: any): any;
     routeSignatureToPattern(signature: string): string;
     toBuffer(value: any): Buffer;
     trimHttpPath(path: string): string;

@@ -99,6 +99,8 @@ export default class Route {
         for (const key in params) {
           if (params[key] == undefined)
             delete params[key];
+          else
+            params[key] = decodeURIComponent(params[key]);
         }
 
         return params;

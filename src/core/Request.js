@@ -94,4 +94,56 @@ export default class Request {
     this.input = new DataBag;
     this.query = new DataBag;
   }
+
+  /**
+   * @returns {Record<string, *>} 
+   */
+  all() {
+    return {
+      ...this.params.all(),
+      ...this.query.all(),
+      ...this.input.all(),
+    };
+  }
+
+  /**
+   * @param  {string[]} keys
+   * @returns {Record<string, *>}
+   */
+  except(...keys) {
+    return {
+      ...this.params.except(...keys),
+      ...this.query.except(...keys),
+      ...this.input.except(...keys),
+    };
+  }
+
+  /**
+   * @param {string} key
+   * @param {*} fallback
+   * @returns {*} 
+   */
+  get(key, fallback = null) {
+    return this.input.get(key, this.query.get(key, this.params.get(key, fallback)));
+  }
+
+  /**
+   * @param {string} key
+   * @returns {boolean}
+   */
+  has(key) {
+    return this.input.has(key) || this.query.has(key) || this.params.has(key);
+  }
+
+  /**
+   * @param  {string[]} keys
+   * @returns {Record<string, *>} 
+   */
+  only(...keys) {
+    return {
+      ...this.params.only(...keys),
+      ...this.query.only(...keys),
+      ...this.input.only(...keys),
+    };
+  }
 }
