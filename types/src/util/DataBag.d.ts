@@ -10,13 +10,14 @@ export default class DataBag {
      */
     private readonly _values;
     /**
-     * @returns {Record<string, *>}
+     * @readonly
+     * @type {Record<string, *>}
      */
-    all(): Record<string, any>;
+    readonly get all(): Record<string, any>;
     /**
-     * @param {string[]} keys
+     * @param {[string, ...string[]]} keys
      */
-    except(...keys: string[]): Record<string, any>;
+    except(keys_0: string, ...keys: string[]): {};
     /**
      * @param {string} key
      * @param {*} [fallback = null]
@@ -34,10 +35,10 @@ export default class DataBag {
      */
     merge(record: Record<string, any>): void;
     /**
-     * @param  {string[]} keys
+     * @param  {[string, ...string[]]} keys
      * @returns {Record<string, *>}
      */
-    only(...keys: string[]): Record<string, any>;
+    only(keys_0: string, ...keys: string[]): Record<string, any>;
     /**
      * @param {string} key
      * @param {*} value

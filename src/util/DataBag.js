@@ -7,6 +7,14 @@ export default class DataBag {
   _values;
 
   /**
+   * @readonly
+   * @type {Record<string, *>}
+   */
+  get all() {
+    return structuredClone(this._values);
+  }
+
+  /**
    * @param {Record<string, *>} [initialValues = {}]
    */
   constructor(initialValues = {}) {
@@ -14,17 +22,20 @@ export default class DataBag {
   }
 
   /**
-   * @returns {Record<string, *>}
-   */
-  all() {
-    return structuredClone(this._values);
-  }
-
-  /**
-   * @param {string[]} keys
+   * @param {[string, ...string[]]} keys
    */
   except(...keys) {
-    return this.only(...Object.keys(this._values).filter(key => !keys.includes(key)));
+    const result = {};
+    const values = Object.fromEntries(Object.keys(this._values).filter(key => !keys.includes(key)).map(key => [key, this._dig(key)]));
+
+    for (const key in values) {
+      const value = values[key];
+
+      if (value !== undefined)
+        this._insert(key, values[key], result);
+    }
+
+    return result;
   }
 
   /**
@@ -54,7 +65,7 @@ export default class DataBag {
   }
 
   /**
-   * @param  {string[]} keys
+   * @param  {[string, ...string[]]} keys
    * @returns {Record<string, *>}
    */
   only(...keys) {

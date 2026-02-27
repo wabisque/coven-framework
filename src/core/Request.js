@@ -16,11 +16,6 @@ export default class Request {
   app;
   /**
    * @readonly
-   * @type {Buffer}
-   */
-  body;
-  /**
-   * @readonly
    * @type {DataBag}
    */
   cache;
@@ -71,6 +66,41 @@ export default class Request {
   url;
 
   /**
+   * @private
+   * @readonly
+   * @type {Buffer}
+   */
+  _body;
+
+  /**
+   * @readonly
+   * @type {Record<string, *>} 
+   */
+  get all() {
+    return {
+      ...this.params.all,
+      ...this.query.all,
+      ...this.input.all,
+    };
+  }
+
+  /**
+   * @readonly
+   * @type {Buffer}
+   */
+  get body() {
+    return Buffer.from(this._body);
+  }
+
+  /**
+   * @readonly
+   * @type {string}
+   */
+  get content() {
+    return this._body.toString(/** @type {BufferEncoding} */(this.headers['content-encoding'] || 'utf-8')).trim();
+  }
+
+  /**
    * 
    * @param {Application} app 
    * @param {ServerMessage} message 
@@ -80,7 +110,7 @@ export default class Request {
     this.app = app;
     this.method = message.method;
     this.headers = message.headers;
-    this.body = message.body;
+    this._body = message.body;
     this.route = route;
 
     const parsedUrl = new URL(message.url, 'file://');
@@ -96,18 +126,7 @@ export default class Request {
   }
 
   /**
-   * @returns {Record<string, *>} 
-   */
-  all() {
-    return {
-      ...this.params.all(),
-      ...this.query.all(),
-      ...this.input.all(),
-    };
-  }
-
-  /**
-   * @param  {string[]} keys
+   * @param  {[string, ...string[]]} keys
    * @returns {Record<string, *>}
    */
   except(...keys) {
@@ -136,7 +155,7 @@ export default class Request {
   }
 
   /**
-   * @param  {string[]} keys
+   * @param  {[string, ...string[]]} keys
    * @returns {Record<string, *>} 
    */
   only(...keys) {

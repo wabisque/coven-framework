@@ -24,6 +24,14 @@ export default class Configuration {
   _loaded;
 
   /**
+   * @readonly
+   * @type {Record<string, *>}
+   */
+  get all() {
+    return this._bag.all;
+  }
+
+  /**
    * @param {Application} app
    */
   constructor(app) {
@@ -34,14 +42,7 @@ export default class Configuration {
   }
 
   /**
-   * @returns {Record<string, *>}
-   */
-  all() {
-    return this._bag.all();
-  }
-
-  /**
-   * @param  {string[]} keys
+   * @param {[string, ...string[]]} keys
    * @returns {Record<string, *>}
    */
   except(...keys) {
@@ -69,9 +70,17 @@ export default class Configuration {
    * @returns {Promise<void>}
    */
   async load() {
-    if(this._loaded)
+    if (this._loaded)
       throw new Error('Configuration already loaded.');
 
     const url = new URL(this._app.configPath);
+  }
+
+  /**
+   * @param {[string, ...string[]]} keys
+   * @returns {Record<string, *>} 
+   */
+  only(...keys) {
+    return this._bag.only(...keys);
   }
 }

@@ -25,6 +25,19 @@ export default class Environment {
   _loaded;
 
   /**
+   * @readonly
+   * @type {Record<string, *>}
+   */
+  get all() {
+    const result = /** @type {Record<string, *>} */ ({});
+
+    for (const key of Object.keys(process.env))
+      result[key] = this.get(key);
+
+    return result;
+  }
+
+  /**
    * @param {Application} app
    */
   constructor(app) {
@@ -35,18 +48,16 @@ export default class Environment {
   }
 
   /**
-   * @returns {Record<string, *>}
-   */
-  all() {
-    return this.only(...Object.keys(process.env));
-  }
-
-  /**
-   * @param  {string[]} keys
+   * @param  {[string, ...string[]]} keys
    * @returns {Record<string, *>}
    */
   except(...keys) {
-    return this.only(...Object.keys(process.env).filter(key => !keys.includes(key)));
+    const result = /** @type {Record<string, *>} */ ({});
+
+    for (const key of Object.keys(process.env).filter(key => !keys.includes(key)))
+      result[key] = this.get(key);
+
+    return result;
   }
 
   /**
@@ -55,16 +66,16 @@ export default class Environment {
    * @returns {*}
    */
   get(key, fallback = null) {
-    if(key in this._cache)
+    if (key in this._cache)
       return this._cache[key] ?? fallback;
 
-    if(key in process.env && process.env[key] != null) {
+    if (key in process.env && process.env[key] != null) {
       /**
        * @type {*}
        */
       let value = process.env[key];
 
-      switch(true) {
+      switch (true) {
         case /^true|\(true\)$/i.test(value):
           value = true;
           break;
@@ -84,7 +95,7 @@ export default class Environment {
 
       return (this._cache[key] = value) ?? fallback;
     }
-    
+
     return fallback;
   }
 
@@ -100,33 +111,27 @@ export default class Environment {
    * @returns {Promise<void>}
    */
   async load() {
-    if(this._loaded)
+    if (this._loaded)
       throw new Error('Environment already loaded.');
 
     const source = await readFile(new URL(this._app.envPath));
     const dictionary = parseEnv(source.toString());
-    /**
-     * @type {string[]}
-     */
-    const tracks = [];
+    const tracks = /** @type {string[]} */ ([]);
 
-    for(const key in dictionary)
+    for (const key in dictionary)
       this._insert(key, dictionary, tracks);
 
     this._loaded = true;
   }
 
   /**
-   * @param {string[]} keys
+   * @param {[string, ...string[]]} keys
    * @returns {Record<string, *>}
    */
   only(...keys) {
-    /**
-     * @type {Record<string, *>}
-     */
-    const result = {};
+    const result = /** @type {Record<string, *>} */ ({});
 
-    for(const key of keys)
+    for (const key of keys)
       result[key] = this.get(key);
 
     return result;
@@ -140,29 +145,29 @@ export default class Environment {
    * @returns {void}
    */
   _insert(key, dictionary, tracks) {
-    if(!(key in dictionary))
+    if (!(key in dictionary))
       return;
 
     let value = dictionary[key];
 
-    if(typeof value == 'string') {
+    if (typeof value == 'string') {
       const matches = [...value.matchAll(/\$(?:(?<dependency>[A-Za-z_][A-Za-z_\d]*)|\{\s*(?<dependency>[A-Za-z_][A-Za-z_\d]*)\s*(?:(?<force>:)?\s*(?<check>[+-])\s*(?<fallback>[A-Za-z_][A-Za-z_\d]*))?\s*\})/g)];
 
-      if(matches.length >= 1) {
-        if(tracks.includes(key))
+      if (matches.length >= 1) {
+        if (tracks.includes(key))
           throw new Error(`Circular dependency detected: [${key}]`);
 
         tracks.push(key);
-        
+
         let offset = 0;
 
-        for(const match of matches) {
+        for (const match of matches) {
           const dependency = /** @type {string} */ (match.groups?.dependency);
           const fallback = match.groups?.fallback ?? '';
 
           this._insert(dependency, dictionary, tracks);
 
-          if(!!fallback)
+          if (!!fallback)
             this._insert(fallback, dictionary, tracks);
 
           const check = match.groups?.check;
@@ -183,6 +188,6 @@ export default class Environment {
 
     tracks.splice(tracks.indexOf(key), 1);
 
-    delete dictionary[key]; 
+    delete dictionary[key];
   }
 }

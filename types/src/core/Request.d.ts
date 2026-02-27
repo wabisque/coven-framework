@@ -13,11 +13,6 @@ export default class Request {
     readonly app: Application;
     /**
      * @readonly
-     * @type {Buffer}
-     */
-    readonly body: Buffer;
-    /**
-     * @readonly
      * @type {DataBag}
      */
     readonly cache: DataBag;
@@ -67,14 +62,31 @@ export default class Request {
      */
     readonly url: string;
     /**
-     * @returns {Record<string, *>}
+     * @private
+     * @readonly
+     * @type {Buffer}
      */
-    all(): Record<string, any>;
+    private readonly _body;
     /**
-     * @param  {string[]} keys
+     * @readonly
+     * @type {Record<string, *>}
+     */
+    readonly get all(): Record<string, any>;
+    /**
+     * @readonly
+     * @type {Buffer}
+     */
+    readonly get body(): Buffer;
+    /**
+     * @readonly
+     * @type {string}
+     */
+    readonly get content(): string;
+    /**
+     * @param  {[string, ...string[]]} keys
      * @returns {Record<string, *>}
      */
-    except(...keys: string[]): Record<string, any>;
+    except(keys_0: string, ...keys: string[]): Record<string, any>;
     /**
      * @param {string} key
      * @param {*} fallback
@@ -87,10 +99,10 @@ export default class Request {
      */
     has(key: string): boolean;
     /**
-     * @param  {string[]} keys
+     * @param  {[string, ...string[]]} keys
      * @returns {Record<string, *>}
      */
-    only(...keys: string[]): Record<string, any>;
+    only(keys_0: string, ...keys: string[]): Record<string, any>;
 }
 import type Application from '#core/Application.js';
 import DataBag from '#util/DataBag.js';

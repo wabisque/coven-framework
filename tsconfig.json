@@ -12,8 +12,15 @@
     "moduleResolution": "nodenext",
     "rootDir": ".",
     "target": "esnext",
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["./index.js", "./src/**/*.js"],
-  "exclude": ["node_modules"]
+  "include": [
+    "./index.js",
+    "./src/**/*.js"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }
