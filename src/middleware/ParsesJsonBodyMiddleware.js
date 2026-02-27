@@ -14,12 +14,10 @@ export default class ParsesJsonBodyMiddleware extends Middleware {
    */
   async handle(request, next) {
     if (/^application\/json/i.test(request.headers['content-type'] ?? '')) {
-      const record = JSON.parse(request.body.toString('utf-8'));
+      const source = request.body.toString('utf-8').trim();
+      const parsed = JSON.parse(source);
 
-      if (!record || typeof record != 'object' || Array.isArray(record))
-        throw new Error('Invalid JSON body');
-
-      request.input.merge(record);
+      request.input.merge(typeof parsed == 'object' && !!parsed && !Array.isArray(parsed) ? parsed : { value: parsed });
     }
 
     return await next();
