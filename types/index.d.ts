@@ -10,6 +10,7 @@ export { default as ServerHttpError } from "#error/ServerHttpError.js";
 export { default as RouteFacade } from "#facade/RouteFacade.js";
 export { default as Middleware } from "#middleware/Middleware.js";
 export { default as MiddlewareHandler } from "#middleware/MiddlewareHandler.js";
+export { default as ParsesJsonBodyMiddleware } from "#middleware/ParsesJsonBodyMiddleware.js";
 export { default as ParsesQueryMiddleware } from "#middleware/ParsesQueryMiddleware.js";
 export { default as ConfigurationProvider } from "#provider/ConfigurationProvider.js";
 export { default as EnvironmentProvider } from "#provider/EnvironmentProvider.js";
@@ -163,6 +164,7 @@ declare const _default: {
     RouteFacade: typeof RouteFacade;
     Middleware: typeof Middleware;
     MiddlewareHandler: typeof MiddlewareHandler;
+    ParsesJsonBodyMiddleware: typeof ParsesJsonBodyMiddleware;
     ParsesQueryMiddleware: typeof ParsesQueryMiddleware;
     ConfigurationProvider: typeof ConfigurationProvider;
     EnvironmentProvider: typeof EnvironmentProvider;

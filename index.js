@@ -10,6 +10,7 @@ import ServerHttpError from '#error/ServerHttpError.js';
 import RouteFacade from '#facade/RouteFacade.js';
 import Middleware from '#middleware/Middleware.js';
 import MiddlewareHandler from '#middleware/MiddlewareHandler.js';
+import ParsesJsonBodyMiddleware from '#middleware/ParsesJsonBodyMiddleware.js';
 import ParsesQueryMiddleware from '#middleware/ParsesQueryMiddleware.js';
 import ConfigurationProvider from '#provider/ConfigurationProvider.js';
 import EnvironmentProvider from '#provider/EnvironmentProvider.js';
@@ -233,6 +234,7 @@ export { default as ServerHttpError } from '#error/ServerHttpError.js';
 export { default as RouteFacade } from '#facade/RouteFacade.js';
 export { default as Middleware } from '#middleware/Middleware.js';
 export { default as MiddlewareHandler } from '#middleware/MiddlewareHandler.js';
+export { default as ParsesJsonBodyMiddleware } from '#middleware/ParsesJsonBodyMiddleware.js';
 export { default as ParsesQueryMiddleware } from '#middleware/ParsesQueryMiddleware.js';
 export { default as ConfigurationProvider } from '#provider/ConfigurationProvider.js';
 export { default as EnvironmentProvider } from '#provider/EnvironmentProvider.js';
@@ -266,6 +268,7 @@ export default {
   RouteFacade,
   Middleware,
   MiddlewareHandler,
+  ParsesJsonBodyMiddleware,
   ParsesQueryMiddleware,
   ConfigurationProvider,
   EnvironmentProvider,
