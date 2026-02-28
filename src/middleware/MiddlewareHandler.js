@@ -21,7 +21,7 @@ export default class MiddlewareHandler {
    * @type {MiddlewareUsable[]}
    */
   get middleware() {
-    return [ ...this._globals ];
+    return [...this._globals];
   }
 
   constructor() {
@@ -31,11 +31,11 @@ export default class MiddlewareHandler {
 
   /**
    * @param {string} name
-   * @param  {[MiddlewareUsable, ...MiddlewareUsable[]]} middleware
+   * @param  {[middleware: MiddlewareUsable, ...others: MiddlewareUsable[]]} middleware
    * @returns {void}
    */
   group(name, ...middleware) {
-    if(name in this._groups)
+    if (name in this._groups)
       throw new Error(`Middleware group '${name}' already defined.`);
 
     this._groups[name] = middleware;
@@ -46,14 +46,14 @@ export default class MiddlewareHandler {
    * @returns {MiddlewareUsable[]}
    */
   resolve(name) {
-    if(name in this._groups)
-      return [ ...this._groups[name] ];
+    if (name in this._groups)
+      return [...this._groups[name]];
 
     throw new Error(`Middleware group '${name}' not defined.`);
   }
 
   /**
-   * @param  {[MiddlewareUsable, ...MiddlewareUsable[]]} middleware
+   * @param  {[middlware: MiddlewareUsable, ...others: MiddlewareUsable[]]} middleware
    * @returns {void}
    */
   use(...middleware) {

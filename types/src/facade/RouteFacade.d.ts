@@ -52,10 +52,10 @@ export default class RouteFacade {
      */
     static match<TController extends Object = any>(methods: HttpMethod | HttpMethod[], signature: string, action: RouteAction<TController>): RouteBuilder;
     /**
-     * @param  {[MiddlewareAssignable, ...MiddlewareAssignable[]]} middleware
+     * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {RouteGroupBuilder}
      */
-    static middleware(middleware_0: MiddlewareAssignable, ...middleware: MiddlewareAssignable[]): RouteGroupBuilder;
+    static middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): RouteGroupBuilder;
     /**
      * @param  {string} name
      * @returns {RouteGroupBuilder}

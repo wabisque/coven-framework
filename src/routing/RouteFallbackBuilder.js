@@ -45,11 +45,11 @@ export default class RouteFallbackBuilder {
    * @returns {void}
    */
   build() {
-    if(this._done)
+    if (this._done)
       throw new Error('Route already built.');
 
     this._router.fallback(
-      /** @type {*} */ (this._action),
+      /** @type {*} */(this._action),
       this._middleware
     );
 
@@ -57,7 +57,7 @@ export default class RouteFallbackBuilder {
   }
 
   /**
-   * @param  {MiddlewareAssignable[]} middleware
+   * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
    * @returns {this}
    */
   middleware(...middleware) {

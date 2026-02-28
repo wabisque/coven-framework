@@ -21,20 +21,20 @@ export default class MiddlewareHandler {
     readonly get middleware(): MiddlewareUsable[];
     /**
      * @param {string} name
-     * @param  {[MiddlewareUsable, ...MiddlewareUsable[]]} middleware
+     * @param  {[middleware: MiddlewareUsable, ...others: MiddlewareUsable[]]} middleware
      * @returns {void}
      */
-    group(name: string, middleware_0: MiddlewareUsable, ...middleware: MiddlewareUsable[]): void;
+    group(name: string, middleware: MiddlewareUsable, ...others: MiddlewareUsable[]): void;
     /**
      * @param {string} name
      * @returns {MiddlewareUsable[]}
      */
     resolve(name: string): MiddlewareUsable[];
     /**
-     * @param  {[MiddlewareUsable, ...MiddlewareUsable[]]} middleware
+     * @param  {[middlware: MiddlewareUsable, ...others: MiddlewareUsable[]]} middleware
      * @returns {void}
      */
-    use(middleware_0: MiddlewareUsable, ...middleware: MiddlewareUsable[]): void;
+    use(middlware: MiddlewareUsable, ...others: MiddlewareUsable[]): void;
 }
 import type { MiddlewareUsable } from '#~/index.js';
 //# sourceMappingURL=MiddlewareHandler.d.ts.map

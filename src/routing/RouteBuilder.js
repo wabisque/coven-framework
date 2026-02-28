@@ -66,13 +66,13 @@ export default class RouteBuilder {
    * @returns {void}
    */
   build() {
-    if(this._done)
+    if (this._done)
       throw new Error('Route already built.');
 
     this._router.register(
       this._methods,
       this._signature,
-      /** @type {*} */ (this._action),
+      /** @type {*} */(this._action),
       this._middleware,
       this._name
     );
@@ -81,7 +81,7 @@ export default class RouteBuilder {
   }
 
   /**
-   * @param  {MiddlewareAssignable[]} middleware
+   * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
    * @returns {this}
    */
   middleware(...middleware) {

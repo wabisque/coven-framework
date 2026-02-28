@@ -22,7 +22,7 @@ export default class DataBag {
   }
 
   /**
-   * @param {[string, ...string[]]} keys
+   * @param {[key: string, ...others: string[]]} keys
    */
   except(...keys) {
     const result = {};
@@ -65,7 +65,7 @@ export default class DataBag {
   }
 
   /**
-   * @param  {[string, ...string[]]} keys
+   * @param {[key: string, ...others: string[]]} keys
    * @returns {Record<string, *>}
    */
   only(...keys) {
@@ -99,7 +99,7 @@ export default class DataBag {
    */
   _dig(key, scope = this._values) {
     if (key in scope)
-      return scope[key];
+      return structuredClone(scope[key]);
 
     if (key.includes('.')) {
       const [head, ...trail] = key.split('.');

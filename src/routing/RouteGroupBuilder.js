@@ -45,7 +45,7 @@ export default class RouteGroupBuilder {
    * @returns {Promise<void>}
    */
   async group(callback) {
-    if(this._done)
+    if (this._done)
       throw new Error('Route group builder already grouped.');
 
     await this._router.group(
@@ -61,7 +61,7 @@ export default class RouteGroupBuilder {
   }
 
   /**
-   * @param  {MiddlewareAssignable[]} middleware
+   * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
    * @returns {this}
    */
   middleware(...middleware) {

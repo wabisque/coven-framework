@@ -63,10 +63,10 @@ export default class Pipeline {
    * @returns {Promise<TOutput>}
    */
   async _advance(index = 0) {
-    if(this._done)
+    if (this._done)
       return /** @type {TOutput} */ (this._output);
 
-    if(index >= this._pipes.length) {
+    if (index >= this._pipes.length) {
       this._returnable = await this._pump(this._input);
       this._done = true;
 
@@ -77,10 +77,10 @@ export default class Pipeline {
     /**
      * @type {[TInput, PipelineAdvance<TOutput>]}
      */
-    const args = [ this._input, () => this._advance(index + 1) ];
+    const args = [this._input, () => this._advance(index + 1)];
 
-    if(Array.isArray(pipe)) {
-      const [ first, ...trail ] = pipe;
+    if (Array.isArray(pipe)) {
+      const [first, ...trail] = pipe;
 
       pipe = first;
       args.push(...trail);

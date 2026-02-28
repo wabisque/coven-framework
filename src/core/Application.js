@@ -64,30 +64,29 @@ export default class Application extends Container {
    * @returns {Promise<void>}
    */
   async boot() {
-    if(this._booted)
+    if (this._booted)
       throw new Error('Application already booted.');
 
-    for(const provider of this._providers)
+    for (const provider of this._providers)
       await provider.boot();
 
     this._booted = true;
   }
 
   /**
-   * @template {Provider} [TProvider = *]
-   * 
-   * @param {new (...args: [app: Application, ...*]) => TProvider} provider
-   * @param {ConstructorParameters<provider> extends [*, ...infer IRest] ? IRest : never} args
+   * @param {[provider: typeof Provider, ...others: typeof Provider[]]} providers
    * @returns {void}
    */
-  register(provider, ...args) {
-    if(this._providers.some(instance => instance.constructor == provider))
-      throw new Error(`Provider [${provider.name}] already registered.`);
+  register(...providers) {
+    for (const provider of providers) {
+      if (this._providers.some(instance => instance.constructor == provider))
+        throw new Error(`Provider [${provider.name}] already registered.`);
 
-    const instance = new provider(this, ...args);
+      const instance = this.make(provider, this);
 
-    instance.register();
-    this._providers.push(instance);
+      instance.register();
+      this._providers.push(instance);
+    }
   }
 
   /**
@@ -96,11 +95,11 @@ export default class Application extends Container {
    */
   async run(request) {
     try {
-      if(!request.route)
+      if (!request.route)
         throw new NotFoundHttpError;
 
       return await request.route.execute(request);
-    } catch(error) {
+    } catch (error) {
       return this.make(ErrorHandler).handle(error, request);
     }
   }

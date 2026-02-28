@@ -95,10 +95,10 @@ export default class RouteFacade {
   }
 
   /**
-   * @param  {[MiddlewareAssignable, ...MiddlewareAssignable[]]} middleware
+   * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
    * @returns {RouteGroupBuilder}
    */
-  static middleware(...middleware){
+  static middleware(...middleware) {
     return new RouteGroupBuilder(this._router).middleware(...middleware);
   }
 
@@ -106,7 +106,7 @@ export default class RouteFacade {
    * @param  {string} name
    * @returns {RouteGroupBuilder}
    */
-  static name(name){
+  static name(name) {
     return new RouteGroupBuilder(this._router).name(name);
   }
 
@@ -136,7 +136,7 @@ export default class RouteFacade {
    * @param  {string} prefix
    * @returns {RouteGroupBuilder}
    */
-  static prefix(prefix){
+  static prefix(prefix) {
     return new RouteGroupBuilder(this._router).prefix(prefix);
   }
 

@@ -12,7 +12,7 @@ export default class Environment {
     /**
      * @private
      * @readonly
-     * @type {Record<string, *>}
+     * @type {Record<string, (boolean | number | string)?>}
      */
     private readonly _cache;
     /**
@@ -22,20 +22,20 @@ export default class Environment {
     private _loaded;
     /**
      * @readonly
-     * @type {Record<string, *>}
+     * @type {Record<string, (boolean | number | string)?>}
      */
-    readonly get all(): Record<string, any>;
+    readonly get all(): Record<string, (boolean | number | string) | null>;
     /**
-     * @param  {[string, ...string[]]} keys
-     * @returns {Record<string, *>}
+     * @param  {[key: string, ...others: string[]]} keys
+     * @returns {Record<string, (boolean | number | string)?>}
      */
-    except(keys_0: string, ...keys: string[]): Record<string, any>;
+    except(key: string, ...others: string[]): Record<string, (boolean | number | string) | null>;
     /**
      * @param {string} key
-     * @param {*} [fallback = null]
-     * @returns {*}
+     * @param {(boolean | number | string)?} [fallback = null]
+     * @returns {(boolean | number | string)?}
      */
-    get(key: string, fallback?: any): any;
+    get(key: string, fallback?: (boolean | number | string) | null): (boolean | number | string) | null;
     /**
      * @param {string} key
      * @returns {boolean}
@@ -46,10 +46,10 @@ export default class Environment {
      */
     load(): Promise<void>;
     /**
-     * @param {[string, ...string[]]} keys
-     * @returns {Record<string, *>}
+     * @param {[key: string, ...others: string[]]} keys
+     * @returns {Record<string, (boolean | number | string)?>}
      */
-    only(keys_0: string, ...keys: string[]): Record<string, any>;
+    only(key: string, ...others: string[]): Record<string, (boolean | number | string) | null>;
     /**
      * @private
      * @param {string} key

@@ -58,13 +58,13 @@ export default class Router {
    * @returns {void}
    */
   fallback(action, middleware = undefined) {
-    if(!!this._fallback)
+    if (!!this._fallback)
       throw new Error('Fallback route already set.');
 
     this._fallback = new Route(
       ['ACL', 'BIND', 'CHECKOUT', 'CONNECT', 'COPY', 'DELETE', 'GET', 'HEAD', 'LINK', 'LOCK', 'M-SEARCH', 'MERGE', 'MKACTIVITY', 'MKCALENDAR', 'MKCOL', 'MOVE', 'NOTIFY', 'OPTIONS', 'PATCH', 'POST', 'PROPFIND', 'PROPPATCH', 'PURGE', 'PUT', 'QUERY', 'REBIND', 'REPORT', 'SEARCH', 'SOURCE', 'SUBSCRIBE', 'TRACE', 'UNBIND', 'UNLINK', 'UNLOCK', 'UNSUBSCRIBE'],
       '',
-      /** @type {*} */ (action),
+      /** @type {*} */(action),
       this._sanitizeMiddleware(middleware),
     );
   }
@@ -79,7 +79,7 @@ export default class Router {
 
     try {
       await (typeof callback == 'function' ? callback() : import(callback));
-    } catch(error) {
+    } catch (error) {
       throw error;
     } finally {
       this._context.pop();
@@ -91,14 +91,14 @@ export default class Router {
    * @param {string} url
    */
   match(method, url) {
-    for(const route of this._routes) {
+    for (const route of this._routes) {
       const params = route.matches(method, url);
 
-      if(!!params)
+      if (!!params)
         return new RouteMatch(route, params);
     }
 
-    if(!!this._fallback)
+    if (!!this._fallback)
       return new RouteMatch(this._fallback, {});
 
     return null;
@@ -117,20 +117,20 @@ export default class Router {
   register(methods, signature, action, middleware = undefined, name = undefined) {
     name = this._sanitizeName(name);
 
-    if(typeof name == 'string' && name in this._aliases)
+    if (typeof name == 'string' && name in this._aliases)
       throw new Error(`Route named '${name}' already exists`);
 
     const route = new Route(
       methods,
       this._sanitizeSignature(signature),
-      /** @type {*} */ (action),
+      /** @type {*} */(action),
       this._sanitizeMiddleware(middleware),
       name
     );
 
-    if(typeof name == 'string')
+    if (typeof name == 'string')
       this._aliases[name] = route;
-    
+
     this._routes.push(route);
   }
 
@@ -142,7 +142,7 @@ export default class Router {
   _sanitizeMiddleware(middleware = undefined) {
     const result = this._context.middleware;
 
-    if(!!middleware)
+    if (!!middleware)
       result.push(...middleware);
 
     return result;

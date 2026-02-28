@@ -29,7 +29,7 @@ export default class Container {
   }
 
   /**
-   * @template {*} [TValue = *]
+   * @template {Object} [TValue = *]
    * 
    * @overload
    * @param {new (...args: *[]) => TValue} abstract
@@ -47,7 +47,7 @@ export default class Container {
    * @returns {void}
    */
   bind(abstract, ...args) {
-    if(this._bindings.has(abstract))
+    if (this._bindings.has(abstract))
       throw new Error(`Binding [${abstract.name}] already exists.`);
 
     const concrete = typeof args[0] == 'function' ? args[0] : abstract;
@@ -57,7 +57,7 @@ export default class Container {
   }
 
   /**
-   * @template {*} [TValue = *]
+   * @template {Object} [TValue = *]
    * 
    * @param {new (...args: *[]) => TValue} abstract
    * @returns {boolean}
@@ -67,43 +67,45 @@ export default class Container {
   }
 
   /**
-   * @template {*} [TValue = *]
+   * @template {Object} [TValue = *]
    * 
    * @param {new (...args: *[]) => TValue} abstract
    * @param {TValue} instance
    * @returns {void}
    */
   instance(abstract, instance) {
-    if(this._instances.has(abstract))
+    if (this._instances.has(abstract))
       throw new Error(`Instance [${abstract.name}] already set.`);
 
     this._instances.set(abstract, instance);
   }
 
   /**
-   * @template {*} [TValue = *]
+   * @template {Object} [TValue = *]
+   * @template {new (...args: *[]) => TValue} [TAbstract = new (...args: *[]) => TValue]
    * 
-   * @param {new (...args: *[]) => TValue} abstract
-   * @param {ConstructorParameters<abstract>} args
+   * @param {TAbstract} abstract
+   * @param {Partial<ConstructorParameters<TAbstract>>} args
    * @returns {TValue}
    */
   make(abstract, ...args) {
-    if(this._instances.has(abstract))
+    if (this._instances.has(abstract))
       return this._instances.get(abstract);
 
-    if(this._tracks.has(abstract))
+    if (this._tracks.has(abstract))
       throw new Error(`Circular dependency detected: [${abstract.name}]`);
 
     try {
-      // TODO: Ensure to create an interface to check the __dependencies__ property on dependencies
       const binding = this._bindings.get(abstract) ?? { concrete: abstract, shared: false };
       const instance = abstract != binding.concrete && !abstract.isPrototypeOf(binding.concrete)
         ? /** @type {ContainerBindingFactory<this, TValue>} */ (binding.concrete)(this, ...args)
         : ('__dependencies__' in binding.concrete && Array.isArray(binding.concrete['__dependencies__'])
-          ? new /** @type {new (...args: *[]) => TValue} */ (binding.concrete)(...binding.concrete.__dependencies__.map((dependency, index) => args[index] ?? this.make(dependency)))
-          : new /** @type {new (...args: *[]) => TValue} */ (binding.concrete)(...args));
+          ? new /** @type {TAbstract} */(binding.concrete)(...binding.concrete.__dependencies__.map((dependency, index) => args[index] ?? (!dependency.prototype
+            ? dependency()
+            : this.make(dependency))))
+          : new /** @type {TAbstract} */(binding.concrete)(...args));
 
-      if(binding.shared)
+      if (binding.shared)
         this._instances.set(abstract, instance);
 
       return instance;
@@ -113,7 +115,7 @@ export default class Container {
   }
 
   /**
-   * @template {*} [TValue = *]
+   * @template {Object} [TValue = *]
    * 
    * @param {new (...args: *[]) => TValue} abstract
    * @param {ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue)} [concrete = abstract]

@@ -38,10 +38,10 @@ export default class RouteFallbackBuilder<TController extends Object = any> {
      */
     build(): void;
     /**
-     * @param  {MiddlewareAssignable[]} middleware
+     * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {this}
      */
-    middleware(...middleware: MiddlewareAssignable[]): this;
+    middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): this;
 }
 import type { MiddlewareAssignable } from '#~/index.js';
 import type Router from './Router.js';

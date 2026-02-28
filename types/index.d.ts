@@ -8,10 +8,12 @@ export { default as HttpError } from "#error/HttpError.js";
 export { default as NotFoundHttpError } from "#error/NotFoundHttpError.js";
 export { default as ServerHttpError } from "#error/ServerHttpError.js";
 export { default as RouteFacade } from "#facade/RouteFacade.js";
+export { default as ConvertsStringsToNullMiddleware } from "#middleware/ConvertsStringsToNullMiddleware.js";
 export { default as Middleware } from "#middleware/Middleware.js";
 export { default as MiddlewareHandler } from "#middleware/MiddlewareHandler.js";
 export { default as ParsesJsonBodyMiddleware } from "#middleware/ParsesJsonBodyMiddleware.js";
 export { default as ParsesQueryMiddleware } from "#middleware/ParsesQueryMiddleware.js";
+export { default as TrimsStringsMiddleware } from "#middleware/TrimsStringsMiddleware.js";
 export { default as ConfigurationProvider } from "#provider/ConfigurationProvider.js";
 export { default as EnvironmentProvider } from "#provider/EnvironmentProvider.js";
 export { default as Provider } from "#provider/Provider.js";
@@ -162,10 +164,12 @@ declare const _default: {
     NotFoundHttpError: typeof NotFoundHttpError;
     ServerHttpError: typeof ServerHttpError;
     RouteFacade: typeof RouteFacade;
+    ConvertsStringsToNullMiddleware: typeof ConvertsStringsToNullMiddleware;
     Middleware: typeof Middleware;
     MiddlewareHandler: typeof MiddlewareHandler;
     ParsesJsonBodyMiddleware: typeof ParsesJsonBodyMiddleware;
     ParsesQueryMiddleware: typeof ParsesQueryMiddleware;
+    TrimsStringsMiddleware: typeof TrimsStringsMiddleware;
     ConfigurationProvider: typeof ConfigurationProvider;
     EnvironmentProvider: typeof EnvironmentProvider;
     Provider: typeof Provider;
@@ -182,11 +186,15 @@ declare const _default: {
     FiniteAutomaton: typeof FiniteAutomaton;
 };
 export default _default;
-export type ContainerBinding<TContainer extends Container = any, TValue extends unknown = any> = {
+export type ContainerBinding<TContainer extends Container = any, TValue extends Object = any> = {
     concrete: ContainerBindingFactory<TContainer, TValue> | (new (...args: any[]) => TValue);
     shared: boolean;
 };
-export type ContainerBindingFactory<TContainer extends Container = any, TValue extends unknown = any, TAbstract extends new (...args: any[]) => TValue = any> = (container: TContainer, ...args: Partial<ConstructorParameters<TAbstract>>[]) => TValue;
+export type ContainerBindingFactory<TContainer extends Container = any, TValue extends Object = any, TAbstract extends new (...args: any[]) => TValue = any> = (container: TContainer, ...args: Partial<ConstructorParameters<TAbstract>>[]) => TValue;
+export type Dependable<TDependable extends new (...args: any[]) => any> = {
+    new: TDependable;
+    __dependencies__: { [K in keyof ConstructorParameters<TDependable>]: (new (...args: any[]) => ConstructorParameters<TDependable>[K]) | (() => ConstructorParameters<TDependable>[K]) | undefined; };
+};
 export type FiniteAutomatonTransition<TContext extends Object = any, TInput extends unknown = any> = (context: TContext, input: TInput, previousState: string | null) => string | null | undefined | void;
 export type HttpMethod = "ACL" | "BIND" | "CHECKOUT" | "CONNECT" | "COPY" | "DELETE" | "GET" | "HEAD" | "LINK" | "LOCK" | "M-SEARCH" | "MERGE" | "MKACTIVITY" | "MKCALENDAR" | "MKCOL" | "MOVE" | "NOTIFY" | "OPTIONS" | "PATCH" | "POST" | "PROPFIND" | "PROPPATCH" | "PURGE" | "PUT" | "QUERY" | "REBIND" | "REPORT" | "SEARCH" | "SOURCE" | "SUBSCRIBE" | "TRACE" | "UNBIND" | "UNLINK" | "UNLOCK" | "UNSUBSCRIBE";
 export type HttpStatusCode = 100 | 101 | 102 | 103 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226 | 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308 | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 421 | 422 | 423 | 424 | 425 | 426 | 428 | 429 | 431 | 451 | 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 509 | 510 | 511;

@@ -21,7 +21,7 @@ export default class Container {
      */
     private readonly _tracks;
     /**
-     * @template {*} [TValue = *]
+     * @template {Object} [TValue = *]
      *
      * @overload
      * @param {new (...args: *[]) => TValue} abstract
@@ -38,9 +38,9 @@ export default class Container {
      * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue), shared?: boolean]} args
      * @returns {void}
      */
-    bind<TValue extends unknown = any>(abstract: new (...args: any[]) => TValue, shared?: boolean | undefined): void;
+    bind<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, shared?: boolean | undefined): void;
     /**
-     * @template {*} [TValue = *]
+     * @template {Object} [TValue = *]
      *
      * @overload
      * @param {new (...args: *[]) => TValue} abstract
@@ -57,38 +57,39 @@ export default class Container {
      * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue), shared?: boolean]} args
      * @returns {void}
      */
-    bind<TValue extends unknown = any>(abstract: new (...args: any[]) => TValue, concrete: ContainerBindingFactory<this, TValue> | (new (...args: any[]) => TValue), shared?: boolean | undefined): void;
+    bind<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, concrete: ContainerBindingFactory<this, TValue> | (new (...args: any[]) => TValue), shared?: boolean | undefined): void;
     /**
-     * @template {*} [TValue = *]
+     * @template {Object} [TValue = *]
      *
      * @param {new (...args: *[]) => TValue} abstract
      * @returns {boolean}
      */
-    has<TValue extends unknown = any>(abstract: new (...args: any[]) => TValue): boolean;
+    has<TValue extends Object = any>(abstract: new (...args: any[]) => TValue): boolean;
     /**
-     * @template {*} [TValue = *]
+     * @template {Object} [TValue = *]
      *
      * @param {new (...args: *[]) => TValue} abstract
      * @param {TValue} instance
      * @returns {void}
      */
-    instance<TValue extends unknown = any>(abstract: new (...args: any[]) => TValue, instance: TValue): void;
+    instance<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, instance: TValue): void;
     /**
-     * @template {*} [TValue = *]
+     * @template {Object} [TValue = *]
+     * @template {new (...args: *[]) => TValue} [TAbstract = new (...args: *[]) => TValue]
      *
-     * @param {new (...args: *[]) => TValue} abstract
-     * @param {ConstructorParameters<abstract>} args
+     * @param {TAbstract} abstract
+     * @param {Partial<ConstructorParameters<TAbstract>>} args
      * @returns {TValue}
      */
-    make<TValue extends unknown = any>(abstract: new (...args: any[]) => TValue, ...args: ConstructorParameters<new (...args: any[]) => TValue>): TValue;
+    make<TValue extends Object = any, TAbstract extends new (...args: any[]) => TValue = new (...args: any[]) => TValue>(abstract: TAbstract, ...args: Partial<ConstructorParameters<TAbstract>>): TValue;
     /**
-     * @template {*} [TValue = *]
+     * @template {Object} [TValue = *]
      *
      * @param {new (...args: *[]) => TValue} abstract
      * @param {ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue)} [concrete = abstract]
      * @returns {void}
      */
-    singleton<TValue extends unknown = any>(abstract: new (...args: any[]) => TValue, concrete?: ContainerBindingFactory<this, TValue> | (new (...args: any[]) => TValue)): void;
+    singleton<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, concrete?: ContainerBindingFactory<this, TValue> | (new (...args: any[]) => TValue)): void;
 }
 import type { ContainerBindingFactory } from '#~/index.js';
 //# sourceMappingURL=Container.d.ts.map

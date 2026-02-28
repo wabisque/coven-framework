@@ -15,7 +15,7 @@ export default class Environment {
   /**
    * @private
    * @readonly
-   * @type {Record<string, *>}
+   * @type {Record<string, (boolean | number | string)?>}
    */
   _cache;
   /**
@@ -26,10 +26,10 @@ export default class Environment {
 
   /**
    * @readonly
-   * @type {Record<string, *>}
+   * @type {Record<string, (boolean | number | string)?>}
    */
   get all() {
-    const result = /** @type {Record<string, *>} */ ({});
+    const result = /** @type {Record<string, (boolean | number | string)?>} */ ({});
 
     for (const key of Object.keys(process.env))
       result[key] = this.get(key);
@@ -48,11 +48,11 @@ export default class Environment {
   }
 
   /**
-   * @param  {[string, ...string[]]} keys
-   * @returns {Record<string, *>}
+   * @param  {[key: string, ...others: string[]]} keys
+   * @returns {Record<string, (boolean | number | string)?>}
    */
   except(...keys) {
-    const result = /** @type {Record<string, *>} */ ({});
+    const result = /** @type {Record<string, (boolean | number | string)?>} */ ({});
 
     for (const key of Object.keys(process.env).filter(key => !keys.includes(key)))
       result[key] = this.get(key);
@@ -62,12 +62,12 @@ export default class Environment {
 
   /**
    * @param {string} key
-   * @param {*} [fallback = null]
-   * @returns {*}
+   * @param {(boolean | number | string)?} [fallback = null]
+   * @returns {(boolean | number | string)?}
    */
   get(key, fallback = null) {
     if (key in this._cache)
-      return this._cache[key] ?? fallback;
+      return structuredClone(this._cache[key]) ?? fallback;
 
     if (key in process.env && process.env[key] != null) {
       /**
@@ -125,11 +125,11 @@ export default class Environment {
   }
 
   /**
-   * @param {[string, ...string[]]} keys
-   * @returns {Record<string, *>}
+   * @param {[key: string, ...others: string[]]} keys
+   * @returns {Record<string, (boolean | number | string)?>}
    */
   only(...keys) {
-    const result = /** @type {Record<string, *>} */ ({});
+    const result = /** @type {Record<string, (boolean | number | string)?>} */ ({});
 
     for (const key of keys)
       result[key] = this.get(key);

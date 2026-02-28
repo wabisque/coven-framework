@@ -83,10 +83,10 @@ export default class Request {
      */
     readonly get content(): string;
     /**
-     * @param  {[string, ...string[]]} keys
+     * @param  {[key: string, ...others: string[]]} keys
      * @returns {Record<string, *>}
      */
-    except(keys_0: string, ...keys: string[]): Record<string, any>;
+    except(key: string, ...others: string[]): Record<string, any>;
     /**
      * @param {string} key
      * @param {*} fallback
@@ -99,10 +99,10 @@ export default class Request {
      */
     has(key: string): boolean;
     /**
-     * @param  {[string, ...string[]]} keys
+     * @param  {[key: string, ...others: string[]]} keys
      * @returns {Record<string, *>}
      */
-    only(keys_0: string, ...keys: string[]): Record<string, any>;
+    only(key: string, ...others: string[]): Record<string, any>;
 }
 import type Application from '#core/Application.js';
 import DataBag from '#util/DataBag.js';

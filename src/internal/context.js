@@ -15,7 +15,7 @@ const storage = new AsyncLocalStorage;
 export function getContext() {
   const request = storage.getStore();
 
-  if(!request)
+  if (!request)
     throw new Error('No request context available.');
 
   return request;

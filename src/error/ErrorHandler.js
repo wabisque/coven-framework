@@ -13,13 +13,13 @@ export default class ErrorHandler {
    * @returns {Response}
    */
   render(error, request = null) {
-    if(error instanceof HttpError)
+    if (error instanceof HttpError)
       return error.render();
 
     error = (error instanceof Error
       ? new ServerHttpError(error.message, { cause: error.cause })
       : new ServerHttpError);
-      
+
     return error.render();
   }
 

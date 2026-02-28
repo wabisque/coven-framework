@@ -57,10 +57,10 @@ export default class RouteBuilder<TController extends Object = any> {
      */
     build(): void;
     /**
-     * @param  {MiddlewareAssignable[]} middleware
+     * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {this}
      */
-    middleware(...middleware: MiddlewareAssignable[]): this;
+    middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): this;
     /**
      * @param {string} name
      * @returns {this}

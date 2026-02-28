@@ -34,13 +34,10 @@ export default class Application extends Container {
      */
     boot(): Promise<void>;
     /**
-     * @template {Provider} [TProvider = *]
-     *
-     * @param {new (...args: [app: Application, ...*]) => TProvider} provider
-     * @param {ConstructorParameters<provider> extends [*, ...infer IRest] ? IRest : never} args
+     * @param {[provider: typeof Provider, ...others: typeof Provider[]]} providers
      * @returns {void}
      */
-    register<TProvider extends Provider = any>(provider: new (...args: [app: Application, ...any]) => TProvider, ...args: ConstructorParameters<new (app: Application, ...args: any[]) => TProvider> extends [any, ...infer IRest] ? IRest : never): void;
+    register(provider: typeof Provider, ...others: (typeof Provider)[]): void;
     /**
      * @param {Request} request
      * @returns {Promise<Response>}

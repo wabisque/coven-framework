@@ -26,10 +26,10 @@ export default class Configuration {
      */
     readonly get all(): Record<string, any>;
     /**
-     * @param {[string, ...string[]]} keys
+     * @param {[key: string, ...others: string[]]} keys
      * @returns {Record<string, *>}
      */
-    except(keys_0: string, ...keys: string[]): Record<string, any>;
+    except(key: string, ...others: string[]): Record<string, any>;
     /**
      * @param {string} key
      * @param {*} [fallback]
@@ -46,10 +46,10 @@ export default class Configuration {
      */
     load(): Promise<void>;
     /**
-     * @param {[string, ...string[]]} keys
+     * @param {[key: string, ...others: string[]]} keys
      * @returns {Record<string, *>}
      */
-    only(keys_0: string, ...keys: string[]): Record<string, any>;
+    only(key: string, ...others: string[]): Record<string, any>;
 }
 import type Application from '#core/Application.js';
 //# sourceMappingURL=Configuration.d.ts.map

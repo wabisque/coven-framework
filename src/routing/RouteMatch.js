@@ -102,30 +102,30 @@ export default class RouteMatch {
      */
     const pipes = [];
 
-    for(const assignable of this._route.middleware) {
-      if(typeof assignable == 'string')
+    for (const assignable of this._route.middleware) {
+      if (typeof assignable == 'string')
         usables.push(...middlewareHandler.resolve(assignable));
       else
         usables.push(assignable);
     }
 
-    for(const usable of usables) {
+    for (const usable of usables) {
       /**
        * @type {typeof Middleware | MiddlewareAction}
        */
       let middleware;
       let args;
 
-      if(Array.isArray(usable)) {
-        const [ head, ...trail ] = usable;
+      if (Array.isArray(usable)) {
+        const [head, ...trail] = usable;
 
         middleware = head;
         args = trail;
       } else
         middleware = usable;
 
-      if(middleware == Middleware || Middleware.isPrototypeOf(middleware)) {
-        const instance = app.make(/** @type {typeof Middleware} */ (middleware));
+      if (middleware == Middleware || Middleware.isPrototypeOf(middleware)) {
+        const instance = app.make(/** @type {typeof Middleware} */(middleware));
 
         pipes.push(!!args
           ? /** @type {PipelinePipeExecutableEntity<Request, Response>} */ ([instance, ...args])

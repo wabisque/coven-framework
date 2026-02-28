@@ -42,7 +42,7 @@ export default class Configuration {
   }
 
   /**
-   * @param {[string, ...string[]]} keys
+   * @param {[key: string, ...others: string[]]} keys
    * @returns {Record<string, *>}
    */
   except(...keys) {
@@ -77,7 +77,7 @@ export default class Configuration {
   }
 
   /**
-   * @param {[string, ...string[]]} keys
+   * @param {[key: string, ...others: string[]]} keys
    * @returns {Record<string, *>} 
    */
   only(...keys) {
