@@ -71,7 +71,7 @@ export default class Environment {
 
     if (key in process.env && process.env[key] != null) {
       /**
-       * @type {*}
+       * @type {(boolean | number | string)?}
        */
       let value = process.env[key];
 

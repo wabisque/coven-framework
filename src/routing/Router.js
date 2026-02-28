@@ -64,7 +64,7 @@ export default class Router {
     this._fallback = new Route(
       ['ACL', 'BIND', 'CHECKOUT', 'CONNECT', 'COPY', 'DELETE', 'GET', 'HEAD', 'LINK', 'LOCK', 'M-SEARCH', 'MERGE', 'MKACTIVITY', 'MKCALENDAR', 'MKCOL', 'MOVE', 'NOTIFY', 'OPTIONS', 'PATCH', 'POST', 'PROPFIND', 'PROPPATCH', 'PURGE', 'PUT', 'QUERY', 'REBIND', 'REPORT', 'SEARCH', 'SOURCE', 'SUBSCRIBE', 'TRACE', 'UNBIND', 'UNLINK', 'UNLOCK', 'UNSUBSCRIBE'],
       '',
-      /** @type {*} */(action),
+      action,
       this._sanitizeMiddleware(middleware),
     );
   }
@@ -123,7 +123,7 @@ export default class Router {
     const route = new Route(
       methods,
       this._sanitizeSignature(signature),
-      /** @type {*} */(action),
+      action,
       this._sanitizeMiddleware(middleware),
       name
     );

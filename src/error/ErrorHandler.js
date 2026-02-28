@@ -16,9 +16,13 @@ export default class ErrorHandler {
     if (error instanceof HttpError)
       return error.render();
 
-    error = (error instanceof Error
-      ? new ServerHttpError(error.message, { cause: error.cause })
-      : new ServerHttpError);
+    if (error instanceof Error) {
+      const old = error;
+
+      error = new ServerHttpError(error.message, { cause: error.cause });
+      error.stack = old.stack;
+    } else
+      error = new ServerHttpError(String(error));
 
     return error.render();
   }

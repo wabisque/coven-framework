@@ -72,7 +72,7 @@ export default class RouteBuilder {
     this._router.register(
       this._methods,
       this._signature,
-      /** @type {*} */(this._action),
+      this._action,
       this._middleware,
       this._name
     );

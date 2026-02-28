@@ -49,7 +49,7 @@ export default class RouteFallbackBuilder {
       throw new Error('Route already built.');
 
     this._router.fallback(
-      /** @type {*} */(this._action),
+      this._action,
       this._middleware
     );
 
