@@ -40,6 +40,14 @@ export function config(key = undefined, fallback = undefined) {
 }
 
 /**
+ * @param {string} value
+ * @returns {string}
+ */
+export function encodeHtmlEntities(value) {
+  return value.replace(/[\u00A0-\u9999<>\&]/g, char => `&#x${char.charCodeAt(0).toString(16)};`);
+}
+
+/**
  * @overload
  * @returns {Environment}
  * 
@@ -140,74 +148,30 @@ export function toBuffer(value) {
 }
 
 /**
+ * @param {*} value
+ * @returns {string}
+ */
+export function toString(value) {
+  if(value == null)
+    return '';
+
+  if(typeof value != 'string') {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+
+  return value;
+}
+
+/**
  * @param {string} path
  * @returns {string}
  */
 export function trimHttpPath(path) {
   return path
-    .replace(/(^[\\\/]*)|[\\\/]+/g, '/')
-    .replace(/[\\\/]+$/g, '');
-}
-
-/**
- * @overload
- * @param {string} signature
- * @returns {boolean}
- * 
- * @overload
- * @param {string} signature
- * @param {true} assert
- * @returns {void}
- * 
- * @param {string} signature
- * @param {boolean} [assert=false]
- * @returns {boolean | void}
- */
-export function validateRouteSignature(signature, assert = false) {
-  const params = [...signature.matchAll(/\{(?<param>[^\}]*)\}/g)]
-    .map(match => {
-      /**
-       * @type {{name: string?, optional: boolean}}
-       */
-      const param = {
-        name: null,
-        optional: false,
-      };
-
-      if (match.groups?.param) {
-        const match0 = /(?<name>[A-Za-z_$][A-Za-z\d_$]*)(?<optional>\?)?/g.exec(match.groups.param);
-
-        param.name = match0?.groups?.name ?? match.groups?.param;
-        param.optional = !!match0?.groups?.optional;
-      }
-
-      return param;
-    });
-  const lastNonoptionalParamIndex = params.findLastIndex(param => !param.optional);
-  const firstOptionalParamIndex = params.findIndex(param => param.optional);
-  const invalidParam = params.find(param => !param.name?.match(/^[A-Za-z_$][A-Za-z\d_$]*$/g));
-  const duplicateParam = params.find((param, index, array) => array.findLastIndex(param0 => param0.name == param.name) != index);
-  const balancedBrackets = signature.match(/\{/g)?.length == signature.match(/\}/g)?.length;
-  const separatedBrackets = !signature.match(/\}\{/g);
-  const validParams = !invalidParam;
-  const uniqueParams = !duplicateParam;
-  const trailingOptionalParams = firstOptionalParamIndex < 0 || firstOptionalParamIndex > lastNonoptionalParamIndex;
-
-  if (!assert)
-    return balancedBrackets && separatedBrackets && validParams && uniqueParams && trailingOptionalParams;
-
-  if (!balancedBrackets)
-    throw new Error(`Invalid route "${signature}": Unbalanced braces.`);
-
-  if (!separatedBrackets)
-    throw new Error(`Invalid route "${signature}": Parameters cannot be adjacent.`);
-
-  if (!validParams)
-    throw new Error(`Invalid route "${signature}": Invalid parameter name "{${invalidParam?.name ?? ''}}".`);
-
-  if (!uniqueParams)
-    throw new Error(`Invalid route "${signature}": Duplicate parameter "{${duplicateParam?.name}}".`);
-
-  if (!trailingOptionalParams)
-    throw new Error(`Invalid route "${signature}": Required parameters cannot follow optional parameters.`);
+    .replace(/(^[\\/]*)|[\\/]+/g, '/')
+    .replace(/[\\/]+$/g, '');
 }

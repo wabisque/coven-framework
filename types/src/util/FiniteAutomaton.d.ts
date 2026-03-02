@@ -12,8 +12,9 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
      * @param {TContext} context
      * @param {TTransitions} transitions
      * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
+     * @param {string[]} [exits = []]
      */
-    constructor(input: Iterable<TInput>, context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never);
+    constructor(input: Iterable<TInput>, context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never, exits?: string[]);
     /**
      * @private
      * @type {TContext}
@@ -26,19 +27,28 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
     private _done;
     /**
      * @private
+     * @readonly
+     * @type {string[]}
+     */
+    private readonly _exits;
+    /**
+     * @private
+     * @readonly
      * @type {TContext}
      */
-    private _initialContext;
+    private readonly _initialContext;
     /**
      * @private
+     * @readonly
      * @type {string}
      */
-    private _initialState;
+    private readonly _initialState;
     /**
      * @private
+     * @readonly
      * @type {Iterable<TInput>}
      */
-    private _input;
+    private readonly _input;
     /**
      * @private
      * @type {string?}
@@ -51,9 +61,10 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
     private _state;
     /**
      * @private
+     * @readonly
      * @type {TTransitions}
      */
-    private _transitions;
+    private readonly _transitions;
     /**
      * @returns {void}
      */

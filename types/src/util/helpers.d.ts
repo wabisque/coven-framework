@@ -31,6 +31,11 @@ export function config(): Configuration;
  */
 export function config(key: string, fallback?: any): any;
 /**
+ * @param {string} value
+ * @returns {string}
+ */
+export function encodeHtmlEntities(value: string): string;
+/**
  * @overload
  * @returns {Environment}
  *

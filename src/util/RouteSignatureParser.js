@@ -32,7 +32,7 @@ export default class RouteSignatureParser {
           context.buffer += input;
         },
         SEPARATOR: (context, input) => {
-          if (/[\\\/]/.test(input))
+          if (/[\\/]/.test(input))
             return;
 
           context.tokens.push({ type: 'SEPARATOR', value: '/' });
@@ -49,7 +49,7 @@ export default class RouteSignatureParser {
           if (state == 'PARAMETER_REGEX')
             context.buffer += input;
           else if (state == 'LITERAL') {
-            if (/[\\\/]/.test(input))
+            if (/[\\/]/.test(input))
               return 'SEPARATOR';
 
             if (input != '{')
@@ -93,10 +93,10 @@ export default class RouteSignatureParser {
           if (input == '\\')
             return 'ESCAPE';
 
-          if (/[\(\[\{\<]/.test(input))
+          if (/[([{<]/.test(input))
             context.braces += input;
 
-          if (/[\)\]\}\>]/.test(input)) {
+          if (/[)\]}ƒ>]/.test(input)) {
             const brace = ({ ')': '(', ']': '[', '}': '{', '>': '<' })[input];
 
             if (brace != context.braces.at(-1))

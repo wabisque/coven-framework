@@ -4,10 +4,11 @@
 
 export default class QueryParser {
   /**
-   * @private
+   * @readonly
    * @type {RegExp}
    */
-  _regexp;
+  static INDEX_REGEXP = /^0|[1-9]\d*$/;
+
   /**
    * @private
    * @type {string}
@@ -24,8 +25,6 @@ export default class QueryParser {
    */
   constructor(query) {
     this._query = query;
-
-    this._regexp = /^0|[1-9]\d*$/;
   }
 
   /**
@@ -56,7 +55,7 @@ export default class QueryParser {
 
         for (let index = 0; index < segments.length - 1; index++) {
           let current = segments[index];
-          const indexedNext = !segments[index + 1] || this._regexp.test(segments[index + 1]);
+          const indexedNext = !segments[index + 1] || QueryParser.INDEX_REGEXP.test(segments[index + 1]);
 
           if (current in scope) {
             if (typeof scope[current] == 'object' && !!scope[current]) {
@@ -95,7 +94,7 @@ export default class QueryParser {
    * @returns {string}
    */
   _next(scope) {
-    return (Array.isArray(scope) ? scope.length : Math.max(-1, ...Object.keys(scope).filter(key => this._regexp.test(key)).map(Number)) + 1).toString();
+    return (Array.isArray(scope) ? scope.length : Math.max(-1, ...Object.keys(scope).filter(key => QueryParser.INDEX_REGEXP.test(key)).map(Number)) + 1).toString();
   }
 
   /**

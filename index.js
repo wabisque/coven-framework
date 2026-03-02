@@ -8,6 +8,9 @@ import HttpError from '#error/HttpError.js';
 import NotFoundHttpError from '#error/NotFoundHttpError.js';
 import ServerHttpError from '#error/ServerHttpError.js';
 import RouteFacade from '#facade/RouteFacade.js';
+import ManaCompiler from '#mana/ManaCompiler.js';
+import ManaDirective from '#mana/ManaDirective.js';
+import ManaManager from '#mana/ManaManager.js';
 import ConvertsStringsToNullMiddleware from '#middleware/ConvertsStringsToNullMiddleware.js';
 import Middleware from '#middleware/Middleware.js';
 import MiddlewareHandler from '#middleware/MiddlewareHandler.js';
@@ -78,6 +81,14 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
 
 /**
  * @typedef {100 | 101 | 102 | 103 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226 | 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308 | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 421 | 422 | 423 | 424 | 425 | 426 | 428 | 429 | 431 | 451 | 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 509 | 510 | 511} HttpStatusCode
+ */
+
+/**
+ * @typedef ManaToken
+ * @property {'EXPRESSION' | 'LITERAL'} type
+ * @property {string} source
+ * @property {string} [prefix]
+ * @property {string | [code: string, ...sanitizers: ((value: *) => string | Promise<string>)[]]} value
  */
 
 /**
@@ -242,6 +253,9 @@ export { default as HttpError } from '#error/HttpError.js';
 export { default as NotFoundHttpError } from '#error/NotFoundHttpError.js';
 export { default as ServerHttpError } from '#error/ServerHttpError.js';
 export { default as RouteFacade } from '#facade/RouteFacade.js';
+export { default as ManaCompiler } from '#mana/ManaCompiler.js';
+export { default as ManaDirective } from '#mana/ManaDirective.js';
+export { default as ManaManager } from '#mana/ManaManager.js';
 export { default as ConvertsStringsToNullMiddleware } from '#middleware/ConvertsStringsToNullMiddleware.js';
 export { default as Middleware } from '#middleware/Middleware.js';
 export { default as MiddlewareHandler } from '#middleware/MiddlewareHandler.js';
@@ -278,6 +292,9 @@ export default {
   NotFoundHttpError,
   ServerHttpError,
   RouteFacade,
+  ManaCompiler,
+  ManaDirective,
+  ManaManager,
   ConvertsStringsToNullMiddleware,
   Middleware,
   MiddlewareHandler,

@@ -12,6 +12,7 @@
     "#error/*": "./src/error/*",
     "#facade/*": "./src/facade/*",
     "#internal/*": "./src/internal/*",
+    "#mana/*": "./src/mana/*",
     "#provider/*": "./src/provider/*",
     "#middleware/*": "./src/middleware/*",
     "#routing/*": "./src/routing/*",
