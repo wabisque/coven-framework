@@ -22,8 +22,8 @@ export default class RouteSignatureParser {
         LITERAL: (context, input) => {
           const next = ({ '/': 'SEPARATOR', '\\': 'ESCAPE', '{': 'PARAMETER_START', '': 'END' })[input];
 
-          if (!!next) {
-            if (!!context.buffer)
+          if (next) {
+            if (context.buffer)
               context.tokens.push({ type: 'LITERAL', value: context.buffer }), context.buffer = '';
 
             return next;
@@ -69,7 +69,7 @@ export default class RouteSignatureParser {
         PARAMETER_NAME: (context, input) => {
           const next = ({ ':': 'PARAMETER_REGEXP_START', '?': 'PARAMETER_OPTIONAL', '}': 'PARAMETER_END' })[input];
 
-          if (!!next) {
+          if (next) {
             if (context.tokens.some(token => token.type == 'PARAMETER' && token.value == context.buffer))
               throw new Error(`Duplicate parameter: \`${context.buffer}\``);
 
@@ -115,7 +115,7 @@ export default class RouteSignatureParser {
         PARAMETER_REGEXP_END: (context, input) => {
           const next = ({ '?': 'PARAMETER_OPTIONAL', '}': 'PARAMETER_END' })[input];
 
-          if (!!next)
+          if (next)
             return next;
 
           throw new Error(`Unexpected \`${input}\``);
@@ -132,9 +132,9 @@ export default class RouteSignatureParser {
           if (input == '{')
             throw new Error('Unexpected `{` after `}`');
 
-          const token = /** @type {RouteSignatureParsingToken} */ (context.tokens.at(-1)), other = context.tokens.findLast(token => token.type == 'PARAMETER' && !!token.optional);
+          const token = /** @type {RouteSignatureParsingToken} */ (context.tokens.at(-1)), other = context.tokens.findLast(token => token.type == 'PARAMETER' && token.optional);
 
-          if (!!other && token != other)
+          if (other && token != other)
             throw new Error(`Required parameter [${token.value}] cannot follow optional parameter [${other.value}]`);
 
           return ({ '/': 'SEPARATOR', '\\': 'ESCAPE', '': 'END' })[input] ?? 'LITERAL';
@@ -176,9 +176,9 @@ export default class RouteSignatureParser {
           break;
         case 'PARAMETER': {
           // @ts-ignore
-          const next = tokens[index + 1], previous = tokens[index - 1], regexp = !!token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
+          const next = tokens[index + 1], previous = tokens[index - 1], regexp = token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
 
-          result += `(${previous.type == 'SEPARATOR' ? previous.value : ''}(?<${token.value}>${regexp}))${!!token.optional ? '?' : ''}`;
+          result += `(${previous.type == 'SEPARATOR' ? previous.value : ''}(?<${token.value}>${regexp}))${token.optional ? '?' : ''}`;
           break;
         }
         case 'LITERAL':

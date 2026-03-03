@@ -104,7 +104,7 @@ export default class Environment {
    * @returns {boolean}
    */
   has(key) {
-    return this.get(key) != null;
+    return process.env[key] !== undefined || this._cache[key] !== undefined;
   }
 
   /**
@@ -167,7 +167,7 @@ export default class Environment {
 
           this._insert(dependency, dictionary, tracks);
 
-          if (!!fallback)
+          if (fallback)
             this._insert(fallback, dictionary, tracks);
 
           const check = match.groups?.check;

@@ -5,22 +5,22 @@
  * @import { ManaToken } from '#~/index.js';
  */
 
-import { randomBytes, randomUUID } from 'node:crypto';
 import { compileFunction, createContext } from 'node:vm';
+
+import { manaUniquePrefix } from '#util/helpers.js';
 
 export default class ManaCompiler {
   /**
-   * @private
    * @readonly
    * @type {ManaManager}
    */
-  _manager;
+  manager;
 
   /**
    * @param {ManaManager} manager
    */
   constructor(manager) {
-    this._manager = manager;
+    this.manager = manager;
   }
 
   /**
@@ -40,14 +40,14 @@ export default class ManaCompiler {
     };
 
     const context = { ...data };
-    const dependencies = this._manager.dependencies;
-    
-    const prefix = '$template_scope_' + randomUUID().replace(/-/g, '_') + '_' + randomBytes(16).toString('hex');
+    const dependencies = this.manager.dependencies;
+
+    const prefix = manaUniquePrefix('$template_scope_');
     let code = `  if(${prefix}__called)\n    throw new Error('Template function already called');\n\n  ${prefix}__called = true;\n\n  return (async () => {\n    let ${prefix} = '';\n\n`;
 
-    for(const token of tokens) {
-      if(Array.isArray(token.value)) {
-        if(token.value.length > 1 && !!token.prefix) {
+    for (const token of tokens) {
+      if (Array.isArray(token.value)) {
+        if (token.value.length > 1 && token.prefix) {
           dependencies[token.prefix] = token.value.slice(1);
           code += `    ${prefix} += ${token.value.reduce((carry, value, index) => index == 0 ? `${value}` : `await ${token.prefix}[${index - 1}](${carry})`)};\n`;
           code += `    delete ${token.prefix};\n\n`;
@@ -58,7 +58,7 @@ export default class ManaCompiler {
     }
 
     code += `    return ${prefix};\n  })();\n`;
-    
+
     dependencies[`${prefix}__called`] = false;
 
     const fn = compileFunction(
@@ -66,7 +66,7 @@ export default class ManaCompiler {
       [],
       {
         parsingContext: createContext(context, contextOptions),
-        contextExtensions: [ createContext(dependencies, contextOptions) ],
+        contextExtensions: [createContext(dependencies, contextOptions)],
       },
     );
 
@@ -78,7 +78,7 @@ export default class ManaCompiler {
 
       return Promise.race([
         fn(),
-        new Promise((_, reject) => tid = setTimeout(() => reject(new Error(`Template rendering timed out after ${this._manager.timeout}ms`)), this._manager.timeout)),
+        new Promise((_, reject) => tid = setTimeout(() => reject(new Error(`Template rendering timed out after ${this.manager.timeout}ms`)), this.manager.timeout)),
       ])
         .finally(() => clearTimeout(tid));
     };
@@ -108,14 +108,14 @@ export default class ManaCompiler {
     let char = template[index];
 
     main: do {
-      const token = this._manager.try(template, index);
+      const token = this.manager.try(this, template, index);
 
-      if((token || !char) && buffer)
+      if ((token || !char) && buffer)
         tokens.push({ type: 'LITERAL', source: buffer, value: buffer }), buffer = '';
 
-      if(token)
+      if (token)
         tokens.push(token), index += token.source.length - 1;
-      else if(char)
+      else if (char)
         buffer += char;
     } while ((char = template[index + 1] ?? '', index++ < template.length));
 

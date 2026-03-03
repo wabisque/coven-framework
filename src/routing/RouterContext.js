@@ -23,7 +23,7 @@ export default class RouterContext {
   get middleware() {
     return this._stack.reduce(
       (acc, group) => {
-        if (!!group.middleware)
+        if (group.middleware)
           acc.push(...group.middleware);
 
         return acc;

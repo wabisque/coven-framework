@@ -5,6 +5,8 @@
  * @import Environment from '#env/Environment.js';
  */
 
+import { randomBytes, randomUUID } from 'node:crypto';
+
 import { getApp } from '#internal/app.js';
 import { getConfig } from '#internal/config.js';
 import { getContext } from '#internal/context.js';
@@ -67,6 +69,14 @@ export function env(key = undefined, fallback = undefined) {
     return env;
 
   return env.get(key, fallback);
+}
+
+/**
+ * @param {string} scope
+ * @returns {string}
+ */
+export function manaUniquePrefix(scope) {
+  return scope + randomUUID().replace(/-/g, '_') + randomBytes(16).toString('hex');
 }
 
 /**
@@ -152,10 +162,10 @@ export function toBuffer(value) {
  * @returns {string}
  */
 export function toString(value) {
-  if(value == null)
+  if (value == null)
     return '';
 
-  if(typeof value != 'string') {
+  if (typeof value != 'string') {
     try {
       return JSON.stringify(value);
     } catch {

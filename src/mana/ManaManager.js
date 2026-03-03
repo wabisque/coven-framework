@@ -1,5 +1,6 @@
 /**
  * @import ManaDirective from './ManaDirective.js';
+ * @import ManaCompiler from './ManaCompiler.js';
  * @import { ManaToken } from '#~/index.js';
  */
 
@@ -49,11 +50,11 @@ export default class ManaManager {
    * @returns {void}
    */
   provide(dependencies) {
-    for(const name in dependencies) {
-      if(!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(name))
+    for (const name in dependencies) {
+      if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(name))
         throw new Error(`Invalid dependency name "${name}".`);
 
-      if(name in this._dependencies)
+      if (name in this._dependencies)
         throw new Error(`Dependency with name "${name}" already exists.`);
 
       this._dependencies[name] = dependencies[name];
@@ -63,17 +64,30 @@ export default class ManaManager {
   /**
    * @param {string} source
    * @param {number} index
-   * @returns {ManaToken?}
+   * @returns {ManaDirective?}
    */
-  try(source, index) {
+  test(source, index = 0) {
     const { directive } = this._directives.reduce((carry, directive) => {
-      if(directive.matches(source, index) && directive.start.length > carry.strength) {
-        carry.directive = directive, carry.strength = directive.start.length;
-      }
+      const check = directive.test(source, index)
+        && (carry.level >= 0 && (directive.level > carry.level || directive.level < 0)
+          || directive.level == carry.level && directive.tab.length > carry.strength);
+
+      if (check)
+        carry.directive = directive, carry.strength = directive.tab.length, carry.level = directive.level;
 
       return carry;
-    }, { directive: /** @type {ManaDirective?} */ (null), strength: 0 });
+    }, { directive: /** @type {ManaDirective?} */ (null), strength: 0, level: 0 });
 
-    return !!directive ? directive.tokenize(source, index) : null;
+    return directive;
+  }
+
+  /**
+   * @param {ManaCompiler} compiler
+   * @param {string} source
+   * @param {number} index
+   * @returns {ManaToken?}
+   */
+  try(compiler, source, index = 0) {
+    return this.test(source, index)?.engage(compiler, source, index) ?? null;
   }
 }

@@ -22,7 +22,7 @@ export function getApp() {
  * @returns {void}
  */
 export function setApp(app) {
-  if (!!instance)
+  if (instance)
     throw new Error('Application already set.');
 
   instance = app;

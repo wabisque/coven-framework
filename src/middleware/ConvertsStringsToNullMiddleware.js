@@ -28,7 +28,7 @@ export default class ConvertsStringsToNullMiddleware extends Middleware {
     if (value == '')
       return null;
 
-    if (typeof value == 'object' && !!value) {
+    if (typeof value == 'object' && value) {
       for (const key in value)
         value[key] = this._convert(value[key]);
     }

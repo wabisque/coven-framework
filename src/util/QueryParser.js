@@ -39,7 +39,7 @@ export default class QueryParser {
    * @returns {Record<string, *>}
    */
   parse() {
-    if (!!this._result)
+    if (this._result)
       return structuredClone(this._result);
 
     this._result = Object.create(null);
@@ -58,7 +58,7 @@ export default class QueryParser {
           const indexedNext = !segments[index + 1] || QueryParser.INDEX_REGEXP.test(segments[index + 1]);
 
           if (current in scope) {
-            if (typeof scope[current] == 'object' && !!scope[current]) {
+            if (typeof scope[current] == 'object' && scope[current]) {
               if (Array.isArray(scope[current]) && !indexedNext)
                 scope[current] = { ...scope[current] };
 
@@ -75,7 +75,7 @@ export default class QueryParser {
       }
 
       if (key in scope) {
-        if (typeof scope[key] == 'object' && !!scope[key]) {
+        if (typeof scope[key] == 'object' && scope[key]) {
           const subkey = this._next(scope[key]);
 
           scope[key][subkey] = token.value;

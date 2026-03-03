@@ -127,11 +127,11 @@ export default class RouteMatch {
       if (middleware == Middleware || Middleware.isPrototypeOf(middleware)) {
         const instance = app.make(/** @type {typeof Middleware} */(middleware));
 
-        pipes.push(!!args
+        pipes.push(args
           ? /** @type {PipelinePipeExecutableEntity<Request, Response>} */ ([instance, ...args])
           : instance);
       } else
-        pipes.push(!!args
+        pipes.push(args
           ? /** @type {PipelinePipeExecutableAction<Request, Response>} */ ([middleware, ...args])
           : /** @type {MiddlewareAction} */ (middleware));
     }

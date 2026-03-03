@@ -9,7 +9,7 @@ import NotFoundHttpError from '#error/NotFoundHttpError.js';
 import ServerHttpError from '#error/ServerHttpError.js';
 import RouteFacade from '#facade/RouteFacade.js';
 import ManaCompiler from '#mana/ManaCompiler.js';
-import ManaDirective from '#mana/ManaDirective.js';
+import ManaDirective from '#~/src/mana/ManaExpressionDirective.js';
 import ManaManager from '#mana/ManaManager.js';
 import ConvertsStringsToNullMiddleware from '#middleware/ConvertsStringsToNullMiddleware.js';
 import Middleware from '#middleware/Middleware.js';
@@ -85,7 +85,7 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
 
 /**
  * @typedef ManaToken
- * @property {'EXPRESSION' | 'LITERAL'} type
+ * @property {'ESCAPE' | 'EXPRESSION' | 'LITERAL'} type
  * @property {string} source
  * @property {string} [prefix]
  * @property {string | [code: string, ...sanitizers: ((value: *) => string | Promise<string>)[]]} value
@@ -254,7 +254,7 @@ export { default as NotFoundHttpError } from '#error/NotFoundHttpError.js';
 export { default as ServerHttpError } from '#error/ServerHttpError.js';
 export { default as RouteFacade } from '#facade/RouteFacade.js';
 export { default as ManaCompiler } from '#mana/ManaCompiler.js';
-export { default as ManaDirective } from '#mana/ManaDirective.js';
+export { default as ManaDirective } from '#~/src/mana/ManaExpressionDirective.js';
 export { default as ManaManager } from '#mana/ManaManager.js';
 export { default as ConvertsStringsToNullMiddleware } from '#middleware/ConvertsStringsToNullMiddleware.js';
 export { default as Middleware } from '#middleware/Middleware.js';

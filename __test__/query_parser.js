@@ -14,7 +14,7 @@ function parse(query) {
         const next = segments[index + 1];
 
         if (current in scope) {
-          if (typeof scope[current] == 'object' && !!scope[current]) {
+          if (typeof scope[current] == 'object' && scope[current]) {
             if (Array.isArray(scope[current]) && next && !/^0|[1-9]\d*$/.test(next))
               scope[current] = { ...scope[current] };
 
@@ -31,7 +31,7 @@ function parse(query) {
     }
 
     if (key in scope) {
-      if (typeof scope[key] == 'object' && !!scope[key]) {
+      if (typeof scope[key] == 'object' && scope[key]) {
         const subkey = (Array.isArray(scope[key]) ? scope[key].length : Math.max(-1, ...Object.keys(scope[key]).filter(key => /^0|[1-9]\d*$/.test(key)).map(Number)) + 1);
 
         scope[key][subkey] = token.value;

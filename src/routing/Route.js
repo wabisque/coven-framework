@@ -93,7 +93,7 @@ export default class Route {
     if (this._methods.includes(method)) {
       const match = this._regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
 
-      if (!!match) {
+      if (match) {
         const params = match.groups ?? {};
 
         for (const key in params) {

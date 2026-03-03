@@ -90,7 +90,7 @@ function parse(signature) {
         };
 
         if (input in map) {
-          if (!!context.buffer) {
+          if (context.buffer) {
             context.tokens.push({ type: 'LIT', value: context.buffer });
             context.buffer = '';
           }
@@ -224,9 +224,9 @@ function parse(signature) {
           throw new Error('Unexpected `{` after `}`');
 
         const token = context.tokens.at(-1);
-        const optionalToken = context.tokens.findLast(token => token.type == 'PARAM' && !!token.optional);
+        const optionalToken = context.tokens.findLast(token => token.type == 'PARAM' && token.optional);
 
-        if (!!optionalToken && token != optionalToken)
+        if (optionalToken && token != optionalToken)
           throw new Error(`Required parameter [${token.value}] cannot follow optional parameter [${optionalToken.value}]`);
 
         return ({
@@ -254,9 +254,9 @@ function parse(signature) {
         case 'PARAM': {
           const next = tokens[index + 1];
           const prev = tokens[index - 1];
-          const regexp = !!token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
+          const regexp = token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value?.[0] ?? '/')}]+`;
 
-          acc += `(${prev.type == 'SEP' ? prev.value : ''}(?<${token.value}>${regexp}))${!!token.optional ? '?' : ''}`;
+          acc += `(${prev.type == 'SEP' ? prev.value : ''}(?<${token.value}>${regexp}))${token.optional ? '?' : ''}`;
           break;
         }
         default:

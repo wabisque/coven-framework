@@ -104,7 +104,7 @@ export default class DataBag {
     if (key.includes('.')) {
       const [head, ...trail] = key.split('.');
 
-      if (head in scope && typeof scope[head] == 'object' && !!scope[head])
+      if (head in scope && typeof scope[head] == 'object' && scope[head])
         return this._dig(trail.join('.'), scope[head]);
     }
 
@@ -125,7 +125,7 @@ export default class DataBag {
     for (let index = 0; index < splits.length; index++) {
       const split = splits[index];
 
-      if (!(split in scope && typeof scope[split] == 'object' && !!scope[split]))
+      if (!(split in scope && typeof scope[split] == 'object' && scope[split]))
         scope[split] = {};
 
       const keys = Object.keys(scope[split]).concat(splits[index + 1] ?? tail);

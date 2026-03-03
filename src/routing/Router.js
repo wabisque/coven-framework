@@ -58,7 +58,7 @@ export default class Router {
    * @returns {void}
    */
   fallback(action, middleware = undefined) {
-    if (!!this._fallback)
+    if (this._fallback)
       throw new Error('Fallback route already set.');
 
     this._fallback = new Route(
@@ -94,11 +94,11 @@ export default class Router {
     for (const route of this._routes) {
       const params = route.matches(method, url);
 
-      if (!!params)
+      if (params)
         return new RouteMatch(route, params);
     }
 
-    if (!!this._fallback)
+    if (this._fallback)
       return new RouteMatch(this._fallback, {});
 
     return null;
@@ -142,7 +142,7 @@ export default class Router {
   _sanitizeMiddleware(middleware = undefined) {
     const result = this._context.middleware;
 
-    if (!!middleware)
+    if (middleware)
       result.push(...middleware);
 
     return result;
