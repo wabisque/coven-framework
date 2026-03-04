@@ -84,11 +84,30 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
  */
 
 /**
+ * @typedef ManaAssembly
+ * @property {string} code
+ * @property {string} accumulator
+ * @property {Record<string, ManaSanitizer[]>} [sanitizers]
+ */
+
+/**
+ * @callback ManaRenderer
+ * @returns {Promise<string>}
+ */
+
+/**
+ * @callback ManaSanitizer
+ * @param {*} value
+ * @returns {string | Promise<string>}
+ */
+
+/**
  * @typedef ManaToken
  * @property {'ESCAPE' | 'EXPRESSION' | 'LITERAL'} type
  * @property {string} source
- * @property {string} [prefix]
- * @property {string | [code: string, ...sanitizers: ((value: *) => string | Promise<string>)[]]} value
+ * @property {string} value
+ * @property {boolean} [executable]
+ * @property {ManaSanitizer[]} [sanitizers]
  */
 
 /**

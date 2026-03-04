@@ -76,7 +76,7 @@ export function env(key = undefined, fallback = undefined) {
  * @returns {string}
  */
 export function manaUniquePrefix(scope) {
-  return scope + randomUUID().replace(/-/g, '_') + randomBytes(16).toString('hex');
+  return scope + randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex');
 }
 
 /**

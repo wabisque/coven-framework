@@ -124,8 +124,9 @@ export default class ManaExpressionDirective extends ManaDirective {
     return {
       type: 'EXPRESSION',
       source: input.slice(0, result.index),
-      prefix: manaUniquePrefix('$expression_dependency_scope_'),
-      value: this._mute ? '' : [`(${result.output})`, toString, ...this._sanitizer ? [this._sanitizer] : []],
+      value: this._mute ? '' : `(${result.output})`,
+      executable: !this._mute,
+      sanitizers: [toString, ...this._sanitizer ? [this._sanitizer] : []],
     };
   }
 }

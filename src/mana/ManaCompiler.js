@@ -2,7 +2,7 @@
  * @import { CreateContextOptions } from 'node:vm';
  * 
  * @import ManaManager from './ManaManager.js';
- * @import { ManaToken } from '#~/index.js';
+ * @import { ManaAssembly, ManaRenderer, ManaToken } from '#~/index.js';
  */
 
 import { compileFunction, createContext } from 'node:vm';
@@ -25,10 +25,47 @@ export default class ManaCompiler {
 
   /**
    * @param {ManaToken[]} tokens
-   * @param {Record<*, *>} [data = {}]
-   * @returns {() => Promise<string>}
+   * @returns {ManaAssembly}
    */
-  compile(tokens, data = undefined) {
+  assemble(tokens) {
+    /**
+     * @type {ManaAssembly}
+     */
+    const assembly = {
+      code: '',
+      accumulator: manaUniquePrefix('$accumulator'),
+    };
+
+    assembly.code += `  if(${assembly.accumulator}_executed)\n    throw new Error('Template function already called');\n\n  ${assembly.accumulator}_called = true;\n\n  return (async () => {\n    let ${assembly.accumulator} = '';\n\n`;
+
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
+
+      if (token.executable) {
+        if (token.sanitizers?.length) {
+          const name = manaUniquePrefix('$sanitizer');
+
+          assembly.code += `    ${assembly.accumulator} += (${token.sanitizers.reduce((carry, value, index) => `await ${name}[${index}](${carry})`, token.value)});\n`;
+          assembly.code += `    delete ${name};\n\n`;
+          (assembly.sanitizers ??= {})[name] = token.sanitizers;
+        } else
+          assembly.code += `    ${assembly.accumulator} += (${token.value});\n\n`;
+      }
+      else
+        assembly.code += `    ${assembly.accumulator} += ${JSON.stringify(token.value)};\n\n`;
+    }
+
+    assembly.code += `    return ${assembly.accumulator};\n  })();\n`;
+
+    return assembly;
+  }
+
+  /**
+   * @param {ManaAssembly} assembly
+   * @param {Record<*, *>} [data = {}]
+   * @returns {ManaRenderer}
+   */
+  compile(assembly, data = undefined) {
     /**
      * @type {CreateContextOptions}
      */
@@ -38,31 +75,14 @@ export default class ManaCompiler {
         wasm: false,
       },
     };
-
     const context = { ...data };
-    const dependencies = this.manager.dependencies;
-
-    const prefix = manaUniquePrefix('$template_scope_');
-    let code = `  if(${prefix}__called)\n    throw new Error('Template function already called');\n\n  ${prefix}__called = true;\n\n  return (async () => {\n    let ${prefix} = '';\n\n`;
-
-    for (const token of tokens) {
-      if (Array.isArray(token.value)) {
-        if (token.value.length > 1 && token.prefix) {
-          dependencies[token.prefix] = token.value.slice(1);
-          code += `    ${prefix} += ${token.value.reduce((carry, value, index) => index == 0 ? `${value}` : `await ${token.prefix}[${index - 1}](${carry})`)};\n`;
-          code += `    delete ${token.prefix};\n\n`;
-        } else
-          code += `    ${prefix} += (${token.value[0]});\n\n`;
-      } else
-        code += `    ${prefix} += ${JSON.stringify(token.value)};\n\n`;
-    }
-
-    code += `    return ${prefix};\n  })();\n`;
-
-    dependencies[`${prefix}__called`] = false;
-
+    const dependencies = {
+      ...this.manager.dependencies,
+      ...assembly.sanitizers,
+      [`${assembly.accumulator}_executed`]: false,
+    };
     const fn = compileFunction(
-      code,
+      assembly.code,
       [],
       {
         parsingContext: createContext(context, contextOptions),
@@ -91,7 +111,8 @@ export default class ManaCompiler {
    */
   async render(template, data = {}) {
     const tokens = this.tokenize(template);
-    const fn = this.compile(tokens, data);
+    const assembly = this.assemble(tokens);
+    const fn = this.compile(assembly, data);
 
     return await fn();
   }

@@ -29,11 +29,6 @@ const data = {
   message: 'Hello World!',
 };
 
-// console.log(compiler.tokenize(template));
-// console.log('='.repeat(50));
-
 const html = await compiler.render(template, data);
-
-console.log(manager);
 
 console.log(html);
