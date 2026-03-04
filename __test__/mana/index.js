@@ -11,7 +11,7 @@ const manager = new ManaManager();
 manager.extend(
   new ManaEscapeDirective(undefined, -1),
   new ManaExpressionDirective('{{--', '--}}', undefined, undefined, true),
-  new ManaExpressionDirective('{{', '}}', encodeHtmlEntities),
+  new ManaExpressionDirective('{{', '}}', undefined, encodeHtmlEntities),
   new ManaExpressionDirective('{!!', '!!}'),
 );
 

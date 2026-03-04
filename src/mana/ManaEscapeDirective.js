@@ -22,19 +22,18 @@ export default class ManaEscapeDirective extends ManaDirective {
    * @returns {ManaToken?}
    */
   engage(compiler, source, index) {
-    console.log('ESCAPE', source, index);
     if (!this.test(source, index))
       return null;
 
-    const nextIndex = index + this.tab.length;
-    const value = compiler.manager.test(source, nextIndex) ? (source[nextIndex] ?? '') : '';
+    const token = compiler.manager.try(compiler, source, index + 1);
 
-    console.log({ value });
+    if (!token)
+      return null;
 
     return {
       type: 'ESCAPE',
-      source: this.tab + value,
-      value: value || this.tab,
+      source: this.tab + token.source,
+      value: token.source,
     };
   }
 }

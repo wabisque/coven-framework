@@ -126,7 +126,7 @@ export default class ManaExpressionDirective extends ManaDirective {
       source: input.slice(0, result.index),
       value: this._mute ? '' : `(${result.output})`,
       executable: !this._mute,
-      sanitizers: [toString, ...this._sanitizer ? [this._sanitizer] : []],
+      decorators: [toString, ...this._sanitizer ? [this._sanitizer] : []],
     };
   }
 }

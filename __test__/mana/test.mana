@@ -16,8 +16,9 @@
   <p>{{ '<img src="" onerror="console.log()">' }}</p>
 
   <p>{!! '<img src="" onerror="console.log()">' !!}</p>
+  @@
 
-  <p>{!! $escape('<img src="" onerror="console.log()">') !!}</p>
+  <p>@{!! $escape('<img src="" onerror="console.log()">') !!}</p>
 </body>
 
 </html>

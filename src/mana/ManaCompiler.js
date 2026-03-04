@@ -33,29 +33,36 @@ export default class ManaCompiler {
      */
     const assembly = {
       code: '',
-      accumulator: manaUniquePrefix('$accumulator'),
+      state: {}
     };
+    const key = manaUniquePrefix('$template');
 
-    assembly.code += `  if(${assembly.accumulator}_executed)\n    throw new Error('Template function already called');\n\n  ${assembly.accumulator}_called = true;\n\n  return (async () => {\n    let ${assembly.accumulator} = '';\n\n`;
+    assembly.code += `  if(${key}_executed)\n    throw new Error('Template function already called');\n\n  ${key}_called = true;\n\n  return (async () => {\n    let ${key} = '';\n\n`;
 
     for (let index = 0; index < tokens.length; index++) {
       const token = tokens[index];
 
       if (token.executable) {
-        if (token.sanitizers?.length) {
-          const name = manaUniquePrefix('$sanitizer');
+        if (token.decorators?.length) {
+          const name = manaUniquePrefix('$decorators');
 
-          assembly.code += `    ${assembly.accumulator} += (${token.sanitizers.reduce((carry, value, index) => `await ${name}[${index}](${carry})`, token.value)});\n`;
+          assembly.code += `    ${key} += (${token.decorators.reduce((carry, value, index) => `await ${name}[${index}](${carry})`, token.value)});\n`;
           assembly.code += `    delete ${name};\n\n`;
-          (assembly.sanitizers ??= {})[name] = token.sanitizers;
+          (assembly.state ??= {})[name] = token.decorators;
         } else
-          assembly.code += `    ${assembly.accumulator} += (${token.value});\n\n`;
+          assembly.code += `    ${key} += (${token.value});\n\n`;
       }
       else
-        assembly.code += `    ${assembly.accumulator} += ${JSON.stringify(token.value)};\n\n`;
+        assembly.code += `    ${key} += ${JSON.stringify(token.value)};\n\n`;
     }
 
-    assembly.code += `    return ${assembly.accumulator};\n  })();\n`;
+    assembly.code += `    return ${key};\n  })();\n`;
+    assembly.state[`${key}_executed`] = false;
+
+    console.log(tokens);
+    console.log('-'.repeat(50));
+    console.log(assembly.code);
+    console.log('-'.repeat(50));
 
     return assembly;
   }
@@ -78,8 +85,7 @@ export default class ManaCompiler {
     const context = { ...data };
     const dependencies = {
       ...this.manager.dependencies,
-      ...assembly.sanitizers,
-      [`${assembly.accumulator}_executed`]: false,
+      ...assembly.state,
     };
     const fn = compileFunction(
       assembly.code,
