@@ -1,7 +1,8 @@
 /**
- * @import Router from './Router.js';
  * @import { MiddlewareAssignable, RouteAction } from '#~/index.js';
  */
+
+import Route from './Route.js';
 
 /**
  * @template {Object} [TController = *]
@@ -15,45 +16,27 @@ export default class RouteFallbackBuilder {
   _action;
   /**
    * @private
-   * @type {boolean}
-   */
-  _done;
-  /**
-   * @private
    * @type {MiddlewareAssignable[] | undefined}
    */
   _middleware;
-  /**
-   * @private
-   * @readonly
-   * @type {Router}
-   */
-  _router;
 
   /**
-   * @param {Router} router
    * @param {RouteAction<TController>} action
    */
-  constructor(router, action) {
-    this._router = router;
+  constructor(action) {
     this._action = action;
-
-    this._done = false;
   }
 
   /**
-   * @returns {void}
+   * @returns {Route}
    */
   build() {
-    if (this._done)
-      throw new Error('Route already built.');
-
-    this._router.fallback(
+    return new Route(
+      '*',
+      '',
       this._action,
-      this._middleware
+      this._middleware,
     );
-
-    this._done = true;
   }
 
   /**

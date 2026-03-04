@@ -27,7 +27,7 @@ export default class Route {
   /**
    * @private
    * @readonly
-   * @type {HttpMethod[]}
+   * @type {'*' | [HttpMethod, ...HttpMethod[]]}
    */
   _methods;
   /**
@@ -45,10 +45,10 @@ export default class Route {
 
   /**
    * @readonly
-   * @type {HttpMethod[]}
+   * @type {'*' | [HttpMethod, ...HttpMethod[]]}
    */
   get methods() {
-    return [...this._methods];
+    return Array.isArray(this._methods) ? [...this._methods] : this._methods;
   }
 
   /**
@@ -68,14 +68,14 @@ export default class Route {
   }
 
   /**
-   * @param {HttpMethod[]} methods
+   * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware = []]
    * @param {string?} [name = null]
    */
   constructor(methods, signature, action, middleware = [], name = null) {
-    this._methods = [...new Set(methods)];
+    this._methods = this._sanitizeMethods(methods);
     this.signature = trimHttpPath(signature);
     this.action = action;
     this._middleware = middleware;
@@ -90,7 +90,7 @@ export default class Route {
    * @returns {Record<string, string>?}
    */
   matches(method, url) {
-    if (this._methods.includes(method)) {
+    if (this._methods == '*' || this._methods.includes(method)) {
       const match = this._regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
 
       if (match) {
@@ -108,5 +108,26 @@ export default class Route {
     }
 
     return null;
+  }
+
+  /**
+   * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+   * @returns {'*' | [HttpMethod, ...HttpMethod[]]}
+   */
+  _sanitizeMethods(methods) {
+    if (typeof methods == 'string')
+      return methods;
+
+    /**
+     * @type {[HttpMethod, ...HttpMethod[]]}
+     */
+    const result = [methods[0]];
+
+    for (let i = 1; i < methods.length; i++) {
+      if (!result.includes(methods[i]))
+        result.push(methods[i]);
+    }
+
+    return result;
   }
 }

@@ -1,9 +1,10 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteActionFunction, RouteActionTuple, RouteGroup, RouteGroupCallback } from '#~/index.js';
- * @import Application from '#core/Application.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~/index.js';
  */
 
 import Route from './Route.js';
+import RouteBuilder from './RouteBuilder.js';
+import RouteFallbackBuilder from './RouteFallbackBuilder.js';
 import RouteMatch from './RouteMatch.js';
 import RouterContext from './RouterContext.js';
 import { trimHttpPath } from '#util/helpers.js';
@@ -18,9 +19,9 @@ export default class Router {
   /**
    * @private
    * @readonly
-   * @type {Application}
+   * @type {[builder: RouteBuilder, offset: number][]}
    */
-  _app;
+  _builders;
   /**
    * @private
    * @readonly
@@ -34,35 +35,49 @@ export default class Router {
   _fallback;
   /**
    * @private
+   * @type {RouteFallbackBuilder | undefined}
+   */
+  _fallbackBuilder;
+  /**
+   * @private
    * @readonly
    * @type {Route[]}
    */
   _routes;
 
-  /**
-   * @param {Application} app
-   */
-  constructor(app) {
-    this._app = app;
-
+  constructor() {
     this._aliases = {};
     this._context = new RouterContext;
     this._routes = [];
+    this._builders = [];
   }
 
   /**
    * @template {Object} [TController = *]
    * 
+   * @overload
+   * @param {RouteFallbackBuilder<TController>} builder
+   * @returns {void}
+   * 
+   * @overload
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
    * @returns {void}
+   * 
+   * @param {*[]} args
+   * @returns {void}
    */
-  fallback(action, middleware = undefined) {
-    if (this._fallback)
+  fallback(...args) {
+    if (this._fallback || this._fallbackBuilder)
       throw new Error('Fallback route already set.');
 
+    if (args[0] instanceof RouteFallbackBuilder)
+      return void (this._fallbackBuilder = args[0]);
+
+    const [action, middleware] = args;
+
     this._fallback = new Route(
-      ['ACL', 'BIND', 'CHECKOUT', 'CONNECT', 'COPY', 'DELETE', 'GET', 'HEAD', 'LINK', 'LOCK', 'M-SEARCH', 'MERGE', 'MKACTIVITY', 'MKCALENDAR', 'MKCOL', 'MOVE', 'NOTIFY', 'OPTIONS', 'PATCH', 'POST', 'PROPFIND', 'PROPPATCH', 'PURGE', 'PUT', 'QUERY', 'REBIND', 'REPORT', 'SEARCH', 'SOURCE', 'SUBSCRIBE', 'TRACE', 'UNBIND', 'UNLINK', 'UNLOCK', 'UNSUBSCRIBE'],
+      '*',
       '',
       action,
       this._sanitizeMiddleware(middleware),
@@ -91,6 +106,8 @@ export default class Router {
    * @param {string} url
    */
   match(method, url) {
+    this._resolve();
+
     for (const route of this._routes) {
       const params = route.matches(method, url);
 
@@ -107,31 +124,66 @@ export default class Router {
   /**
    * @template {Object} [TController = *]
    * 
-   * @param {HttpMethod[]} methods
+   * @overload
+   * @param {RouteBuilder<TController>} builder
+   * @returns {void}
+   * 
+   * @overload
+   * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
    * @param {string} [name]
    * @returns {void}
+   * 
+   * @param {*[]} args
+   * @returns {void}
    */
-  register(methods, signature, action, middleware = undefined, name = undefined) {
-    name = this._sanitizeName(name);
+  register(...args) {
+    if (args[0] instanceof RouteBuilder)
+      return void this._builders.push([args[0], this._routes.length]);
+
+    const [methods, , action] = args;
+    const signature = this._sanitizeSignature(args[1]);
+    const middleware = this._sanitizeMiddleware(args[3])
+    const name = this._sanitizeName(args[4]);
 
     if (typeof name == 'string' && name in this._aliases)
       throw new Error(`Route named '${name}' already exists`);
 
     const route = new Route(
       methods,
-      this._sanitizeSignature(signature),
+      signature,
       action,
-      this._sanitizeMiddleware(middleware),
-      name
+      middleware,
+      name,
     );
 
     if (typeof name == 'string')
       this._aliases[name] = route;
 
     this._routes.push(route);
+  }
+
+  _resolve() {
+    for (let index = 0; index < this._builders.length; index++) {
+      const [builder, offset] = this._builders[index];
+      const route = builder.build();
+
+      if (typeof route.name == 'string') {
+        if (route.name in this._aliases)
+          throw new Error(`Route named '${route.name}' already exists`);
+
+        this._aliases[route.name] = route;
+      }
+
+      this._routes.splice(offset + index, 0, route);
+    }
+
+    if (this._fallbackBuilder)
+      this._fallback = this._fallbackBuilder.build(), this._fallbackBuilder = undefined;
+
+    this._builders.splice(0, this._builders.length);
   }
 
   /**

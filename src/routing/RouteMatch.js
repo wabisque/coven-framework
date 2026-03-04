@@ -31,7 +31,7 @@ export default class RouteMatch {
 
   /**
    * @readonly
-   * @type {HttpMethod[]}
+   * @type {'*' | [HttpMethod, ...HttpMethod[]]}
    */
   get methods() {
     return this._route.methods;

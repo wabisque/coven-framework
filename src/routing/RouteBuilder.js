@@ -1,7 +1,8 @@
 /**
- * @import Router from './Router.js';
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteActionFunction, RouteActionTuple } from '#~/index.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~/index.js';
  */
+
+import Route from './Route.js';
 
 /**
  * @template {Object} [TController = *]
@@ -15,13 +16,8 @@ export default class RouteBuilder {
   _action;
   /**
    * @private
-   * @type {boolean}
-   */
-  _done;
-  /**
-   * @private
    * @readonly
-   * @type {HttpMethod[]}
+   * @type {'*' | [HttpMethod, ...HttpMethod[]]}
    */
   _methods;
   /**
@@ -37,47 +33,32 @@ export default class RouteBuilder {
   /**
    * @private
    * @readonly
-   * @type {Router}
-   */
-  _router;
-  /**
-   * @private
-   * @readonly
    * @type {string}
    */
   _signature;
 
   /**
-   * @param {Router} router
-   * @param {HttpMethod[]} methods
+   * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
    */
-  constructor(router, methods, signature, action) {
-    this._router = router;
+  constructor(methods, signature, action) {
     this._methods = methods;
     this._signature = signature;
     this._action = action;
-
-    this._done = false;
   }
 
   /**
-   * @returns {void}
+   * @returns {Route}
    */
   build() {
-    if (this._done)
-      throw new Error('Route already built.');
-
-    this._router.register(
+    return new Route(
       this._methods,
       this._signature,
       this._action,
       this._middleware,
       this._name
     );
-
-    this._done = true;
   }
 
   /**

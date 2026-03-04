@@ -47,7 +47,9 @@ export default class RouteFacade {
    * @returns {RouteFallbackBuilder}
    */
   static fallback(action) {
-    return new RouteFallbackBuilder(this._router, action);
+    const builder = new RouteFallbackBuilder(action);
+
+    return this._router.fallback(builder), builder;
   }
 
   /**
@@ -80,18 +82,19 @@ export default class RouteFacade {
   /**
    * @template {Object} [TController = *]
    * 
-   * @param {HttpMethod | HttpMethod[]} methods
+   * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @returns {RouteBuilder}
    */
   static match(methods, signature, action) {
-    return new RouteBuilder(
-      this._router,
-      Array.isArray(methods) ? methods : [methods],
+    const builder = new RouteBuilder(
+      (methods == '*' || Array.isArray(methods)) ? methods : [methods],
       signature,
       action,
     );
+
+    return this._router.register(builder), builder;
   }
 
   /**
@@ -154,7 +157,7 @@ export default class RouteFacade {
   /**
    * @template {Object} [TController = *]
    * 
-   * @param {HttpMethod | HttpMethod[]} methods
+   * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
@@ -163,7 +166,7 @@ export default class RouteFacade {
    */
   static route(methods, signature, action, middleware = undefined, name = undefined) {
     this._router.register(
-      Array.isArray(methods) ? methods : [methods],
+      (methods == '*' || Array.isArray(methods)) ? methods : [methods],
       signature,
       action,
       middleware,
