@@ -19,8 +19,8 @@ export default class RouteSignatureParser {
       '/' + source,
       { tokens: [], buffer: '', braces: '' },
       {
-        LITERAL: (context, input) => {
-          const next = ({ '/': 'SEPARATOR', '\\': 'ESCAPE', '{': 'PARAMETER_START', '': 'END' })[input];
+        LITERAL: (context, char = '') => {
+          const next = { '/': 'SEPARATOR', '\\': 'ESCAPE', '{': 'PARAMETER_START', '': 'END' }[char];
 
           if (next) {
             if (context.buffer)
@@ -29,45 +29,45 @@ export default class RouteSignatureParser {
             return next;
           }
 
-          context.buffer += input;
+          context.buffer += char;
         },
-        SEPARATOR: (context, input) => {
-          if (/[\\/]/.test(input))
+        SEPARATOR: (context, char = '') => {
+          if (/[\\/]/.test(char))
             return;
 
           context.tokens.push({ type: 'SEPARATOR', value: '/' });
 
-          if (!input)
+          if (!char)
             return 'END';
 
-          return input == '{' ? 'PARAMETER_START' : (context.buffer += input, 'LITERAL');
+          return char == '{' ? 'PARAMETER_START' : (context.buffer += char, 'LITERAL');
         },
-        ESCAPE: (context, input, state) => {
-          if (!input)
+        ESCAPE: (context, char = '', state = null) => {
+          if (!char)
             throw new Error('Unexpected `END_OF_INPUT` after `\\`');
 
           if (state == 'PARAMETER_REGEX')
-            context.buffer += input;
+            context.buffer += char;
           else if (state == 'LITERAL') {
-            if (/[\\/]/.test(input))
+            if (/[\\/]/.test(char))
               return 'SEPARATOR';
 
-            if (input != '{')
+            if (char != '{')
               context.tokens.push({ type: 'SEPARATOR', value: '/' });
 
-            context.buffer += input;
+            context.buffer += char;
           }
 
           return state;
         },
-        PARAMETER_START: (context, input) => {
-          if (!/[A-Za-z_$]/.test(input))
-            throw new Error(`Unexpected \`${input}\``);
+        PARAMETER_START: (context, char = '') => {
+          if (!/[A-Za-z_$]/.test(char))
+            throw new Error(`Unexpected \`${char}\``);
 
-          return (context.buffer += input, 'PARAMETER_NAME');
+          return (context.buffer += char, 'PARAMETER_NAME');
         },
-        PARAMETER_NAME: (context, input) => {
-          const next = ({ ':': 'PARAMETER_REGEXP_START', '?': 'PARAMETER_OPTIONAL', '}': 'PARAMETER_END' })[input];
+        PARAMETER_NAME: (context, char = '') => {
+          const next = { ':': 'PARAMETER_REGEXP_START', '?': 'PARAMETER_OPTIONAL', '}': 'PARAMETER_END' }[char];
 
           if (next) {
             if (context.tokens.some(token => token.type == 'PARAMETER' && token.value == context.buffer))
@@ -76,31 +76,31 @@ export default class RouteSignatureParser {
             return (context.tokens.push({ type: 'PARAMETER', value: context.buffer }), context.buffer = '', next);
           }
 
-          if (!/[A-Za-z\d_$]/.test(input))
-            throw new Error(`Unexpected \`${input}\``);
+          if (!/[A-Za-z\d_$]/.test(char))
+            throw new Error(`Unexpected \`${char}\``);
 
-          context.buffer += input;
+          context.buffer += char;
         },
-        PARAMETER_REGEXP_START: (context, input) => {
-          if (input != '(')
-            throw new Error(`Unexpected \`${input}\` after \`:\``);
+        PARAMETER_REGEXP_START: (context, char = '') => {
+          if (char != '(')
+            throw new Error(`Unexpected \`${char}\` after \`:\``);
 
-          return (context.buffer += input, context.braces += input, 'PARAMETER_REGEXP');
+          return (context.buffer += char, context.braces += char, 'PARAMETER_REGEXP');
         },
-        PARAMETER_REGEXP: (context, input) => {
-          context.buffer += input;
+        PARAMETER_REGEXP: (context, char = '') => {
+          context.buffer += char;
 
-          if (input == '\\')
+          if (char == '\\')
             return 'ESCAPE';
 
-          if (/[([{<]/.test(input))
-            context.braces += input;
+          if (/[([{<]/.test(char))
+            context.braces += char;
 
-          if (/[)\]}ƒ>]/.test(input)) {
-            const brace = ({ ')': '(', ']': '[', '}': '{', '>': '<' })[input];
+          if (/[)\]}ƒ>]/.test(char)) {
+            const brace = { ')': '(', ']': '[', '}': '{', '>': '<' }[char];
 
             if (brace != context.braces.at(-1))
-              throw new Error(`Unexpected \`${input}\``);
+              throw new Error(`Unexpected \`${char}\``);
 
             context.braces = context.braces.slice(0, -1);
 
@@ -112,24 +112,24 @@ export default class RouteSignatureParser {
             }
           }
         },
-        PARAMETER_REGEXP_END: (context, input) => {
-          const next = ({ '?': 'PARAMETER_OPTIONAL', '}': 'PARAMETER_END' })[input];
+        PARAMETER_REGEXP_END: (context, char = '') => {
+          const next = { '?': 'PARAMETER_OPTIONAL', '}': 'PARAMETER_END' }[char];
 
           if (next)
             return next;
 
-          throw new Error(`Unexpected \`${input}\``);
+          throw new Error(`Unexpected \`${char}\``);
         },
-        PARAMETER_OPTIONAL: (context, input) => {
+        PARAMETER_OPTIONAL: (context, char = '') => {
           /** @type {RouteSignatureParsingToken} */ (context.tokens.at(-1)).optional = true;
 
-          if (input != '}')
-            throw new Error(`Unexpected \`${input}\``);
+          if (char != '}')
+            throw new Error(`Unexpected \`${char}\``);
 
           return 'PARAMETER_END';
         },
-        PARAMETER_END: (context, input) => {
-          if (input == '{')
+        PARAMETER_END: (context, char = '') => {
+          if (char == '{')
             throw new Error('Unexpected `{` after `}`');
 
           const token = /** @type {RouteSignatureParsingToken} */ (context.tokens.at(-1)), other = context.tokens.findLast(token => token.type == 'PARAMETER' && token.optional);
@@ -137,7 +137,7 @@ export default class RouteSignatureParser {
           if (other && token != other)
             throw new Error(`Required parameter [${token.value}] cannot follow optional parameter [${other.value}]`);
 
-          return ({ '/': 'SEPARATOR', '\\': 'ESCAPE', '': 'END' })[input] ?? 'LITERAL';
+          return { '/': 'SEPARATOR', '\\': 'ESCAPE', '': 'END' }[char] ?? 'LITERAL';
         },
       },
       'LITERAL',

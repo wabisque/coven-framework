@@ -1,6 +1,6 @@
 /**
  * @import ManaCompiler from './ManaCompiler.js';
- * @import { ManaToken } from '#~/index.js';
+ * @import { ManaParsingToken } from '#~/index.js';
  */
 
 import ManaDirective from './ManaDirective.js';
@@ -44,7 +44,7 @@ export default class ManaExpressionDirective extends ManaDirective {
    * @param {ManaCompiler} compiler
    * @param {string} source
    * @param {number} index
-   * @returns {ManaToken?}
+   * @returns {ManaParsingToken?}
    */
   engage(compiler, source, index) {
     if (!this.test(source, index))
@@ -53,9 +53,9 @@ export default class ManaExpressionDirective extends ManaDirective {
     const input = source.slice(index);
     const automaton = new FiniteAutomaton(
       input.slice(this.tab.length),
-      { index: this.tab.length, braces: '', output: '', end: '' },
+      { index: this.tab.length, braces: '', buffer: '', end: '' },
       {
-        EXPRESSION: (context, char) => {
+        EXPRESSION: (context, char = '') => {
           if (this.cap.startsWith(char) && !context.braces)
             return context.index++, context.end += char, 'END';
 
@@ -67,7 +67,7 @@ export default class ManaExpressionDirective extends ManaDirective {
           }
 
           if (context.braces.at(-1) == '`' && char == '$')
-            return context.index++, context.output += char, 'INTERPOLATION';
+            return context.index++, context.buffer += char, 'INTERPOLATION';
 
           const brace = context.braces.at(-1) ?? '';
           const quoteRegexp = /['"`]/;
@@ -75,33 +75,33 @@ export default class ManaExpressionDirective extends ManaDirective {
           if (/['"`([{]/.test(char) && (char == brace || !quoteRegexp.test(brace)))
             context.braces = char == brace && quoteRegexp.test(brace) ? context.braces.slice(0, -1) : context.braces + char;
           else if (/[)\]}]/.test(char) && !quoteRegexp.test(brace)) {
-            if (brace != ({ ')': '(', ']': '[', '}': '{' })[char])
+            if (brace != { ')': '(', ']': '[', '}': '{' }[char])
               throw new Error('Unexpected closing brace.');
 
             context.braces = context.braces.slice(0, -1);
           }
 
-          context.index++, context.output += char;
+          context.index++, context.buffer += char;
         },
-        ESCAPE: (context, char, state) => {
-          return context.index++, context.output += char, state;
+        ESCAPE: (context, char = '', state = null) => {
+          return context.index++, context.buffer += char, state;
         },
-        INTERPOLATION: (context, char, state) => {
-          context.index++, context.output += char;
+        INTERPOLATION: (context, char = '', state = null) => {
+          context.index++, context.buffer += char;
 
           if (char == '{')
             context.braces += char;
 
           return char == '\\' ? 'ESCAPE' : state;
         },
-        END: (context, char) => {
+        END: (context, char = '') => {
           context.index++;
 
           if (context.end.length < this.cap.length)
             context.end += char;
 
           if (!this.cap.startsWith(context.end))
-            return context.output += context.end, context.end = '', 'EXPRESSION';
+            return context.buffer += context.end, context.end = '', 'EXPRESSION';
 
           if (context.end.length == this.cap.length)
             return 'DONE';
@@ -116,15 +116,15 @@ export default class ManaExpressionDirective extends ManaDirective {
     if (result.end != this.cap)
       throw new Error('Unexpected EOF.');
 
-    result.output = result.output.trim();
+    result.buffer = result.buffer.trim();
 
-    if (!result.output && !this._mute)
+    if (!result.buffer && !this._mute)
       throw new Error('Expression cannot be empty.');
 
     return {
       type: 'EXPRESSION',
       source: input.slice(0, result.index),
-      value: this._mute ? '' : `(${result.output})`,
+      value: this._mute ? '' : `(${result.buffer})`,
       executable: !this._mute,
       decorators: [toString, ...this._sanitizer ? [this._sanitizer] : []],
     };

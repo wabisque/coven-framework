@@ -2,7 +2,7 @@
  * @import { CreateContextOptions } from 'node:vm';
  * 
  * @import ManaManager from './ManaManager.js';
- * @import { ManaAssembly, ManaRenderer, ManaToken } from '#~/index.js';
+ * @import { ManaAssembly, ManaRenderer, ManaParsingToken } from '#~/index.js';
  */
 
 import { compileFunction, createContext } from 'node:vm';
@@ -24,7 +24,7 @@ export default class ManaCompiler {
   }
 
   /**
-   * @param {ManaToken[]} tokens
+   * @param {ManaParsingToken[]} tokens
    * @returns {ManaAssembly}
    */
   assemble(tokens) {
@@ -125,10 +125,10 @@ export default class ManaCompiler {
 
   /**
    * @param {string} template
-   * @return {ManaToken[]}
+   * @return {ManaParsingToken[]}
    */
   tokenize(template) {
-    const tokens = /** @type {ManaToken[]} */ ([]);
+    const tokens = /** @type {ManaParsingToken[]} */ ([]);
 
     let buffer = '';
     let index = 0;

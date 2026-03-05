@@ -65,12 +65,22 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
  */
 
 /**
+ * @typedef EnvironmentParsingToken
+ * @property {'ESCAPE' | 'LITERAL' | 'VARIABLE'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {string} [fallback]
+ * @property {'ALTERNATE' | 'DEFAULT'} [direction]
+ * @property {boolean} [force]
+ */
+
+/**
  * @template {Object} [TContext = *]
  * @template {*} [TInput = *]
  * 
  * @callback FiniteAutomatonTransition
  * @param {TContext} context
- * @param {TInput} input
+ * @param {TInput | undefined} input
  * @param {string?} previousState
  * @returns {string | null | undefined | void}
  */
@@ -96,17 +106,17 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
  */
 
 /**
- * @callback ManaRenderer
- * @returns {Promise<string>}
- */
-
-/**
- * @typedef ManaToken
+ * @typedef ManaParsingToken
  * @property {'ESCAPE' | 'EXPRESSION' | 'LITERAL'} type
  * @property {string} source
  * @property {string} value
  * @property {boolean} [executable]
  * @property {ManaDecorator[]} [decorators]
+ */
+
+/**
+ * @callback ManaRenderer
+ * @returns {Promise<string>}
  */
 
 /**

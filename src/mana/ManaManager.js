@@ -1,7 +1,7 @@
 /**
  * @import ManaDirective from './ManaDirective.js';
  * @import ManaCompiler from './ManaCompiler.js';
- * @import { ManaToken } from '#~/index.js';
+ * @import { ManaParsingToken } from '#~/index.js';
  */
 
 export default class ManaManager {
@@ -85,7 +85,7 @@ export default class ManaManager {
    * @param {ManaCompiler} compiler
    * @param {string} source
    * @param {number} index
-   * @returns {ManaToken?}
+   * @returns {ManaParsingToken?}
    */
   try(compiler, source, index = 0) {
     return this.test(source, index)?.engage(compiler, source, index) ?? null;

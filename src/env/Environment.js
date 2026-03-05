@@ -1,9 +1,12 @@
 /**
+ * @import { EnvironmentParsingToken } from '#~/index.js';
  * @import Application from '#core/Application.js';
  */
 
 import { readFile } from 'node:fs/promises';
 import { parseEnv } from 'node:util';
+
+import FiniteAutomaton from '#util/FiniteAutomaton.js';
 
 export default class Environment {
   /**
@@ -121,6 +124,8 @@ export default class Environment {
     for (const key in dictionary)
       this._insert(key, dictionary, tracks);
 
+    console.log(process.env);
+
     this._loaded = true;
   }
 
@@ -150,38 +155,37 @@ export default class Environment {
 
     let value = dictionary[key];
 
-    if (typeof value == 'string') {
-      const matches = [...value.matchAll(/\$(?:(?<dependency>[A-Za-z_][A-Za-z_\d]*)|\{\s*(?<dependency>[A-Za-z_][A-Za-z_\d]*)\s*(?:(?<force>:)?\s*(?<check>[+-])\s*(?<fallback>[A-Za-z_][A-Za-z_\d]*))?\s*\})/g)];
+    if (value != null) {
+      const tokens = this._tokenize(value);
 
-      if (matches.length >= 1) {
+      if (tokens.some(token => token.type == 'VARIABLE')) {
         if (tracks.includes(key))
           throw new Error(`Circular dependency detected: [${key}]`);
 
         tracks.push(key);
-
-        let offset = 0;
-
-        for (const match of matches) {
-          const dependency = /** @type {string} */ (match.groups?.dependency);
-          const fallback = match.groups?.fallback ?? '';
-
-          this._insert(dependency, dictionary, tracks);
-
-          if (fallback)
-            this._insert(fallback, dictionary, tracks);
-
-          const check = match.groups?.check;
-          const force = !!match.groups?.force;
-          const useFallback = (check == '-' && (!(dependency in process.env) || force && !process.env[dependency]))
-            || (check == '+' && dependency in process.env && (!force || !!process.env[dependency]));
-          const interpolation = (useFallback ? process.env[fallback] : process.env[dependency]) ?? '';
-          const start = match.index + offset;
-          const length = match[0].length;
-
-          value = value.slice(0, start) + interpolation + value.slice(start + length);
-          offset += interpolation.length - length;
-        }
       }
+
+      // console.log(`[${key}]:`, tokens);
+
+      value = tokens.reduce((carry, token) => {
+        if (token.type == 'VARIABLE') {
+          this._insert(token.value, dictionary, tracks);
+
+          if (!token.fallback)
+            return carry + (process.env[token.value] ?? '');
+
+          this._insert(token.fallback, dictionary, tracks);
+
+          const check = token.direction == 'DEFAULT' && !token.force && !(token.value in process.env)
+            || token.direction == 'DEFAULT' && !!token.force && !process.env[token.value]
+            || token.direction == 'ALTERNATE' && !token.force && token.value in process.env
+            || token.direction == 'ALTERNATE' && !!token.force && !!process.env[token.value];
+
+          return `${carry}${(check ? process.env[token.fallback] : process.env[token.value]) ?? ''}`;
+        }
+
+        return carry + token.value;
+      }, '') ?? '';
     }
 
     process.env[key] = value ?? process.env[key];
@@ -189,5 +193,400 @@ export default class Environment {
     tracks.splice(tracks.indexOf(key), 1);
 
     delete dictionary[key];
+  }
+
+  /**
+   * @param {string} value
+   * @returns {EnvironmentParsingToken[]}
+   */
+  _tokenize(value) {
+    const automaton = new FiniteAutomaton(
+      value,
+      {
+        buffer: '',
+        source: '',
+        fallback: '',
+        direction: /** @type {'DEFAULT' | 'ALTERNATE' | null} */ (null),
+        force: false,
+        tokens: /** @type {EnvironmentParsingToken[]} */ ([]),
+      },
+      {
+        LITERAL: (context, char = '') => {
+          const change = {
+            '$': 'VARIABLE',
+            '\\': 'ESCAPE',
+            '': 'END',
+          }[char];
+
+          if (change) {
+            if (context.source || context.buffer) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.buffer,
+              });
+            }
+
+            context.source = char;
+            context.buffer = '';
+
+            return change;
+          }
+
+          context.source += char;
+          context.buffer += char;
+        },
+        VARIABLE: (context, char = '') => {
+          if (!/[A-Za-z_{]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (char == '{')
+            return 'BRACED_VARIABLE';
+
+          context.buffer += char;
+
+          return 'VARIABLE_NAME';
+        },
+        VARIABLE_NAME: (context, char = '') => {
+          if (!/[A-Za-z_\d]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            context.tokens.push({
+              type: 'VARIABLE',
+              source: context.source,
+              value: context.buffer,
+            });
+
+            context.source = char;
+            context.buffer = change ? '' : char;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+          context.buffer += char;
+        },
+        BRACED_VARIABLE: (context, char = '') => {
+          if (!/[A-Za-z_\s]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (/[A-Za-z_]/.test(char)) {
+            context.buffer += char;
+
+            return 'BRACED_VARIABLE_NAME';
+          }
+        },
+        BRACED_VARIABLE_NAME: (context, char = '') => {
+          if (!/[A-Za-z_:+-}\d\s]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (/[A-Za-z_\d]/.test(char))
+            context.buffer += char;
+
+          if (char == '}')
+            return 'BRACED_VARIABLE_END';
+
+          if (/\s/.test(char))
+            return 'BRACED_VARIABLE_NAME_END';
+
+          if (/[-+:]/.test(char)) {
+            if (char == ':') {
+              context.force = true;
+
+              return 'BRACED_VARIABLE_DIRECTION';
+            }
+
+            context.direction = char == '-' ? 'DEFAULT' : 'ALTERNATE';
+
+            return 'BRACED_VARIABLE_FALLBACK';
+          }
+        },
+        BRACED_VARIABLE_NAME_END: (context, char = '') => {
+          if (!/[-+:}\s]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (char == '}')
+            return 'BRACED_VARIABLE_END';
+
+          if (/[-+:]/.test(char)) {
+            if (char == ':') {
+              context.force = true;
+
+              return 'BRACED_VARIABLE_DIRECTION';
+            }
+
+            context.direction = char == '-' ? 'DEFAULT' : 'ALTERNATE';
+
+            return 'BRACED_VARIABLE_FALLBACK';
+          }
+        },
+        BRACED_VARIABLE_DIRECTION: (context, char = '') => {
+          if (!/[-+\s]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            context.direction = null;
+            context.force = false;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (/[-+]/.test(char)) {
+            context.direction = char == '-' ? 'DEFAULT' : 'ALTERNATE';
+
+            return 'BRACED_VARIABLE_FALLBACK';
+          }
+        },
+        BRACED_VARIABLE_FALLBACK: (context, char = '') => {
+          if (!/[A-Za-z_\s]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            context.direction = null;
+            context.force = false;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (/[A-Za-z_]/.test(char)) {
+            context.fallback = char;
+
+            return 'BRACED_VARIABLE_FALLBACK_NAME';
+          }
+        },
+        BRACED_VARIABLE_FALLBACK_NAME: (context, char = '') => {
+          if (!/[A-Za-z_}\d\s]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            context.direction = null;
+            context.force = false;
+            context.fallback = '';
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (/[A-Za-z_\d]/.test(char))
+            context.fallback += char;
+
+          if (/\s/.test(char))
+            return 'BRACED_VARIABLE_FALLBACK_END';
+
+          return char == '}' ? 'BRACED_VARIABLE_END' : null;
+        },
+        BRACED_VARIABLE_FALLBACK_END: (context, char = '') => {
+          if (!/[}\s]/.test(char)) {
+            const change = {
+              '$': 'VARIABLE',
+              '\\': 'ESCAPE',
+              '': 'END',
+            }[char];
+
+            if (change) {
+              context.tokens.push({
+                type: 'LITERAL',
+                source: context.source,
+                value: context.source,
+              });
+
+              context.source = char;
+              context.buffer = '';
+            } else
+              context.buffer = context.source += char;
+
+            context.fallback = '';
+            context.direction = null;
+            context.force = false;
+
+            return change ?? 'LITERAL';
+          }
+
+          context.source += char;
+
+          if (char == '}')
+            return 'BRACED_VARIABLE_END';
+        },
+        BRACED_VARIABLE_END: (context, char = '') => {
+          context.tokens.push({
+            type: 'VARIABLE',
+            source: context.source,
+            value: context.buffer,
+            fallback: context.fallback || undefined,
+            direction: context.direction ?? undefined,
+            force: context.force,
+          });
+
+          const change = {
+            '$': 'VARIABLE',
+            '\\': 'ESCAPE',
+            '': 'END',
+          }[char];
+
+          context.source = char;
+          context.buffer = change ? '' : char;
+          context.fallback = '';
+          context.force = false;
+          context.direction = null;
+
+          return change ?? 'LITERAL';
+        },
+        ESCAPE: (context, char = '') => {
+          if (/[$\\]/.test(char)) {
+            context.tokens.push({
+              type: 'ESCAPE',
+              source: context.source + char,
+              value: char,
+            });
+
+            context.source = '';
+          } else
+            context.buffer = context.source += char;
+
+          return 'LITERAL';
+        },
+      },
+      'LITERAL',
+    );
+
+    return automaton.run().tokens;
   }
 }

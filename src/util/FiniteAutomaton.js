@@ -38,15 +38,15 @@ export default class FiniteAutomaton {
   _initialState;
   /**
    * @private
-   * @readonly
-   * @type {Iterable<TInput>}
-   */
-  _input;
-  /**
-   * @private
    * @type {string?}
    */
   _previousState;
+  /**
+   * @private
+   * @readonly
+   * @type {Iterable<TInput>}
+   */
+  _sequence;
   /**
    * @private
    * @type {string}
@@ -60,14 +60,14 @@ export default class FiniteAutomaton {
   _transitions;
 
   /**
-   * @param {Iterable<TInput>} input
+   * @param {Iterable<TInput>} sequence
    * @param {TContext} context
    * @param {TTransitions} transitions
    * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
    * @param {string[]} [exits = []]
    */
-  constructor(input, context, transitions, state, exits = []) {
-    this._input = input;
+  constructor(sequence, context, transitions, state, exits = []) {
+    this._sequence = sequence;
     this._initialContext = context;
     this._transitions = transitions;
     this._initialState = state;
@@ -97,18 +97,29 @@ export default class FiniteAutomaton {
     if (this._done)
       return structuredClone(this._context);
 
-    for (const input of this._input) {
-      if (this._exits.includes(this._state))
+    for (const input of this._sequence) {
+      if (this._exits.includes(this._state)) {
+        this._done = true;
         break;
+      }
 
-      const state = this._transitions[this._state]?.(this._context, input, this._previousState);
-
-      this._previousState = this._state;
-      this._state = state ?? this._state;
+      this._next(input);
     }
 
-    this._done = true;
+    if (!this._done)
+      this._next(), this._done = true;
 
     return structuredClone(this._context);
+  }
+
+  /**
+   * @param {TInput} [input]
+   * @returns {void}
+   */
+  _next(input) {
+    const state = this._transitions[this._state]?.(this._context, input, this._previousState);
+
+    this._previousState = this._state;
+    this._state = state ?? this._state;
   }
 }
