@@ -1,10 +1,10 @@
 export default class Response {
     /**
-     * @param {*} [body = null]
+     * @param {Buffer} [body = Buffer.alloc(0)]
      * @param {HttpStatusCode} [status = 200]
      * @param {OutgoingHttpHeaders} [headers = {}]
      */
-    constructor(body?: any, status?: HttpStatusCode, headers?: OutgoingHttpHeaders);
+    constructor(body?: Buffer, status?: HttpStatusCode, headers?: OutgoingHttpHeaders);
     /**
      * @private
      * @readonly

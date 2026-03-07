@@ -1,5 +1,5 @@
 /**
- * @import { HttpStatusCode } from '#~/index.js';
+ * @import { HttpStatusCode } from '#~';
  */
 
 import { STATUS_CODES } from 'node:http';
@@ -11,7 +11,8 @@ export default class HttpError extends Error {
    * @readonly
    * @type {HttpStatusCode}
    */
-  code;
+  status;
+
   /**
    * @private
    * @type {Response | undefined}
@@ -27,30 +28,32 @@ export default class HttpError extends Error {
   }
 
   /**
-   * @param {HttpStatusCode} code
+   * @param {HttpStatusCode} status
    * @param {string} [message = STATUS_CODES[code] ?? 'Whoops! Something went wrong.']
    * @param {ErrorOptions} [options]
    */
-  constructor(code, message = STATUS_CODES[code] ?? 'Whoops! Something went wrong.', options = undefined) {
+  constructor(status, message = STATUS_CODES[status] ?? 'Whoops! Something went wrong.', options = undefined) {
     super(message, options);
 
-    this.code = code;
+    this.status = status;
   }
 
   /**
    * @returns {Response}
    */
   render() {
-    return this._response ??= new Response(
-      {
+    this._response ??= new Response(
+      Buffer.from(JSON.stringify({
         error: this.name,
         message: this.message,
-        code: this.code,
+        code: this.status,
         stack: this.stack,
         cause: this.cause,
-      },
-      this.code,
+      })),
+      this.status,
       { 'content-type': 'application/json' },
     );
+
+    return this._response;
   }
 }

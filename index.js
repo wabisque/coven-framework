@@ -1,9 +1,8 @@
 import config from '#config';
-import core from '#core';
+import core, { Request, Response } from '#core';
 import env from '#env';
+import error from '#error';
 
-import Request from '#core/Request.js';
-import Response from '#core/Response.js';
 import Middleware from '#middleware/Middleware.js';
 import Container from '#util/Container.js';
 
@@ -256,9 +255,11 @@ import Container from '#util/Container.js';
 export * from '#config';
 export * from '#core';
 export * from '#env';
+export * from '#error';
 
 export default {
   ...config,
   ...core,
   ...env,
+  ...error,
 };

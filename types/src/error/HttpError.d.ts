@@ -1,15 +1,15 @@
 export default class HttpError extends Error {
     /**
-     * @param {HttpStatusCode} code
+     * @param {HttpStatusCode} status
      * @param {string} [message = STATUS_CODES[code] ?? 'Whoops! Something went wrong.']
      * @param {ErrorOptions} [options]
      */
-    constructor(code: HttpStatusCode, message?: string, options?: ErrorOptions);
+    constructor(status: HttpStatusCode, message?: string, options?: ErrorOptions);
     /**
      * @readonly
      * @type {HttpStatusCode}
      */
-    readonly code: HttpStatusCode;
+    readonly status: HttpStatusCode;
     /**
      * @private
      * @type {Response | undefined}
@@ -25,6 +25,6 @@ export default class HttpError extends Error {
      */
     render(): Response;
 }
-import type { HttpStatusCode } from '#~/index.js';
+import type { HttpStatusCode } from '#~';
 import Response from '#core/Response.js';
 //# sourceMappingURL=HttpError.d.ts.map

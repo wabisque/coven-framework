@@ -35,7 +35,7 @@ export default class Response {
   }
 
   /**
-   * @param {*} [body = null]
+   * @param {Buffer} [body = Buffer.alloc(0)]
    * @param {HttpStatusCode} [status = 200]
    * @param {OutgoingHttpHeaders} [headers = {}]
    */
