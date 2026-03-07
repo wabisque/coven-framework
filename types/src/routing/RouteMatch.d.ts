@@ -7,9 +7,9 @@ export default class RouteMatch {
     /**
      * @private
      * @readonly
-     * @type {Record<string, string>}
+     * @type {Readonly<Record<string, string>>}
      */
-    private readonly _params;
+    private readonly params;
     /**
      * @private
      * @type {Pipeline | undefined}
@@ -23,19 +23,14 @@ export default class RouteMatch {
     private readonly _route;
     /**
      * @readonly
-     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
+     * @type {'*' | readonly [HttpMethod, ...HttpMethod[]]}
      */
-    readonly get methods(): "*" | [HttpMethod, ...HttpMethod[]];
+    readonly get methods(): "*" | readonly [HttpMethod, ...HttpMethod[]];
     /**
      * @readonly
      * @type {string?}
      */
     readonly get name(): string | null;
-    /**
-     * @readonly
-     * @type {Record<string, string>}
-     */
-    readonly get params(): Record<string, string>;
     /**
      * @readonly
      * @type {string}
@@ -52,10 +47,10 @@ export default class RouteMatch {
      */
     _fetchMiddlewarePipes(app: Application): PipelinePipe<Request, Response>[];
 }
-import type { HttpMethod } from '#~/index.js';
+import type { HttpMethod } from '#~';
 import type Request from '#core/Request.js';
 import Response from '#core/Response.js';
 import type Application from '#core/Application.js';
-import type { PipelinePipe } from '#~/index.js';
-import type Route from './Route.js';
+import type { PipelinePipe } from '#~';
+import type Route from '#routing/Route.js';
 //# sourceMappingURL=RouteMatch.d.ts.map

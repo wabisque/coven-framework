@@ -9,33 +9,33 @@ export default class RouteBuilder<TController extends Object = any> {
      */
     constructor(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>);
     /**
-     * @private
+     * @protected
      * @readonly
      * @type {RouteAction<TController>}
      */
-    private readonly _action;
+    protected readonly _action: RouteAction<TController>;
     /**
-     * @private
+     * @protected
      * @readonly
      * @type {'*' | [HttpMethod, ...HttpMethod[]]}
      */
-    private readonly _methods;
+    protected readonly _methods: "*" | [HttpMethod, ...HttpMethod[]];
     /**
-     * @private
+     * @protected
      * @type {MiddlewareAssignable[] | undefined}
      */
-    private _middleware;
+    protected _middleware: MiddlewareAssignable[] | undefined;
     /**
-     * @private
+     * @protected
      * @type {string | undefined}
      */
-    private _name;
+    protected _name: string | undefined;
     /**
-     * @private
+     * @protected
      * @readonly
      * @type {string}
      */
-    private readonly _signature;
+    protected readonly _signature: string;
     /**
      * @returns {Route}
      */
@@ -51,8 +51,8 @@ export default class RouteBuilder<TController extends Object = any> {
      */
     name(name: string): this;
 }
-import Route from './Route.js';
-import type { MiddlewareAssignable } from '#~/index.js';
-import type { HttpMethod } from '#~/index.js';
-import type { RouteAction } from '#~/index.js';
+import type { RouteAction } from '#~';
+import type { HttpMethod } from '#~';
+import type { MiddlewareAssignable } from '#~';
+import Route from '#routing/Route.js';
 //# sourceMappingURL=RouteBuilder.d.ts.map

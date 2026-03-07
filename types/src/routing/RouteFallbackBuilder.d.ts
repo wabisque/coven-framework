@@ -1,33 +1,18 @@
 /**
  * @template {Object} [TController = *]
  */
-export default class RouteFallbackBuilder<TController extends Object = any> {
+export default class RouteFallbackBuilder<TController extends Object = any> extends RouteBuilder<any> {
     /**
      * @param {RouteAction<TController>} action
      */
     constructor(action: RouteAction<TController>);
     /**
-     * @private
-     * @readonly
-     * @type {RouteAction<TController>}
-     */
-    private readonly _action;
-    /**
-     * @private
-     * @type {MiddlewareAssignable[] | undefined}
-     */
-    private _middleware;
-    /**
-     * @returns {Route}
-     */
-    build(): Route;
-    /**
-     * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
+     * @override
+     * @param {string} name
      * @returns {this}
      */
-    middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): this;
+    override name(name: string): this;
 }
-import Route from './Route.js';
-import type { MiddlewareAssignable } from '#~/index.js';
-import type { RouteAction } from '#~/index.js';
+import RouteBuilder from '#routing/RouteBuilder.js';
+import type { RouteAction } from '#~';
 //# sourceMappingURL=RouteFallbackBuilder.d.ts.map

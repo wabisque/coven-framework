@@ -1,37 +1,37 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~/index.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
  */
 
-import Route from './Route.js';
+import Route from '#routing/Route.js';
 
 /**
  * @template {Object} [TController = *]
  */
 export default class RouteBuilder {
   /**
-   * @private
+   * @protected
    * @readonly
    * @type {RouteAction<TController>}
    */
   _action;
   /**
-   * @private
+   * @protected
    * @readonly
    * @type {'*' | [HttpMethod, ...HttpMethod[]]}
    */
   _methods;
   /**
-   * @private
+   * @protected
    * @type {MiddlewareAssignable[] | undefined}
    */
   _middleware;
   /**
-   * @private
+   * @protected
    * @type {string | undefined}
    */
   _name;
   /**
-   * @private
+   * @protected
    * @readonly
    * @type {string}
    */
@@ -57,7 +57,7 @@ export default class RouteBuilder {
       this._signature,
       this._action,
       this._middleware,
-      this._name
+      this._name,
     );
   }
 
@@ -66,7 +66,8 @@ export default class RouteBuilder {
    * @returns {this}
    */
   middleware(...middleware) {
-    (this._middleware ??= []).push(...middleware);
+    this._middleware ??= [];
+    this._middleware.push(...middleware);
 
     return this;
   }

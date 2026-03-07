@@ -1,6 +1,6 @@
 /**
- * @import Router from './Router.js';
- * @import { MiddlewareAssignable, RouteGroupCallback } from '#~/index.js';
+ * @import { MiddlewareAssignable, RouteGroupCallback } from '#~';
+ * @import Router from '#routing/Router.js';
  */
 
 export default class RouteGroupBuilder {
@@ -65,7 +65,8 @@ export default class RouteGroupBuilder {
    * @returns {this}
    */
   middleware(...middleware) {
-    (this._middleware ??= []).push(...middleware);
+    this._middleware ??= [];
+    this._middleware.push(...middleware);
 
     return this;
   }

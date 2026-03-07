@@ -1,12 +1,12 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~/index.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
  */
 
-import Route from './Route.js';
-import RouteBuilder from './RouteBuilder.js';
-import RouteFallbackBuilder from './RouteFallbackBuilder.js';
-import RouteMatch from './RouteMatch.js';
-import RouterContext from './RouterContext.js';
+import Route from '#routing/Route.js';
+import RouteBuilder from '#routing/RouteBuilder.js';
+import RouteFallbackBuilder from '#routing/RouteFallbackBuilder.js';
+import RouteMatch from '#routing/RouteMatch.js';
+import RouterContext from '#routing/RouterContext.js';
 import { trimHttpPath } from '#util/helpers.js';
 
 export default class Router {
@@ -76,12 +76,7 @@ export default class Router {
 
     const [action, middleware] = args;
 
-    this._fallback = new Route(
-      '*',
-      '',
-      action,
-      this._sanitizeMiddleware(middleware),
-    );
+    this._fallback = new Route('*', '', action, this._sanitizeMiddleware(middleware));
   }
 
   /**
@@ -151,13 +146,7 @@ export default class Router {
     if (typeof name == 'string' && name in this._aliases)
       throw new Error(`Route named '${name}' already exists`);
 
-    const route = new Route(
-      methods,
-      signature,
-      action,
-      middleware,
-      name,
-    );
+    const route = new Route(methods, signature, action, middleware, name,);
 
     if (typeof name == 'string')
       this._aliases[name] = route;

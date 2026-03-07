@@ -1,5 +1,5 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~/index.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
  */
 
 import { trimHttpPath } from '#util/helpers.js';
@@ -16,56 +16,29 @@ export default class Route {
   action;
   /**
    * @readonly
+   * @type {'*' | readonly [HttpMethod, ...HttpMethod[]]}
+   */
+  methods;
+  /**
+   * @readonly
+   * @type {readonly MiddlewareAssignable[]}
+   */
+  middleware;
+  /**
+   * @readonly
    * @type {string?}
    */
   name;
   /**
    * @readonly
+   * @type {Readonly<RegExp>}
+   */
+  regexp;
+  /**
+   * @readonly
    * @type {string}
    */
   signature;
-  /**
-   * @private
-   * @readonly
-   * @type {'*' | [HttpMethod, ...HttpMethod[]]}
-   */
-  _methods;
-  /**
-   * @private
-   * @readonly
-   * @type {MiddlewareAssignable[]}
-   */
-  _middleware;
-  /**
-   * @private
-   * @readonly
-   * @type {RegExp}
-   */
-  _regexp;
-
-  /**
-   * @readonly
-   * @type {'*' | [HttpMethod, ...HttpMethod[]]}
-   */
-  get methods() {
-    return Array.isArray(this._methods) ? [...this._methods] : this._methods;
-  }
-
-  /**
-   * @readonly
-   * @type {MiddlewareAssignable[]}
-   */
-  get middleware() {
-    return [...this._middleware];
-  }
-
-  /**
-   * @readonly
-   * @type {RegExp}
-   */
-  get regexp() {
-    return new RegExp(this._regexp);
-  }
 
   /**
    * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
@@ -75,13 +48,13 @@ export default class Route {
    * @param {string?} [name = null]
    */
   constructor(methods, signature, action, middleware = [], name = null) {
-    this._methods = this._sanitizeMethods(methods);
+    this.methods = this._sanitizeMethods(methods);
     this.signature = trimHttpPath(signature);
     this.action = action;
-    this._middleware = middleware;
+    this.middleware = middleware;
     this.name = name;
 
-    this._regexp = RouteSignatureParser.compile(this.signature);
+    this.regexp = RouteSignatureParser.parse(this.signature);
   }
 
   /**
@@ -90,8 +63,8 @@ export default class Route {
    * @returns {Record<string, string>?}
    */
   matches(method, url) {
-    if (this._methods == '*' || this._methods.includes(method)) {
-      const match = this._regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
+    if (this.methods == '*' || this.methods.includes(method)) {
+      const match = this.regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
 
       if (match) {
         const params = match.groups ?? {};

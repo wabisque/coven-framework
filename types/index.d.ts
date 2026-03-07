@@ -5,9 +5,13 @@ export * from "#error";
 export * from "#facade";
 export * from "#mana";
 export * from "#middleware";
+export * from "#provider";
 declare const _default: {
+    ConfigurationProvider: typeof import("#provider").ConfigurationProvider;
+    EnvironmentProvider: typeof import("#provider").EnvironmentProvider;
+    Provider: typeof import("#provider").Provider;
     ConvertsStringsToNullMiddleware: typeof import("#middleware").ConvertsStringsToNullMiddleware;
-    Middleware: typeof Middleware;
+    Middleware: typeof import("#middleware").Middleware;
     MiddlewareHandler: typeof import("#middleware").MiddlewareHandler;
     ParsesJsonBodyMiddleware: typeof import("#middleware").ParsesJsonBodyMiddleware;
     ParsesQueryMiddleware: typeof import("#middleware").ParsesQueryMiddleware;
@@ -82,10 +86,10 @@ export type ManaExpressionDirectiveEngagementContext = {
 };
 export type ManaRenderFunction = () => Promise<string>;
 export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#core").Response>;
-export type MiddlewareAssignable<TMiddleware extends Middleware = any> = string | MiddlewareUsable<TMiddleware>;
-export type MiddlewareExecutableAbstract<TMiddleware extends Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
+export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;
+export type MiddlewareExecutableAbstract<TMiddleware extends import("#middleware").Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
 export type MiddlewareExecutableAction = PipelinePipeExecutableAction<import("#core").Request, import("#core").Response, MiddlewareAction>;
-export type MiddlewareUsable<TMiddleware extends Middleware = any> = typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction;
+export type MiddlewareUsable<TMiddleware extends import("#middleware").Middleware = any> = typeof import("#middleware").Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction;
 export type PipelineAdvance<TOutput extends unknown = any> = () => Promise<TOutput>;
 export type PipelinePipe<TInput extends unknown = any, TOutput extends unknown = any> = PipelinePipeAction<TInput, TOutput> | PipelinePipeEntity<TInput, TOutput> | PipelinePipeExecutable<TInput, TOutput>;
 export type PipelinePipeExecutable<TInput extends unknown = any, TOutput extends unknown = any> = PipelinePipeExecutableAction<TInput, TOutput> | PipelinePipeExecutableEntity<TInput, TOutput>;
@@ -127,6 +131,5 @@ export type ServerMessage = {
     headers: import("node:http").IncomingHttpHeaders;
     body: Buffer;
 };
-import Middleware from '#middleware/Middleware.js';
 import Container from '#util/Container.js';
 //# sourceMappingURL=index.d.ts.map

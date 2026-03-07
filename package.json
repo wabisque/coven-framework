@@ -23,7 +23,9 @@
     "#mana/*": "./src/mana/*",
     "#middleware": "./src/middleware/index.js",
     "#middleware/*": "./src/middleware/*",
+    "#provider": "./src/provider/index.js",
     "#provider/*": "./src/provider/*",
+    "#routing": "./src/routing/index.js",
     "#routing/*": "./src/routing/*",
     "#server/*": "./src/server/*",
     "#util/*": "./src/util/*"
@@ -95,6 +97,24 @@
     "./middleware/*": {
       "types": "./types/middleware/*.d.ts",
       "default": "./src/middleware/*.js"
+    },
+    "./provider": {
+      "types": "./types/provider/index.d.ts",
+      "default": "./src/provider/index.js"
+    },
+    "./provider/index.js": null,
+    "./provider/*": {
+      "types": "./types/provider/*.d.ts",
+      "default": "./src/provider/*.js"
+    },
+    "./routing": {
+      "types": "./types/routing/index.d.ts",
+      "default": "./src/routing/index.js"
+    },
+    "./routing/index.js": null,
+    "./routing/*": {
+      "types": "./types/routing/*.d.ts",
+      "default": "./src/routing/*.js"
     }
   },
   "files": [

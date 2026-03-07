@@ -148,14 +148,14 @@ export default class RouteSignatureParser {
    * @param {string} source
    * @returns {RegExp}
    */
-  static compile(source) {
-    return new this(source).compile();
+  static parse(source) {
+    return new this(source).parse();
   }
 
   /**
    * @returns {RegExp}
    */
-  compile() {
+  parse() {
     return new RegExp(this._assemble(this._tokenize()));
   }
 

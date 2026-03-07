@@ -1,51 +1,27 @@
 /**
- * @import { MiddlewareAssignable, RouteAction } from '#~/index.js';
+ * @import { RouteAction } from '#~';
  */
 
-import Route from './Route.js';
+import Route from '#routing/Route.js';
+import RouteBuilder from '#routing/RouteBuilder.js';
 
 /**
  * @template {Object} [TController = *]
  */
-export default class RouteFallbackBuilder {
-  /**
-   * @private
-   * @readonly
-   * @type {RouteAction<TController>}
-   */
-  _action;
-  /**
-   * @private
-   * @type {MiddlewareAssignable[] | undefined}
-   */
-  _middleware;
-
+export default class RouteFallbackBuilder extends RouteBuilder {
   /**
    * @param {RouteAction<TController>} action
    */
   constructor(action) {
-    this._action = action;
+    super('*', '', action);
   }
 
   /**
-   * @returns {Route}
-   */
-  build() {
-    return new Route(
-      '*',
-      '',
-      this._action,
-      this._middleware,
-    );
-  }
-
-  /**
-   * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
+   * @override
+   * @param {string} name
    * @returns {this}
    */
-  middleware(...middleware) {
-    (this._middleware ??= []).push(...middleware);
-
-    return this;
+  name(name) {
+    throw new TypeError('Fallback routes cannot be named.')
   }
 }

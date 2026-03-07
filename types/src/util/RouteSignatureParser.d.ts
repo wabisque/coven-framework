@@ -3,7 +3,7 @@ export default class RouteSignatureParser {
      * @param {string} source
      * @returns {RegExp}
      */
-    static compile(source: string): RegExp;
+    static parse(source: string): RegExp;
     /**
      * @param {string} source
      */
@@ -16,7 +16,7 @@ export default class RouteSignatureParser {
     /**
      * @returns {RegExp}
      */
-    compile(): RegExp;
+    parse(): RegExp;
     /**
      * @param {RouteSignatureParsingToken[]} tokens
      * @returns {string}

@@ -1,5 +1,5 @@
 /**
- * @import { MiddlewareAssignable, RouteGroup } from '#~/index.js';
+ * @import { MiddlewareAssignable, RouteGroup } from '#~';
  */
 
 import { trimHttpPath } from '#util/helpers.js';
@@ -21,15 +21,12 @@ export default class RouterContext {
    * @type {MiddlewareAssignable[]}
    */
   get middleware() {
-    return this._stack.reduce(
-      (acc, group) => {
-        if (group.middleware)
-          acc.push(...group.middleware);
+    return this._stack.reduce((carry, group) => {
+      if (group.middleware)
+        carry.push(...group.middleware);
 
-        return acc;
-      },
-      /** @type {MiddlewareAssignable[]} */([]),
-    );
+      return carry;
+    }, /** @type {MiddlewareAssignable[]} */([]));
   }
 
   /**
@@ -37,7 +34,7 @@ export default class RouterContext {
    * @type {string}
    */
   get name() {
-    return this._stack.reduce((acc, group) => acc + (group.name ?? ''), '');
+    return this._stack.reduce((carry, group) => carry + (group.name ?? ''), '');
   }
 
   /**

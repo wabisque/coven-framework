@@ -1,6 +1,6 @@
 /**
- * @import Router from './Router.js';
- * @import { MiddlewareAssignable, RouteGroupCallback } from '#~/index.js';
+ * @import { MiddlewareAssignable, RouteGroupCallback } from '#~';
+ * @import Router from '#routing/Router.js';
  */
 export default class RouteGroupBuilder {
     /**
@@ -54,7 +54,7 @@ export default class RouteGroupBuilder {
      */
     prefix(prefix: string): this;
 }
-import type { RouteGroupCallback } from '#~/index.js';
-import type { MiddlewareAssignable } from '#~/index.js';
-import type Router from './Router.js';
+import type { RouteGroupCallback } from '#~';
+import type { MiddlewareAssignable } from '#~';
+import type Router from '#routing/Router.js';
 //# sourceMappingURL=RouteGroupBuilder.d.ts.map

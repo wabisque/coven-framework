@@ -30,6 +30,6 @@ export default class RouterContext {
      */
     push(group: RouteGroup): void;
 }
-import type { MiddlewareAssignable } from '#~/index.js';
-import type { RouteGroup } from '#~/index.js';
+import type { MiddlewareAssignable } from '#~';
+import type { RouteGroup } from '#~';
 //# sourceMappingURL=RouterContext.d.ts.map

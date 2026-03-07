@@ -5,8 +5,8 @@ import error from '#error';
 import facade from '#facade';
 import mana from '#mana';
 import middleware from '#middleware';
+import provider from '#provider';
 
-import Middleware from '#middleware/Middleware.js';
 import Container from '#util/Container.js';
 
 /**
@@ -116,13 +116,13 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @template {Middleware} [TMiddleware = *]
+ * @template {import('#middleware').Middleware} [TMiddleware = *]
  * 
  * @typedef {string | MiddlewareUsable<TMiddleware>} MiddlewareAssignable
  */
 
 /**
- * @template {Middleware} [TMiddleware = *]
+ * @template {import('#middleware').Middleware} [TMiddleware = *]
  * 
  * @typedef {[middleware: new (...args: *[]) => TMiddleware, ...args: Parameters<TMiddleware['handle']> extends [*, *, ...infer IRest] ? IRest : never]} MiddlewareExecutableAbstract
  */
@@ -132,9 +132,9 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @template {Middleware} [TMiddleware = *]
+ * @template {import('#middleware').Middleware} [TMiddleware = *]
  * 
- * @typedef {typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction} MiddlewareUsable
+ * @typedef {typeof import('#middleware').Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction} MiddlewareUsable
  */
 
 /**
@@ -270,6 +270,7 @@ export * from '#error';
 export * from '#facade';
 export * from '#mana';
 export * from '#middleware';
+export * from '#provider';
 
 export default {
   ...config,
@@ -279,4 +280,5 @@ export default {
   ...facade,
   ...mana,
   ...middleware,
+  ...provider,
 };

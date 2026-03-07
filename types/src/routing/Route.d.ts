@@ -17,47 +17,29 @@ export default class Route<TController extends Object = any> {
     readonly action: RouteAction<TController>;
     /**
      * @readonly
+     * @type {'*' | readonly [HttpMethod, ...HttpMethod[]]}
+     */
+    readonly methods: "*" | readonly [HttpMethod, ...HttpMethod[]];
+    /**
+     * @readonly
+     * @type {readonly MiddlewareAssignable[]}
+     */
+    readonly middleware: readonly MiddlewareAssignable[];
+    /**
+     * @readonly
      * @type {string?}
      */
     readonly name: string | null;
     /**
      * @readonly
+     * @type {Readonly<RegExp>}
+     */
+    readonly regexp: Readonly<RegExp>;
+    /**
+     * @readonly
      * @type {string}
      */
     readonly signature: string;
-    /**
-     * @private
-     * @readonly
-     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
-     */
-    private readonly _methods;
-    /**
-     * @private
-     * @readonly
-     * @type {MiddlewareAssignable[]}
-     */
-    private readonly _middleware;
-    /**
-     * @private
-     * @readonly
-     * @type {RegExp}
-     */
-    private readonly _regexp;
-    /**
-     * @readonly
-     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
-     */
-    readonly get methods(): "*" | [HttpMethod, ...HttpMethod[]];
-    /**
-     * @readonly
-     * @type {MiddlewareAssignable[]}
-     */
-    readonly get middleware(): MiddlewareAssignable[];
-    /**
-     * @readonly
-     * @type {RegExp}
-     */
-    readonly get regexp(): RegExp;
     /**
      * @param {HttpMethod} method
      * @param {string} url
@@ -70,7 +52,7 @@ export default class Route<TController extends Object = any> {
      */
     _sanitizeMethods(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]]): "*" | [HttpMethod, ...HttpMethod[]];
 }
-import type { RouteAction } from '#~/index.js';
-import type { HttpMethod } from '#~/index.js';
-import type { MiddlewareAssignable } from '#~/index.js';
+import type { RouteAction } from '#~';
+import type { HttpMethod } from '#~';
+import type { MiddlewareAssignable } from '#~';
 //# sourceMappingURL=Route.d.ts.map
