@@ -1,5 +1,5 @@
 /**
- * @import { MiddlewareUsable } from '#~/index.js';
+ * @import { MiddlewareUsable } from '#~';
  */
 export default class MiddlewareHandler {
     /**
@@ -15,16 +15,16 @@ export default class MiddlewareHandler {
      */
     private readonly _groups;
     /**
-     * @readonly
-     * @type {MiddlewareUsable[]}
-     */
-    readonly get middleware(): MiddlewareUsable[];
-    /**
      * @param {string} name
      * @param  {[middleware: MiddlewareUsable, ...others: MiddlewareUsable[]]} middleware
      * @returns {void}
      */
     group(name: string, middleware: MiddlewareUsable, ...others: MiddlewareUsable[]): void;
+    /**
+     * @readonly
+     * @returns {MiddlewareUsable[]}
+     */
+    readonly middleware(): MiddlewareUsable[];
     /**
      * @param {string} name
      * @returns {MiddlewareUsable[]}
@@ -36,5 +36,5 @@ export default class MiddlewareHandler {
      */
     use(middlware: MiddlewareUsable, ...others: MiddlewareUsable[]): void;
 }
-import type { MiddlewareUsable } from '#~/index.js';
+import type { MiddlewareUsable } from '#~';
 //# sourceMappingURL=MiddlewareHandler.d.ts.map

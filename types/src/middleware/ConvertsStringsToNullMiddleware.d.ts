@@ -5,5 +5,5 @@ export default class ConvertsStringsToNullMiddleware extends Middleware {
      */
     _convert(value: any): any;
 }
-import Middleware from './Middleware.js';
+import Middleware from '#middleware/Middleware.js';
 //# sourceMappingURL=ConvertsStringsToNullMiddleware.d.ts.map

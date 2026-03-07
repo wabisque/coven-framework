@@ -1,6 +1,6 @@
 /**
- * @import ManaCompiler from './ManaCompiler.js';
- * @import { ManaParsingToken } from '#~/index.js';
+ * @import { ManaParsingToken } from '#~';
+ * @import ManaEngine from '#mana/ManaEngine.js';
  */
 
 /**
@@ -24,13 +24,12 @@ export default class ManaDirective {
   tab;
 
   /**
-   * 
    * @param {string} tab
    * @param {string} [cap = '']
    * @param {number} [level = 0]
    */
   constructor(tab, cap = '', level = 0) {
-    if (this.constructor === ManaDirective)
+    if (new.target == ManaDirective)
       throw new Error('Cannot instantiate abstract class ManaDirective.');
 
     if (!tab)
@@ -46,12 +45,12 @@ export default class ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaCompiler} compiler 
+   * @param {ManaEngine} engine 
    * @param {string} source 
    * @param {number} index
    * @returns {ManaParsingToken?}
    */
-  engage(compiler, source, index) {
+  engage(engine, source, index) {
     throw new Error('Abstract method `engage` must be implemented.');
   }
 

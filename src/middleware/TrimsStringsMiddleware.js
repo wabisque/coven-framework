@@ -1,10 +1,10 @@
 /**
- * @import { PipelineAdvance } from '#~/index.js';
+ * @import { PipelineAdvance } from '#~';
  * @import Request from '#core/Request.js';
  * @import Response from '#core/Response.js';
  */
 
-import Middleware from './Middleware.js';
+import Middleware from '#middleware/Middleware.js';
 
 export default class TrimsStringsMiddleware extends Middleware {
   /**

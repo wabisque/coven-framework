@@ -1,10 +1,18 @@
 /**
- * @import { PipelineAdvance } from '#~/index.js';
+ * @import { PipelineAdvance } from '#~';
  * @import Request from '#core/Request.js';
  * @import Response from '#core/Response.js';
  */
 
+/**
+ * @abstract
+ */
 export default class Middleware {
+  constructor() {
+    if (new.target == Middleware)
+      throw new TypeError('Cannot construct Middleware instances directly.');
+  }
+
   /**
    * @param {Request} request
    * @param {PipelineAdvance<Response>} next

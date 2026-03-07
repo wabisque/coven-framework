@@ -5,5 +5,5 @@ export default class ManaEscapeDirective extends ManaDirective {
      */
     constructor(tab?: string, level?: number);
 }
-import ManaDirective from './ManaDirective.js';
+import ManaDirective from '#mana/ManaDirective.js';
 //# sourceMappingURL=ManaEscapeDirective.d.ts.map

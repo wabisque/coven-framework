@@ -2,6 +2,9 @@
  * @import Application from '#core/Application.js';
  */
 
+/**
+ * @abstract
+ */
 export default class Provider {
   /**
    * @protected
@@ -14,6 +17,9 @@ export default class Provider {
    * @param {Application} app 
    */
   constructor(app) {
+    if (new.target == Provider)
+      throw new TypeError('Cannot instantiate Provider directly');
+
     this._app = app;
   }
 

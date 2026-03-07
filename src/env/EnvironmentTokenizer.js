@@ -7,6 +7,7 @@ import FiniteAutomaton from '#util/FiniteAutomaton.js';
 export default class EnviromentTokenizer {
   /**
    * @readonly
+   * @constant
    * @type {Readonly<Record<string, string>>}
    */
   static BRACED_TRANSITIONS = {
@@ -18,6 +19,7 @@ export default class EnviromentTokenizer {
 
   /**
    * @readonly
+   * @constant
    * @type {Readonly<Record<string, string>>}
    */
   static GENERAL_TRANSITIONS = {

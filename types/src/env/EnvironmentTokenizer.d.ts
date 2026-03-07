@@ -1,11 +1,13 @@
 export default class EnviromentTokenizer {
     /**
      * @readonly
+     * @constant
      * @type {Readonly<Record<string, string>>}
      */
     static readonly BRACED_TRANSITIONS: Readonly<Record<string, string>>;
     /**
      * @readonly
+     * @constant
      * @type {Readonly<Record<string, string>>}
      */
     static readonly GENERAL_TRANSITIONS: Readonly<Record<string, string>>;

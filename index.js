@@ -3,6 +3,8 @@ import core from '#core';
 import env from '#env';
 import error from '#error';
 import facade from '#facade';
+import mana from '#mana';
+import middleware from '#middleware';
 
 import Middleware from '#middleware/Middleware.js';
 import Container from '#util/Container.js';
@@ -97,7 +99,15 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @callback ManaRenderer
+ * @typedef ManaExpressionDirectiveEngagementContext
+ * @property {number} index
+ * @property {string} buffer
+ * @property {string} braces
+ * @property {string} cap
+ */
+
+/**
+ * @callback ManaRenderFunction
  * @returns {Promise<string>}
  */
 
@@ -258,6 +268,8 @@ export * from '#core';
 export * from '#env';
 export * from '#error';
 export * from '#facade';
+export * from '#mana';
+export * from '#middleware';
 
 export default {
   ...config,
@@ -265,4 +277,6 @@ export default {
   ...env,
   ...error,
   ...facade,
+  ...mana,
+  ...middleware,
 };

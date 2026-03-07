@@ -70,11 +70,6 @@ export function env(): Environment;
  */
 export function env(key: string, fallback?: any): any;
 /**
- * @param {string} scope
- * @returns {string}
- */
-export function manaUniquePrefix(scope: string): string;
-/**
  * @overload
  * @returns {Request}
  *

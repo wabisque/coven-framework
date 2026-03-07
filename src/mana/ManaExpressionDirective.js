@@ -1,13 +1,24 @@
 /**
- * @import ManaCompiler from './ManaCompiler.js';
- * @import { ManaParsingToken } from '#~/index.js';
+ * @import { ManaExpressionDirectiveEngagementContext, ManaParsingToken } from '#~';
+ * @import ManaEngine from '#mana/ManaEngine.js';
  */
 
-import ManaDirective from './ManaDirective.js';
+import ManaDirective from '#mana/ManaDirective.js';
 import FiniteAutomaton from '#util/FiniteAutomaton.js';
-import { manaUniquePrefix, toString } from '#util/helpers.js';
+import { toString } from '#util/helpers.js';
 
 export default class ManaExpressionDirective extends ManaDirective {
+  /**
+   * @readonly
+   * @constant
+   * @type {Readonly<Record<string, string>>}
+   */
+  static BRACE_ENDS = {
+    ')': '(',
+    ']': '[',
+    '}': '{',
+  };
+
   /**
    * @private
    * @readonly
@@ -41,7 +52,7 @@ export default class ManaExpressionDirective extends ManaDirective {
 
   /**
    * @override
-   * @param {ManaCompiler} compiler
+   * @param {ManaEngine} compiler
    * @param {string} source
    * @param {number} index
    * @returns {ManaParsingToken?}
@@ -51,69 +62,87 @@ export default class ManaExpressionDirective extends ManaDirective {
       return null;
 
     const input = source.slice(index);
+    /** @type {FiniteAutomaton<ManaExpressionDirectiveEngagementContext>} */
     const automaton = new FiniteAutomaton(
       input.slice(this.tab.length),
-      { index: this.tab.length, braces: '', buffer: '', end: '' },
+      {
+        index: this.tab.length,
+        braces: '',
+        buffer: '',
+        cap: '',
+      },
       {
         EXPRESSION: (context, char = '') => {
-          if (this.cap.startsWith(char) && !context.braces)
-            return context.index++, context.end += char, 'END';
-
-          if (char == '\\') {
-            if (!/['"`]$/.test(context.braces))
-              throw new Error('Unexpected escape character.');
-
-            return context.index++, context.end += char, 'ESCAPE';
-          }
-
-          if (context.braces.at(-1) == '`' && char == '$')
-            return context.index++, context.buffer += char, 'INTERPOLATION';
-
-          const brace = context.braces.at(-1) ?? '';
           const quoteRegexp = /['"`]/;
+          const brace = context.braces.at(-1) ?? '';
+          let change;
 
-          if (/['"`([{]/.test(char) && (char == brace || !quoteRegexp.test(brace)))
-            context.braces = char == brace && quoteRegexp.test(brace) ? context.braces.slice(0, -1) : context.braces + char;
-          else if (/[)\]}]/.test(char) && !quoteRegexp.test(brace)) {
-            if (brace != { ')': '(', ']': '[', '}': '{' }[char])
-              throw new Error('Unexpected closing brace.');
-
-            context.braces = context.braces.slice(0, -1);
+          switch (true) {
+            case this.cap.startsWith(char) && !context.braces:
+              change = 'CAP';
+              break;
+            case char == '\\':
+              change = 'ESCAPE';
+              break;
+            case brace == '`' && char == '$':
+              change = 'INTERPOLATION';
+              break;
           }
 
-          context.index++, context.buffer += char;
+          if (!change) {
+            if (/['"`([{]/.test(char) && (char == brace || !quoteRegexp.test(brace)))
+              context.braces = char == brace && quoteRegexp.test(brace) ? context.braces.slice(0, -1) : context.braces + char;
+            else if (/[)\]}]/.test(char) && !quoteRegexp.test(brace)) {
+              if (brace != ManaExpressionDirective.BRACE_ENDS[char])
+                throw new Error('Unexpected closing brace.');
+
+              context.braces = context.braces.slice(0, -1);
+            }
+          }
+
+          context.index++;
+          context.buffer += change == 'CAP' ? '' : char;
+          context.cap = change == 'CAP' ? char : '';
+
+          return change;
         },
         ESCAPE: (context, char = '', state = null) => {
-          return context.index++, context.buffer += char, state;
+          if (!/['"`]$/.test(context.braces))
+            throw new Error('Unexpected escape character.');
+
+          context.index++;
+          context.buffer += char;
+
+          return state;
         },
         INTERPOLATION: (context, char = '', state = null) => {
-          context.index++, context.buffer += char;
-
-          if (char == '{')
-            context.braces += char;
+          context.index++;
+          context.buffer += char;
+          context.braces += char == '{' ? char : '';
 
           return char == '\\' ? 'ESCAPE' : state;
         },
-        END: (context, char = '') => {
+        CAP: (context, char = '') => {
           context.index++;
+          context.cap += context.cap.length < this.cap.length ? char : '';
 
-          if (context.end.length < this.cap.length)
-            context.end += char;
+          if (!this.cap.startsWith(context.cap)) {
+            context.buffer += context.cap;
+            context.cap = '';
 
-          if (!this.cap.startsWith(context.end))
-            return context.buffer += context.end, context.end = '', 'EXPRESSION';
+            return 'EXPRESSION';
+          }
 
-          if (context.end.length == this.cap.length)
-            return 'DONE';
-        }
+          return context.cap.length == this.cap.length ? 'END' : null;
+        },
       },
       'EXPRESSION',
-      ['DONE']
+      ['END']
     );
 
     const result = automaton.run();
 
-    if (result.end != this.cap)
+    if (result.cap != this.cap)
       throw new Error('Unexpected EOF.');
 
     result.buffer = result.buffer.trim();

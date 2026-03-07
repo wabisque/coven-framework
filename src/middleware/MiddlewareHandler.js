@@ -1,5 +1,5 @@
 /**
- * @import { MiddlewareUsable } from '#~/index.js';
+ * @import { MiddlewareUsable } from '#~';
  */
 
 export default class MiddlewareHandler {
@@ -16,14 +16,6 @@ export default class MiddlewareHandler {
    */
   _groups;
 
-  /**
-   * @readonly
-   * @type {MiddlewareUsable[]}
-   */
-  get middleware() {
-    return [...this._globals];
-  }
-
   constructor() {
     this._globals = [];
     this._groups = {};
@@ -39,6 +31,14 @@ export default class MiddlewareHandler {
       throw new Error(`Middleware group '${name}' already defined.`);
 
     this._groups[name] = middleware;
+  }
+
+  /**
+   * @readonly
+   * @returns {MiddlewareUsable[]}
+   */
+  middleware() {
+    return [...this._globals];
   }
 
   /**

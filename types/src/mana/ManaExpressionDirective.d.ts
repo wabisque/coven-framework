@@ -1,5 +1,11 @@
 export default class ManaExpressionDirective extends ManaDirective {
     /**
+     * @readonly
+     * @constant
+     * @type {Readonly<Record<string, string>>}
+     */
+    static readonly BRACE_ENDS: Readonly<Record<string, string>>;
+    /**
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
      * @param {number} [level]
@@ -20,5 +26,5 @@ export default class ManaExpressionDirective extends ManaDirective {
      */
     private readonly _sanitizer;
 }
-import ManaDirective from './ManaDirective.js';
+import ManaDirective from '#mana/ManaDirective.js';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

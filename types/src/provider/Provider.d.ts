@@ -1,6 +1,9 @@
 /**
  * @import Application from '#core/Application.js';
  */
+/**
+ * @abstract
+ */
 export default class Provider {
     /**
      * @param {Application} app

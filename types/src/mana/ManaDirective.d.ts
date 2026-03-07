@@ -1,13 +1,12 @@
 /**
- * @import ManaCompiler from './ManaCompiler.js';
- * @import { ManaParsingToken } from '#~/index.js';
+ * @import { ManaParsingToken } from '#~';
+ * @import ManaEngine from '#mana/ManaEngine.js';
  */
 /**
  * @abstract
  */
 export default class ManaDirective {
     /**
-     *
      * @param {string} tab
      * @param {string} [cap = '']
      * @param {number} [level = 0]
@@ -30,12 +29,12 @@ export default class ManaDirective {
     readonly tab: string;
     /**
      * @abstract
-     * @param {ManaCompiler} compiler
+     * @param {ManaEngine} engine
      * @param {string} source
      * @param {number} index
      * @returns {ManaParsingToken?}
      */
-    engage(compiler: ManaCompiler, source: string, index: number): ManaParsingToken | null;
+    engage(engine: ManaEngine, source: string, index: number): ManaParsingToken | null;
     /**
      * @param {string} source
      * @param {number} index
@@ -43,6 +42,6 @@ export default class ManaDirective {
      */
     test(source: string, index: number): boolean;
 }
-import type ManaCompiler from './ManaCompiler.js';
-import type { ManaParsingToken } from '#~/index.js';
+import type ManaEngine from '#mana/ManaEngine.js';
+import type { ManaParsingToken } from '#~';
 //# sourceMappingURL=ManaDirective.d.ts.map

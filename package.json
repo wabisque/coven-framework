@@ -19,9 +19,11 @@
     "#facade/*": "./src/facade/*",
     "#internal": "./src/internal/index.js",
     "#internal/*": "./src/internal/*",
+    "#mana": "./src/mana/index.js",
     "#mana/*": "./src/mana/*",
-    "#provider/*": "./src/provider/*",
+    "#middleware": "./src/middleware/index.js",
     "#middleware/*": "./src/middleware/*",
+    "#provider/*": "./src/provider/*",
     "#routing/*": "./src/routing/*",
     "#server/*": "./src/server/*",
     "#util/*": "./src/util/*"
@@ -75,6 +77,24 @@
     "./facade/*": {
       "types": "./types/facade/*.d.ts",
       "default": "./src/facade/*.js"
+    },
+    "./mana": {
+      "types": "./types/mana/index.d.ts",
+      "default": "./src/mana/index.js"
+    },
+    "./mana/index.js": null,
+    "./mana/*": {
+      "types": "./types/mana/*.d.ts",
+      "default": "./src/mana/*.js"
+    },
+    "./middleware": {
+      "types": "./types/middleware/index.d.ts",
+      "default": "./src/middleware/index.js"
+    },
+    "./middleware/index.js": null,
+    "./middleware/*": {
+      "types": "./types/middleware/*.d.ts",
+      "default": "./src/middleware/*.js"
     }
   },
   "files": [

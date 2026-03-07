@@ -1,9 +1,9 @@
 /**
- * @import ManaCompiler from './ManaCompiler.js';
- * @import { ManaParsingToken } from '#~/index.js';
+ * @import { ManaParsingToken } from '#~';
+ * @import ManaEngine from '#mana/ManaEngine.js';
  */
 
-import ManaDirective from './ManaDirective.js';
+import ManaDirective from '#mana/ManaDirective.js';
 
 export default class ManaEscapeDirective extends ManaDirective {
   /**
@@ -16,16 +16,16 @@ export default class ManaEscapeDirective extends ManaDirective {
 
   /**
    * @override
-   * @param {ManaCompiler} compiler 
+   * @param {ManaEngine} engine 
    * @param {string} source 
    * @param {number} index
    * @returns {ManaParsingToken?}
    */
-  engage(compiler, source, index) {
+  engage(engine, source, index) {
     if (!this.test(source, index))
       return null;
 
-    const token = compiler.manager.try(compiler, source, index + 1);
+    const token = engine.try(source, index + 1);
 
     if (!token)
       return null;

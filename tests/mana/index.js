@@ -1,27 +1,23 @@
 import { readFile } from 'node:fs/promises';
 
-import ManaCompiler from '#mana/ManaCompiler.js';
+import ManaEngine from '#mana/ManaEngine.js';
 import ManaEscapeDirective from '#mana/ManaEscapeDirective.js';
 import ManaExpressionDirective from '#mana/ManaExpressionDirective.js';
-import ManaManager from '#mana/ManaManager.js';
 import { encodeHtmlEntities, toString } from '#util/helpers.js';
 
-const manager = new ManaManager();
+const engine = new ManaEngine();
 
-manager.extend(
+engine.extend(
   new ManaEscapeDirective(undefined, -1),
   new ManaExpressionDirective('{{--', '--}}', undefined, undefined, true),
   new ManaExpressionDirective('{{', '}}', undefined, encodeHtmlEntities),
   new ManaExpressionDirective('{!!', '!!}'),
 );
-
-manager.provide({
+engine.provide({
   $convert: value => toString(value),
   $escape: value => encodeHtmlEntities(value),
   $sanitize: value => encodeHtmlEntities(toString(value)),
 });
-
-const compiler = new ManaCompiler(manager);
 
 const template = await readFile(new URL(import.meta.resolve('./test.mana')), 'utf-8');
 const data = {
@@ -29,6 +25,6 @@ const data = {
   message: 'Hello World!',
 };
 
-const html = await compiler.render(template, data);
+const html = await engine.render(template, data);
 
 console.log(html);

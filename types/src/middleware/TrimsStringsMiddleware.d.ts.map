@@ -1,1 +1,1 @@
-{"version":3,"file":"TrimsStringsMiddleware.d.ts","sourceRoot":"","sources":["../../../src/middleware/TrimsStringsMiddleware.js"],"names":[],"mappings":"AAQA;IAcE;;;OAGG;IACH,aAHW,GAAC,GACC,GAAC,CAYb;CACF;uBA/BsB,iBAAiB"}
+{"version":3,"file":"TrimsStringsMiddleware.d.ts","sourceRoot":"","sources":["../../../src/middleware/TrimsStringsMiddleware.js"],"names":[],"mappings":"AAQA;IAcE;;;OAGG;IACH,aAHW,GAAC,GACC,GAAC,CAYb;CACF;uBA/BsB,2BAA2B"}

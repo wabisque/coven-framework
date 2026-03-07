@@ -1,5 +1,5 @@
-import Provider from './Provider.js';
 import Environment from '#env/Environment.js';
+import Provider from '#provider/Provider.js';
 
 export default class EnvironmentProvider extends Provider {
   /**

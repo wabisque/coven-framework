@@ -1,38 +1,53 @@
 export default class ManaCompiler {
     /**
-     * @param {ManaManager} manager
-     */
-    constructor(manager: ManaManager);
-    /**
      * @readonly
-     * @type {ManaManager}
+     * @type {Readonly<CreateContextOptions>}
      */
-    readonly manager: ManaManager;
+    static readonly CONTEXT_OPTIONS: Readonly<CreateContextOptions>;
     /**
-     * @param {ManaParsingToken[]} tokens
-     * @returns {ManaAssembly}
-     */
-    assemble(tokens: ManaParsingToken[]): ManaAssembly;
-    /**
-     * @param {ManaAssembly} assembly
-     * @param {Record<*, *>} [data = {}]
-     * @returns {ManaRenderer}
-     */
-    compile(assembly: ManaAssembly, data?: Record<any, any>): ManaRenderer;
-    /**
+     *
+     * @param {ManaEngine} engine
      * @param {string} template
-     * @param {Record<*, *>} [data = {}]
-     * @returns {Promise<string>}
+     * @param {Record<string, *>} [data = {}]
      */
-    render(template: string, data?: Record<any, any>): Promise<string>;
+    constructor(engine: ManaEngine, template: string, data?: Record<string, any>);
     /**
-     * @param {string} template
-     * @return {ManaParsingToken[]}
+     * @private
+     * @readonly
+     * @type {ManaAssembler}
      */
-    tokenize(template: string): ManaParsingToken[];
+    private readonly _assembler;
+    /**
+     * @private
+     * @readonly
+     * @type {Record<string, *>}
+     */
+    private readonly _data;
+    /**
+     * @private
+     * @readonly
+     * @type {ManaEngine}
+     */
+    private readonly _engine;
+    /**
+     * @private
+     * @type {Error | undefined}
+     */
+    private _error;
+    /**
+     * @private
+     * @type {ManaRenderFunction | undefined}
+     */
+    private _func;
+    /**
+     * @private
+     * @type {string | undefined}
+     */
+    private _render;
+    _done: boolean;
+    compile(): ManaRenderFunction;
 }
-import type ManaManager from './ManaManager.js';
-import type { ManaParsingToken } from '#~/index.js';
-import type { ManaAssembly } from '#~/index.js';
-import type { ManaRenderer } from '#~/index.js';
+import type { ManaRenderFunction } from '#~';
+import type { CreateContextOptions } from 'node:vm';
+import type ManaEngine from '#mana/ManaEngine.js';
 //# sourceMappingURL=ManaCompiler.d.ts.map

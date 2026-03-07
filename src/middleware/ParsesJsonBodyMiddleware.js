@@ -1,13 +1,14 @@
 /**
- * @import { PipelineAdvance } from '#~/index.js';
+ * @import { PipelineAdvance } from '#~';
  * @import Request from '#core/Request.js';
  * @import Response from '#core/Response.js';
  */
 
-import Middleware from './Middleware.js';
+import Middleware from '#middleware/Middleware.js';
 
 export default class ParsesJsonBodyMiddleware extends Middleware {
   /**
+   * @override
    * @param {Request} request
    * @param {PipelineAdvance<Response>} next
    * @returns {Promise<Response>}
