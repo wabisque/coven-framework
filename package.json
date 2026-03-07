@@ -15,6 +15,7 @@
     "#env/*": "./src/env/*",
     "#error": "./src/error/index.js",
     "#error/*": "./src/error/*",
+    "#facade": "./src/facade/index.js",
     "#facade/*": "./src/facade/*",
     "#internal/*": "./src/internal/*",
     "#mana/*": "./src/mana/*",
@@ -38,6 +39,15 @@
       "types": "./types/config/*.d.ts",
       "default": "./src/config/*.js"
     },
+    "./core": {
+      "types": "./types/core/index.d.ts",
+      "default": "./src/core/index.js"
+    },
+    "./core/index.js": null,
+    "./core/*": {
+      "types": "./types/core/*.d.ts",
+      "default": "./src/core/*.js"
+    },
     "./error": {
       "types": "./types/error/index.d.ts",
       "default": "./src/error/index.js"
@@ -55,6 +65,15 @@
     "./env/*": {
       "types": "./types/env/*.d.ts",
       "default": "./src/env/*.js"
+    },
+    "./facade": {
+      "types": "./types/facade/index.d.ts",
+      "default": "./src/facade/index.js"
+    },
+    "./facade/index.js": null,
+    "./facade/*": {
+      "types": "./types/facade/*.d.ts",
+      "default": "./src/facade/*.js"
     }
   },
   "files": [

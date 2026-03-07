@@ -1,7 +1,8 @@
 import config from '#config';
-import core, { Request, Response } from '#core';
+import core from '#core';
 import env from '#env';
 import error from '#error';
+import facade from '#facade';
 
 import Middleware from '#middleware/Middleware.js';
 import Container from '#util/Container.js';
@@ -101,7 +102,7 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @typedef {PipelinePipeAction<Request, Response>} MiddlewareAction
+ * @typedef {PipelinePipeAction<import('#core').Request, import('#core').Response>} MiddlewareAction
  */
 
 /**
@@ -117,7 +118,7 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @typedef {PipelinePipeExecutableAction<Request, Response, MiddlewareAction>} MiddlewareExecutableAction
+ * @typedef {PipelinePipeExecutableAction<import('#core').Request, import('#core').Response, MiddlewareAction>} MiddlewareExecutableAction
  */
 
 /**
@@ -204,7 +205,7 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @typedef {PipelinePump<Request>} RouteActionFunction
+ * @typedef {PipelinePump<import('#core').Request>} RouteActionFunction
  */
 
 /**
@@ -256,10 +257,12 @@ export * from '#config';
 export * from '#core';
 export * from '#env';
 export * from '#error';
+export * from '#facade';
 
 export default {
   ...config,
   ...core,
   ...env,
   ...error,
+  ...facade,
 };

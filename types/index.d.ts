@@ -1,13 +1,20 @@
 export * from "#config";
 export * from "#core";
 export * from "#env";
+export * from "#error";
+export * from "#facade";
 declare const _default: {
+    RouteFacade: typeof import("#facade").RouteFacade;
+    ErrorHandler: typeof import("#error").ErrorHandler;
+    HttpError: typeof import("#error").HttpError;
+    NotFoundHttpError: typeof import("#error").NotFoundHttpError;
+    ServerHttpError: typeof import("#error").ServerHttpError;
     Environment: typeof import("#env").Environment;
     EnvironmentParser: typeof import("#env").EnvironmentParser;
     EnvironmentTokenizer: typeof import("#env").EnvironmentTokenizer;
     Application: typeof import("#core").Application;
-    Request: typeof Request;
-    Response: typeof Response;
+    Request: typeof import("#core").Request;
+    Response: typeof import("#core").Response;
     Configuration: typeof import("#config").Configuration;
 };
 export default _default;
@@ -53,10 +60,10 @@ export type ManaParsingToken = {
     decorators?: ManaDecorator[] | undefined;
 };
 export type ManaRenderer = () => Promise<string>;
-export type MiddlewareAction = PipelinePipeAction<Request, Response>;
+export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#core").Response>;
 export type MiddlewareAssignable<TMiddleware extends Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
-export type MiddlewareExecutableAction = PipelinePipeExecutableAction<Request, Response, MiddlewareAction>;
+export type MiddlewareExecutableAction = PipelinePipeExecutableAction<import("#core").Request, import("#core").Response, MiddlewareAction>;
 export type MiddlewareUsable<TMiddleware extends Middleware = any> = typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction;
 export type PipelineAdvance<TOutput extends unknown = any> = () => Promise<TOutput>;
 export type PipelinePipe<TInput extends unknown = any, TOutput extends unknown = any> = PipelinePipeAction<TInput, TOutput> | PipelinePipeEntity<TInput, TOutput> | PipelinePipeExecutable<TInput, TOutput>;
@@ -73,7 +80,7 @@ export type QueryParsingToken = {
     value: string;
 };
 export type RouteAction<TController extends Object = any> = RouteActionFunction | RouteActionTuple<TController>;
-export type RouteActionFunction = PipelinePump<Request>;
+export type RouteActionFunction = PipelinePump<import("#core").Request>;
 export type RouteActionTuple<TController extends Object = any> = [controller: new (...args: any[]) => TController, action: keyof { [K in keyof TController]: TController[K] extends RouteActionFunction ? K : never; }];
 export type RouteGroup = {
     prefix: string | null;
@@ -99,8 +106,6 @@ export type ServerMessage = {
     headers: import("node:http").IncomingHttpHeaders;
     body: Buffer;
 };
-import Request from '#core/Request.js';
-import Response from '#core/Response.js';
 import Container from '#util/Container.js';
 import Middleware from '#middleware/Middleware.js';
 //# sourceMappingURL=index.d.ts.map
