@@ -1,5 +1,5 @@
-import { getApp } from './app.js';
 import Environment from '#env/Environment.js';
+import { getApp } from '#internal/app.js';
 
 /**
  * @returns {Environment}
@@ -7,3 +7,7 @@ import Environment from '#env/Environment.js';
 export function getEnv() {
   return getApp().make(Environment);
 }
+
+export default {
+  getApp,
+};

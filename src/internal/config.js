@@ -1,5 +1,5 @@
-import { getApp } from './app.js';
 import Configuration from '#config/Configuration.js';
+import { getApp } from '#internal/app.js';
 
 /**
  * @returns {Configuration}
@@ -7,3 +7,7 @@ import Configuration from '#config/Configuration.js';
 export function getConfig() {
   return getApp().make(Configuration);
 }
+
+export default {
+  getConfig,
+};

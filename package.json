@@ -17,6 +17,7 @@
     "#error/*": "./src/error/*",
     "#facade": "./src/facade/index.js",
     "#facade/*": "./src/facade/*",
+    "#internal": "./src/internal/index.js",
     "#internal/*": "./src/internal/*",
     "#mana/*": "./src/mana/*",
     "#provider/*": "./src/provider/*",

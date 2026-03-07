@@ -32,3 +32,8 @@ export function getContext() {
 export async function runInContext(request, callback, ...args) {
   return await storage.run(request, callback, ...args);
 }
+
+export default {
+  getContext,
+  runInContext,
+};

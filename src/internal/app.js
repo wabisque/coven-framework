@@ -27,3 +27,8 @@ export function setApp(app) {
 
   instance = app;
 }
+
+export default {
+  getApp,
+  setApp,
+};
