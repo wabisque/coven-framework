@@ -1,8 +1,8 @@
 /**
- * @import { Server } from 'node:http';
+ * @import { IncomingHttpHeaders, Server } from 'node:http';
  * 
- * @import { HttpMethod } from '#~/index.js';
- * @import Application from '#core/Application.js';
+ * @import { HttpMethod } from '#~';
+ * @import { Application } from '#core';
  */
 
 import { createServer } from 'node:http';
@@ -39,7 +39,7 @@ export default class HttpServer {
       const message = {
         url: req.url ?? '',
         method: /** @type {HttpMethod} */ (req.method) ?? 'HEAD',
-        headers: req.headers,
+        headers: /** @type {Readonly<IncomingHttpHeaders>} */ (req.headers),
         body: Buffer.concat(chunks),
       };
       const route = app.make(Router).match(message.method, message.url);

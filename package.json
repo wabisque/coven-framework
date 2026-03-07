@@ -27,6 +27,7 @@
     "#provider/*": "./src/provider/*",
     "#routing": "./src/routing/index.js",
     "#routing/*": "./src/routing/*",
+    "#server": "./src/server/index.js",
     "#server/*": "./src/server/*",
     "#util/*": "./src/util/*"
   },
@@ -115,6 +116,15 @@
     "./routing/*": {
       "types": "./types/routing/*.d.ts",
       "default": "./src/routing/*.js"
+    },
+    "./server": {
+      "types": "./types/server/index.d.ts",
+      "default": "./src/server/index.js"
+    },
+    "./server/index.js": null,
+    "./server/*": {
+      "types": "./types/server/*.d.ts",
+      "default": "./src/server/*.js"
     }
   },
   "files": [

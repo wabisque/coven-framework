@@ -22,5 +22,5 @@ export default class HttpServer {
      */
     listen(port: number, callback?: () => void): void;
 }
-import type Application from '#core/Application.js';
+import type { Application } from '#core';
 //# sourceMappingURL=HttpServer.d.ts.map

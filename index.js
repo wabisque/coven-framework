@@ -6,6 +6,8 @@ import facade from '#facade';
 import mana from '#mana';
 import middleware from '#middleware';
 import provider from '#provider';
+import routing from '#routing';
+import server from '#server';
 
 import Container from '#util/Container.js';
 
@@ -271,6 +273,8 @@ export * from '#facade';
 export * from '#mana';
 export * from '#middleware';
 export * from '#provider';
+export * from '#routing';
+export * from '#server';
 
 export default {
   ...config,
@@ -281,4 +285,5 @@ export default {
   ...mana,
   ...middleware,
   ...provider,
+  ...routing,
 };
