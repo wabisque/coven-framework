@@ -1,9 +1,5 @@
 export default class Router {
     /**
-     * @param {Application} app
-     */
-    constructor(app: Application);
-    /**
      * @private
      * @readonly
      * @type {Record<string, Route>}
@@ -12,9 +8,9 @@ export default class Router {
     /**
      * @private
      * @readonly
-     * @type {Application}
+     * @type {[builder: RouteBuilder, offset: number][]}
      */
-    private readonly _app;
+    private readonly _builders;
     /**
      * @private
      * @readonly
@@ -28,6 +24,11 @@ export default class Router {
     private _fallback;
     /**
      * @private
+     * @type {RouteFallbackBuilder | undefined}
+     */
+    private _fallbackBuilder;
+    /**
+     * @private
      * @readonly
      * @type {Route[]}
      */
@@ -35,11 +36,35 @@ export default class Router {
     /**
      * @template {Object} [TController = *]
      *
+     * @overload
+     * @param {RouteFallbackBuilder<TController>} builder
+     * @returns {void}
+     *
+     * @overload
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
      * @returns {void}
+     *
+     * @param {*[]} args
+     * @returns {void}
      */
-    fallback<TController extends Object = any>(action: RouteAction<TController>, middleware?: MiddlewareAssignable[]): void;
+    fallback<TController extends Object = any>(builder: RouteFallbackBuilder<TController>): void;
+    /**
+     * @template {Object} [TController = *]
+     *
+     * @overload
+     * @param {RouteFallbackBuilder<TController>} builder
+     * @returns {void}
+     *
+     * @overload
+     * @param {RouteAction<TController>} action
+     * @param {MiddlewareAssignable[]} [middleware]
+     * @returns {void}
+     *
+     * @param {*[]} args
+     * @returns {void}
+     */
+    fallback<TController extends Object = any>(action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined): void;
     /**
      * @param {RouteGroup} group
      * @param {RouteGroupCallback} callback
@@ -54,14 +79,42 @@ export default class Router {
     /**
      * @template {Object} [TController = *]
      *
-     * @param {HttpMethod[]} methods
+     * @overload
+     * @param {RouteBuilder<TController>} builder
+     * @returns {void}
+     *
+     * @overload
+     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
      * @param {string} [name]
      * @returns {void}
+     *
+     * @param {*[]} args
+     * @returns {void}
      */
-    register<TController extends Object = any>(methods: HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string): void;
+    register<TController extends Object = any>(builder: RouteBuilder<TController>): void;
+    /**
+     * @template {Object} [TController = *]
+     *
+     * @overload
+     * @param {RouteBuilder<TController>} builder
+     * @returns {void}
+     *
+     * @overload
+     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+     * @param {string} signature
+     * @param {RouteAction<TController>} action
+     * @param {MiddlewareAssignable[]} [middleware]
+     * @param {string} [name]
+     * @returns {void}
+     *
+     * @param {*[]} args
+     * @returns {void}
+     */
+    register<TController extends Object = any>(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined, name?: string | undefined): void;
+    _resolve(): void;
     /**
      * @private
      * @param {MiddlewareAssignable[]} [middleware]
@@ -81,11 +134,12 @@ export default class Router {
      */
     private _sanitizeSignature;
 }
+import RouteFallbackBuilder from './RouteFallbackBuilder.js';
 import type { RouteAction } from '#~/index.js';
 import type { MiddlewareAssignable } from '#~/index.js';
 import type { RouteGroup } from '#~/index.js';
 import type { RouteGroupCallback } from '#~/index.js';
 import type { HttpMethod } from '#~/index.js';
 import RouteMatch from './RouteMatch.js';
-import type Application from '#core/Application.js';
+import RouteBuilder from './RouteBuilder.js';
 //# sourceMappingURL=Router.d.ts.map

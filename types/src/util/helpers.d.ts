@@ -3,6 +3,12 @@
  */
 export function app(): Application;
 /**
+ * @template {*} [TValue = *]
+ * @param {TValue} value
+ * @returns {TValue}
+ */
+export function clone<TValue extends unknown = any>(value: TValue): TValue;
+/**
  * @overload
  * @returns {Configuration}
  *
@@ -64,6 +70,11 @@ export function env(): Environment;
  */
 export function env(key: string, fallback?: any): any;
 /**
+ * @param {string} scope
+ * @returns {string}
+ */
+export function manaUniquePrefix(scope: string): string;
+/**
  * @overload
  * @returns {Request}
  *
@@ -102,40 +113,15 @@ export function routeSignatureToPattern(signature: string): string;
  */
 export function toBuffer(value: any): Buffer;
 /**
+ * @param {*} value
+ * @returns {string}
+ */
+export function toString(value: any): string;
+/**
  * @param {string} path
  * @returns {string}
  */
 export function trimHttpPath(path: string): string;
-/**
- * @overload
- * @param {string} signature
- * @returns {boolean}
- *
- * @overload
- * @param {string} signature
- * @param {true} assert
- * @returns {void}
- *
- * @param {string} signature
- * @param {boolean} [assert=false]
- * @returns {boolean | void}
- */
-export function validateRouteSignature(signature: string): boolean;
-/**
- * @overload
- * @param {string} signature
- * @returns {boolean}
- *
- * @overload
- * @param {string} signature
- * @param {true} assert
- * @returns {void}
- *
- * @param {string} signature
- * @param {boolean} [assert=false]
- * @returns {boolean | void}
- */
-export function validateRouteSignature(signature: string, assert: true): void;
 import type Application from '#core/Application.js';
 import type Configuration from '#config/Configuration.js';
 import type Environment from '#env/Environment.js';

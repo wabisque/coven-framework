@@ -23,9 +23,9 @@ export default class RouteMatch {
     private readonly _route;
     /**
      * @readonly
-     * @type {HttpMethod[]}
+     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
      */
-    readonly get methods(): HttpMethod[];
+    readonly get methods(): "*" | [HttpMethod, ...HttpMethod[]];
     /**
      * @readonly
      * @type {string?}

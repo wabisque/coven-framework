@@ -45,12 +45,12 @@ export default class RouteFacade {
     /**
      * @template {Object} [TController = *]
      *
-     * @param {HttpMethod | HttpMethod[]} methods
+     * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      * @returns {RouteBuilder}
      */
-    static match<TController extends Object = any>(methods: HttpMethod | HttpMethod[], signature: string, action: RouteAction<TController>): RouteBuilder;
+    static match<TController extends Object = any>(methods: "*" | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>): RouteBuilder;
     /**
      * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {RouteGroupBuilder}
@@ -93,14 +93,14 @@ export default class RouteFacade {
     /**
      * @template {Object} [TController = *]
      *
-     * @param {HttpMethod | HttpMethod[]} methods
+     * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
      * @param {string} [name]
      * @returns {void}
      */
-    static route<TController extends Object = any>(methods: HttpMethod | HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string): void;
+    static route<TController extends Object = any>(methods: "*" | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string): void;
 }
 import type { RouteAction } from '#~/index.js';
 import type { MiddlewareAssignable } from '#~/index.js';

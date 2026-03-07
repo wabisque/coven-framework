@@ -2,6 +2,8 @@
  * @import Application from '#core/Application.js';
  */
 
+import { readdir, lstat } from 'node:fs/promises';
+
 import DataBag from '#util/DataBag.js';
 
 export default class Configuration {
@@ -24,14 +26,6 @@ export default class Configuration {
   _loaded;
 
   /**
-   * @readonly
-   * @type {Record<string, *>}
-   */
-  get all() {
-    return this._bag.all;
-  }
-
-  /**
    * @param {Application} app
    */
   constructor(app) {
@@ -39,6 +33,14 @@ export default class Configuration {
 
     this._bag = new DataBag;
     this._loaded = false;
+  }
+
+  /**
+   * @readonly
+   * @returns {Record<string, *>}
+   */
+  all() {
+    return this._bag.all;
   }
 
   /**
@@ -74,11 +76,34 @@ export default class Configuration {
       throw new Error('Configuration already loaded.');
 
     const url = new URL(this._app.configPath);
+    const files = await readdir(url);
+    /**
+     * @type {Record<string, *>}
+     */
+    const record = {};
+
+    for (const file of files) {
+      if (!file.endsWith('.js'))
+        continue;
+
+      const fileUrl = new URL(file, url);
+      const fileStats = await lstat(fileUrl);
+
+      if (!fileStats.isFile())
+        continue;
+
+      const { default: value } = await import(fileUrl.href);
+
+      record[file.slice(0, -3)] = value;
+    }
+
+    this._bag.merge(record);
+    this._loaded = true;
   }
 
   /**
    * @param {[key: string, ...others: string[]]} keys
-   * @returns {Record<string, *>} 
+   * @returns {Record<string, *>}
    */
   only(...keys) {
     return this._bag.only(...keys);

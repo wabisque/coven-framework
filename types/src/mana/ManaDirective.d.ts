@@ -1,33 +1,48 @@
+/**
+ * @import ManaCompiler from './ManaCompiler.js';
+ * @import { ManaParsingToken } from '#~/index.js';
+ */
+/**
+ * @abstract
+ */
 export default class ManaDirective {
     /**
-     * @param {string} start
-     * @param {string} end
+     *
+     * @param {string} tab
+     * @param {string} [cap = '']
+     * @param {number} [level = 0]
      */
-    constructor(start: string, end: string);
+    constructor(tab: string, cap?: string, level?: number);
     /**
-     * @private
      * @readonly
      * @type {string}
      */
-    private readonly end;
+    readonly cap: string;
     /**
-     * @private
+     * @readonly
+     * @type {number}
+     */
+    readonly level: number;
+    /**
      * @readonly
      * @type {string}
      */
-    private readonly start;
+    readonly tab: string;
+    /**
+     * @abstract
+     * @param {ManaCompiler} compiler
+     * @param {string} source
+     * @param {number} index
+     * @returns {ManaParsingToken?}
+     */
+    engage(compiler: ManaCompiler, source: string, index: number): ManaParsingToken | null;
     /**
      * @param {string} source
      * @param {number} index
-     * @param {Record<*, *>} data
-     * @returns {ManaDirectiveCompilationResult?}
+     * @returns {boolean}
      */
-    compile(source: string, index: number, data: Record<any, any>): ManaDirectiveCompilationResult | null;
-    /**
-     * @param {*} value
-     * @returns {string}
-     */
-    sanitize(value: any): string;
+    test(source: string, index: number): boolean;
 }
-import type { ManaDirectiveCompilationResult } from '#~/index.js';
+import type ManaCompiler from './ManaCompiler.js';
+import type { ManaParsingToken } from '#~/index.js';
 //# sourceMappingURL=ManaDirective.d.ts.map

@@ -69,11 +69,6 @@ export default class Request {
     private readonly _body;
     /**
      * @readonly
-     * @type {Record<string, *>}
-     */
-    readonly get all(): Record<string, any>;
-    /**
-     * @readonly
      * @type {Buffer}
      */
     readonly get body(): Buffer;
@@ -82,6 +77,11 @@ export default class Request {
      * @type {string}
      */
     readonly get content(): string;
+    /**
+     * @readonly
+     * @returns {Record<string, *>}
+     */
+    readonly all(): Record<string, any>;
     /**
      * @param  {[key: string, ...others: string[]]} keys
      * @returns {Record<string, *>}

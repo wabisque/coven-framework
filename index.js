@@ -1,40 +1,7 @@
-import Configuration from '#config/Configuration.js';
-import Application from '#core/Application.js';
 import Request from '#core/Request.js';
 import Response from '#core/Response.js';
-import Environment from '#env/Environment.js';
-import ErrorHandler from '#error/ErrorHandler.js';
-import HttpError from '#error/HttpError.js';
-import NotFoundHttpError from '#error/NotFoundHttpError.js';
-import ServerHttpError from '#error/ServerHttpError.js';
-import RouteFacade from '#facade/RouteFacade.js';
-import ManaCompiler from '#mana/ManaCompiler.js';
-import ManaDirective from '#~/src/mana/ManaExpressionDirective.js';
-import ManaManager from '#mana/ManaManager.js';
-import ConvertsStringsToNullMiddleware from '#middleware/ConvertsStringsToNullMiddleware.js';
 import Middleware from '#middleware/Middleware.js';
-import MiddlewareHandler from '#middleware/MiddlewareHandler.js';
-import ParsesJsonBodyMiddleware from '#middleware/ParsesJsonBodyMiddleware.js';
-import ParsesQueryMiddleware from '#middleware/ParsesQueryMiddleware.js';
-import TrimsStringsMiddleware from '#middleware/TrimsStringsMiddleware.js';
-import ConfigurationProvider from '#provider/ConfigurationProvider.js';
-import EnvironmentProvider from '#provider/EnvironmentProvider.js';
-import Provider from '#provider/Provider.js';
-import Route from '#routing/Route.js';
-import RouteBuilder from '#routing/RouteBuilder.js';
-import RouteFallbackBuilder from '#routing/RouteFallbackBuilder.js';
-import RouteGroupBuilder from '#routing/RouteGroupBuilder.js';
-import RouteMatch from '#routing/RouteMatch.js';
-import Router from '#routing/Router.js';
-import RouterContext from '#routing/RouterContext.js';
-import HttpServer from '#server/HttpServer.js';
 import Container from '#util/Container.js';
-import DataBag from '#util/DataBag.js';
-import FiniteAutomaton from '#util/FiniteAutomaton.js';
-import * as helpers from '#util/helpers.js';
-import Pipeline from '#util/Pipeline.js';
-import QueryParser from '#util/QueryParser.js';
-import RouteSignatureParser from '#util/RouteSignatureParser.js';
 
 /**
  * @template {Container} [TContainer = *]
@@ -65,12 +32,23 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
  */
 
 /**
+ * @typedef EnvironmentParsingContext
+ * @property {EnvironmentParsingToken['type']} type
+ * @property {string} buffer
+ * @property {string} source
+ * @property {string} fallback
+ * @property {NonNullable<EnvironmentParsingToken['direction']>?} direction
+ * @property {boolean} force
+ * @property {EnvironmentParsingToken[]} tokens
+ */
+
+/**
  * @typedef EnvironmentParsingToken
  * @property {'ESCAPE' | 'LITERAL' | 'VARIABLE'} type
  * @property {string} source
  * @property {string} value
- * @property {string} [fallback]
- * @property {'ALTERNATE' | 'DEFAULT'} [direction]
+ * @property {string?} [fallback]
+ * @property {('ALTERNATE' | 'DEFAULT')?} [direction]
  * @property {boolean} [force]
  */
 
@@ -270,81 +248,3 @@ import RouteSignatureParser from '#util/RouteSignatureParser.js';
  * @property {import('node:http').IncomingHttpHeaders} headers
  * @property {Buffer} body
  */
-
-export { default as Configuration } from '#config/Configuration.js';
-export { default as Application } from '#core/Application.js';
-export { default as Request } from '#core/Request.js';
-export { default as Response } from '#core/Response.js';
-export { default as Environment } from '#env/Environment.js';
-export { default as ErrorHandler } from '#error/ErrorHandler.js';
-export { default as HttpError } from '#error/HttpError.js';
-export { default as NotFoundHttpError } from '#error/NotFoundHttpError.js';
-export { default as ServerHttpError } from '#error/ServerHttpError.js';
-export { default as RouteFacade } from '#facade/RouteFacade.js';
-export { default as ManaCompiler } from '#mana/ManaCompiler.js';
-export { default as ManaDirective } from '#~/src/mana/ManaExpressionDirective.js';
-export { default as ManaManager } from '#mana/ManaManager.js';
-export { default as ConvertsStringsToNullMiddleware } from '#middleware/ConvertsStringsToNullMiddleware.js';
-export { default as Middleware } from '#middleware/Middleware.js';
-export { default as MiddlewareHandler } from '#middleware/MiddlewareHandler.js';
-export { default as ParsesJsonBodyMiddleware } from '#middleware/ParsesJsonBodyMiddleware.js';
-export { default as ParsesQueryMiddleware } from '#middleware/ParsesQueryMiddleware.js';
-export { default as TrimsStringsMiddleware } from '#middleware/TrimsStringsMiddleware.js';
-export { default as ConfigurationProvider } from '#provider/ConfigurationProvider.js';
-export { default as EnvironmentProvider } from '#provider/EnvironmentProvider.js';
-export { default as Provider } from '#provider/Provider.js';
-export { default as Route } from '#routing/Route.js';
-export { default as RouteBuilder } from '#routing/RouteBuilder.js';
-export { default as RouteFallbackBuilder } from '#routing/RouteFallbackBuilder.js';
-export { default as RouteGroupBuilder } from '#routing/RouteGroupBuilder.js';
-export { default as RouteMatch } from '#routing/RouteMatch.js';
-export { default as Router } from '#routing/Router.js';
-export { default as RouterContext } from '#routing/RouterContext.js';
-export { default as HttpServer } from '#server/HttpServer.js';
-export { default as Container } from '#util/Container.js';
-export { default as DataBag } from '#util/DataBag.js';
-export { default as FiniteAutomaton } from '#util/FiniteAutomaton.js';
-export * from '#util/helpers.js';
-export { default as Pipeline } from '#util/Pipeline.js';
-export { default as QueryParser } from '#util/QueryParser.js';
-export { default as RouteSignatureParser } from '#util/RouteSignatureParser.js';
-
-export default {
-  Configuration,
-  Application,
-  Request,
-  Response,
-  Environment,
-  ErrorHandler,
-  HttpError,
-  NotFoundHttpError,
-  ServerHttpError,
-  RouteFacade,
-  ManaCompiler,
-  ManaDirective,
-  ManaManager,
-  ConvertsStringsToNullMiddleware,
-  Middleware,
-  MiddlewareHandler,
-  ParsesJsonBodyMiddleware,
-  ParsesQueryMiddleware,
-  TrimsStringsMiddleware,
-  ConfigurationProvider,
-  EnvironmentProvider,
-  Provider,
-  Route,
-  RouteBuilder,
-  RouteFallbackBuilder,
-  RouteGroupBuilder,
-  RouteMatch,
-  Router,
-  RouterContext,
-  HttpServer,
-  Container,
-  DataBag,
-  FiniteAutomaton,
-  ...helpers,
-  Pipeline,
-  QueryParser,
-  RouteSignatureParser,
-};

@@ -5,19 +5,56 @@
   "type": "module",
   "main": "index.js",
   "imports": {
+    "#~": "./index.js",
     "#~/*": "./*",
-    "#config/*": "./src/config/*",
-    "#core/*": "./src/core/*",
-    "#env/*": "./src/env/*",
-    "#error/*": "./src/error/*",
-    "#facade/*": "./src/facade/*",
-    "#internal/*": "./src/internal/*",
-    "#mana/*": "./src/mana/*",
-    "#provider/*": "./src/provider/*",
-    "#middleware/*": "./src/middleware/*",
-    "#routing/*": "./src/routing/*",
-    "#server/*": "./src/server/*",
-    "#util/*": "./src/util/*"
+    "#config/*": [
+      "./src/config/*",
+      "./src/config/*.js"
+    ],
+    "#core/*": [
+      "./src/core/*",
+      "./src/core/*.js"
+    ],
+    "#env/*": [
+      "./src/env/*",
+      "./src/env/*.js"
+    ],
+    "#error/*": [
+      "./src/error/*",
+      "./src/error/*.js"
+    ],
+    "#facade/*": [
+      "./src/facade/*",
+      "./src/facade/*.js"
+    ],
+    "#internal/*": [
+      "./src/internal/*",
+      "./src/internal/*.js"
+    ],
+    "#mana/*": [
+      "./src/mana/*",
+      "./src/mana/*.js"
+    ],
+    "#provider/*": [
+      "./src/provider/*",
+      "./src/provider/*.js"
+    ],
+    "#middleware/*": [
+      "./src/middleware/*",
+      "./src/middleware/*.js"
+    ],
+    "#routing/*": [
+      "./src/routing/*",
+      "./src/routing/*.js"
+    ],
+    "#server/*": [
+      "./src/server/*",
+      "./src/server/*.js"
+    ],
+    "#util/*": [
+      "./src/util/*",
+      "./src/util/*.js"
+    ]
   },
   "exports": {
     ".": {

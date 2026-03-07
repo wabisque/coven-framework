@@ -4,7 +4,7 @@
  * @import { HttpStatusCode } from '#~/index.js';
  */
 
-import { toBuffer } from '#util/helpers.js';
+import { clone, toBuffer } from '#util/helpers.js';
 
 export default class Response {
   /**
@@ -30,7 +30,7 @@ export default class Response {
    * @type {Buffer}
    */
   get body() {
-    return Buffer.from(this._body);
+    return clone(this._body);
   }
 
   /**
@@ -38,7 +38,7 @@ export default class Response {
    * @type {OutgoingHttpHeaders}
    */
   get headers() {
-    return { ...this._headers };
+    return clone(this._headers);
   }
 
   /**

@@ -8,13 +8,13 @@
  */
 export default class FiniteAutomaton<TContext extends Object = any, TInput extends unknown = any, TTransitions extends Record<string, FiniteAutomatonTransition<TContext, TInput>> = Record<string, FiniteAutomatonTransition<TContext, TInput>>> {
     /**
-     * @param {Iterable<TInput>} input
+     * @param {Iterable<TInput>} sequence
      * @param {TContext} context
      * @param {TTransitions} transitions
      * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
      * @param {string[]} [exits = []]
      */
-    constructor(input: Iterable<TInput>, context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never, exits?: string[]);
+    constructor(sequence: Iterable<TInput>, context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never, exits?: string[]);
     /**
      * @private
      * @type {TContext}
@@ -45,15 +45,15 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
     private readonly _initialState;
     /**
      * @private
-     * @readonly
-     * @type {Iterable<TInput>}
-     */
-    private readonly _input;
-    /**
-     * @private
      * @type {string?}
      */
     private _previousState;
+    /**
+     * @private
+     * @readonly
+     * @type {Iterable<TInput>}
+     */
+    private readonly _sequence;
     /**
      * @private
      * @type {string}
@@ -73,6 +73,11 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
      * @returns {TContext}
      */
     run(): TContext;
+    /**
+     * @param {TInput} [input]
+     * @returns {void}
+     */
+    _next(input?: TInput): void;
 }
 import type { FiniteAutomatonTransition } from '#~/index.js';
 //# sourceMappingURL=FiniteAutomaton.d.ts.map

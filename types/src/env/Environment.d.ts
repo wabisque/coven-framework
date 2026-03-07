@@ -22,9 +22,9 @@ export default class Environment {
     private _loaded;
     /**
      * @readonly
-     * @type {Record<string, (boolean | number | string)?>}
+     * @returns {Record<string, (boolean | number | string)?>}
      */
-    readonly get all(): Record<string, (boolean | number | string) | null>;
+    readonly all(): Record<string, (boolean | number | string) | null>;
     /**
      * @param  {[key: string, ...others: string[]]} keys
      * @returns {Record<string, (boolean | number | string)?>}
@@ -52,12 +52,16 @@ export default class Environment {
     only(key: string, ...others: string[]): Record<string, (boolean | number | string) | null>;
     /**
      * @private
-     * @param {string} key
-     * @param {Record<string, string | undefined>} dictionary
-     * @param {string[]} tracks
-     * @returns {void}
+     * @param {string?} [value]
+     * @returns {(boolean | number | string)?}
      */
-    private _insert;
+    private _convert;
+    /**
+     * @private
+     * @param  {string[]} keys
+     * @returns {Record<string, (boolean | number | string)?>}
+     */
+    private _gather;
 }
 import type Application from '#core/Application.js';
 //# sourceMappingURL=Environment.d.ts.map

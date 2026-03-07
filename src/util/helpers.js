@@ -20,6 +20,33 @@ export function app() {
 }
 
 /**
+ * @template {*} [TValue = *]
+ * @param {TValue} value
+ * @returns {TValue}
+ */
+export function clone(value) {
+  if (typeof value != 'object' || !value)
+    return value;
+
+  if (value instanceof Buffer)
+    return /** @type {TValue} */ (Buffer.from(value));
+
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const object = Object.create(Object.getPrototypeOf(value));
+
+  for (const key in descriptors) {
+    const descriptor = descriptors[key];
+
+    Object.defineProperty(object, key, {
+      ...descriptor,
+      value: clone(descriptor.value),
+    });
+  }
+
+  return object;
+}
+
+/**
  * @overload
  * @returns {Configuration}
  * 

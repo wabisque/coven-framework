@@ -1,18 +1,13 @@
 /**
- * @import Router from './Router.js';
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteActionFunction, RouteActionTuple } from '#~/index.js';
- */
-/**
  * @template {Object} [TController = *]
  */
 export default class RouteBuilder<TController extends Object = any> {
     /**
-     * @param {Router} router
-     * @param {HttpMethod[]} methods
+     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      */
-    constructor(router: Router, methods: HttpMethod[], signature: string, action: RouteAction<TController>);
+    constructor(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>);
     /**
      * @private
      * @readonly
@@ -21,13 +16,8 @@ export default class RouteBuilder<TController extends Object = any> {
     private readonly _action;
     /**
      * @private
-     * @type {boolean}
-     */
-    private _done;
-    /**
-     * @private
      * @readonly
-     * @type {HttpMethod[]}
+     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
      */
     private readonly _methods;
     /**
@@ -43,19 +33,13 @@ export default class RouteBuilder<TController extends Object = any> {
     /**
      * @private
      * @readonly
-     * @type {Router}
-     */
-    private readonly _router;
-    /**
-     * @private
-     * @readonly
      * @type {string}
      */
     private readonly _signature;
     /**
-     * @returns {void}
+     * @returns {Route}
      */
-    build(): void;
+    build(): Route;
     /**
      * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {this}
@@ -67,8 +51,8 @@ export default class RouteBuilder<TController extends Object = any> {
      */
     name(name: string): this;
 }
+import Route from './Route.js';
 import type { MiddlewareAssignable } from '#~/index.js';
-import type Router from './Router.js';
 import type { HttpMethod } from '#~/index.js';
 import type { RouteAction } from '#~/index.js';
 //# sourceMappingURL=RouteBuilder.d.ts.map

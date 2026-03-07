@@ -3,13 +3,13 @@
  */
 export default class Route<TController extends Object = any> {
     /**
-     * @param {HttpMethod[]} methods
+     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware = []]
      * @param {string?} [name = null]
      */
-    constructor(methods: HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null);
+    constructor(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null);
     /**
      * @readonly
      * @type {RouteAction<TController>}
@@ -28,7 +28,7 @@ export default class Route<TController extends Object = any> {
     /**
      * @private
      * @readonly
-     * @type {HttpMethod[]}
+     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
      */
     private readonly _methods;
     /**
@@ -45,9 +45,9 @@ export default class Route<TController extends Object = any> {
     private readonly _regexp;
     /**
      * @readonly
-     * @type {HttpMethod[]}
+     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
      */
-    readonly get methods(): HttpMethod[];
+    readonly get methods(): "*" | [HttpMethod, ...HttpMethod[]];
     /**
      * @readonly
      * @type {MiddlewareAssignable[]}
@@ -64,6 +64,11 @@ export default class Route<TController extends Object = any> {
      * @returns {Record<string, string>?}
      */
     matches(method: HttpMethod, url: string): Record<string, string> | null;
+    /**
+     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+     * @returns {'*' | [HttpMethod, ...HttpMethod[]]}
+     */
+    _sanitizeMethods(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]]): "*" | [HttpMethod, ...HttpMethod[]];
 }
 import type { RouteAction } from '#~/index.js';
 import type { HttpMethod } from '#~/index.js';

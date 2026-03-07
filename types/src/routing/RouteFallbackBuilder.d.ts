@@ -1,16 +1,11 @@
 /**
- * @import Router from './Router.js';
- * @import { MiddlewareAssignable, RouteAction } from '#~/index.js';
- */
-/**
  * @template {Object} [TController = *]
  */
 export default class RouteFallbackBuilder<TController extends Object = any> {
     /**
-     * @param {Router} router
      * @param {RouteAction<TController>} action
      */
-    constructor(router: Router, action: RouteAction<TController>);
+    constructor(action: RouteAction<TController>);
     /**
      * @private
      * @readonly
@@ -19,31 +14,20 @@ export default class RouteFallbackBuilder<TController extends Object = any> {
     private readonly _action;
     /**
      * @private
-     * @type {boolean}
-     */
-    private _done;
-    /**
-     * @private
      * @type {MiddlewareAssignable[] | undefined}
      */
     private _middleware;
     /**
-     * @private
-     * @readonly
-     * @type {Router}
+     * @returns {Route}
      */
-    private readonly _router;
-    /**
-     * @returns {void}
-     */
-    build(): void;
+    build(): Route;
     /**
      * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {this}
      */
     middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): this;
 }
+import Route from './Route.js';
 import type { MiddlewareAssignable } from '#~/index.js';
-import type Router from './Router.js';
 import type { RouteAction } from '#~/index.js';
 //# sourceMappingURL=RouteFallbackBuilder.d.ts.map

@@ -74,18 +74,6 @@ export default class Request {
 
   /**
    * @readonly
-   * @type {Record<string, *>} 
-   */
-  get all() {
-    return {
-      ...this.params.all,
-      ...this.query.all,
-      ...this.input.all,
-    };
-  }
-
-  /**
-   * @readonly
    * @type {Buffer}
    */
   get body() {
@@ -113,16 +101,28 @@ export default class Request {
     this._body = message.body;
     this.route = route;
 
-    const parsedUrl = new URL(message.url, 'file://');
+    const url = new URL(message.url, 'file://');
 
-    this.path = parsedUrl.pathname;
-    this.search = parsedUrl.search;
+    this.path = url.pathname;
+    this.search = url.search;
     this.url = this.path + this.search;
 
     this.params = new DataBag(this.route?.params);
     this.cache = new DataBag;
     this.input = new DataBag;
     this.query = new DataBag;
+  }
+
+  /**
+   * @readonly
+   * @returns {Record<string, *>} 
+   */
+  all() {
+    return {
+      ...this.params.all,
+      ...this.query.all,
+      ...this.input.all,
+    };
   }
 
   /**

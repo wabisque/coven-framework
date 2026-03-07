@@ -27,6 +27,7 @@ export default class Application extends Container {
    * @type {string}
    */
   envPath;
+
   /**
    * @private
    * @type {boolean}

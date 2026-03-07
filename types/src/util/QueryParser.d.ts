@@ -3,6 +3,11 @@
  */
 export default class QueryParser {
     /**
+     * @readonly
+     * @type {RegExp}
+     */
+    static readonly INDEX_REGEXP: RegExp;
+    /**
      * @param {string} query
      * @returns {Record<string, *>}
      */
@@ -11,11 +16,6 @@ export default class QueryParser {
      * @param {string} query
      */
     constructor(query: string);
-    /**
-     * @private
-     * @type {RegExp}
-     */
-    private _regexp;
     /**
      * @private
      * @type {string}
