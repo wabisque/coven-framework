@@ -1,4 +1,5 @@
 import config from '#config';
+import core from '#core';
 import env from '#env';
 
 import Request from '#core/Request.js';
@@ -253,9 +254,11 @@ import Container from '#util/Container.js';
  */
 
 export * from '#config';
+export * from '#core';
 export * from '#env';
 
 export default {
   ...config,
+  ...core,
   ...env,
 };

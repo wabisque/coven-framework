@@ -9,6 +9,7 @@
     "#~/*": "./*",
     "#config": "./src/config/index.js",
     "#config/*": "./src/config/*",
+    "#core": "./src/core/index.js",
     "#core/*": "./src/core/*",
     "#env": "./src/env/index.js",
     "#env/*": "./src/env/*",
