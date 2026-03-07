@@ -46,7 +46,7 @@ export default class HttpServer {
       const request = new Request(this._app, message, route);
       const response = await runInContext(request, () => app.run(request));
 
-      res.writeHead(response.code, response.headers);
+      res.writeHead(response.status, response.headers);
       res.end(response.body);
     });
   }

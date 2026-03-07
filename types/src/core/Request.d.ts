@@ -18,9 +18,9 @@ export default class Request {
     readonly cache: DataBag;
     /**
      * @readonly
-     * @type {IncomingHttpHeaders}
+     * @type {Readonly<IncomingHttpHeaders>}
      */
-    readonly headers: IncomingHttpHeaders;
+    readonly headers: Readonly<IncomingHttpHeaders>;
     /**
      * @readonly
      * @type {DataBag}
@@ -64,19 +64,19 @@ export default class Request {
     /**
      * @private
      * @readonly
-     * @type {Buffer}
+     * @type {Readonly<Buffer>}
      */
-    private readonly _body;
-    /**
-     * @readonly
-     * @type {Buffer}
-     */
-    readonly get body(): Buffer;
+    private readonly body;
     /**
      * @readonly
      * @type {string}
      */
     readonly get content(): string;
+    /**
+     * @readonly
+     * @type {BufferEncoding}
+     */
+    readonly get encoding(): BufferEncoding;
     /**
      * @readonly
      * @returns {Record<string, *>}

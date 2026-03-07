@@ -21,7 +21,7 @@ export default class Request {
   cache;
   /**
    * @readonly
-   * @type {IncomingHttpHeaders}
+   * @type {Readonly<IncomingHttpHeaders>}
    */
   headers;
   /**
@@ -68,24 +68,24 @@ export default class Request {
   /**
    * @private
    * @readonly
-   * @type {Buffer}
+   * @type {Readonly<Buffer>}
    */
-  _body;
-
-  /**
-   * @readonly
-   * @type {Buffer}
-   */
-  get body() {
-    return Buffer.from(this._body);
-  }
+  body;
 
   /**
    * @readonly
    * @type {string}
    */
   get content() {
-    return this._body.toString(/** @type {BufferEncoding} */(this.headers['content-encoding'] || 'utf-8')).trim();
+    return this.body.toString(this.encoding).trim();
+  }
+
+  /**
+   * @readonly
+   * @type {BufferEncoding}
+   */
+  get encoding() {
+    return /** @type {BufferEncoding} */ (this.headers['content-encoding']) || 'utf-8';
   }
 
   /**
@@ -98,7 +98,7 @@ export default class Request {
     this.app = app;
     this.method = message.method;
     this.headers = message.headers;
-    this._body = message.body;
+    this.body = message.body;
     this.route = route;
 
     const url = new URL(message.url, 'file://');

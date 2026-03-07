@@ -7,59 +7,43 @@
   "imports": {
     "#~": "./index.js",
     "#~/*": "./*",
-    "#config/*": [
-      "./src/config/*",
-      "./src/config/*.js"
-    ],
-    "#core/*": [
-      "./src/core/*",
-      "./src/core/*.js"
-    ],
-    "#env/*": [
-      "./src/env/*",
-      "./src/env/*.js"
-    ],
-    "#error/*": [
-      "./src/error/*",
-      "./src/error/*.js"
-    ],
-    "#facade/*": [
-      "./src/facade/*",
-      "./src/facade/*.js"
-    ],
-    "#internal/*": [
-      "./src/internal/*",
-      "./src/internal/*.js"
-    ],
-    "#mana/*": [
-      "./src/mana/*",
-      "./src/mana/*.js"
-    ],
-    "#provider/*": [
-      "./src/provider/*",
-      "./src/provider/*.js"
-    ],
-    "#middleware/*": [
-      "./src/middleware/*",
-      "./src/middleware/*.js"
-    ],
-    "#routing/*": [
-      "./src/routing/*",
-      "./src/routing/*.js"
-    ],
-    "#server/*": [
-      "./src/server/*",
-      "./src/server/*.js"
-    ],
-    "#util/*": [
-      "./src/util/*",
-      "./src/util/*.js"
-    ]
+    "#config": "./src/config/index.js",
+    "#config/*": "./src/config/*",
+    "#core/*": "./src/core/*",
+    "#env": "./src/env/index.js",
+    "#env/*": "./src/env/*",
+    "#error/*": "./src/error/*",
+    "#facade/*": "./src/facade/*",
+    "#internal/*": "./src/internal/*",
+    "#mana/*": "./src/mana/*",
+    "#provider/*": "./src/provider/*",
+    "#middleware/*": "./src/middleware/*",
+    "#routing/*": "./src/routing/*",
+    "#server/*": "./src/server/*",
+    "#util/*": "./src/util/*"
   },
   "exports": {
     ".": {
       "types": "./types/index.d.ts",
-      "import": "./index.js"
+      "default": "./index.js"
+    },
+    "./config": {
+      "types": "./types/config/index.d.ts",
+      "default": "./src/config/index.js"
+    },
+    "./config/index.js": null,
+    "./config/*": {
+      "types": "./types/config/*.d.ts",
+      "default": "./src/config/*.js"
+    },
+    "./env": {
+      "types": "./types/env/index.d.ts",
+      "default": "./src/env/index.js"
+    },
+    "./env/index.js": null,
+    "./env/*": {
+      "types": "./types/env/*.d.ts",
+      "default": "./src/env/*.js"
     }
   },
   "files": [

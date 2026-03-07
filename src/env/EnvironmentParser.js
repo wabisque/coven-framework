@@ -1,7 +1,7 @@
 import { parseEnv } from 'node:util';
 
-import EnviromentTokenizer from '#env/EnvironmentTokenizer';
-import { clone } from '#util/helpers';
+import EnviromentTokenizer from '#env/EnvironmentTokenizer.js';
+import { clone } from '#util/helpers.js';
 
 export default class EnvironmentParser {
   /**

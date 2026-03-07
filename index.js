@@ -1,3 +1,6 @@
+import config from '#config';
+import env from '#env';
+
 import Request from '#core/Request.js';
 import Response from '#core/Response.js';
 import Middleware from '#middleware/Middleware.js';
@@ -248,3 +251,11 @@ import Container from '#util/Container.js';
  * @property {import('node:http').IncomingHttpHeaders} headers
  * @property {Buffer} body
  */
+
+export * from '#config';
+export * from '#env';
+
+export default {
+  ...config,
+  ...env,
+};

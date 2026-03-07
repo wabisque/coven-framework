@@ -77,27 +77,22 @@ export default class Configuration {
 
     const url = new URL(this._app.configPath);
     const files = await readdir(url);
-    /**
-     * @type {Record<string, *>}
-     */
-    const record = {};
 
-    for (const file of files) {
+    await Promise.all(files.map(async file => {
       if (!file.endsWith('.js'))
-        continue;
+        return;
 
       const fileUrl = new URL(file, url);
       const fileStats = await lstat(fileUrl);
 
       if (!fileStats.isFile())
-        continue;
+        return;
 
       const { default: value } = await import(fileUrl.href);
 
-      record[file.slice(0, -3)] = value;
-    }
+      this._bag.set(file.slice(0, -3), value)
+    }));
 
-    this._bag.merge(record);
     this._loaded = true;
   }
 

@@ -1,37 +1,30 @@
 /**
- * @import { OutgoingHttpHeaders } from 'node:http';
+ * @import { OutgoingHttpHeader, OutgoingHttpHeaders } from 'node:http';
  * 
- * @import { HttpStatusCode } from '#~/index.js';
+ * @import { HttpStatusCode } from '#~';
  */
 
 import { clone, toBuffer } from '#util/helpers.js';
 
 export default class Response {
   /**
+   * @private
+   * @readonly
+   * @type {Readonly<Buffer>}
+   */
+  body;
+  /**
    * @readonly
    * @type {HttpStatusCode}
    */
-  code;
-  /**
-   * @private
-   * @readonly
-   * @type {Buffer}
-   */
-  _body;
+  status;
+
   /**
    * @private
    * @readonly
    * @type {OutgoingHttpHeaders}
    */
   _headers;
-
-  /**
-   * @readonly
-   * @type {Buffer}
-   */
-  get body() {
-    return clone(this._body);
-  }
 
   /**
    * @readonly
@@ -43,18 +36,40 @@ export default class Response {
 
   /**
    * @param {*} [body = null]
-   * @param {HttpStatusCode} [code = 200]
-   * @param {OutgoingHttpHeaders} [headers]
+   * @param {HttpStatusCode} [status = 200]
+   * @param {OutgoingHttpHeaders} [headers = {}]
    */
-  constructor(body = null, code = 200, headers = undefined) {
-    this._body = toBuffer(body);
-    this.code = code;
-    this._headers = {
-      ...headers,
-      'content-length': this.body.byteLength,
-      'content-type': typeof body == 'string' || body instanceof Buffer
-        ? 'text/plain'
-        : 'application/json',
-    };
+  constructor(body = Buffer.alloc(0), status = 200, headers = undefined) {
+    this.body = body;
+    this.status = status;
+    this._headers = clone(headers) ?? {};
+
+    this._headers['content-length'] ??= this.body.byteLength;
+  }
+
+  /**
+   * @param {string} name
+   * @returns {OutgoingHttpHeader?}
+   */
+  getHeader(name) {
+    return clone(this._headers[name.toLowerCase()]) ?? null;
+  }
+
+  /**
+   * @param  {[name: string, ...others: string[]]} names
+   * @returns {void}
+   */
+  removeHeaders(...names) {
+    for (const name of names)
+      delete this._headers[name.toLowerCase()];
+  }
+
+  /**
+   * @param {string} name
+   * @param {[value: string | number, ...others: (string | number)[]]} values
+   * @returns {void}
+   */
+  setHeader(name, ...values) {
+    this._headers[name.toLowerCase()] = /** @type {OutgoingHttpHeader} */ (values.length == 1 ? values[0] : values);
   }
 }

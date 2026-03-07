@@ -11,6 +11,7 @@ export default class EnviromentTokenizer {
     static readonly GENERAL_TRANSITIONS: Readonly<Record<string, string>>;
     /**
      * @readonly
+     * @constant
      * @type {Readonly<Record<string, FiniteAutomatonTransition<EnvironmentParsingContext, string>>>}
      */
     static readonly TRANSITIONS: Readonly<Record<string, FiniteAutomatonTransition<EnvironmentParsingContext, string>>>;

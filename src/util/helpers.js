@@ -31,15 +31,19 @@ export function clone(value) {
   if (value instanceof Buffer)
     return /** @type {TValue} */ (Buffer.from(value));
 
+  if (value instanceof Map)
+    return /** @type {TValue} */ (new Map(value.entries().map(clone)));
+
+  if (value instanceof Set)
+    return /** @type {TValue} */ (new Set(value.values().map(clone)));
+
+  const object = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
   const descriptors = Object.getOwnPropertyDescriptors(value);
-  const object = Object.create(Object.getPrototypeOf(value));
 
   for (const key in descriptors) {
-    const descriptor = descriptors[key];
-
     Object.defineProperty(object, key, {
-      ...descriptor,
-      value: clone(descriptor.value),
+      ...descriptors[key],
+      value: clone(descriptors[key].value),
     });
   }
 

@@ -4,7 +4,7 @@
 
 import { readFile } from 'node:fs/promises';
 
-import EnvironmentParser from '#env/EnvironmentParser';
+import EnvironmentParser from '#env/EnvironmentParser.js';
 
 export default class Environment {
   /**

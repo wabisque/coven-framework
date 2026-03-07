@@ -1,3 +1,12 @@
+export * from "#config";
+export * from "#env";
+declare const _default: {
+    Environment: typeof import("#env").Environment;
+    EnvironmentParser: typeof import("#env").EnvironmentParser;
+    EnvironmentTokenizer: typeof import("#env").EnvironmentTokenizer;
+    Configuration: typeof import("#config").Configuration;
+};
+export default _default;
 export type ContainerBinding<TContainer extends Container = any, TValue extends Object = any> = {
     concrete: ContainerBindingFactory<TContainer, TValue> | (new (...args: any[]) => TValue);
     shared: boolean;

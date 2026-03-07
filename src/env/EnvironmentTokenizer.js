@@ -2,7 +2,7 @@
  * @import { EnvironmentParsingContext, EnvironmentParsingToken, FiniteAutomatonTransition } from '#~';
  */
 
-import FiniteAutomaton from '#util/FiniteAutomaton';
+import FiniteAutomaton from '#util/FiniteAutomaton.js';
 
 export default class EnviromentTokenizer {
   /**
@@ -28,6 +28,7 @@ export default class EnviromentTokenizer {
 
   /**
    * @readonly
+   * @constant
    * @type {Readonly<Record<string, FiniteAutomatonTransition<EnvironmentParsingContext, string>>>}
    */
   static TRANSITIONS = {
