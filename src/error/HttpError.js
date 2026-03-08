@@ -4,7 +4,7 @@
 
 import { STATUS_CODES } from 'node:http';
 
-import Response from '#core/Response.js';
+import { Response } from '#core';
 
 export default class HttpError extends Error {
   /**

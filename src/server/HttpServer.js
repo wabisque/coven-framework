@@ -7,9 +7,9 @@
 
 import { createServer } from 'node:http';
 
-import { runInContext } from '#internal/context.js'
-import Request from '#core/Request.js';
-import Router from '#routing/Router.js';
+import { Request } from '#core';
+import { runInContext } from '#internal/context.js';
+import { Router } from '#routing';
 
 export default class HttpServer {
   /**

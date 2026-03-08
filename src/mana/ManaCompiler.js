@@ -2,13 +2,13 @@
  * @import { CreateContextOptions } from 'node:vm';
  * 
  * @import { ManaRenderFunction } from '#~';
- * @import ManaEngine from '#mana/ManaEngine.js';
+ * @import { ManaEngine } from '#mana';
  */
 
 import { compileFunction, createContext } from 'node:vm';
 
-import ManaAssembler from '#mana/ManaAssembler.js';
-import { clone } from '#util/helpers.js';
+import { ManaAssembler } from '#mana';
+import { clone } from '#util';
 
 export default class ManaCompiler {
   /**
@@ -89,9 +89,6 @@ export default class ManaCompiler {
       );
 
       this._func = async () => {
-        if (this._error)
-          throw this._error;
-
         if (this._render == null) {
           /** @type {string | number | NodeJS.Timeout | undefined} */
           let timeoutHandle;
@@ -108,7 +105,10 @@ export default class ManaCompiler {
           }
         }
 
-        return /** @type {string} */ (this._render);
+        if (this._error)
+          throw this._error;
+
+        return this._render ?? '';
       };
     }
 

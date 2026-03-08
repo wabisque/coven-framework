@@ -1,6 +1,6 @@
 /**
- * @import { ManaParsingToken } from '#~';
- * @import ManaEngine from '#mana/ManaEngine.js';
+ * @import { ManaToken } from '#~';
+ * @import { ManaEngine } from '#mana';
  */
 export default class ManaTokenizer {
     /**
@@ -43,14 +43,14 @@ export default class ManaTokenizer {
     /**
      * @private
      * @readonly
-     * @type {ManaParsingToken[]}
+     * @type {ManaToken[]}
      */
     private readonly _tokens;
     /**
-     * @returns {ManaParsingToken[]}
+     * @returns {ManaToken[]}
      */
-    tokenize(): ManaParsingToken[];
+    tokenize(): ManaToken[];
 }
-import type { ManaParsingToken } from '#~';
-import type ManaEngine from '#mana/ManaEngine.js';
+import type { ManaToken } from '#~';
+import type { ManaEngine } from '#mana';
 //# sourceMappingURL=ManaTokenizer.d.ts.map

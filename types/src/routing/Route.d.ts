@@ -1,7 +1,7 @@
 /**
- * @template {Object} [TController = *]
+ * @template {new (...args: *[]) => *} [TController = *]
  */
-export default class Route<TController extends Object = any> {
+export default class Route<TController extends new (...args: any[]) => any = any> {
     /**
      * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
      * @param {string} signature

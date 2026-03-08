@@ -1,5 +1,5 @@
 /**
- * @import Application from '#core/Application.js';
+ * @import { Application } from '#core';
  */
 /**
  * @abstract
@@ -24,5 +24,5 @@ export default class Provider {
      */
     register(): void;
 }
-import type Application from '#core/Application.js';
+import type { Application } from '#core';
 //# sourceMappingURL=Provider.d.ts.map

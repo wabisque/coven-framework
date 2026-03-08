@@ -1,12 +1,12 @@
 /**
  * @import { IncomingHttpHeaders } from 'node:http';
  * 
- * @import { HttpMethod, ServerMessage } from '#~/index.js';
- * @import Application from '#core/Application.js';
- * @import RouteMatch from '#routing/RouteMatch.js';
+ * @import { HttpMethod, ServerMessage } from '#~';
+ * @import { Application } from '#core';
+ * @import { RouteMatch } from '#routing';
  */
 
-import DataBag from '#util/DataBag.js';
+import { DataBag } from '#util';
 
 export default class Request {
   /**
@@ -119,9 +119,9 @@ export default class Request {
    */
   all() {
     return {
-      ...this.params.all,
-      ...this.query.all,
-      ...this.input.all,
+      ...this.params.all(),
+      ...this.query.all(),
+      ...this.input.all(),
     };
   }
 

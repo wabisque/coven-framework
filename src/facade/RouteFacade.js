@@ -1,12 +1,9 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~/index.js';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
  */
 
 import { getApp } from '#internal/app.js';
-import RouteBuilder from '#routing/RouteBuilder.js';
-import RouteFallbackBuilder from '#routing/RouteFallbackBuilder.js';
-import RouteGroupBuilder from '#routing/RouteGroupBuilder.js';
-import Router from '#routing/Router.js';
+import { RouteBuilder, RouteFallbackBuilder, RouteGroupBuilder, Router } from '#routing';
 
 export default class RouteFacade {
   /**
@@ -19,7 +16,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} middleware
@@ -30,7 +27,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {string} signature
    * @param {RouteAction<TController>} action
@@ -41,7 +38,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {RouteAction<TController>} action
    * @returns {RouteFallbackBuilder}
@@ -53,7 +50,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {string} signature
    * @param {RouteAction<TController>} action
@@ -80,7 +77,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
@@ -114,7 +111,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {string} signature
    * @param {RouteAction<TController>} action
@@ -125,7 +122,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {string} signature
    * @param {RouteAction<TController>} action
@@ -144,7 +141,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {string} signature
    * @param {RouteAction<TController>} action
@@ -155,7 +152,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @template {Object} [TController = *]
+   * @template {new (...args: *[]) => *} [TController = *]
    * 
    * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature

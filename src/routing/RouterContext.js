@@ -2,7 +2,7 @@
  * @import { MiddlewareAssignable, RouteGroup } from '#~';
  */
 
-import { trimHttpPath } from '#util/helpers.js';
+import { trimHttpPath } from '#util';
 
 export default class RouterContext {
   /**

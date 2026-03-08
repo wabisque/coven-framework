@@ -1,5 +1,5 @@
-import Configuration from '#config/Configuration.js';
-import Provider from '#provider/Provider.js';
+import { Configuration } from '#config';
+import { Provider } from '#provider';
 
 export default class ConfigurationProvider extends Provider {
   /**

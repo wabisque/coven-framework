@@ -1,5 +1,5 @@
 /**
- * @import { ContainerBinding, ContainerBindingFactory } from '#~/index.js';
+ * @import { ContainerBinding, ContainerBindingFactory } from '#~';
  */
 export default class Container {
     /**
@@ -19,77 +19,81 @@ export default class Container {
      * @readonly
      * @type {Set<new (...args: *[]) => *>}
      */
-    private readonly _tracks;
+    private readonly _tracked;
     /**
-     * @template {Object} [TValue = *]
+     * @template {new (...args: *[]) => *} [TAbstract = *]
+     * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
      *
      * @overload
-     * @param {new (...args: *[]) => TValue} abstract
+     * @param {TAbstract} abstract
      * @param {boolean} [shared = false]
      * @returns {void}
      *
      * @overload
-     * @param {new (...args: *[]) => TValue} abstract
-     * @param {ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue)} concrete
+     * @param {TAbstract} abstract
+     * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} concrete
      * @param {boolean} [shared = false]
      * @returns {void}
      *
-     * @param {new (...args: *[]) => TValue} abstract
-     * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue), shared?: boolean]} args
+     * @param {TAbstract} abstract
+     * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean]} args
      * @returns {void}
      */
-    bind<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, shared?: boolean | undefined): void;
+    bind<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, shared?: boolean | undefined): void;
     /**
-     * @template {Object} [TValue = *]
+     * @template {new (...args: *[]) => *} [TAbstract = *]
+     * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
      *
      * @overload
-     * @param {new (...args: *[]) => TValue} abstract
+     * @param {TAbstract} abstract
      * @param {boolean} [shared = false]
      * @returns {void}
      *
      * @overload
-     * @param {new (...args: *[]) => TValue} abstract
-     * @param {ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue)} concrete
+     * @param {TAbstract} abstract
+     * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} concrete
      * @param {boolean} [shared = false]
      * @returns {void}
      *
-     * @param {new (...args: *[]) => TValue} abstract
-     * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue), shared?: boolean]} args
+     * @param {TAbstract} abstract
+     * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean]} args
      * @returns {void}
      */
-    bind<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, concrete: ContainerBindingFactory<this, TValue> | (new (...args: any[]) => TValue), shared?: boolean | undefined): void;
+    bind<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean | undefined): void;
     /**
-     * @template {Object} [TValue = *]
+     * @template {new (...args: *[]) => *} [TAbstract = *]
      *
-     * @param {new (...args: *[]) => TValue} abstract
+     * @param {TAbstract} abstract
      * @returns {boolean}
      */
-    has<TValue extends Object = any>(abstract: new (...args: any[]) => TValue): boolean;
+    has<TAbstract extends new (...args: any[]) => any = any>(abstract: TAbstract): boolean;
     /**
-     * @template {Object} [TValue = *]
+     * @template {new (...args: *[]) => *} [TAbstract = *]
+     * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
      *
-     * @param {new (...args: *[]) => TValue} abstract
+     * @param {TAbstract} abstract
      * @param {TValue} instance
      * @returns {void}
      */
-    instance<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, instance: TValue): void;
+    instance<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, instance: TValue): void;
     /**
-     * @template {Object} [TValue = *]
-     * @template {new (...args: *[]) => TValue} [TAbstract = new (...args: *[]) => TValue]
+     * @template {new (...args: *[]) => *} [TAbstract = *]
+     * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
      *
      * @param {TAbstract} abstract
      * @param {Partial<ConstructorParameters<TAbstract>>} args
      * @returns {TValue}
      */
-    make<TValue extends Object = any, TAbstract extends new (...args: any[]) => TValue = new (...args: any[]) => TValue>(abstract: TAbstract, ...args: Partial<ConstructorParameters<TAbstract>>): TValue;
+    make<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, ...args: Partial<ConstructorParameters<TAbstract>>): TValue;
     /**
-     * @template {Object} [TValue = *]
+     * @template {new (...args: *[]) => *} [TAbstract = *]
+     * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
      *
-     * @param {new (...args: *[]) => TValue} abstract
-     * @param {ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue)} [concrete = abstract]
+     * @param {TAbstract} abstract
+     * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} [concrete = abstract]
      * @returns {void}
      */
-    singleton<TValue extends Object = any>(abstract: new (...args: any[]) => TValue, concrete?: ContainerBindingFactory<this, TValue> | (new (...args: any[]) => TValue)): void;
+    singleton<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, concrete?: ContainerBindingFactory<this, TValue> | (TAbstract)): void;
 }
-import type { ContainerBindingFactory } from '#~/index.js';
+import type { ContainerBindingFactory } from '#~';
 //# sourceMappingURL=Container.d.ts.map

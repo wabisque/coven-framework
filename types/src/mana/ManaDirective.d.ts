@@ -1,6 +1,6 @@
 /**
- * @import { ManaParsingToken } from '#~';
- * @import ManaEngine from '#mana/ManaEngine.js';
+ * @import { ManaToken } from '#~';
+ * @import { ManaEngine } from '#mana';
  */
 /**
  * @abstract
@@ -32,9 +32,9 @@ export default class ManaDirective {
      * @param {ManaEngine} engine
      * @param {string} source
      * @param {number} index
-     * @returns {ManaParsingToken?}
+     * @returns {ManaToken?}
      */
-    engage(engine: ManaEngine, source: string, index: number): ManaParsingToken | null;
+    engage(engine: ManaEngine, source: string, index: number): ManaToken | null;
     /**
      * @param {string} source
      * @param {number} index
@@ -42,6 +42,6 @@ export default class ManaDirective {
      */
     test(source: string, index: number): boolean;
 }
-import type ManaEngine from '#mana/ManaEngine.js';
-import type { ManaParsingToken } from '#~';
+import type { ManaEngine } from '#mana';
+import type { ManaToken } from '#~';
 //# sourceMappingURL=ManaDirective.d.ts.map

@@ -1,15 +1,13 @@
 /**
- * @import Request from '#core/Request.js';
- * @import Response from '#core/Response.js';
- * @import Provider from '#provider/Provider.js';
+ * @import { Request, Response } from '#core';
+ * @import { Provider } from '#provider';
  */
 
 import { pathToFileURL } from 'node:url';
 
-import ErrorHandler from '#error/ErrorHandler.js';
-import NotFoundHttpError from '#error/NotFoundHttpError.js';
+import { ErrorHandler, NotFoundHttpError } from '#error';
 import { setApp } from '#internal/app.js';
-import Container from '#util/Container.js';
+import { Container } from '#util';
 
 export default class Application extends Container {
   /**
@@ -101,7 +99,7 @@ export default class Application extends Container {
 
       return await request.route.execute(request);
     } catch (error) {
-      return this.make(ErrorHandler).handle(error, request);
+      return this.make(ErrorHandler).handle(error);
     }
   }
 }

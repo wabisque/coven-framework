@@ -1,10 +1,10 @@
 /**
- * @import Application from '#core/Application.js';
+ * @import { Application } from '#core';
  */
 
 import { readdir, lstat } from 'node:fs/promises';
 
-import DataBag from '#util/DataBag.js';
+import { DataBag } from '#util';
 
 export default class Configuration {
   /**
@@ -88,7 +88,7 @@ export default class Configuration {
       if (!fileStats.isFile())
         return;
 
-      const { default: value } = await import(fileUrl.href);
+      const { default: value } = require(fileUrl.href);
 
       this._bag.set(file.slice(0, -3), value)
     }));

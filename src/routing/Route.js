@@ -2,11 +2,11 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
  */
 
-import { trimHttpPath } from '#util/helpers.js';
-import RouteSignatureParser from '#util/RouteSignatureParser.js';
+import { SarkicParser } from '#sarkic';
+import { trimHttpPath } from '#util';
 
 /**
- * @template {Object} [TController = *]
+ * @template {new (...args: *[]) => *} [TController = *]
  */
 export default class Route {
   /**
@@ -48,13 +48,15 @@ export default class Route {
    * @param {string?} [name = null]
    */
   constructor(methods, signature, action, middleware = [], name = null) {
+    const parseResult = new SarkicParser(signature).parse();
+
     this.methods = this._sanitizeMethods(methods);
-    this.signature = trimHttpPath(signature);
+    this.signature = parseResult.signature;
     this.action = action;
     this.middleware = middleware;
     this.name = name;
 
-    this.regexp = RouteSignatureParser.parse(this.signature);
+    this.regexp = parseResult.regexp;
   }
 
   /**
@@ -69,12 +71,8 @@ export default class Route {
       if (match) {
         const params = match.groups ?? {};
 
-        for (const key in params) {
-          if (params[key] == undefined)
-            delete params[key];
-          else
-            params[key] = decodeURIComponent(params[key]);
-        }
+        for (const key in params)
+          params[key] == null ? delete params[key] : params[key] = decodeURIComponent(params[key]);
 
         return params;
       }

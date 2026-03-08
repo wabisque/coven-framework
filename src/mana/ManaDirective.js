@@ -1,6 +1,6 @@
 /**
- * @import { ManaParsingToken } from '#~';
- * @import ManaEngine from '#mana/ManaEngine.js';
+ * @import { ManaToken } from '#~';
+ * @import { ManaEngine } from '#mana';
  */
 
 /**
@@ -48,7 +48,7 @@ export default class ManaDirective {
    * @param {ManaEngine} engine 
    * @param {string} source 
    * @param {number} index
-   * @returns {ManaParsingToken?}
+   * @returns {ManaToken?}
    */
   engage(engine, source, index) {
     throw new Error('Abstract method `engage` must be implemented.');

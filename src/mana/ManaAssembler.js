@@ -1,10 +1,10 @@
 /**
  * @import { ManaAssembly } from '#~';
- * @import ManaEngine from '#mana/ManaEngine.js';
+ * @import { ManaEngine } from '#mana';
  */
 
 import { getPrefix } from '#internal/mana.js';
-import ManaTokenizer from '#mana/ManaTokenizer.js';
+import { ManaTokenizer } from '#mana';
 
 export default class ManaAssembler {
   /**
@@ -37,7 +37,6 @@ export default class ManaAssembler {
   }
 
   /**
-   * 
    * @returns {ManaAssembly}
    */
   assemble() {

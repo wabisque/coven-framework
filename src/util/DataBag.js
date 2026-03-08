@@ -1,3 +1,5 @@
+import { clone } from '#util';
+
 export default class DataBag {
   /**
    * @private
@@ -7,35 +9,24 @@ export default class DataBag {
   _values;
 
   /**
-   * @readonly
-   * @type {Record<string, *>}
+   * @param {Record<string, *>} [initialValues = {}]
    */
-  get all() {
-    return structuredClone(this._values);
+  constructor(initialValues = undefined) {
+    this._values = Object.setPrototypeOf(clone(initialValues) ?? {}, null);
   }
 
   /**
-   * @param {Record<string, *>} [initialValues = {}]
+   * @returns {Record<string, *>}
    */
-  constructor(initialValues = {}) {
-    this._values = Object.setPrototypeOf(initialValues, null);
+  all() {
+    return this._gather(...Object.keys(this._values));
   }
 
   /**
    * @param {[key: string, ...others: string[]]} keys
    */
   except(...keys) {
-    const result = {};
-    const values = Object.fromEntries(Object.keys(this._values).filter(key => !keys.includes(key)).map(key => [key, this._dig(key)]));
-
-    for (const key in values) {
-      const value = values[key];
-
-      if (value !== undefined)
-        this._insert(key, values[key], result);
-    }
-
-    return result;
+    return this._gather(...Object.keys(this._values).filter(key => !keys.includes(key)));
   }
 
   /**
@@ -61,7 +52,7 @@ export default class DataBag {
    */
   merge(record) {
     for (const key in record)
-      this._insert(key, record[key]);
+      this._insert(key, clone(record[key]));
   }
 
   /**
@@ -69,6 +60,24 @@ export default class DataBag {
    * @returns {Record<string, *>}
    */
   only(...keys) {
+    return this._gather(...keys);
+  }
+
+  /**
+   * @param {string} key
+   * @param {*} value
+   * @returns {void}
+   */
+  set(key, value) {
+    this._insert(key, clone(value));
+  }
+
+  /**
+   * @private
+   * @param {string[]} keys
+   * @returns {Record<string, *>}
+   */
+  _gather(...keys) {
     const result = {};
     const values = Object.fromEntries(keys.map(key => [key, this._dig(key)]));
 
@@ -83,15 +92,6 @@ export default class DataBag {
   }
 
   /**
-   * @param {string} key
-   * @param {*} value
-   * @returns {void}
-   */
-  set(key, value) {
-    this._insert(key, value);
-  }
-
-  /**
    * @private
    * @param {string} key
    * @param {Record<string, *>} scope 
@@ -99,7 +99,7 @@ export default class DataBag {
    */
   _dig(key, scope = this._values) {
     if (key in scope)
-      return structuredClone(scope[key]);
+      return clone(scope[key]);
 
     if (key.includes('.')) {
       const [head, ...trail] = key.split('.');
@@ -112,6 +112,7 @@ export default class DataBag {
   }
 
   /**
+   * @private
    * @param {string} key
    * @param {*} value
    * @param {Record<string, *>} [initialScope = this._values]

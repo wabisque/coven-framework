@@ -1,6 +1,6 @@
 /**
  * @import { MiddlewareAssignable, RouteGroupCallback } from '#~';
- * @import Router from '#routing/Router.js';
+ * @import { Router } from '#routing';
  */
 export default class RouteGroupBuilder {
     /**
@@ -35,9 +35,9 @@ export default class RouteGroupBuilder {
     private readonly _router;
     /**
      * @param {RouteGroupCallback} callback
-     * @returns {Promise<void>}
+     * @returns {void}
      */
-    group(callback: RouteGroupCallback): Promise<void>;
+    group(callback: RouteGroupCallback): void;
     /**
      * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {this}
@@ -56,5 +56,5 @@ export default class RouteGroupBuilder {
 }
 import type { RouteGroupCallback } from '#~';
 import type { MiddlewareAssignable } from '#~';
-import type Router from '#routing/Router.js';
+import type { Router } from '#routing';
 //# sourceMappingURL=RouteGroupBuilder.d.ts.map

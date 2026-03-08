@@ -104,10 +104,10 @@ export default class Request {
      */
     only(key: string, ...others: string[]): Record<string, any>;
 }
-import type Application from '#core/Application.js';
-import DataBag from '#util/DataBag.js';
+import type { Application } from '#core';
+import { DataBag } from '#util';
 import type { IncomingHttpHeaders } from 'node:http';
-import type { HttpMethod } from '#~/index.js';
-import type RouteMatch from '#routing/RouteMatch.js';
-import type { ServerMessage } from '#~/index.js';
+import type { HttpMethod } from '#~';
+import type { RouteMatch } from '#routing';
+import type { ServerMessage } from '#~';
 //# sourceMappingURL=Request.d.ts.map

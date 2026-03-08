@@ -1,8 +1,8 @@
 /**
- * @import { EnvironmentParsingContext, EnvironmentParsingToken, FiniteAutomatonTransition } from '#~';
+ * @import { EnvironmentContext, EnvironmentToken, FiniteAutomatonTransition } from '#~';
  */
 
-import FiniteAutomaton from '#util/FiniteAutomaton.js';
+import { FiniteAutomaton } from '#util';
 
 export default class EnviromentTokenizer {
   /**
@@ -10,7 +10,7 @@ export default class EnviromentTokenizer {
    * @constant
    * @type {Readonly<Record<string, string>>}
    */
-  static BRACED_TRANSITIONS = {
+  static BRACED_PATHS = {
     ':': 'BRACED_VARIABLE_DIRECTION',
     '-': 'BRACED_VARIABLE_FALLBACK',
     '+': 'BRACED_VARIABLE_FALLBACK',
@@ -22,7 +22,7 @@ export default class EnviromentTokenizer {
    * @constant
    * @type {Readonly<Record<string, string>>}
    */
-  static GENERAL_TRANSITIONS = {
+  static GENERAL_PATHS = {
     '\\': 'ESCAPE',
     '$': 'VARIABLE',
     '': 'END',
@@ -31,14 +31,14 @@ export default class EnviromentTokenizer {
   /**
    * @readonly
    * @constant
-   * @type {Readonly<Record<string, FiniteAutomatonTransition<EnvironmentParsingContext, string>>>}
+   * @type {Readonly<Record<string, FiniteAutomatonTransition<EnvironmentContext, string>>>}
    */
   static TRANSITIONS = {
     LITERAL: (context, char = '') => {
       context.type = 'LITERAL';
 
-      if (char in this.GENERAL_TRANSITIONS)
-        return this._converge(context);
+      if (char in this.GENERAL_PATHS)
+        return this._converge(context, char);
 
       context.buffer = context.source += char;
     },
@@ -90,7 +90,7 @@ export default class EnviromentTokenizer {
       context.direction = char == '-' ? 'DEFAULT' : (char == '+' ? 'ALTERNATE' : null);
       context.force = char == ':';
 
-      return /\s/.test(char) ? 'BRACED_VARIABLE_NAME_END' : this.BRACED_TRANSITIONS[char];
+      return /\s/.test(char) ? 'BRACED_VARIABLE_NAME_END' : this.BRACED_PATHS[char];
     },
     BRACED_VARIABLE_NAME_END: (context, char = '') => {
       if (!/[-+:}\s]/.test(char))
@@ -100,7 +100,7 @@ export default class EnviromentTokenizer {
       context.direction = char == '-' ? 'DEFAULT' : (char == '+' ? 'ALTERNATE' : null);
       context.force = char == ':';
 
-      return this.BRACED_TRANSITIONS[char];
+      return this.BRACED_PATHS[char];
     },
     BRACED_VARIABLE_DIRECTION: (context, char = '') => {
       if (!/[-+\s]/.test(char))
@@ -109,7 +109,7 @@ export default class EnviromentTokenizer {
       context.source += char;
       context.direction = char == '-' ? 'DEFAULT' : (char == '+' ? 'ALTERNATE' : null);
 
-      return this.BRACED_TRANSITIONS[char];
+      return this.BRACED_PATHS[char];
     },
     BRACED_VARIABLE_FALLBACK: (context, char = '') => {
       if (!/[A-Za-z_\s]/.test(char))
@@ -145,7 +145,7 @@ export default class EnviromentTokenizer {
   /**
    * @private
    * @readonly
-   * @type {FiniteAutomaton<EnvironmentParsingContext, string>}
+   * @type {FiniteAutomaton<EnvironmentContext, string>}
    */
   _automaton;
 
@@ -172,12 +172,12 @@ export default class EnviromentTokenizer {
 
   /**
    * @private
-   * @param {EnvironmentParsingContext} context
-   * @param {string} [char = '']
+   * @param {EnvironmentContext} context
+   * @param {string} char
    * @returns {string}
    */
-  static _cancel(context, char = '') {
-    const change = (this.GENERAL_TRANSITIONS[char]);
+  static _cancel(context, char) {
+    const change = this.GENERAL_PATHS[char];
     const token = context.tokens.at(-1);
 
     if (change) {
@@ -215,21 +215,23 @@ export default class EnviromentTokenizer {
 
   /**
    * @private
-   * @param {EnvironmentParsingContext} context
-   * @param {string} [char = '']
+   * @param {EnvironmentContext} context
+   * @param {string} char
    * @returns {string}
    */
-  static _converge(context, char = '') {
-    context.tokens.push({
-      type: context.type,
-      source: context.source,
-      value: context.buffer,
-      fallback: context.fallback || undefined,
-      direction: context.direction || undefined,
-      force: context.force,
-    });
+  static _converge(context, char) {
+    if (context.source) {
+      context.tokens.push({
+        type: context.type,
+        source: context.source,
+        value: context.buffer,
+        fallback: context.fallback || undefined,
+        direction: context.direction || undefined,
+        force: context.force,
+      });
+    }
 
-    const change = this.GENERAL_TRANSITIONS[char];
+    const change = this.GENERAL_PATHS[char];
 
     context.source = char;
     context.buffer = change ? '' : char;
@@ -241,7 +243,7 @@ export default class EnviromentTokenizer {
   }
 
   /**
-   * @returns {EnvironmentParsingToken[]}
+   * @returns {EnvironmentToken[]}
    */
   tokenize() {
     return this._automaton.run().tokens;

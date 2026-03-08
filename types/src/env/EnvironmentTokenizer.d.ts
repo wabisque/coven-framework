@@ -4,30 +4,30 @@ export default class EnviromentTokenizer {
      * @constant
      * @type {Readonly<Record<string, string>>}
      */
-    static readonly BRACED_TRANSITIONS: Readonly<Record<string, string>>;
+    static readonly BRACED_PATHS: Readonly<Record<string, string>>;
     /**
      * @readonly
      * @constant
      * @type {Readonly<Record<string, string>>}
      */
-    static readonly GENERAL_TRANSITIONS: Readonly<Record<string, string>>;
+    static readonly GENERAL_PATHS: Readonly<Record<string, string>>;
     /**
      * @readonly
      * @constant
-     * @type {Readonly<Record<string, FiniteAutomatonTransition<EnvironmentParsingContext, string>>>}
+     * @type {Readonly<Record<string, FiniteAutomatonTransition<EnvironmentContext, string>>>}
      */
-    static readonly TRANSITIONS: Readonly<Record<string, FiniteAutomatonTransition<EnvironmentParsingContext, string>>>;
+    static readonly TRANSITIONS: Readonly<Record<string, FiniteAutomatonTransition<EnvironmentContext, string>>>;
     /**
      * @private
-     * @param {EnvironmentParsingContext} context
-     * @param {string} [char = '']
+     * @param {EnvironmentContext} context
+     * @param {string} char
      * @returns {string}
      */
     private static _cancel;
     /**
      * @private
-     * @param {EnvironmentParsingContext} context
-     * @param {string} [char = '']
+     * @param {EnvironmentContext} context
+     * @param {string} char
      * @returns {string}
      */
     private static _converge;
@@ -38,15 +38,15 @@ export default class EnviromentTokenizer {
     /**
      * @private
      * @readonly
-     * @type {FiniteAutomaton<EnvironmentParsingContext, string>}
+     * @type {FiniteAutomaton<EnvironmentContext, string>}
      */
     private readonly _automaton;
     /**
-     * @returns {EnvironmentParsingToken[]}
+     * @returns {EnvironmentToken[]}
      */
-    tokenize(): EnvironmentParsingToken[];
+    tokenize(): EnvironmentToken[];
 }
-import type { EnvironmentParsingToken } from '#~';
-import type { EnvironmentParsingContext } from '#~';
+import type { EnvironmentToken } from '#~';
+import type { EnvironmentContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
 //# sourceMappingURL=EnvironmentTokenizer.d.ts.map

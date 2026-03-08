@@ -1,5 +1,5 @@
 /**
- * @import { ContainerBinding, ContainerBindingFactory } from '#~/index.js';
+ * @import { ContainerBinding, ContainerBindingFactory } from '#~';
  */
 
 export default class Container {
@@ -20,30 +20,31 @@ export default class Container {
    * @readonly
    * @type {Set<new (...args: *[]) => *>}
    */
-  _tracks;
+  _tracked;
 
   constructor() {
     this._bindings = new Map;
     this._instances = new Map;
-    this._tracks = new Set;
+    this._tracked = new Set;
   }
 
   /**
-   * @template {Object} [TValue = *]
+   * @template {new (...args: *[]) => *} [TAbstract = *]
+   * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
    * 
    * @overload
-   * @param {new (...args: *[]) => TValue} abstract
+   * @param {TAbstract} abstract
    * @param {boolean} [shared = false]
    * @returns {void}
    * 
    * @overload
-   * @param {new (...args: *[]) => TValue} abstract
-   * @param {ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue)} concrete
+   * @param {TAbstract} abstract
+   * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} concrete
    * @param {boolean} [shared = false]
    * @returns {void}
    * 
-   * @param {new (...args: *[]) => TValue} abstract 
-   * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue), shared?: boolean]} args 
+   * @param {TAbstract} abstract 
+   * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean]} args 
    * @returns {void}
    */
   bind(abstract, ...args) {
@@ -57,9 +58,9 @@ export default class Container {
   }
 
   /**
-   * @template {Object} [TValue = *]
+   * @template {new (...args: *[]) => *} [TAbstract = *]
    * 
-   * @param {new (...args: *[]) => TValue} abstract
+   * @param {TAbstract} abstract
    * @returns {boolean}
    */
   has(abstract) {
@@ -67,9 +68,10 @@ export default class Container {
   }
 
   /**
-   * @template {Object} [TValue = *]
+   * @template {new (...args: *[]) => *} [TAbstract = *]
+   * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
    * 
-   * @param {new (...args: *[]) => TValue} abstract
+   * @param {TAbstract} abstract
    * @param {TValue} instance
    * @returns {void}
    */
@@ -81,8 +83,8 @@ export default class Container {
   }
 
   /**
-   * @template {Object} [TValue = *]
-   * @template {new (...args: *[]) => TValue} [TAbstract = new (...args: *[]) => TValue]
+   * @template {new (...args: *[]) => *} [TAbstract = *]
+   * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
    * 
    * @param {TAbstract} abstract
    * @param {Partial<ConstructorParameters<TAbstract>>} args
@@ -92,7 +94,7 @@ export default class Container {
     if (this._instances.has(abstract))
       return this._instances.get(abstract);
 
-    if (this._tracks.has(abstract))
+    if (this._tracked.has(abstract))
       throw new Error(`Circular dependency detected: [${abstract.name}]`);
 
     try {
@@ -110,15 +112,16 @@ export default class Container {
 
       return instance;
     } finally {
-      this._tracks.delete(abstract);
+      this._tracked.delete(abstract);
     }
   }
 
   /**
-   * @template {Object} [TValue = *]
+   * @template {new (...args: *[]) => *} [TAbstract = *]
+   * @template {InstanceType<TAbstract>} [TValue = InstanceType<TAbstract>]
    * 
-   * @param {new (...args: *[]) => TValue} abstract
-   * @param {ContainerBindingFactory<this, TValue> | (new (...args: *[]) => TValue)} [concrete = abstract]
+   * @param {TAbstract} abstract
+   * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} [concrete = abstract]
    * @returns {void}
    */
   singleton(abstract, concrete = abstract) {

@@ -1,6 +1,6 @@
 /**
  * @import { MiddlewareAssignable, RouteGroupCallback } from '#~';
- * @import Router from '#routing/Router.js';
+ * @import { Router } from '#routing';
  */
 
 export default class RouteGroupBuilder {
@@ -42,13 +42,13 @@ export default class RouteGroupBuilder {
 
   /**
    * @param {RouteGroupCallback} callback
-   * @returns {Promise<void>}
+   * @returns {void}
    */
-  async group(callback) {
+  group(callback) {
     if (this._done)
       throw new Error('Route group builder already grouped.');
 
-    await this._router.group(
+    this._router.group(
       {
         middleware: this._middleware ?? null,
         name: this._name ?? null,

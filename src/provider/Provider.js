@@ -1,5 +1,5 @@
 /**
- * @import Application from '#core/Application.js';
+ * @import { Application } from '#core';
  */
 
 /**

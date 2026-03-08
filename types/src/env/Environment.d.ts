@@ -63,5 +63,5 @@ export default class Environment {
      */
     private _gather;
 }
-import type Application from '#core/Application.js';
+import type { Application } from '#core';
 //# sourceMappingURL=Environment.d.ts.map

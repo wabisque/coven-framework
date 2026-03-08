@@ -3,12 +3,6 @@
  */
 export function app(): Application;
 /**
- * @template {*} [TValue = *]
- * @param {TValue} value
- * @returns {TValue}
- */
-export function clone<TValue extends unknown = any>(value: TValue): TValue;
-/**
  * @overload
  * @returns {Configuration}
  *
@@ -36,11 +30,6 @@ export function config(): Configuration;
  * @returns {*}
  */
 export function config(key: string, fallback?: any): any;
-/**
- * @param {string} value
- * @returns {string}
- */
-export function encodeHtmlEntities(value: string): string;
 /**
  * @overload
  * @returns {Environment}
@@ -98,10 +87,16 @@ export function request(): Request;
  */
 export function request(key: string, fallback?: any): any;
 /**
- * @param {string} signature
+ * @template {*} [TValue = *]
+ * @param {TValue} value
+ * @returns {TValue}
+ */
+export function clone<TValue extends unknown = any>(value: TValue): TValue;
+/**
+ * @param {string} value
  * @returns {string}
  */
-export function routeSignatureToPattern(signature: string): string;
+export function encodeHtmlEntities(value: string): string;
 /**
  * @param {*} value
  * @returns {Buffer}
@@ -117,8 +112,8 @@ export function toString(value: any): string;
  * @returns {string}
  */
 export function trimHttpPath(path: string): string;
-import type Application from '#core/Application.js';
-import type Configuration from '#config/Configuration.js';
-import type Environment from '#env/Environment.js';
-import type Request from '#core/Request.js';
+import type { Application } from '#core';
+import type { Configuration } from '#config';
+import type { Environment } from '#env';
+import type { Request } from '#core';
 //# sourceMappingURL=helpers.d.ts.map

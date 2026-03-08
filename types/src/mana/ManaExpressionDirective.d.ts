@@ -26,5 +26,5 @@ export default class ManaExpressionDirective extends ManaDirective {
      */
     private readonly _sanitizer;
 }
-import ManaDirective from '#mana/ManaDirective.js';
+import { ManaDirective } from '#mana';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

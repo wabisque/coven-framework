@@ -2,12 +2,8 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
  */
 
-import Route from '#routing/Route.js';
-import RouteBuilder from '#routing/RouteBuilder.js';
-import RouteFallbackBuilder from '#routing/RouteFallbackBuilder.js';
-import RouteMatch from '#routing/RouteMatch.js';
-import RouterContext from '#routing/RouterContext.js';
-import { trimHttpPath } from '#util/helpers.js';
+import { Route, RouteBuilder, RouteFallbackBuilder, RouteMatch, RouterContext } from '#routing';
+import { trimHttpPath } from '#util';
 
 export default class Router {
   /**
@@ -82,13 +78,13 @@ export default class Router {
   /**
    * @param {RouteGroup} group
    * @param {RouteGroupCallback} callback
-   * @returns {Promise<void>}
+   * @returns {void}
    */
-  async group(group, callback) {
+  group(group, callback) {
     this._context.push(group);
 
     try {
-      await (typeof callback == 'function' ? callback() : import(callback));
+      typeof callback == 'function' ? callback() : require(callback);
     } catch (error) {
       throw error;
     } finally {

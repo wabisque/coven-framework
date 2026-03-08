@@ -1,5 +1,5 @@
 /**
- * @import Application from '#core/Application.js';
+ * @import { Application } from '#core';
  */
 
 /**
@@ -27,8 +27,3 @@ export function setApp(app) {
 
   instance = app;
 }
-
-export default {
-  getApp,
-  setApp,
-};

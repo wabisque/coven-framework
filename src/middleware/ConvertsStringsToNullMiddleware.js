@@ -1,10 +1,9 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import Request from '#core/Request.js';
- * @import Response from '#core/Response.js';
+ * @import { Request, Response } from '#core';
  */
 
-import Middleware from '#middleware/Middleware.js';
+import { Middleware } from '#middleware';
 
 export default class ConvertsStringsToNullMiddleware extends Middleware {
   /**
@@ -13,9 +12,9 @@ export default class ConvertsStringsToNullMiddleware extends Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    request.input.merge(this._convert(request.input.all));
-    request.query.merge(this._convert(request.query.all));
-    request.params.merge(this._convert(request.params.all));
+    request.input.merge(this._convert(request.input.all()));
+    request.query.merge(this._convert(request.query.all()));
+    request.params.merge(this._convert(request.params.all()));
 
     return await next();
   }

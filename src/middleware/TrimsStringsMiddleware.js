@@ -1,10 +1,9 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import Request from '#core/Request.js';
- * @import Response from '#core/Response.js';
+ * @import { Request, Response } from '#core';
  */
 
-import Middleware from '#middleware/Middleware.js';
+import { Middleware } from '#middleware';
 
 export default class TrimsStringsMiddleware extends Middleware {
   /**
@@ -13,9 +12,9 @@ export default class TrimsStringsMiddleware extends Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    request.input.merge(this._trim(request.input.all));
-    request.query.merge(this._trim(request.query.all));
-    request.params.merge(this._trim(request.params.all));
+    request.input.merge(this._trim(request.input.all()));
+    request.query.merge(this._trim(request.query.all()));
+    request.params.merge(this._trim(request.params.all()));
 
     return await next();
   }

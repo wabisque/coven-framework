@@ -11,10 +11,5 @@ export function getContext(): Request;
  * @return {Promise<ReturnType<TCallable>>}
  */
 export function runInContext<TCallable extends (...args: any[]) => any = any>(request: Request, callback: TCallable, ...args: Parameters<TCallable>): Promise<ReturnType<TCallable>>;
-declare namespace _default {
-    export { getContext };
-    export { runInContext };
-}
-export default _default;
-import type Request from '#core/Request.js';
+import type { Request } from '#core';
 //# sourceMappingURL=context.d.ts.map

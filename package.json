@@ -25,10 +25,15 @@
     "#middleware/*": "./src/middleware/*",
     "#provider": "./src/provider/index.js",
     "#provider/*": "./src/provider/*",
+    "#qiwi": "./src/qiwi/index.js",
+    "#qiwi/*": "./src/qiwi/*",
     "#routing": "./src/routing/index.js",
     "#routing/*": "./src/routing/*",
+    "#sarkic": "./src/sarkic/index.js",
+    "#sarkic/*": "./src/sarkic/*",
     "#server": "./src/server/index.js",
     "#server/*": "./src/server/*",
+    "#util": "./src/util/index.js",
     "#util/*": "./src/util/*"
   },
   "exports": {
@@ -117,6 +122,15 @@
       "types": "./types/routing/*.d.ts",
       "default": "./src/routing/*.js"
     },
+    "./sarkic": {
+      "types": "./types/sarkic/index.d.ts",
+      "default": "./src/sarkic/index.js"
+    },
+    "./sarkic/index.js": null,
+    "./sarkic/*": {
+      "types": "./types/sarkic/*.d.ts",
+      "default": "./src/sarkic/*.js"
+    },
     "./server": {
       "types": "./types/server/index.d.ts",
       "default": "./src/server/index.js"
@@ -125,6 +139,15 @@
     "./server/*": {
       "types": "./types/server/*.d.ts",
       "default": "./src/server/*.js"
+    },
+    "./util": {
+      "types": "./types/util/index.d.ts",
+      "default": "./src/util/index.js"
+    },
+    "./util/index.js": null,
+    "./util/*": {
+      "types": "./types/util/*.d.ts",
+      "default": "./src/util/*.js"
     }
   },
   "files": [

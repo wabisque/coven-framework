@@ -1,5 +1,5 @@
 /**
- * @import { PipelineAdvance, PipelinePipe, PipelinePump } from '#~/index.js';
+ * @import { PipelineAdvance, PipelinePipe, PipelinePump } from '#~';
  */
 /**
  * @template {*} [TInput = *]
@@ -53,6 +53,6 @@ export default class Pipeline<TInput extends unknown = any, TOutput extends unkn
     private _advance;
     _returnable: any;
 }
-import type { PipelinePump } from '#~/index.js';
-import type { PipelinePipe } from '#~/index.js';
+import type { PipelinePump } from '#~';
+import type { PipelinePipe } from '#~';
 //# sourceMappingURL=Pipeline.d.ts.map

@@ -22,11 +22,10 @@ export default class ManaAssembler {
      */
     private readonly _tokenizer;
     /**
-     *
      * @returns {ManaAssembly}
      */
     assemble(): ManaAssembly;
 }
 import type { ManaAssembly } from '#~';
-import type ManaEngine from '#mana/ManaEngine.js';
+import type { ManaEngine } from '#mana';
 //# sourceMappingURL=ManaAssembler.d.ts.map

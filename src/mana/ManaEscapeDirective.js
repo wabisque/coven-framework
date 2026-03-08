@@ -1,9 +1,9 @@
 /**
- * @import { ManaParsingToken } from '#~';
- * @import ManaEngine from '#mana/ManaEngine.js';
+ * @import { ManaToken } from '#~';
+ * @import { ManaEngine } from '#mana';
  */
 
-import ManaDirective from '#mana/ManaDirective.js';
+import { ManaDirective } from '#mana';
 
 export default class ManaEscapeDirective extends ManaDirective {
   /**
@@ -19,7 +19,7 @@ export default class ManaEscapeDirective extends ManaDirective {
    * @param {ManaEngine} engine 
    * @param {string} source 
    * @param {number} index
-   * @returns {ManaParsingToken?}
+   * @returns {ManaToken?}
    */
   engage(engine, source, index) {
     if (!this.test(source, index))

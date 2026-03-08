@@ -1,18 +1,5 @@
-import config from '#config';
-import core from '#core';
-import env from '#env';
-import error from '#error';
-import facade from '#facade';
-import mana from '#mana';
-import middleware from '#middleware';
-import provider from '#provider';
-import routing from '#routing';
-import server from '#server';
-
-import Container from '#util/Container.js';
-
 /**
- * @template {Container} [TContainer = *]
+ * @template {import('#util').Container} [TContainer = *]
  * @template {Object} [TValue = *]
  * 
  * @typedef ContainerBinding
@@ -21,7 +8,7 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @template {Container} [TContainer = *]
+ * @template {import('#util').Container} [TContainer = *]
  * @template {Object} [TValue = *]
  * @template {new (...args: *[]) => TValue} [TAbstract = *]
  * 
@@ -40,18 +27,18 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @typedef EnvironmentParsingContext
- * @property {EnvironmentParsingToken['type']} type
+ * @typedef EnvironmentContext
+ * @property {EnvironmentToken['type']} type
  * @property {string} buffer
  * @property {string} source
  * @property {string} fallback
- * @property {NonNullable<EnvironmentParsingToken['direction']>?} direction
+ * @property {NonNullable<EnvironmentToken['direction']>?} direction
  * @property {boolean} force
- * @property {EnvironmentParsingToken[]} tokens
+ * @property {EnvironmentToken[]} tokens
  */
 
 /**
- * @typedef EnvironmentParsingToken
+ * @typedef EnvironmentToken
  * @property {'ESCAPE' | 'LITERAL' | 'VARIABLE'} type
  * @property {string} source
  * @property {string} value
@@ -92,7 +79,7 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @typedef ManaParsingToken
+ * @typedef ManaToken
  * @property {'ESCAPE' | 'EXPRESSION' | 'LITERAL'} type
  * @property {string} source
  * @property {string} value
@@ -101,7 +88,7 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @typedef ManaExpressionDirectiveEngagementContext
+ * @typedef ManaExpressionDirectiveContext
  * @property {number} index
  * @property {string} buffer
  * @property {string} braces
@@ -205,13 +192,14 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @typedef QueryParsingToken
- * @property {string} key
+ * @typedef QiwiToken
+ * @property {string} source
+ * @property {string[]} key
  * @property {string} value
  */
 
 /**
- * @template {Object} [TController = *]
+ * @template {new (...args: *[]) => *} [TController = *]
  * 
  * @typedef {RouteActionFunction | RouteActionTuple<TController>} RouteAction
  */
@@ -221,9 +209,9 @@ import Container from '#util/Container.js';
  */
 
 /**
- * @template {Object} [TController = *]
+ * @template {new (...args: *[]) => *} [TController = *]
  * 
- * @typedef {[controller: new (...args: *[]) => TController, action: keyof {[K in keyof TController]: TController[K] extends RouteActionFunction ? K : never}]} RouteActionTuple
+ * @typedef {[controller: TController, action: keyof {[K in keyof InstanceType<TController>]: InstanceType<TController>[K] extends RouteActionFunction ? K : never}]} RouteActionTuple
  */
 
 /**
@@ -239,19 +227,30 @@ import Container from '#util/Container.js';
 
 /**
  * @callback RouteGroupCallbackAction
- * @returns {void | Promise<void>}
+ * @returns {void}
  */
 
 /**
- * @typedef RouteSignatureParsingContext
- * @property {string} buffer
+ * @typedef SarkicContext
+ * @property {'ESCAPE' | 'LITERAL' | 'PARAMETER' | 'SEPARATOR'} type
+ * @property {SarkicToken[]} tokens
  * @property {string} braces
- * @property {RouteSignatureParsingToken[]} tokens
+ * @property {string} source
+ * @property {string} buffer
+ * @property {string} regexp
+ * @property {boolean} optional
  */
 
 /**
- * @typedef RouteSignatureParsingToken
- * @property {'LITERAL' | 'SEPARATOR' | 'PARAMETER'} type
+ * @typedef SarkicParseResult
+ * @property {RegExp} regexp
+ * @property {string} signature
+ */
+
+/**
+ * @typedef SarkicToken
+ * @property {'ESCAPE' | 'LITERAL' | 'PARAMETER' | 'SEPARATOR'} type
+ * @property {string} source
  * @property {string} value
  * @property {string} [regexp]
  * @property {boolean} [optional]
@@ -273,17 +272,8 @@ export * from '#facade';
 export * from '#mana';
 export * from '#middleware';
 export * from '#provider';
+export * from '#qiwi';
 export * from '#routing';
+export * from '#sarkic';
 export * from '#server';
-
-export default {
-  ...config,
-  ...core,
-  ...env,
-  ...error,
-  ...facade,
-  ...mana,
-  ...middleware,
-  ...provider,
-  ...routing,
-};
+export * from '#util';

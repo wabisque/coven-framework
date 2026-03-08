@@ -51,5 +51,5 @@ export default class Configuration {
      */
     only(key: string, ...others: string[]): Record<string, any>;
 }
-import type Application from '#core/Application.js';
+import type { Application } from '#core';
 //# sourceMappingURL=Configuration.d.ts.map

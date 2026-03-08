@@ -1,4 +1,4 @@
-import Environment from '#env/Environment.js';
+import { Environment } from '#env';
 import { getApp } from '#internal/app.js';
 
 /**
@@ -7,7 +7,3 @@ import { getApp } from '#internal/app.js';
 export function getEnv() {
   return getApp().make(Environment);
 }
-
-export default {
-  getApp,
-};

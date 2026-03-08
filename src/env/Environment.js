@@ -1,10 +1,10 @@
 /**
- * @import Application from '#core/Application.js';
+ * @import { Application } from '#core';
  */
 
 import { readFile } from 'node:fs/promises';
 
-import EnvironmentParser from '#env/EnvironmentParser.js';
+import { EnvironmentParser } from '#env';
 
 export default class Environment {
   /**

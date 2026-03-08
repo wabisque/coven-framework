@@ -1,8 +1,7 @@
 /**
- * @import Configuration from '#config/Configuration.js';
- * @import Application from '#core/Application.js';
- * @import Request from '#core/Request.js';
- * @import Environment from '#env/Environment.js';
+ * @import { Configuration } from '#config';
+ * @import { Application, Request } from '#core';
+ * @import { Environment } from '#env';
  */
 
 import { getApp } from '#internal/app.js';
@@ -15,6 +14,72 @@ import { getEnv } from '#internal/env.js';
  */
 export function app() {
   return getApp();
+}
+
+/**
+ * @overload
+ * @returns {Configuration}
+ * 
+ * @overload
+ * @param {string} key
+ * @param {*} [fallback]
+ * @returns {*}
+ * 
+ * @param {string} [key]
+ * @param {*} [fallback] 
+ * @returns {*}
+ */
+export function config(key = undefined, fallback = undefined) {
+  const config = getConfig();
+
+  if (key == null)
+    return config;
+
+  return config.get(key, fallback);
+}
+
+/**
+ * @overload
+ * @returns {Environment}
+ * 
+ * @overload
+ * @param {string} key
+ * @param {*} [fallback]
+ * @returns {*}
+ * 
+ * @param {string} [key]
+ * @param {*} [fallback]
+ * @returns {*}
+ */
+export function env(key = undefined, fallback = undefined) {
+  const env = getEnv();
+
+  if (key == null)
+    return env;
+
+  return env.get(key, fallback);
+}
+
+/**
+ * @overload
+ * @returns {Request}
+ * 
+ * @overload
+ * @param {string} key
+ * @param {*} [fallback]
+ * @returns {*}
+ * 
+ * @param {string} [key]
+ * @param {*} [fallback]
+ * @returns {Request}
+ */
+export function request(key = undefined, fallback = undefined) {
+  const response = getContext();
+
+  if (key == null)
+    return response;
+
+  return response.get(key, fallback);
 }
 
 /**
@@ -49,115 +114,11 @@ export function clone(value) {
 }
 
 /**
- * @overload
- * @returns {Configuration}
- * 
- * @overload
- * @param {string} key
- * @param {*} [fallback]
- * @returns {*}
- * 
- * @param {string} [key]
- * @param {*} [fallback] 
- * @returns {*}
- */
-export function config(key = undefined, fallback = undefined) {
-  const config = getConfig();
-
-  if (!key)
-    return config;
-
-  return config.get(key, fallback);
-}
-
-/**
  * @param {string} value
  * @returns {string}
  */
 export function encodeHtmlEntities(value) {
   return value.replace(/[\u00A0-\u9999<>\&]/g, char => `&#x${char.charCodeAt(0).toString(16)};`);
-}
-
-/**
- * @overload
- * @returns {Environment}
- * 
- * @overload
- * @param {string} key
- * @param {*} [fallback]
- * @returns {*}
- * 
- * @param {string} [key]
- * @param {*} [fallback]
- * @returns {*}
- */
-export function env(key = undefined, fallback = undefined) {
-  const env = getEnv();
-
-  if (!key)
-    return env;
-
-  return env.get(key, fallback);
-}
-
-/**
- * @overload
- * @returns {Request}
- * 
- * @overload
- * @param {string} key
- * @param {*} [fallback]
- * @returns {*}
- * 
- * @param {string} [key]
- * @param {*} [fallback]
- * @returns {Request}
- */
-export function request(key = undefined, fallback = undefined) {
-  const response = getContext();
-
-  if (!key)
-    return response;
-
-  return response.get(key, fallback);
-}
-
-/**
- * @param {string} signature
- * @returns {string}
- */
-export function routeSignatureToPattern(signature) {
-  const segments = trimHttpPath(signature)
-    .split('/')
-    .filter(Boolean)
-    .reduce((acc, segment, index) => {
-      const regexp = /\{(?<name>[A-Za-z_$][A-Za-z\d_$]*)(?<optional>\?)?\}/g;
-
-      if (regexp.test(segment)) {
-        if (index == 0)
-          acc.push('/');
-
-        let matchIndex = 0;
-
-        for (const match of segment.matchAll((regexp.lastIndex = 0, regexp))) {
-          if (match.index > matchIndex) {
-            if (matchIndex == 0)
-              acc.push('/');
-
-            acc.push(segment.substring(matchIndex, match.index));
-          }
-
-          // @ts-ignore
-          acc.push(`(?:${matchIndex == 0 && index > 0 ? '/' : ''}(?<${match.groups?.name}>[^${RegExp.escape(segment[match.index + match[0].length] ?? '/')}]+))${match.groups?.optional ?? ''}`)
-        }
-      } else
-        // @ts-ignore
-        acc.push('/', RegExp.escape(segment));
-
-      return acc;
-    }, /** @type {string[]} */([]));
-
-  return `^${segments.join('')}$`;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { parseEnv } from 'node:util';
 
-import EnviromentTokenizer from '#env/EnvironmentTokenizer.js';
-import { clone } from '#util/helpers.js';
+import { EnvironmentTokenizer } from '#env';
+import { clone } from '#util';
 
 export default class EnvironmentParser {
   /**
@@ -68,7 +68,7 @@ export default class EnvironmentParser {
     if (!(key in this._record) || this._treated.includes(key))
       return;
 
-    const tokens = new EnviromentTokenizer(this._record[key]).tokenize();
+    const tokens = new EnvironmentTokenizer(this._record[key]).tokenize();
 
     if (tokens.some(token => token.type == 'VARIABLE')) {
       if (this._tracked.includes(key))

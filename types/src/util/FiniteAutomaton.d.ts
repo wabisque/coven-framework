@@ -1,7 +1,4 @@
 /**
- * @import { FiniteAutomatonTransition } from '#~/index.js';
- */
-/**
  * @template {Object} [TContext = *]
  * @template {*} [TInput = *]
  * @template {Record<string, FiniteAutomatonTransition<TContext, TInput>>} [TTransitions = Record<string, FiniteAutomatonTransition<TContext, TInput>>]
@@ -62,6 +59,7 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
     /**
      * @private
      * @readonly
+     * @constant
      * @type {TTransitions}
      */
     private readonly _transitions;
@@ -74,10 +72,11 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
      */
     run(): TContext;
     /**
+     * @private
      * @param {TInput} [input]
      * @returns {void}
      */
-    _next(input?: TInput): void;
+    private _next;
 }
-import type { FiniteAutomatonTransition } from '#~/index.js';
+import type { FiniteAutomatonTransition } from '#~';
 //# sourceMappingURL=FiniteAutomaton.d.ts.map

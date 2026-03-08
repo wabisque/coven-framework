@@ -5,11 +5,10 @@ export default class RouteMatch {
      */
     constructor(route: Route, params: Record<string, string>);
     /**
-     * @private
      * @readonly
      * @type {Readonly<Record<string, string>>}
      */
-    private readonly params;
+    readonly params: Readonly<Record<string, string>>;
     /**
      * @private
      * @type {Pipeline | undefined}

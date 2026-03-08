@@ -6,65 +6,30 @@ export * from "#facade";
 export * from "#mana";
 export * from "#middleware";
 export * from "#provider";
+export * from "#qiwi";
 export * from "#routing";
+export * from "#sarkic";
 export * from "#server";
-declare const _default: {
-    Route: typeof import("#routing").Route;
-    RouteBuilder: typeof import("#routing").RouteBuilder;
-    RouteFallbackBuilder: typeof import("#routing").RouteFallbackBuilder;
-    RouteGroupBuilder: typeof import("#routing").RouteGroupBuilder;
-    RouteMatch: typeof import("#routing").RouteMatch;
-    Router: typeof import("#routing").Router;
-    RouterContext: typeof import("#routing").RouterContext;
-    ConfigurationProvider: typeof import("#provider").ConfigurationProvider;
-    EnvironmentProvider: typeof import("#provider").EnvironmentProvider;
-    Provider: typeof import("#provider").Provider;
-    ConvertsStringsToNullMiddleware: typeof import("#middleware").ConvertsStringsToNullMiddleware;
-    Middleware: typeof import("#middleware").Middleware;
-    MiddlewareHandler: typeof import("#middleware").MiddlewareHandler;
-    ParsesJsonBodyMiddleware: typeof import("#middleware").ParsesJsonBodyMiddleware;
-    ParsesQueryMiddleware: typeof import("#middleware").ParsesQueryMiddleware;
-    TrimsStringsMiddleware: typeof import("#middleware").TrimsStringsMiddleware;
-    ManaAssembler: typeof import("#mana").ManaAssembler;
-    ManaCompiler: typeof import("#mana").ManaCompiler;
-    ManaDirective: typeof import("#mana").ManaDirective;
-    ManaEngine: typeof import("#mana").ManaEngine;
-    ManaEscapeDirective: typeof import("#mana").ManaEscapeDirective;
-    ManaExpressionDirective: typeof import("#mana").ManaExpressionDirective;
-    ManaTokenizer: typeof import("#mana").ManaTokenizer;
-    RouteFacade: typeof import("#facade").RouteFacade;
-    ErrorHandler: typeof import("#error").ErrorHandler;
-    HttpError: typeof import("#error").HttpError;
-    NotFoundHttpError: typeof import("#error").NotFoundHttpError;
-    ServerHttpError: typeof import("#error").ServerHttpError;
-    Environment: typeof import("#env").Environment;
-    EnvironmentParser: typeof import("#env").EnvironmentParser;
-    EnvironmentTokenizer: typeof import("#env").EnvironmentTokenizer;
-    Application: typeof import("#core").Application;
-    Request: typeof import("#core").Request;
-    Response: typeof import("#core").Response;
-    Configuration: typeof import("#config").Configuration;
-};
-export default _default;
-export type ContainerBinding<TContainer extends Container = any, TValue extends Object = any> = {
+export * from "#util";
+export type ContainerBinding<TContainer extends import("#util").Container = any, TValue extends Object = any> = {
     concrete: ContainerBindingFactory<TContainer, TValue> | (new (...args: any[]) => TValue);
     shared: boolean;
 };
-export type ContainerBindingFactory<TContainer extends Container = any, TValue extends Object = any, TAbstract extends new (...args: any[]) => TValue = any> = (container: TContainer, ...args: Partial<ConstructorParameters<TAbstract>>[]) => TValue;
+export type ContainerBindingFactory<TContainer extends import("#util").Container = any, TValue extends Object = any, TAbstract extends new (...args: any[]) => TValue = any> = (container: TContainer, ...args: Partial<ConstructorParameters<TAbstract>>[]) => TValue;
 export type Dependable<TDependable extends new (...args: any[]) => any> = {
     new: TDependable;
     __dependencies__: { [K in keyof ConstructorParameters<TDependable>]: (new (...args: any[]) => ConstructorParameters<TDependable>[K]) | (() => ConstructorParameters<TDependable>[K]) | undefined; };
 };
-export type EnvironmentParsingContext = {
-    type: EnvironmentParsingToken["type"];
+export type EnvironmentContext = {
+    type: EnvironmentToken["type"];
     buffer: string;
     source: string;
     fallback: string;
-    direction: NonNullable<EnvironmentParsingToken["direction"]> | null;
+    direction: NonNullable<EnvironmentToken["direction"]> | null;
     force: boolean;
-    tokens: EnvironmentParsingToken[];
+    tokens: EnvironmentToken[];
 };
-export type EnvironmentParsingToken = {
+export type EnvironmentToken = {
     type: "ESCAPE" | "LITERAL" | "VARIABLE";
     source: string;
     value: string;
@@ -80,14 +45,14 @@ export type ManaAssembly = {
     state: Record<string, any>;
 };
 export type ManaDecorator = (value: any) => string | Promise<string>;
-export type ManaParsingToken = {
+export type ManaToken = {
     type: "ESCAPE" | "EXPRESSION" | "LITERAL";
     source: string;
     value: string;
     executable?: boolean | undefined;
     decorators?: ManaDecorator[] | undefined;
 };
-export type ManaExpressionDirectiveEngagementContext = {
+export type ManaExpressionDirectiveContext = {
     index: number;
     buffer: string;
     braces: string;
@@ -109,27 +74,37 @@ export type PipelinePipeEntity<TInput extends unknown = any, TOutput extends unk
     handle: PipelinePipeAction<TInput, TOutput>;
 };
 export type PipelinePump<TInput extends unknown = any, TOutput extends unknown = any> = (input: TInput) => TOutput | Promise<TOutput>;
-export type QueryParsingToken = {
-    key: string;
+export type QiwiToken = {
+    source: string;
+    key: string[];
     value: string;
 };
-export type RouteAction<TController extends Object = any> = RouteActionFunction | RouteActionTuple<TController>;
+export type RouteAction<TController extends new (...args: any[]) => any = any> = RouteActionFunction | RouteActionTuple<TController>;
 export type RouteActionFunction = PipelinePump<import("#core").Request>;
-export type RouteActionTuple<TController extends Object = any> = [controller: new (...args: any[]) => TController, action: keyof { [K in keyof TController]: TController[K] extends RouteActionFunction ? K : never; }];
+export type RouteActionTuple<TController extends new (...args: any[]) => any = any> = [controller: TController, action: keyof { [K in keyof InstanceType<TController>]: InstanceType<TController>[K] extends RouteActionFunction ? K : never; }];
 export type RouteGroup = {
     prefix: string | null;
     middleware: MiddlewareAssignable[] | null;
     name: string | null;
 };
 export type RouteGroupCallback = string | RouteGroupCallbackAction;
-export type RouteGroupCallbackAction = () => void | Promise<void>;
-export type RouteSignatureParsingContext = {
-    buffer: string;
+export type RouteGroupCallbackAction = () => void;
+export type SarkicContext = {
+    type: "ESCAPE" | "LITERAL" | "PARAMETER" | "SEPARATOR";
+    tokens: SarkicToken[];
     braces: string;
-    tokens: RouteSignatureParsingToken[];
+    source: string;
+    buffer: string;
+    regexp: string;
+    optional: boolean;
 };
-export type RouteSignatureParsingToken = {
-    type: "LITERAL" | "SEPARATOR" | "PARAMETER";
+export type SarkicParseResult = {
+    regexp: RegExp;
+    signature: string;
+};
+export type SarkicToken = {
+    type: "ESCAPE" | "LITERAL" | "PARAMETER" | "SEPARATOR";
+    source: string;
     value: string;
     regexp?: string | undefined;
     optional?: boolean | undefined;
@@ -140,5 +115,4 @@ export type ServerMessage = {
     headers: import("node:http").IncomingHttpHeaders;
     body: Buffer;
 };
-import Container from '#util/Container.js';
 //# sourceMappingURL=index.d.ts.map

@@ -1,7 +1,7 @@
 /**
- * @template {Object} [TController = *]
+ * @template {new (...args: *[]) => *} [TController = *]
  */
-export default class RouteBuilder<TController extends Object = any> {
+export default class RouteBuilder<TController extends new (...args: any[]) => any = any> {
     /**
      * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
      * @param {string} signature
@@ -54,5 +54,5 @@ export default class RouteBuilder<TController extends Object = any> {
 import type { RouteAction } from '#~';
 import type { HttpMethod } from '#~';
 import type { MiddlewareAssignable } from '#~';
-import Route from '#routing/Route.js';
+import { Route } from '#routing';
 //# sourceMappingURL=RouteBuilder.d.ts.map

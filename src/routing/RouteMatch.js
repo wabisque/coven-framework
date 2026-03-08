@@ -12,7 +12,6 @@ import Pipeline from '#util/Pipeline.js';
 
 export default class RouteMatch {
   /**
-   * @private
    * @readonly
    * @type {Readonly<Record<string, string>>}
    */

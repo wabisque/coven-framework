@@ -1,4 +1,4 @@
 export default class ParsesJsonBodyMiddleware extends Middleware {
 }
-import Middleware from '#middleware/Middleware.js';
+import { Middleware } from '#middleware';
 //# sourceMappingURL=ParsesJsonBodyMiddleware.d.ts.map

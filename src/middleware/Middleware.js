@@ -1,7 +1,6 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import Request from '#core/Request.js';
- * @import Response from '#core/Response.js';
+ * @import { Request, Response } from '#core';
  */
 
 /**

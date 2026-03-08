@@ -1,5 +1,5 @@
 /**
- * @import { PipelineAdvance, PipelinePipe, PipelinePump } from '#~/index.js';
+ * @import { PipelineAdvance, PipelinePipe, PipelinePump } from '#~';
  */
 
 /**

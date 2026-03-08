@@ -1,11 +1,10 @@
 /**
- * @import { ManaExpressionDirectiveEngagementContext, ManaParsingToken } from '#~';
- * @import ManaEngine from '#mana/ManaEngine.js';
+ * @import { ManaExpressionDirectiveContext, ManaToken } from '#~';
+ * @import { ManaEngine } from '#mana';
  */
 
-import ManaDirective from '#mana/ManaDirective.js';
-import FiniteAutomaton from '#util/FiniteAutomaton.js';
-import { toString } from '#util/helpers.js';
+import { ManaDirective } from '#mana';
+import { FiniteAutomaton, toString } from '#util';
 
 export default class ManaExpressionDirective extends ManaDirective {
   /**
@@ -55,14 +54,14 @@ export default class ManaExpressionDirective extends ManaDirective {
    * @param {ManaEngine} compiler
    * @param {string} source
    * @param {number} index
-   * @returns {ManaParsingToken?}
+   * @returns {ManaToken?}
    */
   engage(compiler, source, index) {
     if (!this.test(source, index))
       return null;
 
     const input = source.slice(index);
-    /** @type {FiniteAutomaton<ManaExpressionDirectiveEngagementContext>} */
+    /** @type {FiniteAutomaton<ManaExpressionDirectiveContext>} */
     const automaton = new FiniteAutomaton(
       input.slice(this.tab.length),
       {

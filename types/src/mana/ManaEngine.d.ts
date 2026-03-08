@@ -59,18 +59,18 @@ export default class ManaEngine {
     test(source: string, index: number): ManaDirective | null;
     /**
      * @param {string} template
-     * @return {ManaParsingToken[]}
+     * @return {ManaToken[]}
      */
-    tokenize(template: string): ManaParsingToken[];
+    tokenize(template: string): ManaToken[];
     /**
      * @param {string} source
      * @param {number} index
-     * @returns {ManaParsingToken?}
+     * @returns {ManaToken?}
      */
-    try(source: string, index: number): ManaParsingToken | null;
+    try(source: string, index: number): ManaToken | null;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
-import type ManaDirective from '#mana/ManaDirective.js';
-import type { ManaParsingToken } from '#~';
+import type { ManaDirective } from '#mana';
+import type { ManaToken } from '#~';
 //# sourceMappingURL=ManaEngine.d.ts.map

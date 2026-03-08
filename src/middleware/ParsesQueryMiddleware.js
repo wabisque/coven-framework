@@ -1,11 +1,10 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import Request from '#core/Request.js';
- * @import Response from '#core/Response.js';
+ * @import { Request, Response } from '#core';
  */
 
-import Middleware from '#middleware/Middleware.js';
-import QueryParser from '#util/QueryParser.js';
+import { Middleware } from '#middleware';
+import { QiwiParser } from '#qiwi';
 
 export default class ParsesQueryMiddleware extends Middleware {
   /**
@@ -14,7 +13,7 @@ export default class ParsesQueryMiddleware extends Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    request.query.merge(QueryParser.parse(request.search));
+    request.query.merge(new QiwiParser(request.search).parse());
 
     return await next();
   }

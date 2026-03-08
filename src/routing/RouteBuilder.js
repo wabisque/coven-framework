@@ -2,10 +2,10 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
  */
 
-import Route from '#routing/Route.js';
+import { Route } from '#routing';
 
 /**
- * @template {Object} [TController = *]
+ * @template {new (...args: *[]) => *} [TController = *]
  */
 export default class RouteBuilder {
   /**

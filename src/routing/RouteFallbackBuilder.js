@@ -2,11 +2,10 @@
  * @import { RouteAction } from '#~';
  */
 
-import Route from '#routing/Route.js';
-import RouteBuilder from '#routing/RouteBuilder.js';
+import { RouteBuilder } from '#routing';
 
 /**
- * @template {Object} [TController = *]
+ * @template {new (...args: *[]) => *} [TController = *]
  */
 export default class RouteFallbackBuilder extends RouteBuilder {
   /**

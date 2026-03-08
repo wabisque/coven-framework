@@ -68,9 +68,9 @@ export default class Router {
     /**
      * @param {RouteGroup} group
      * @param {RouteGroupCallback} callback
-     * @returns {Promise<void>}
+     * @returns {void}
      */
-    group(group: RouteGroup, callback: RouteGroupCallback): Promise<void>;
+    group(group: RouteGroup, callback: RouteGroupCallback): void;
     /**
      * @param {HttpMethod} method
      * @param {string} url
@@ -134,12 +134,12 @@ export default class Router {
      */
     private _sanitizeSignature;
 }
-import RouteFallbackBuilder from '#routing/RouteFallbackBuilder.js';
+import { RouteFallbackBuilder } from '#routing';
 import type { RouteAction } from '#~';
 import type { MiddlewareAssignable } from '#~';
 import type { RouteGroup } from '#~';
 import type { RouteGroupCallback } from '#~';
 import type { HttpMethod } from '#~';
-import RouteMatch from '#routing/RouteMatch.js';
-import RouteBuilder from '#routing/RouteBuilder.js';
+import { RouteMatch } from '#routing';
+import { RouteBuilder } from '#routing';
 //# sourceMappingURL=Router.d.ts.map

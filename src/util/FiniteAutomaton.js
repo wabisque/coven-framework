@@ -1,6 +1,8 @@
 /**
- * @import { FiniteAutomatonTransition } from '#~/index.js';
+ * @import { FiniteAutomatonTransition } from '#~';
  */
+
+import { clone } from '#util';
 
 /**
  * @template {Object} [TContext = *]
@@ -55,6 +57,7 @@ export default class FiniteAutomaton {
   /**
    * @private
    * @readonly
+   * @constant
    * @type {TTransitions}
    */
   _transitions;
@@ -68,14 +71,13 @@ export default class FiniteAutomaton {
    */
   constructor(sequence, context, transitions, state, exits = []) {
     this._sequence = sequence;
-    this._initialContext = context;
+    this._initialContext = clone(context);
     this._transitions = transitions;
     this._initialState = state;
     this._exits = exits;
 
-    this._context = structuredClone(context);
-    this._state = state;
-
+    this._context = clone(this._initialContext);
+    this._state = this._initialState;
     this._previousState = null;
     this._done = false;
   }
@@ -84,7 +86,7 @@ export default class FiniteAutomaton {
    * @returns {void}
    */
   reset() {
-    this._context = structuredClone(this._initialContext);
+    this._context = clone(this._initialContext);
     this._state = this._initialState;
     this._previousState = null;
     this._done = false;
@@ -95,7 +97,7 @@ export default class FiniteAutomaton {
    */
   run() {
     if (this._done)
-      return structuredClone(this._context);
+      return this._context;
 
     for (const input of this._sequence) {
       if (this._exits.includes(this._state)) {
@@ -109,10 +111,11 @@ export default class FiniteAutomaton {
     if (!this._done)
       this._next(), this._done = true;
 
-    return structuredClone(this._context);
+    return this._context;
   }
 
   /**
+   * @private
    * @param {TInput} [input]
    * @returns {void}
    */

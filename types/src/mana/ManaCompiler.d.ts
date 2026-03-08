@@ -49,5 +49,5 @@ export default class ManaCompiler {
 }
 import type { ManaRenderFunction } from '#~';
 import type { CreateContextOptions } from 'node:vm';
-import type ManaEngine from '#mana/ManaEngine.js';
+import type { ManaEngine } from '#mana';
 //# sourceMappingURL=ManaCompiler.d.ts.map

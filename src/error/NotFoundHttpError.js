@@ -1,4 +1,4 @@
-import HttpError from '#error/HttpError.js';
+import { HttpError } from '#error';
 
 export default class NotFoundHttpError extends HttpError {
   /**

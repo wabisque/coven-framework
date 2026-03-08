@@ -1,9 +1,8 @@
 /**
- * @import Response from '#core/Response.js';
+ * @import { Response } from '#core';
  */
 
-import HttpError from '#error/HttpError.js';
-import ServerHttpError from '#error/ServerHttpError.js';
+import { HttpError, ServerHttpError } from '#error';
 
 export default class ErrorHandler {
   /**

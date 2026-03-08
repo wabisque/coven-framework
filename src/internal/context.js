@@ -1,12 +1,10 @@
 /**
- * @import Request from '#core/Request.js';
+ * @import { Request } from '#core';
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-/**
- * @type {AsyncLocalStorage<Request>}
- */
+/** @type {AsyncLocalStorage<Request>} */
 const storage = new AsyncLocalStorage;
 
 /**
@@ -32,8 +30,3 @@ export function getContext() {
 export async function runInContext(request, callback, ...args) {
   return await storage.run(request, callback, ...args);
 }
-
-export default {
-  getContext,
-  runInContext,
-};

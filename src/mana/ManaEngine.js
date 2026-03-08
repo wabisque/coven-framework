@@ -1,11 +1,9 @@
 /**
- * @import { ManaAssembly, ManaRenderFunction, ManaParsingToken } from '#~';
- * @import ManaDirective from '#mana/ManaDirective.js';
+ * @import { ManaAssembly, ManaRenderFunction, ManaToken } from '#~';
+ * @import { ManaDirective } from '#mana';
  */
 
-import ManaAssembler from '#mana/ManaAssembler.js';
-import ManaCompiler from '#mana/ManaCompiler.js';
-import ManaTokenizer from '#mana/ManaTokenizer.js';
+import { ManaAssembler, ManaCompiler, ManaTokenizer } from '#mana';
 
 export default class ManaEngine {
   /**
@@ -77,6 +75,9 @@ export default class ManaEngine {
    * @returns {void}
    */
   provide(dependencies) {
+    if (!Object.keys(dependencies).length)
+      throw new Error('Empty dependencies object.');
+
     for (const name in dependencies) {
       if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(name))
         throw new Error(`Invalid dependency name "${name}".`);
@@ -116,7 +117,7 @@ export default class ManaEngine {
 
   /**
    * @param {string} template
-   * @return {ManaParsingToken[]}
+   * @return {ManaToken[]}
    */
   tokenize(template) {
     return new ManaTokenizer(this, template).tokenize();
@@ -125,11 +126,10 @@ export default class ManaEngine {
   /**
    * @param {string} source
    * @param {number} index
-   * @returns {ManaParsingToken?}
+   * @returns {ManaToken?}
    */
   try(source, index) {
-    const directive = this.test(source, index);
-
-    return directive?.engage(this, source, index) ?? null;
+    return this.test(source, index)
+      ?.engage(this, source, index) ?? null;
   }
 }
