@@ -40,9 +40,9 @@ export default class RouteGroupBuilder {
     private readonly _router;
     /**
      * @param {RouteGroupCallback} callback
-     * @returns {Promise<void>}
+     * @returns {void}
      */
-    group(callback: RouteGroupCallback): Promise<void>;
+    group(callback: RouteGroupCallback): void;
     /**
      * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {this}

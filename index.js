@@ -223,12 +223,8 @@
  */
 
 /**
- * @typedef {string | RouteGroupCallbackAction} RouteGroupCallback
- */
-
-/**
- * @callback RouteGroupCallbackAction
- * @returns {void | Promise<void>}
+ * @callback RouteGroupCallback
+ * @returns {void}
  */
 
 /**

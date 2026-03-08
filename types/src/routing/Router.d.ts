@@ -68,9 +68,9 @@ export default class Router {
     /**
      * @param {RouteGroup} group
      * @param {RouteGroupCallback} callback
-     * @returns {Promise<void>}
+     * @returns {void}
      */
-    group(group: RouteGroup, callback: RouteGroupCallback): Promise<void>;
+    group(group: RouteGroup, callback: RouteGroupCallback): void;
     /**
      * @param {HttpMethod} method
      * @param {string} url

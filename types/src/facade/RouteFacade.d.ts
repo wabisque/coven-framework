@@ -39,9 +39,9 @@ export default class RouteFacade {
     /**
      * @param {Partial<RouteGroup>} group
      * @param {RouteGroupCallback} callback
-     * @returns {Promise<void>}
+     * @returns {void}
      */
-    static group(group: Partial<RouteGroup>, callback: RouteGroupCallback): Promise<void>;
+    static group(group: Partial<RouteGroup>, callback: RouteGroupCallback): void;
     /**
      * @template {new (...args: *[]) => *} [TController = *]
      *

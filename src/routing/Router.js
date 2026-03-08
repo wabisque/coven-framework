@@ -78,13 +78,13 @@ export default class Router {
   /**
    * @param {RouteGroup} group
    * @param {RouteGroupCallback} callback
-   * @returns {Promise<void>}
+   * @returns {void}
    */
-  async group(group, callback) {
+  group(group, callback) {
     this._context.push(group);
 
     try {
-      await (typeof callback == 'function' ? callback() : import(callback));
+      callback();
     } catch (error) {
       throw error;
     } finally {

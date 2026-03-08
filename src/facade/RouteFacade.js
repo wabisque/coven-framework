@@ -63,18 +63,15 @@ export default class RouteFacade {
   /**
    * @param {Partial<RouteGroup>} group
    * @param {RouteGroupCallback} callback
-   * @returns {Promise<void>}
+   * @returns {void}
    */
-  static async group(group, callback) {
-    this._router.group(
-      {
-        middleware: group.middleware ?? null,
-        name: group.name ?? null,
-        prefix: group.prefix ?? null,
-        priority: group.priority ?? null,
-      },
-      callback
-    );
+  static group(group, callback) {
+    this._router.group({
+      middleware: group.middleware ?? null,
+      name: group.name ?? null,
+      prefix: group.prefix ?? null,
+      priority: group.priority ?? null,
+    }, callback);
   }
 
   /**

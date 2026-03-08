@@ -88,8 +88,7 @@ export type RouteGroup = {
     name: string | null;
     priority: number | null;
 };
-export type RouteGroupCallback = string | RouteGroupCallbackAction;
-export type RouteGroupCallbackAction = () => void | Promise<void>;
+export type RouteGroupCallback = () => void;
 export type SarkicContext = {
     type: "ESCAPE" | "LITERAL" | "PARAMETER" | "SEPARATOR";
     tokens: SarkicToken[];
