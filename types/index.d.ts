@@ -86,9 +86,10 @@ export type RouteGroup = {
     prefix: string | null;
     middleware: MiddlewareAssignable[] | null;
     name: string | null;
+    priority: number | null;
 };
 export type RouteGroupCallback = string | RouteGroupCallbackAction;
-export type RouteGroupCallbackAction = () => void;
+export type RouteGroupCallbackAction = () => void | Promise<void>;
 export type SarkicContext = {
     type: "ESCAPE" | "LITERAL" | "PARAMETER" | "SEPARATOR";
     tokens: SarkicToken[];
@@ -101,6 +102,7 @@ export type SarkicContext = {
 export type SarkicParseResult = {
     regexp: RegExp;
     signature: string;
+    specificity: number;
 };
 export type SarkicToken = {
     type: "ESCAPE" | "LITERAL" | "PARAMETER" | "SEPARATOR";

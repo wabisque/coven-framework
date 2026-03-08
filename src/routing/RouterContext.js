@@ -45,6 +45,10 @@ export default class RouterContext {
     return this._stack.reduce((acc, group) => acc + (typeof group.prefix == 'string' ? trimHttpPath(group.prefix) : ''), '');
   }
 
+  get priority() {
+    return this._stack.at(-1)?.priority ?? 0;
+  }
+
   /**
    * @returns {void}
    */

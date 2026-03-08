@@ -29,15 +29,20 @@ export default class RouteGroupBuilder {
     private _prefix;
     /**
      * @private
+     * @type {number | undefined}
+     */
+    private _priority;
+    /**
+     * @private
      * @readonly
      * @type {Router}
      */
     private readonly _router;
     /**
      * @param {RouteGroupCallback} callback
-     * @returns {void}
+     * @returns {Promise<void>}
      */
-    group(callback: RouteGroupCallback): void;
+    group(callback: RouteGroupCallback): Promise<void>;
     /**
      * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
      * @returns {this}
@@ -53,6 +58,11 @@ export default class RouteGroupBuilder {
      * @returns {this}
      */
     prefix(prefix: string): this;
+    /**
+     * @param {number} priority
+     * @returns {this}
+     */
+    priority(priority: number): this;
 }
 import type { RouteGroupCallback } from '#~';
 import type { MiddlewareAssignable } from '#~';

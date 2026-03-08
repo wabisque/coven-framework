@@ -20,6 +20,7 @@ export default class RouterContext {
      * @type {string}
      */
     readonly get prefix(): string;
+    get priority(): number;
     /**
      * @returns {void}
      */

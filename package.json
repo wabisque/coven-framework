@@ -113,6 +113,15 @@
       "types": "./types/provider/*.d.ts",
       "default": "./src/provider/*.js"
     },
+    "./qiwi": {
+      "types": "./types/qiwi/index.d.ts",
+      "default": "./src/qiwi/index.js"
+    },
+    "./qiwi/index.js": null,
+    "./qiwi/*": {
+      "types": "./types/qiwi/*.d.ts",
+      "default": "./src/qiwi/*.js"
+    },
     "./routing": {
       "types": "./types/routing/index.d.ts",
       "default": "./src/routing/index.js"

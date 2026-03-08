@@ -9,9 +9,9 @@ export default class ManaDirective {
     /**
      * @param {string} tab
      * @param {string} [cap = '']
-     * @param {number} [level = 0]
+     * @param {number} [priority = 0]
      */
-    constructor(tab: string, cap?: string, level?: number);
+    constructor(tab: string, cap?: string, priority?: number);
     /**
      * @readonly
      * @type {string}
@@ -21,7 +21,7 @@ export default class ManaDirective {
      * @readonly
      * @type {number}
      */
-    readonly level: number;
+    readonly priority: number;
     /**
      * @readonly
      * @type {string}

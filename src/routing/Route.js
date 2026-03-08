@@ -31,6 +31,11 @@ export default class Route {
   name;
   /**
    * @readonly
+   * @type {number}
+   */
+  priority;
+  /**
+   * @readonly
    * @type {Readonly<RegExp>}
    */
   regexp;
@@ -39,6 +44,11 @@ export default class Route {
    * @type {string}
    */
   signature;
+  /**
+   * @readonly
+   * @type {number}
+   */
+  specificity;
 
   /**
    * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
@@ -46,17 +56,23 @@ export default class Route {
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware = []]
    * @param {string?} [name = null]
+   * @param {number} [priority = 0]
    */
-  constructor(methods, signature, action, middleware = [], name = null) {
+  constructor(methods, signature, action, middleware = [], name = null, priority = 0) {
     const parseResult = new SarkicParser(signature).parse();
+
+    if (priority < -1)
+      throw new Error('Priority cannot be less than -1.');
 
     this.methods = this._sanitizeMethods(methods);
     this.signature = parseResult.signature;
     this.action = action;
     this.middleware = middleware;
     this.name = name;
+    this.priority = priority | 0;
 
     this.regexp = parseResult.regexp;
+    this.specificity = parseResult.specificity;
   }
 
   /**

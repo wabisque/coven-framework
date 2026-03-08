@@ -8,10 +8,10 @@ import { ManaDirective } from '#mana';
 export default class ManaEscapeDirective extends ManaDirective {
   /**
    * @param {string} [tab = '']
-   * @param {number} [level]
+   * @param {number} [priority]
    */
-  constructor(tab = '', level = undefined) {
-    super(`@${tab}`, undefined, level);
+  constructor(tab = '', priority = undefined) {
+    super(`@${tab}`, undefined, priority);
   }
 
   /**

@@ -32,6 +32,11 @@ export default class RouteBuilder<TController extends new (...args: any[]) => an
     protected _name: string | undefined;
     /**
      * @protected
+     * @type {number | undefined}
+     */
+    protected _priority: number | undefined;
+    /**
+     * @protected
      * @readonly
      * @type {string}
      */
@@ -50,6 +55,11 @@ export default class RouteBuilder<TController extends new (...args: any[]) => an
      * @returns {this}
      */
     name(name: string): this;
+    /**
+     * @param {number} priority
+     * @returns {this}
+     */
+    priority(priority: number): this;
 }
 import type { RouteAction } from '#~';
 import type { HttpMethod } from '#~';

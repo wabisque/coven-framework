@@ -8,11 +8,11 @@ export default class ManaExpressionDirective extends ManaDirective {
     /**
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
-     * @param {number} [level]
+     * @param {number} [priority]
      * @param {(value: *) => string | Promise<string>} [sanitizer]
      * @param {boolean} [mute = false]
      */
-    constructor(tab: `{${string}`, cap: `${string}}`, level?: number, sanitizer?: (value: any) => string | Promise<string>, mute?: boolean);
+    constructor(tab: `{${string}`, cap: `${string}}`, priority?: number, sanitizer?: (value: any) => string | Promise<string>, mute?: boolean);
     /**
      * @private
      * @readonly

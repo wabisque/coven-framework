@@ -32,6 +32,7 @@ export default class SarkicParser {
     this._result = {
       regexp: /[]/,
       signature: '',
+      specificity: 0,
     };
     this._done = false;
   }
@@ -43,6 +44,17 @@ export default class SarkicParser {
     if (!this._done) {
       const tokens = this._tokenizer.tokenize();
       let pattern = '';
+
+      this._result.specificity = tokens.reduce((carry, token, index) => {
+        switch (token.type) {
+          case 'LITERAL':
+            return carry + (tokens[index - 1]?.type == 'ESCAPE' ? 0 : 2);
+          case 'PARAMETER':
+            return carry + 1;
+          default:
+            return carry;
+        }
+      }, 0);
 
       for (let index = 0; index < tokens.length; index++) {
         const token = tokens[index];
@@ -64,13 +76,10 @@ export default class SarkicParser {
             this._result.signature += `{${token.value}${token.regexp ? `:${token.regexp}` : ''}${token.optional ? '?' : ''}}`;
             break;
           }
-          default: {
+          default:
             // @ts-ignore
-            const escaped = RegExp.escape(token.value);
-
-            pattern += escaped;
-            pattern += escaped;
-          }
+            pattern += RegExp.escape(token.value);
+            this._result.signature += token.value;
         }
       }
 

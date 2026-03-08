@@ -304,8 +304,6 @@ export default class SarkicTokenizer {
       this._done = true;
     }
 
-    console.log(tokens);
-
     return tokens;
   }
 }

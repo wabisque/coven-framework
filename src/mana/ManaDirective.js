@@ -16,7 +16,7 @@ export default class ManaDirective {
    * @readonly
    * @type {number}
    */
-  level;
+  priority;
   /**
    * @readonly
    * @type {string}
@@ -26,21 +26,21 @@ export default class ManaDirective {
   /**
    * @param {string} tab
    * @param {string} [cap = '']
-   * @param {number} [level = 0]
+   * @param {number} [priority = 0]
    */
-  constructor(tab, cap = '', level = 0) {
+  constructor(tab, cap = '', priority = 0) {
     if (new.target == ManaDirective)
       throw new Error('Cannot instantiate abstract class ManaDirective.');
 
     if (!tab)
       throw new Error('Tab cannot be an empty string.');
 
-    if (level < -1)
-      throw new Error('Level cannot be less than -1.');
+    if (priority < -1)
+      throw new Error('Priority cannot be less than -1.');
 
     this.tab = tab;
     this.cap = cap;
-    this.level = level | 0;
+    this.priority = priority | 0;
   }
 
   /**

@@ -101,16 +101,18 @@ export default class ManaEngine {
    * @returns {ManaDirective?}
    */
   test(source, index) {
-    const { directive } = this._directives.reduce((carry, directive) => {
+    const directive = this._directives.reduce((carry, directive) => {
+      const priority = carry?.priority ?? 0;
+      const specificity = carry?.tab.length ?? 0;
       const check = directive.test(source, index)
-        && (carry.level >= 0 && (directive.level > carry.level || directive.level < 0)
-          || directive.level == carry.level && directive.tab.length > carry.strength);
+        && (priority >= 0 && (directive.priority > priority || directive.priority < 0)
+          || directive.priority == priority && directive.tab.length > specificity);
 
       if (check)
-        carry.directive = directive, carry.strength = directive.tab.length, carry.level = directive.level;
+        return directive;
 
       return carry;
-    }, { directive: /** @type {ManaDirective?} */ (null), strength: 0, level: 0 });
+    }, /** @type {ManaDirective?} */(null));
 
     return directive;
   }

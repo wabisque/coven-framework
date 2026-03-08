@@ -8,8 +8,9 @@ export default class Route<TController extends new (...args: any[]) => any = any
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware = []]
      * @param {string?} [name = null]
+     * @param {number} [priority = 0]
      */
-    constructor(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null);
+    constructor(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null, priority?: number);
     /**
      * @readonly
      * @type {RouteAction<TController>}
@@ -32,6 +33,11 @@ export default class Route<TController extends new (...args: any[]) => any = any
     readonly name: string | null;
     /**
      * @readonly
+     * @type {number}
+     */
+    readonly priority: number;
+    /**
+     * @readonly
      * @type {Readonly<RegExp>}
      */
     readonly regexp: Readonly<RegExp>;
@@ -40,6 +46,11 @@ export default class Route<TController extends new (...args: any[]) => any = any
      * @type {string}
      */
     readonly signature: string;
+    /**
+     * @readonly
+     * @type {number}
+     */
+    readonly specificity: number;
     /**
      * @param {HttpMethod} method
      * @param {string} url

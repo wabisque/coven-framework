@@ -88,7 +88,7 @@ export default class Configuration {
       if (!fileStats.isFile())
         return;
 
-      const { default: value } = require(fileUrl.href);
+      const { default: value } = await import(fileUrl.href);
 
       this._bag.set(file.slice(0, -3), value)
     }));

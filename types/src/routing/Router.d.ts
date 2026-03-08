@@ -68,9 +68,9 @@ export default class Router {
     /**
      * @param {RouteGroup} group
      * @param {RouteGroupCallback} callback
-     * @returns {void}
+     * @returns {Promise<void>}
      */
-    group(group: RouteGroup, callback: RouteGroupCallback): void;
+    group(group: RouteGroup, callback: RouteGroupCallback): Promise<void>;
     /**
      * @param {HttpMethod} method
      * @param {string} url
@@ -89,6 +89,7 @@ export default class Router {
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
      * @param {string} [name]
+     * @param {number} [priority]
      * @returns {void}
      *
      * @param {*[]} args
@@ -108,12 +109,13 @@ export default class Router {
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
      * @param {string} [name]
+     * @param {number} [priority]
      * @returns {void}
      *
      * @param {*[]} args
      * @returns {void}
      */
-    register<TController extends Object = any>(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined, name?: string | undefined): void;
+    register<TController extends Object = any>(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined, name?: string | undefined, priority?: number | undefined): void;
     _resolve(): void;
     /**
      * @private

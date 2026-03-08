@@ -72,19 +72,19 @@ export default class Router {
 
     const [action, middleware] = args;
 
-    this._fallback = new Route('*', '', action, this._sanitizeMiddleware(middleware));
+    this._fallback = new Route('*', '', action, this._sanitizeMiddleware(middleware), undefined, -1);
   }
 
   /**
    * @param {RouteGroup} group
    * @param {RouteGroupCallback} callback
-   * @returns {void}
+   * @returns {Promise<void>}
    */
-  group(group, callback) {
+  async group(group, callback) {
     this._context.push(group);
 
     try {
-      typeof callback == 'function' ? callback() : require(callback);
+      await (typeof callback == 'function' ? callback() : import(callback));
     } catch (error) {
       throw error;
     } finally {
@@ -99,12 +99,25 @@ export default class Router {
   match(method, url) {
     this._resolve();
 
-    for (const route of this._routes) {
-      const params = route.matches(method, url);
+    /** @type {[Route, Record<string, string>]?} */
+    const match = this._routes.reduce((carry, route) => {
+      const priority = carry?.[0].priority ?? 0;
+      const specificity = carry?.[0].specificity ?? 0;
+      const check = priority >= 0 && (route.priority > priority || route.priority < 0)
+        || route.priority == priority && route.specificity > specificity;
 
-      if (params)
-        return new RouteMatch(route, params);
-    }
+      if (check) {
+        const params = route.matches(method, url);
+
+        if (params)
+          return [route, params];
+      }
+
+      return carry;
+    }, /** @type {[Route, Record<string, string>]?} */(null));
+
+    if (match)
+      return new RouteMatch(...match);
 
     if (this._fallback)
       return new RouteMatch(this._fallback, {});
@@ -125,6 +138,7 @@ export default class Router {
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
    * @param {string} [name]
+   * @param {number} [priority]
    * @returns {void}
    * 
    * @param {*[]} args
@@ -138,11 +152,12 @@ export default class Router {
     const signature = this._sanitizeSignature(args[1]);
     const middleware = this._sanitizeMiddleware(args[3])
     const name = this._sanitizeName(args[4]);
+    const priority = typeof args[5] == 'number' ? args[5] : this._context.priority;
 
     if (typeof name == 'string' && name in this._aliases)
       throw new Error(`Route named '${name}' already exists`);
 
-    const route = new Route(methods, signature, action, middleware, name,);
+    const route = new Route(methods, signature, action, middleware, name, priority);
 
     if (typeof name == 'string')
       this._aliases[name] = route;

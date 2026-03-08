@@ -35,15 +35,15 @@ export default class ManaExpressionDirective extends ManaDirective {
   /**
    * @param {`{${string}`} tab
    * @param {`${string}}`} cap
-   * @param {number} [level]
+   * @param {number} [priority]
    * @param {(value: *) => string | Promise<string>} [sanitizer]
    * @param {boolean} [mute = false]
    */
-  constructor(tab, cap, level = undefined, sanitizer = undefined, mute = false) {
+  constructor(tab, cap, priority = undefined, sanitizer = undefined, mute = false) {
     if (!cap)
       throw new Error('Cap cannot be an empty string.');
 
-    super(tab, cap, level);
+    super(tab, cap, priority);
 
     this._sanitizer = sanitizer;
     this._mute = mute;

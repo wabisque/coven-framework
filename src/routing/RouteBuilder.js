@@ -32,6 +32,11 @@ export default class RouteBuilder {
   _name;
   /**
    * @protected
+   * @type {number | undefined}
+   */
+  _priority;
+  /**
+   * @protected
    * @readonly
    * @type {string}
    */
@@ -58,6 +63,7 @@ export default class RouteBuilder {
       this._action,
       this._middleware,
       this._name,
+      this._priority,
     );
   }
 
@@ -78,6 +84,16 @@ export default class RouteBuilder {
    */
   name(name) {
     this._name = name;
+
+    return this;
+  }
+
+  /**
+   * @param {number} priority
+   * @returns {this}
+   */
+  priority(priority) {
+    this._priority = priority;
 
     return this;
   }

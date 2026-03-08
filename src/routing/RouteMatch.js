@@ -74,7 +74,7 @@ export default class RouteMatch {
           ? request.app.make(this._route.action[0])[this._route.action[1]](request)
           : this._route.action(request));
 
-        return response instanceof Response ? response : new Response(response);
+        return response instanceof Response ? response : Response.from(response);
       },
       this._fetchMiddlewarePipes(request.app)
     );

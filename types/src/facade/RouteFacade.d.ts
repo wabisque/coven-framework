@@ -83,6 +83,11 @@ export default class RouteFacade {
      */
     static prefix(prefix: string): RouteGroupBuilder;
     /**
+     * @param  {number} priority
+     * @returns {RouteGroupBuilder}
+     */
+    static priority(priority: number): RouteGroupBuilder;
+    /**
      * @template {new (...args: *[]) => *} [TController = *]
      *
      * @param {string} signature

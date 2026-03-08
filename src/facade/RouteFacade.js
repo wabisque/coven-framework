@@ -66,11 +66,12 @@ export default class RouteFacade {
    * @returns {Promise<void>}
    */
   static async group(group, callback) {
-    await this._router.group(
+    this._router.group(
       {
         middleware: group.middleware ?? null,
         name: group.name ?? null,
         prefix: group.prefix ?? null,
+        priority: group.priority ?? null,
       },
       callback
     );
@@ -138,6 +139,14 @@ export default class RouteFacade {
    */
   static prefix(prefix) {
     return new RouteGroupBuilder(this._router).prefix(prefix);
+  }
+
+  /**
+   * @param  {number} priority
+   * @returns {RouteGroupBuilder}
+   */
+  static priority(priority) {
+    return new RouteGroupBuilder(this._router).priority(priority);
   }
 
   /**

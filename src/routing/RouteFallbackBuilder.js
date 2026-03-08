@@ -13,6 +13,8 @@ export default class RouteFallbackBuilder extends RouteBuilder {
    */
   constructor(action) {
     super('*', '', action);
+
+    this._priority = -1;
   }
 
   /**
@@ -22,5 +24,14 @@ export default class RouteFallbackBuilder extends RouteBuilder {
    */
   name(name) {
     throw new TypeError('Fallback routes cannot be named.')
+  }
+
+  /**
+   * @override
+   * @param {number} priority
+   * @returns {this}
+   */
+  priority(priority) {
+    throw new TypeError('Fallback routes cannot be prioritized.');
   }
 }

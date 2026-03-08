@@ -219,6 +219,7 @@
  * @property {string?} prefix
  * @property {MiddlewareAssignable[]?} middleware
  * @property {string?} name
+ * @property {number?} priority
  */
 
 /**
@@ -227,7 +228,7 @@
 
 /**
  * @callback RouteGroupCallbackAction
- * @returns {void}
+ * @returns {void | Promise<void>}
  */
 
 /**
@@ -245,6 +246,7 @@
  * @typedef SarkicParseResult
  * @property {RegExp} regexp
  * @property {string} signature
+ * @property {number} specificity
  */
 
 /**

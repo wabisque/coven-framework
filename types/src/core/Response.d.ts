@@ -1,9 +1,10 @@
-/**
- * @import { OutgoingHttpHeaders } from 'node:http';
- *
- * @import { HttpStatusCode } from '#~';
- */
 export default class Response {
+    /**
+     * @param {*} [body = null]
+     * @param {HttpStatusCode} [status]
+     * @param {OutgoingHttpHeaders} [headers = {}]
+     */
+    static from(body?: any, status?: HttpStatusCode, headers?: OutgoingHttpHeaders): Response;
     /**
      * @param {Buffer} [body = Buffer.alloc(0)]
      * @param {HttpStatusCode} [status = 200]

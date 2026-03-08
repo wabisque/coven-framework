@@ -26,6 +26,11 @@ export default class RouteGroupBuilder {
   _prefix;
   /**
    * @private
+   * @type {number | undefined}
+   */
+  _priority;
+  /**
+   * @private
    * @readonly
    * @type {Router}
    */
@@ -42,17 +47,18 @@ export default class RouteGroupBuilder {
 
   /**
    * @param {RouteGroupCallback} callback
-   * @returns {void}
+   * @returns {Promise<void>}
    */
-  group(callback) {
+  async group(callback) {
     if (this._done)
       throw new Error('Route group builder already grouped.');
 
-    this._router.group(
+    await this._router.group(
       {
         middleware: this._middleware ?? null,
         name: this._name ?? null,
         prefix: this._prefix ?? null,
+        priority: this._priority ?? null,
       },
       callback
     );
@@ -87,6 +93,16 @@ export default class RouteGroupBuilder {
    */
   prefix(prefix) {
     this._prefix = prefix;
+
+    return this;
+  }
+
+  /**
+   * @param {number} priority
+   * @returns {this}
+   */
+  priority(priority) {
+    this._priority = priority;
 
     return this;
   }
