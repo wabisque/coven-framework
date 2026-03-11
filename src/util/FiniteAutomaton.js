@@ -28,27 +28,9 @@ export default class FiniteAutomaton {
   _exits;
   /**
    * @private
-   * @readonly
-   * @type {TContext}
-   */
-  _initialContext;
-  /**
-   * @private
-   * @readonly
-   * @type {string}
-   */
-  _initialState;
-  /**
-   * @private
    * @type {string?}
    */
   _previousState;
-  /**
-   * @private
-   * @readonly
-   * @type {Iterable<TInput>}
-   */
-  _sequence;
   /**
    * @private
    * @type {string}
@@ -63,66 +45,77 @@ export default class FiniteAutomaton {
   _transitions;
 
   /**
-   * @param {Iterable<TInput>} sequence
-   * @param {TContext} context
-   * @param {TTransitions} transitions
-   * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
-   * @param {string[]} [exits = []]
+   * @readonly
+   * @type {TContext}
    */
-  constructor(sequence, context, transitions, state, exits = []) {
-    this._sequence = sequence;
-    this._initialContext = clone(context);
-    this._transitions = transitions;
-    this._initialState = state;
-    this._exits = exits;
-
-    this._context = clone(this._initialContext);
-    this._state = this._initialState;
-    this._previousState = null;
-    this._done = false;
-  }
-
-  /**
-   * @returns {void}
-   */
-  reset() {
-    this._context = clone(this._initialContext);
-    this._state = this._initialState;
-    this._previousState = null;
-    this._done = false;
-  }
-
-  /**
-   * @returns {TContext}
-   */
-  run() {
-    if (this._done)
-      return this._context;
-
-    for (const input of this._sequence) {
-      if (this._exits.includes(this._state)) {
-        this._done = true;
-        break;
-      }
-
-      this._next(input);
-    }
-
-    if (!this._done)
-      this._next(), this._done = true;
-
+  get context() {
     return this._context;
   }
 
   /**
-   * @private
-   * @param {TInput} [input]
+   * @readonly
+   * @type {boolean}
+   */
+  get done() {
+    return this._done;
+  }
+
+  /**
+   * @param {TContext} context
+   * @param {TTransitions} transitions
+   * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
+   * @param {[exit: string, ...others: string[]]} exits
+   */
+  constructor(context, transitions, state, exits) {
+    ;
+    this._context = context;
+    this._transitions = transitions;
+    this._state = state;
+    this._exits = exits;
+
+    this._previousState = null;
+    this._done = false;
+  }
+
+  /**
+   * @param {TContext} context
+   * @param {keyof TTransitions extends string ? keyof TTransitions : never} [state]
    * @returns {void}
    */
-  _next(input) {
+  reset(context, state) {
+    this._context = context;
+    this._state = /** @type {string} */ (state);
+    this._previousState = null;
+    this._done = false;
+  }
+
+  /**
+   * @param {Iterable<TInput> | TInput[]} sequence
+   * @returns {boolean}
+   */
+  run(sequence) {
+    for (const input of sequence)
+      this.next(input);
+
+    if (!this._done)
+      this.next();
+
+    return this._done;
+  }
+
+  /**
+   * @param {TInput} [input]
+   * @returns {boolean}
+   */
+  next(input = undefined) {
+    if (this._done)
+      return this._done;
+
     const state = this._transitions[this._state]?.(this._context, input, this._previousState);
 
     this._previousState = this._state;
     this._state = state ?? this._state;
+
+    return this._done = this._exits.includes(this._state);
   }
 }

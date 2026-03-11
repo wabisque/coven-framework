@@ -6,8 +6,14 @@ export default class ManaTokenizer {
     /**
      * @param {ManaEngine} engine
      * @param {string} template
+     * @param {RegExp?} [breakpoint = null]
      */
-    constructor(engine: ManaEngine, template: string);
+    constructor(engine: ManaEngine, template: string, breakpoint?: RegExp | null);
+    /**
+     * @private
+     * @type {RegExp?}
+     */
+    private _breakpoint;
     /**
      * @private
      * @type {string}
@@ -50,6 +56,7 @@ export default class ManaTokenizer {
      * @returns {ManaToken[]}
      */
     tokenize(): ManaToken[];
+    _converge(): void;
 }
 import type { ManaToken } from '#~';
 import type { ManaEngine } from '#mana';

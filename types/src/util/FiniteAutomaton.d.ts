@@ -5,13 +5,12 @@
  */
 export default class FiniteAutomaton<TContext extends Object = any, TInput extends unknown = any, TTransitions extends Record<string, FiniteAutomatonTransition<TContext, TInput>> = Record<string, FiniteAutomatonTransition<TContext, TInput>>> {
     /**
-     * @param {Iterable<TInput>} sequence
      * @param {TContext} context
      * @param {TTransitions} transitions
      * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
-     * @param {string[]} [exits = []]
+     * @param {[exit: string, ...others: string[]]} exits
      */
-    constructor(sequence: Iterable<TInput>, context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never, exits?: string[]);
+    constructor(context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never, exits: [exit: string, ...others: string[]]);
     /**
      * @private
      * @type {TContext}
@@ -30,27 +29,9 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
     private readonly _exits;
     /**
      * @private
-     * @readonly
-     * @type {TContext}
-     */
-    private readonly _initialContext;
-    /**
-     * @private
-     * @readonly
-     * @type {string}
-     */
-    private readonly _initialState;
-    /**
-     * @private
      * @type {string?}
      */
     private _previousState;
-    /**
-     * @private
-     * @readonly
-     * @type {Iterable<TInput>}
-     */
-    private readonly _sequence;
     /**
      * @private
      * @type {string}
@@ -64,19 +45,31 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
      */
     private readonly _transitions;
     /**
+     * @readonly
+     * @type {TContext}
+     */
+    readonly get context(): TContext;
+    /**
+     * @readonly
+     * @type {boolean}
+     */
+    readonly get done(): boolean;
+    /**
+     * @param {TContext} context
+     * @param {keyof TTransitions extends string ? keyof TTransitions : never} [state]
      * @returns {void}
      */
-    reset(): void;
+    reset(context: TContext, state?: keyof TTransitions extends string ? keyof TTransitions : never): void;
     /**
-     * @returns {TContext}
+     * @param {Iterable<TInput> | TInput[]} sequence
+     * @returns {boolean}
      */
-    run(): TContext;
+    run(sequence: Iterable<TInput> | TInput[]): boolean;
     /**
-     * @private
      * @param {TInput} [input]
-     * @returns {void}
+     * @returns {boolean}
      */
-    private _next;
+    next(input?: TInput): boolean;
 }
 import type { FiniteAutomatonTransition } from '#~';
 //# sourceMappingURL=FiniteAutomaton.d.ts.map

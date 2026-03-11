@@ -2,9 +2,24 @@ export default class ManaExpressionDirective extends ManaDirective {
     /**
      * @readonly
      * @constant
-     * @type {Readonly<Record<string, string>>}
      */
-    static readonly BRACE_ENDS: Readonly<Record<string, string>>;
+    static readonly TRANSITIONS: {
+        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
+        EXPRESSION: FiniteAutomatonTransition<ManaExpressionContext, string>;
+        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
+        ESCAPE: FiniteAutomatonTransition<ManaExpressionContext, string>;
+        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
+        INTERPOLATION: FiniteAutomatonTransition<ManaExpressionContext, string>;
+        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
+        CAP: FiniteAutomatonTransition<ManaExpressionContext, string>;
+    };
+    /**
+     * @private
+     * @param {string} tab
+     * @param {string} cap
+     * @returns {ManaExpressionContext}
+     */
+    private static _createContext;
     /**
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
@@ -25,6 +40,18 @@ export default class ManaExpressionDirective extends ManaDirective {
      * @type {((value: *) => string | Promise<string>) | undefined}
      */
     private readonly _sanitizer;
+    /**
+     * @override
+     * @param {ManaEngine} engine
+     * @param {string} source
+     * @param {number} index
+     * @returns {ManaExpressionToken?}
+     */
+    override engage(engine: ManaEngine, source: string, index: number): ManaExpressionToken | null;
 }
 import { ManaDirective } from '#mana';
+import type { ManaEngine } from '#mana';
+import type { ManaExpressionToken } from '#~';
+import type { ManaExpressionContext } from '#~';
+import type { FiniteAutomatonTransition } from '#~';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

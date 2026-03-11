@@ -22,20 +22,26 @@ export type Dependable<TDependable extends new (...args: any[]) => any> = {
 };
 export type EnvironmentContext = {
     type: EnvironmentToken["type"];
-    buffer: string;
+    value: string;
     source: string;
     fallback: string;
-    direction: NonNullable<EnvironmentToken["direction"]> | null;
+    direction: NonNullable<EnvironmentVariableToken["direction"]> | null;
     force: boolean;
     tokens: EnvironmentToken[];
 };
-export type EnvironmentToken = {
-    type: "ESCAPE" | "LITERAL" | "VARIABLE";
+export type EnvironmentPlainToken = {
+    type: "ESCAPE" | "LITERAL";
     source: string;
     value: string;
-    fallback?: string | null | undefined;
-    direction?: "ALTERNATE" | "DEFAULT" | null | undefined;
-    force?: boolean | undefined;
+};
+export type EnvironmentToken = EnvironmentPlainToken | EnvironmentVariableToken;
+export type EnvironmentVariableToken = {
+    type: "VARIABLE";
+    source: string;
+    value: string;
+    fallback: string | null;
+    direction: ("ALTERNATE" | "DEFAULT") | null;
+    force: boolean;
 };
 export type FiniteAutomatonTransition<TContext extends Object = any, TInput extends unknown = any> = (context: TContext, input: TInput | undefined, previousState: string | null) => string | null | undefined | void;
 export type HttpMethod = "ACL" | "BIND" | "CHECKOUT" | "CONNECT" | "COPY" | "DELETE" | "GET" | "HEAD" | "LINK" | "LOCK" | "M-SEARCH" | "MERGE" | "MKACTIVITY" | "MKCALENDAR" | "MKCOL" | "MOVE" | "NOTIFY" | "OPTIONS" | "PATCH" | "POST" | "PROPFIND" | "PROPPATCH" | "PURGE" | "PUT" | "QUERY" | "REBIND" | "REPORT" | "SEARCH" | "SOURCE" | "SUBSCRIBE" | "TRACE" | "UNBIND" | "UNLINK" | "UNLOCK" | "UNSUBSCRIBE";
@@ -44,21 +50,67 @@ export type ManaAssembly = {
     code: string;
     state: Record<string, any>;
 };
+export type ManaBlockContext = {
+    engine: import("#mana").ManaEngine;
+    input: string;
+    tab: string;
+    cap: string;
+    regexp: RegExp;
+    index: number;
+    braces: string;
+    params: string;
+    body: ManaToken[];
+};
+export type ManaBlockToken = {
+    type: "BLOCK";
+    source: string;
+    value: ManaBlockTokenValue;
+    tab: string;
+    cap: string | null;
+    priority: number;
+};
+export type ManaBlockTokenValue = {
+    head: string;
+    body: ManaToken[];
+    tail: string;
+};
 export type ManaDecorator = (value: any) => string | Promise<string>;
-export type ManaToken = {
-    type: "ESCAPE" | "EXPRESSION" | "LITERAL";
+export type ManaEscapeToken = {
+    type: "ESCAPE";
     source: string;
     value: string;
-    executable?: boolean | undefined;
-    decorators?: ManaDecorator[] | undefined;
+    tab: string;
+    priority: number;
 };
-export type ManaExpressionDirectiveContext = {
-    index: number;
-    buffer: string;
-    braces: string;
+export type ManaExpressionContext = {
+    tab: string;
     cap: string;
+    index: number;
+    body: string;
+    braces: string;
+    end: string;
 };
+export type ManaExpressionToken = {
+    type: "EXPRESSION";
+    source: string;
+    value: ManaExpressionTokenValue | null;
+    tab: string;
+    cap: string;
+    priority: number;
+};
+export type ManaExpressionTokenValue = {
+    code: string;
+    decorators: ManaDecorator[];
+};
+export type ManaLiteralToken = {
+    type: "LITERAL";
+    source: string;
+    value: string;
+    priority: number;
+};
+export type ManaPlainToken = ManaEscapeToken | ManaLiteralToken;
 export type ManaRenderFunction = () => Promise<string>;
+export type ManaToken = ManaBlockToken | ManaPlainToken | ManaExpressionToken;
 export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#core").Response>;
 export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends import("#middleware").Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
@@ -90,11 +142,11 @@ export type RouteGroup = {
 };
 export type RouteGroupCallback = () => void;
 export type SarkicContext = {
-    type: "ESCAPE" | "LITERAL" | "PARAMETER" | "SEPARATOR";
+    type: SarkicParameterToken["type"] | SarkicPlainToken["type"];
     tokens: SarkicToken[];
     braces: string;
     source: string;
-    buffer: string;
+    value: string;
     regexp: string;
     optional: boolean;
 };
@@ -103,13 +155,19 @@ export type SarkicParseResult = {
     signature: string;
     specificity: number;
 };
-export type SarkicToken = {
-    type: "ESCAPE" | "LITERAL" | "PARAMETER" | "SEPARATOR";
+export type SarkicParameterToken = {
+    type: "PARAMETER";
     source: string;
     value: string;
-    regexp?: string | undefined;
-    optional?: boolean | undefined;
+    regexp: string | null;
+    optional: boolean;
 };
+export type SarkicPlainToken = {
+    type: "ESCAPE" | "LITERAL" | "SEPARATOR";
+    source: string;
+    value: string;
+};
+export type SarkicToken = SarkicParameterToken | SarkicPlainToken;
 export type ServerMessage = {
     method: HttpMethod;
     url: string;

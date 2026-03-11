@@ -1,6 +1,7 @@
-export { default as ManaAssembler } from '#mana/ManaAssembler.js';
-export { default as ManaCompiler } from '#mana/ManaCompiler.js';
 export { default as ManaDirective } from '#mana/ManaDirective.js';
+export { default as ManaAssembler } from '#mana/ManaAssembler.js';
+export { default as ManaBlockDirective } from '#mana/ManaBlockDirective.js';
+export { default as ManaCompiler } from '#mana/ManaCompiler.js';
 export { default as ManaEngine } from '#mana/ManaEngine.js';
 export { default as ManaEscapeDirective } from '#mana/ManaEscapeDirective.js';
 export { default as ManaExpressionDirective } from '#mana/ManaExpressionDirective.js';

@@ -52,16 +52,11 @@ export default class ManaEngine {
      */
     render(template: string, data?: Record<string, any>): Promise<string>;
     /**
-     * @param {string} source
-     * @param {number} index
-     * @returns {ManaDirective?}
-     */
-    test(source: string, index: number): ManaDirective | null;
-    /**
      * @param {string} template
+     * @param {RegExp?} [breakpoint]
      * @return {ManaToken[]}
      */
-    tokenize(template: string): ManaToken[];
+    tokenize(template: string, breakpoint?: RegExp | null): ManaToken[];
     /**
      * @param {string} source
      * @param {number} index

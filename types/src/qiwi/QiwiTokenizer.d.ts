@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, QiwiContext, QiwiToken } from '#~';
+ * @import { QiwiToken } from '#~';
  */
 export default class QiwiTokenizer {
     /**

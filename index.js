@@ -29,22 +29,33 @@
 /**
  * @typedef EnvironmentContext
  * @property {EnvironmentToken['type']} type
- * @property {string} buffer
+ * @property {string} value
  * @property {string} source
  * @property {string} fallback
- * @property {NonNullable<EnvironmentToken['direction']>?} direction
+ * @property {NonNullable<EnvironmentVariableToken['direction']>?} direction
  * @property {boolean} force
  * @property {EnvironmentToken[]} tokens
  */
 
 /**
- * @typedef EnvironmentToken
- * @property {'ESCAPE' | 'LITERAL' | 'VARIABLE'} type
+ * @typedef EnvironmentPlainToken
+ * @property {'ESCAPE' | 'LITERAL'} type
  * @property {string} source
  * @property {string} value
- * @property {string?} [fallback]
- * @property {('ALTERNATE' | 'DEFAULT')?} [direction]
- * @property {boolean} [force]
+ */
+
+/**
+ * @typedef {EnvironmentPlainToken | EnvironmentVariableToken} EnvironmentToken
+ */
+
+/**
+ * @typedef EnvironmentVariableToken
+ * @property {'VARIABLE'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {string?} fallback
+ * @property {('ALTERNATE' | 'DEFAULT')?} direction
+ * @property {boolean} force
  */
 
 /**
@@ -73,31 +84,95 @@
  */
 
 /**
+ * @typedef ManaBlockContext
+ * @property {import('#mana').ManaEngine} engine
+ * @property {string} input
+ * @property {string} tab
+ * @property {string} cap
+ * @property {RegExp} regexp
+ * @property {number} index
+ * @property {string} braces
+ * @property {string} params
+ * @property {ManaToken[]} body
+ */
+
+/**
+ * @typedef ManaBlockToken
+ * @property {'BLOCK'} type
+ * @property {string} source
+ * @property {ManaBlockTokenValue} value
+ * @property {string} tab
+ * @property {string?} cap
+ * @property {number} priority
+ */
+
+/**
+ * @typedef ManaBlockTokenValue
+ * @property {string} head
+ * @property {ManaToken[]} body
+ * @property {string} tail
+ */
+
+/**
  * @callback ManaDecorator
  * @param {*} value
  * @returns {string | Promise<string>}
  */
 
 /**
- * @typedef ManaToken
- * @property {'ESCAPE' | 'EXPRESSION' | 'LITERAL'} type
+ * @typedef ManaEscapeToken
+ * @property {'ESCAPE'} type
  * @property {string} source
  * @property {string} value
- * @property {boolean} [executable]
- * @property {ManaDecorator[]} [decorators]
+ * @property {string} tab
+ * @property {number} priority
  */
 
 /**
- * @typedef ManaExpressionDirectiveContext
- * @property {number} index
- * @property {string} buffer
- * @property {string} braces
+ * @typedef ManaExpressionContext
+ * @property {string} tab
  * @property {string} cap
+ * @property {number} index
+ * @property {string} body
+ * @property {string} braces
+ * @property {string} end
+ */
+
+/**
+ * @typedef ManaExpressionToken
+ * @property {'EXPRESSION'} type
+ * @property {string} source
+ * @property {ManaExpressionTokenValue?} value
+ * @property {string} tab
+ * @property {string} cap
+ * @property {number} priority
+ */
+
+/**
+ * @typedef ManaExpressionTokenValue
+ * @property {string} code
+ * @property {ManaDecorator[]} decorators
+ */
+
+/**
+ * @typedef ManaLiteralToken
+ * @property {'LITERAL'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {number} priority
+ */
+
+/**
+ * @typedef {ManaEscapeToken | ManaLiteralToken} ManaPlainToken
  */
 
 /**
  * @callback ManaRenderFunction
  * @returns {Promise<string>}
+ */
+
+/**
+ * @typedef {ManaBlockToken | ManaPlainToken | ManaExpressionToken} ManaToken
  */
 
 /**
@@ -229,11 +304,11 @@
 
 /**
  * @typedef SarkicContext
- * @property {'ESCAPE' | 'LITERAL' | 'PARAMETER' | 'SEPARATOR'} type
+ * @property {SarkicParameterToken['type'] | SarkicPlainToken['type']} type
  * @property {SarkicToken[]} tokens
  * @property {string} braces
  * @property {string} source
- * @property {string} buffer
+ * @property {string} value
  * @property {string} regexp
  * @property {boolean} optional
  */
@@ -246,12 +321,23 @@
  */
 
 /**
- * @typedef SarkicToken
- * @property {'ESCAPE' | 'LITERAL' | 'PARAMETER' | 'SEPARATOR'} type
+ * @typedef SarkicParameterToken
+ * @property {'PARAMETER'} type
  * @property {string} source
  * @property {string} value
- * @property {string} [regexp]
- * @property {boolean} [optional]
+ * @property {string?} regexp
+ * @property {boolean} optional
+ */
+
+/**
+ * @typedef SarkicPlainToken
+ * @property {'ESCAPE' | 'LITERAL' | 'SEPARATOR'} type
+ * @property {string} source
+ * @property {string} value
+ */
+
+/**
+ * @typedef {SarkicParameterToken | SarkicPlainToken} SarkicToken
  */
 
 /**

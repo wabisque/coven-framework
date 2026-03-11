@@ -97,6 +97,9 @@ export function clone(value) {
   if (value instanceof Map)
     return /** @type {TValue} */ (new Map(value.entries().map(clone)));
 
+  if (value instanceof RegExp)
+    return /** @type {TValue} */ (new RegExp(value));
+
   if (value instanceof Set)
     return /** @type {TValue} */ (new Set(value.values().map(clone)));
 

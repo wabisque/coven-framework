@@ -1,12 +1,22 @@
 /**
  * @import { ManaToken } from '#~';
- * @import { ManaEngine } from '#mana';
+ * @import { ManaBlockDirective, ManaEngine } from '#mana';
  */
 
 /**
  * @abstract
  */
 export default class ManaDirective {
+  /**
+   * @readonly
+   * @constant
+   */
+  static BRACE_ENDS = {
+    ')': '(',
+    ']': '[',
+    '}': '{',
+  };
+
   /**
    * @readonly
    * @type {string}
@@ -48,18 +58,20 @@ export default class ManaDirective {
    * @param {ManaEngine} engine 
    * @param {string} source 
    * @param {number} index
+   * @param {ManaBlockDirective[]?} [scope = null]
    * @returns {ManaToken?}
    */
-  engage(engine, source, index) {
+  engage(engine, source, index, scope = null) {
     throw new Error('Abstract method `engage` must be implemented.');
   }
 
   /**
+   * @abstract
    * @param {string} source
    * @param {number} index
    * @returns {boolean}
    */
   test(source, index) {
-    return this.tab == source.slice(index, index + this.tab.length);
+    throw new Error('Abstract method `test` must be implemented.');
   }
 }

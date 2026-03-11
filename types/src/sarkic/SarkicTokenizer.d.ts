@@ -2,27 +2,58 @@ export default class SarkicTokenizer {
     /**
      * @readonly
      * @constant
-     * @type {Readonly<Record<string, string>>}
      */
-    static readonly BRACE_ENDS: Readonly<Record<string, string>>;
+    static readonly BRACE_ENDS: {
+        ')': string;
+        ']': string;
+    };
     /**
      * @readonly
      * @constant
-     * @type {Readonly<Record<string, string>>}
      */
-    static readonly GENERAL_PATHS: Readonly<Record<string, string>>;
+    static readonly GENERAL_PATHS: {
+        '/': string;
+        '\\': string;
+        '{': string;
+        '': string;
+    };
     /**
      * @readonly
      * @constant
-     * @type {Readonly<Record<string, string>>}
      */
-    static readonly PARAMETER_PATHS: Readonly<Record<string, string>>;
+    static readonly PARAMETER_PATHS: {
+        ':': string;
+        '?': string;
+        '}': string;
+    };
     /**
      * @readonly
      * @constant
-     * @type {Readonly<Record<string, FiniteAutomatonTransition<SarkicContext, string>>>}
      */
-    static readonly TRANSITIONS: Readonly<Record<string, FiniteAutomatonTransition<SarkicContext, string>>>;
+    static readonly TRANSITIONS: {
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        LITERAL: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        SEPARATOR: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        ESCAPE: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER_NAME: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER_NAME_END: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER_REGEXP: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER_REGEXP_VALUE: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER_REGEXP_END: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER_OPTIONAL: FiniteAutomatonTransition<SarkicContext, string>;
+        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
+        PARAMETER_END: FiniteAutomatonTransition<SarkicContext, string>;
+    };
     /**
      * @private
      * @param {SarkicContext} context
@@ -49,9 +80,15 @@ export default class SarkicTokenizer {
     private readonly _automaton;
     /**
      * @private
-     * @type {boolean}
+     * @readonly
+     * @type {string}
+    */
+    private readonly _signature;
+    /**
+     * @private
+     * @returns {SarkicContext}
      */
-    private _done;
+    private _createContext;
     /**
      * @returns {SarkicToken[]}
      */

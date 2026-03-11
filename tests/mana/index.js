@@ -1,17 +1,17 @@
 import { readFile } from 'node:fs/promises';
 
-import ManaEngine from '#mana/ManaEngine.js';
-import ManaEscapeDirective from '#mana/ManaEscapeDirective.js';
-import ManaExpressionDirective from '#mana/ManaExpressionDirective.js';
-import { encodeHtmlEntities, toString } from '#util/helpers.js';
+import { ManaBlockDirective } from '#~';
+import { ManaEscapeDirective, ManaEngine, ManaExpressionDirective } from '#mana';
+import { encodeHtmlEntities, toString } from '#util';
 
-const engine = new ManaEngine();
+const engine = new ManaEngine;
 
 engine.extend(
   new ManaEscapeDirective(undefined, -1),
   new ManaExpressionDirective('{{--', '--}}', undefined, undefined, true),
   new ManaExpressionDirective('{{', '}}', undefined, encodeHtmlEntities),
   new ManaExpressionDirective('{!!', '!!}'),
+  new ManaBlockDirective('if', true),
 );
 engine.provide({
   $convert: value => toString(value),
@@ -27,4 +27,5 @@ const data = {
 
 const html = await engine.render(template, data);
 
+console.log(engine.assemble(template))
 console.log(html);

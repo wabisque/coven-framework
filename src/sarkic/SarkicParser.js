@@ -30,7 +30,7 @@ export default class SarkicParser {
     this._tokenizer = new SarkicTokenizer(signature);
 
     this._result = {
-      regexp: /[]/,
+      regexp: /(?:)/,
       signature: '',
       specificity: 0,
     };

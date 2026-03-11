@@ -1,5 +1,5 @@
 /**
- * @import { ManaToken } from '#~';
+ * @import { ManaPlainToken } from '#~';
  * @import { ManaEngine } from '#mana';
  */
 
@@ -19,7 +19,7 @@ export default class ManaEscapeDirective extends ManaDirective {
    * @param {ManaEngine} engine 
    * @param {string} source 
    * @param {number} index
-   * @returns {ManaToken?}
+   * @returns {ManaPlainToken?}
    */
   engage(engine, source, index) {
     if (!this.test(source, index))
@@ -34,8 +34,18 @@ export default class ManaEscapeDirective extends ManaDirective {
       type: 'ESCAPE',
       source: this.tab + token.source,
       value: token.source,
+      tab: this.tab,
+      priority: this.priority,
     };
   }
-}
 
-new ManaEscapeDirective
+  /**
+   * @override
+   * @param {string} source
+   * @param {number} index
+   * @returns {boolean}
+   */
+  test(source, index) {
+    return this.tab == source.slice(index, index + this.tab.length);
+  }
+}

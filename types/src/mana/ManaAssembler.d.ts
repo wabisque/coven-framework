@@ -25,6 +25,14 @@ export default class ManaAssembler {
      * @returns {ManaAssembly}
      */
     assemble(): ManaAssembly;
+    /**
+     * @private
+     * @param {string} prefix
+     * @param {ManaToken} token
+     * @param {number} [indent = 0]
+     * @returns {(string | [code: string, decorators: Record<string, ManaDecorator[]>])?}
+     */
+    private _covert;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaEngine } from '#mana';

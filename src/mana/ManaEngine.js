@@ -96,33 +96,12 @@ export default class ManaEngine {
   }
 
   /**
-   * @param {string} source
-   * @param {number} index
-   * @returns {ManaDirective?}
-   */
-  test(source, index) {
-    const directive = this._directives.reduce((carry, directive) => {
-      const priority = carry?.priority ?? 0;
-      const specificity = carry?.tab.length ?? 0;
-      const check = directive.test(source, index)
-        && (priority >= 0 && (directive.priority > priority || directive.priority < 0)
-          || directive.priority == priority && directive.tab.length > specificity);
-
-      if (check)
-        return directive;
-
-      return carry;
-    }, /** @type {ManaDirective?} */(null));
-
-    return directive;
-  }
-
-  /**
    * @param {string} template
+   * @param {RegExp?} [breakpoint]
    * @return {ManaToken[]}
    */
-  tokenize(template) {
-    return new ManaTokenizer(this, template).tokenize();
+  tokenize(template, breakpoint = undefined) {
+    return new ManaTokenizer(this, template, breakpoint).tokenize();
   }
 
   /**
@@ -131,7 +110,23 @@ export default class ManaEngine {
    * @returns {ManaToken?}
    */
   try(source, index) {
-    return this.test(source, index)
-      ?.engage(this, source, index) ?? null;
+    const token = this._directives.reduce((carry, directive) => {
+      const priority = carry?.priority ?? 0;
+      const specificity = carry && ('tab' in carry) ? carry.tab.length : 0;
+      const check = directive.test(source, index)
+        && (priority >= 0 && (directive.priority > priority || directive.priority < 0)
+          || directive.priority == priority && directive.tab.length > specificity);
+
+      if (check) {
+        const token = directive.engage(this, source, index);
+
+        if (token)
+          return token;
+      }
+
+      return carry;
+    }, /** @type {ManaToken?} */(null));
+
+    return token;
   }
 }

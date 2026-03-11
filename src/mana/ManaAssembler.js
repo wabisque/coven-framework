@@ -1,5 +1,5 @@
 /**
- * @import { ManaAssembly } from '#~';
+ * @import { ManaAssembly, ManaDecorator, ManaToken } from '#~';
  * @import { ManaEngine } from '#mana';
  */
 
@@ -44,31 +44,78 @@ export default class ManaAssembler {
       const tokens = this._tokenizer.tokenize();
       const key = getPrefix('$template');
 
-      this._assembly.code += `  if(${key}_executed)\n    throw new Error('Template function already called');\n\n  ${key}_called = true;\n\n  return (async () => {\n    let ${key} = '';\n\n`;
+      this._assembly.code += `  if(${key}_executed)\n    throw new Error('Template function already called');\n\n  ${key}_called = true;\n\n  return (async () => {\n    let ${key} = '';`;
 
       for (let index = 0; index < tokens.length; index++) {
-        const token = tokens[index];
+        const conversion = this._covert(tokens[index], key, 2);
 
-        if (token.executable) {
-          if (token.decorators?.length) {
-            const name = getPrefix('$decorators');
+        if (Array.isArray(conversion)) {
+          this._assembly.code += `\n\n${conversion[0]}`;
 
-            this._assembly.code += `    ${key} += (${token.decorators.reduce((carry, value, index) => `await ${name}[${index}](${carry})`, token.value)});\n`;
-            this._assembly.code += `    delete ${name};\n\n`;
-            (this._assembly.state ??= {})[name] = token.decorators;
-          } else
-            this._assembly.code += `    ${key} += (${token.value});\n\n`;
-        }
-        else
-          this._assembly.code += `    ${key} += ${JSON.stringify(token.value)};\n\n`;
+          for (const key in conversion[1])
+            this._assembly.state[key] = conversion[1][key];
+        } else if (conversion)
+          this._assembly.code += `\n\n${conversion}`;
       }
 
-      this._assembly.code += `    return ${key};\n  })();\n`;
+      this._assembly.code += `\n\n    return ${key};\n  })();\n`;
       this._assembly.state[`${key}_executed`] = false;
 
       this._done = true;
     }
 
     return this._assembly;
+  }
+
+  /**
+   * @private
+   * @param {string} prefix
+   * @param {ManaToken} token
+   * @param {number} [indent = 0]
+   * @returns {(string | [code: string, decorators: Record<string, ManaDecorator[]>])?}
+   */
+  _covert(token, prefix, indent = 0) {
+    if (!token.value)
+      return null;
+
+    const spaces = '  '.repeat(indent);
+
+    if (token.type == 'BLOCK') {
+      /** @type {Record<string, ManaDecorator[]>} */
+      const decorators = {};
+      let code = `${spaces}${token.value.head}`;
+
+      for (let index = 0; index < token.value.body.length; index++) {
+        const conversion = this._covert(token.value.body[index], prefix, indent + 1);
+
+        code += index == 0 ? '\n' : '\n\n';
+
+        if (Array.isArray(conversion)) {
+          code += conversion[0];
+
+          for (const key in conversion[1])
+            decorators[key] = conversion[1][key];
+        } else if (conversion)
+          code += conversion;
+      }
+
+      code += `${token.value.body.length ? `\n${spaces}` : ''}${token.value.tail}`;
+
+      return [code, decorators];
+    }
+
+    if (token.type == 'EXPRESSION') {
+      if (!token.value.decorators.length)
+        return `${spaces}${prefix} += (${token.value.code});`;
+
+      const namespace = getPrefix('$decorators');
+
+      return [
+        `${spaces}${prefix} += ${token.value.decorators.reduce((carry, decorator, index) => `await ${namespace}[${index}](${carry})`, `(${token.value.code})`)};\n${spaces}delete ${namespace};`,
+        { [namespace]: token.value.decorators },
+      ];
+    }
+
+    return `${spaces}${prefix} += ${JSON.stringify(token.value)};`;
   }
 }

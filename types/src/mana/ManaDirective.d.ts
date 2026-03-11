@@ -1,11 +1,20 @@
 /**
  * @import { ManaToken } from '#~';
- * @import { ManaEngine } from '#mana';
+ * @import { ManaBlockDirective, ManaEngine } from '#mana';
  */
 /**
  * @abstract
  */
 export default class ManaDirective {
+    /**
+     * @readonly
+     * @constant
+     */
+    static readonly BRACE_ENDS: {
+        ')': string;
+        ']': string;
+        '}': string;
+    };
     /**
      * @param {string} tab
      * @param {string} [cap = '']
@@ -32,10 +41,12 @@ export default class ManaDirective {
      * @param {ManaEngine} engine
      * @param {string} source
      * @param {number} index
+     * @param {ManaBlockDirective[]?} [scope = null]
      * @returns {ManaToken?}
      */
-    engage(engine: ManaEngine, source: string, index: number): ManaToken | null;
+    engage(engine: ManaEngine, source: string, index: number, scope?: ManaBlockDirective[] | null): ManaToken | null;
     /**
+     * @abstract
      * @param {string} source
      * @param {number} index
      * @returns {boolean}
@@ -43,5 +54,6 @@ export default class ManaDirective {
     test(source: string, index: number): boolean;
 }
 import type { ManaEngine } from '#mana';
+import type { ManaBlockDirective } from '#mana';
 import type { ManaToken } from '#~';
 //# sourceMappingURL=ManaDirective.d.ts.map
