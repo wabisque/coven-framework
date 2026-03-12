@@ -43,6 +43,7 @@ export default class ManaAssembler {
     if (!this._done) {
       const tokens = this._tokenizer.tokenize();
       const key = getPrefix('$template');
+      const namespaces = [];
 
       this._assembly.code += `  if(${key}_executed)\n    throw new Error('Template function already called');\n\n  ${key}_called = true;\n\n  return (async () => {\n    let ${key} = '';`;
 
@@ -52,13 +53,15 @@ export default class ManaAssembler {
         if (Array.isArray(conversion)) {
           this._assembly.code += `\n\n${conversion[0]}`;
 
-          for (const key in conversion[1])
+          for (const key in conversion[1]) {
             this._assembly.state[key] = conversion[1][key];
+            namespaces.push(key);
+          }
         } else if (conversion)
           this._assembly.code += `\n\n${conversion}`;
       }
 
-      this._assembly.code += `\n\n    return ${key};\n  })();\n`;
+      this._assembly.code += `\n\n    ${namespaces.map(namespace => `delete ${namespace}`).join('\n    ')}\n\n    return ${key};\n  })();\n`;
       this._assembly.state[`${key}_executed`] = false;
 
       this._done = true;
@@ -79,6 +82,21 @@ export default class ManaAssembler {
       return null;
 
     const spaces = '  '.repeat(indent);
+    
+    if(token.type == 'PHRASE')
+      return `${spaces}${token.value};`;
+
+    if (token.type == 'EXPRESSION') {
+      if (!token.value.decorators.length)
+        return `${spaces}${prefix} += (${token.value.code});`;
+
+      const namespace = getPrefix('$decorators');
+
+      return [
+        `${spaces}${prefix} += ${token.value.decorators.reduce((carry, _, index) => `await ${namespace}[${index}](${carry})`, `(${token.value.code})`)};`,
+        { [namespace]: token.value.decorators },
+      ];
+    }
 
     if (token.type == 'BLOCK') {
       /** @type {Record<string, ManaDecorator[]>} */
@@ -101,19 +119,21 @@ export default class ManaAssembler {
 
       code += `${token.value.body.length ? `\n${spaces}` : ''}${token.value.tail}`;
 
+      if (token.tether) {
+        for (const link of token.tether) {
+          const conversion = this._covert(link, prefix, indent);
+
+          if (Array.isArray(conversion)) {
+            code += ' ' + conversion[0].trimStart();
+
+            for (const key in conversion[1])
+              decorators[key] = conversion[1][key];
+          } else if (conversion)
+            code += ' ' + conversion.trimStart();
+        }
+      }
+
       return [code, decorators];
-    }
-
-    if (token.type == 'EXPRESSION') {
-      if (!token.value.decorators.length)
-        return `${spaces}${prefix} += (${token.value.code});`;
-
-      const namespace = getPrefix('$decorators');
-
-      return [
-        `${spaces}${prefix} += ${token.value.decorators.reduce((carry, decorator, index) => `await ${namespace}[${index}](${carry})`, `(${token.value.code})`)};\n${spaces}delete ${namespace};`,
-        { [namespace]: token.value.decorators },
-      ];
     }
 
     return `${spaces}${prefix} += ${JSON.stringify(token.value)};`;

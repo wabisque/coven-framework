@@ -41,10 +41,11 @@ export default class ManaDirective {
      * @param {ManaEngine} engine
      * @param {string} source
      * @param {number} index
-     * @param {ManaBlockDirective[]?} [scope = null]
+     * @param {RegExp?} [breakpoint = null]
+     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
      * @returns {ManaToken?}
      */
-    engage(engine: ManaEngine, source: string, index: number, scope?: ManaBlockDirective[] | null): ManaToken | null;
+    engage(engine: ManaEngine, source: string, index: number, breakpoint?: RegExp | null, scope?: [directive: ManaBlockDirective, ...others: ManaBlockDirective[]]): ManaToken | null;
     /**
      * @abstract
      * @param {string} source

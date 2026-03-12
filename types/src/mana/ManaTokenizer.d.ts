@@ -1,14 +1,22 @@
 /**
  * @import { ManaToken } from '#~';
- * @import { ManaEngine } from '#mana';
+ * @import { ManaBlockDirective, ManaEngine } from '#mana';
  */
 export default class ManaTokenizer {
     /**
      * @param {ManaEngine} engine
      * @param {string} template
      * @param {RegExp?} [breakpoint = null]
+     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
+     * @param {boolean} [bail = false]
      */
-    constructor(engine: ManaEngine, template: string, breakpoint?: RegExp | null);
+    constructor(engine: ManaEngine, template: string, breakpoint?: RegExp | null, scope?: [directive: ManaBlockDirective, ...others: ManaBlockDirective[]], bail?: boolean);
+    /**
+     * @private
+     * @readonly
+     * @type {boolean}
+     */
+    private readonly _bail;
     /**
      * @private
      * @type {RegExp?}
@@ -26,20 +34,26 @@ export default class ManaTokenizer {
     private _char;
     /**
      * @private
+     * @type {boolean}
+     */
+    private _done;
+    /**
+     * @private
      * @readonly
      * @type {ManaEngine}
      */
     private readonly _engine;
     /**
      * @private
-     * @type {boolean}
-     */
-    private _done;
-    /**
-     * @private
      * @type {number}
      */
     private _index;
+    /**
+     * @private
+     * @readonly
+     * @type {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]] | undefined}
+     */
+    private readonly _scope;
     /**
      * @private
      * @readonly
@@ -56,8 +70,13 @@ export default class ManaTokenizer {
      * @returns {ManaToken[]}
      */
     tokenize(): ManaToken[];
-    _converge(): void;
+    /**
+     * @param {ManaToken} [next]
+     * @returns {void}
+     */
+    _converge(next?: ManaToken): void;
 }
 import type { ManaToken } from '#~';
 import type { ManaEngine } from '#mana';
+import type { ManaBlockDirective } from '#mana';
 //# sourceMappingURL=ManaTokenizer.d.ts.map

@@ -58,10 +58,11 @@ export default class ManaDirective {
    * @param {ManaEngine} engine 
    * @param {string} source 
    * @param {number} index
-   * @param {ManaBlockDirective[]?} [scope = null]
+   * @param {RegExp?} [breakpoint = null]
+   * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
    * @returns {ManaToken?}
    */
-  engage(engine, source, index, scope = null) {
+  engage(engine, source, index, breakpoint = null, scope = undefined) {
     throw new Error('Abstract method `engage` must be implemented.');
   }
 

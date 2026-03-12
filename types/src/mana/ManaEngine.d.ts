@@ -54,18 +54,31 @@ export default class ManaEngine {
     /**
      * @param {string} template
      * @param {RegExp?} [breakpoint]
+     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
+     * @param {boolean} [bail]
      * @return {ManaToken[]}
      */
-    tokenize(template: string, breakpoint?: RegExp | null): ManaToken[];
+    tokenize(template: string, breakpoint?: RegExp | null, scope?: [directive: ManaBlockDirective, ...others: ManaBlockDirective[]], bail?: boolean): ManaToken[];
     /**
      * @param {string} source
      * @param {number} index
+     * @param {RegExp?} [breakpoint]
+     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
      * @returns {ManaToken?}
      */
-    try(source: string, index: number): ManaToken | null;
+    try(source: string, index: number, breakpoint?: RegExp | null, scope?: [directive: ManaBlockDirective, ...others: ManaBlockDirective[]]): ManaToken | null;
+    /**
+     * @param {string} source
+     * @param {number} index
+     * @param {RegExp?} [breakpoint]
+     * @param {ManaDirective[]} [scope]
+     * @returns {ManaToken?}
+     */
+    _resolve(source: string, index: number, breakpoint?: RegExp | null, scope?: ManaDirective[]): ManaToken | null;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
 import type { ManaDirective } from '#mana';
+import type { ManaBlockDirective } from '#mana';
 import type { ManaToken } from '#~';
 //# sourceMappingURL=ManaEngine.d.ts.map

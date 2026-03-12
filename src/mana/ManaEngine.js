@@ -1,6 +1,6 @@
 /**
  * @import { ManaAssembly, ManaRenderFunction, ManaToken } from '#~';
- * @import { ManaDirective } from '#mana';
+ * @import { ManaBlockDirective, ManaDirective } from '#mana';
  */
 
 import { ManaAssembler, ManaCompiler, ManaTokenizer } from '#mana';
@@ -98,19 +98,35 @@ export default class ManaEngine {
   /**
    * @param {string} template
    * @param {RegExp?} [breakpoint]
+   * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
+   * @param {boolean} [bail]
    * @return {ManaToken[]}
    */
-  tokenize(template, breakpoint = undefined) {
-    return new ManaTokenizer(this, template, breakpoint).tokenize();
+  tokenize(template, breakpoint = undefined, scope = undefined, bail = undefined) {
+    return new ManaTokenizer(this, template, breakpoint, scope, bail).tokenize();
   }
 
   /**
    * @param {string} source
    * @param {number} index
+   * @param {RegExp?} [breakpoint]
+   * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
    * @returns {ManaToken?}
    */
-  try(source, index) {
-    const token = this._directives.reduce((carry, directive) => {
+  try(source, index, breakpoint = undefined, scope = undefined) {
+    return this._resolve(source, index, breakpoint, scope) ?? this._resolve(source, index, breakpoint);
+  }
+
+  /**
+   * @param {string} source
+   * @param {number} index
+   * @param {RegExp?} [breakpoint]
+   * @param {ManaDirective[]} [scope]
+   * @returns {ManaToken?}
+   */
+  _resolve(source, index, breakpoint, scope = this._directives) {
+    const scoped = scope != this._directives;
+    const token = scope.reduce((carry, directive) => {
       const priority = carry?.priority ?? 0;
       const specificity = carry && ('tab' in carry) ? carry.tab.length : 0;
       const check = directive.test(source, index)
@@ -118,10 +134,20 @@ export default class ManaEngine {
           || directive.priority == priority && directive.tab.length > specificity);
 
       if (check) {
-        const token = directive.engage(this, source, index);
+        const token = directive.engage(
+          this,
+          source,
+          index,
+          scoped ? breakpoint : null,
+          scoped ? /** @type {[ManaBlockDirective, ...ManaBlockDirective[]]} */ (scope) : undefined
+        );
 
-        if (token)
+        if (token) {
+          if (token.type === 'BLOCK')
+            token.scoped = scoped;
+
           return token;
+        }
       }
 
       return carry;

@@ -89,11 +89,16 @@
  * @property {string} input
  * @property {string} tab
  * @property {string} cap
- * @property {RegExp} regexp
+ * @property {boolean} embedded
+ * @property {RegExp} breakpoint
  * @property {number} index
  * @property {string} braces
+ * @property {string} label
  * @property {string} params
  * @property {ManaToken[]} body
+ * @property {ManaBlockToken[]} tether
+ * @property {[import('#mana').ManaBlockDirective, ...import('#mana').ManaBlockDirective[]]} [directives]
+ * @property {[import('#mana').ManaBlockDirective, ...import('#mana').ManaBlockDirective[]]} [scope]
  */
 
 /**
@@ -101,9 +106,11 @@
  * @property {'BLOCK'} type
  * @property {string} source
  * @property {ManaBlockTokenValue} value
+ * @property {[ManaBlockToken, ...ManaBlockToken[]]} [tether]
  * @property {string} tab
  * @property {string?} cap
  * @property {number} priority
+ * @property {boolean} [scoped]
  */
 
 /**
@@ -146,6 +153,7 @@
  * @property {string} tab
  * @property {string} cap
  * @property {number} priority
+ * @property {boolean} mute
  */
 
 /**
@@ -155,10 +163,33 @@
  */
 
 /**
+ * @callback ManaGenerator
+ * @param {string?} params
+ * @returns {string}
+ */
+
+/**
  * @typedef ManaLiteralToken
  * @property {'LITERAL'} type
  * @property {string} source
  * @property {string} value
+ * @property {number} priority
+ */
+
+/**
+ * @typedef ManaPhraseContext
+ * @property {string} tab
+ * @property {number} index
+ * @property {string} braces
+ * @property {string} params
+ */
+
+/**
+ * @typedef ManaPhraseToken
+ * @property {'PHRASE'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {string} tab
  * @property {number} priority
  */
 
@@ -172,7 +203,7 @@
  */
 
 /**
- * @typedef {ManaBlockToken | ManaPlainToken | ManaExpressionToken} ManaToken
+ * @typedef {ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken} ManaToken
  */
 
 /**

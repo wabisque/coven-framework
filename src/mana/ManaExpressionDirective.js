@@ -163,6 +163,7 @@ export default class ManaExpressionDirective extends ManaDirective {
       tab: this.tab,
       cap: this.cap,
       priority: this.priority,
+      mute: this._mute,
     };
   }
 

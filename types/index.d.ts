@@ -55,19 +55,26 @@ export type ManaBlockContext = {
     input: string;
     tab: string;
     cap: string;
-    regexp: RegExp;
+    embedded: boolean;
+    breakpoint: RegExp;
     index: number;
     braces: string;
+    label: string;
     params: string;
     body: ManaToken[];
+    tether: ManaBlockToken[];
+    directives?: [import("#mana").ManaBlockDirective, ...import("#mana").ManaBlockDirective[]] | undefined;
+    scope?: [import("#mana").ManaBlockDirective, ...import("#mana").ManaBlockDirective[]] | undefined;
 };
 export type ManaBlockToken = {
     type: "BLOCK";
     source: string;
     value: ManaBlockTokenValue;
+    tether?: [ManaBlockToken, ...ManaBlockToken[]] | undefined;
     tab: string;
     cap: string | null;
     priority: number;
+    scoped?: boolean | undefined;
 };
 export type ManaBlockTokenValue = {
     head: string;
@@ -97,20 +104,35 @@ export type ManaExpressionToken = {
     tab: string;
     cap: string;
     priority: number;
+    mute: boolean;
 };
 export type ManaExpressionTokenValue = {
     code: string;
     decorators: ManaDecorator[];
 };
+export type ManaGenerator = (params: string | null) => string;
 export type ManaLiteralToken = {
     type: "LITERAL";
     source: string;
     value: string;
     priority: number;
 };
+export type ManaPhraseContext = {
+    tab: string;
+    index: number;
+    braces: string;
+    params: string;
+};
+export type ManaPhraseToken = {
+    type: "PHRASE";
+    source: string;
+    value: string;
+    tab: string;
+    priority: number;
+};
 export type ManaPlainToken = ManaEscapeToken | ManaLiteralToken;
 export type ManaRenderFunction = () => Promise<string>;
-export type ManaToken = ManaBlockToken | ManaPlainToken | ManaExpressionToken;
+export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken;
 export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#core").Response>;
 export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends import("#middleware").Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];

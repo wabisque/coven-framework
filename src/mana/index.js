@@ -5,4 +5,5 @@ export { default as ManaCompiler } from '#mana/ManaCompiler.js';
 export { default as ManaEngine } from '#mana/ManaEngine.js';
 export { default as ManaEscapeDirective } from '#mana/ManaEscapeDirective.js';
 export { default as ManaExpressionDirective } from '#mana/ManaExpressionDirective.js';
+export { default as ManaPhraseDirective } from '#mana/ManaPhraseDirective.js';
 export { default as ManaTokenizer } from '#mana/ManaTokenizer.js';

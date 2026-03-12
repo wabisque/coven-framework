@@ -1,9 +1,15 @@
 /**
  * @import { ManaToken } from '#~';
- * @import { ManaEngine } from '#mana';
+ * @import { ManaBlockDirective, ManaEngine } from '#mana';
  */
 
 export default class ManaTokenizer {
+  /**
+   * @private
+   * @readonly
+   * @type {boolean}
+   */
+  _bail;
   /**
    * @private
    * @type {RegExp?}
@@ -21,20 +27,26 @@ export default class ManaTokenizer {
   _char;
   /**
    * @private
+   * @type {boolean}
+   */
+  _done;
+  /**
+   * @private
    * @readonly
    * @type {ManaEngine}
    */
   _engine;
   /**
    * @private
-   * @type {boolean}
-   */
-  _done;
-  /**
-   * @private
    * @type {number}
    */
   _index;
+  /**
+   * @private
+   * @readonly
+   * @type {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]] | undefined}
+   */
+  _scope;
   /**
    * @private
    * @readonly
@@ -52,11 +64,16 @@ export default class ManaTokenizer {
    * @param {ManaEngine} engine
    * @param {string} template
    * @param {RegExp?} [breakpoint = null]
+   * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
+   * @param {boolean} [bail = false]
    */
-  constructor(engine, template, breakpoint = null) {
+  constructor(engine, template, breakpoint = null, scope = undefined, bail = false) {
     this._engine = engine;
     this._template = template;
     this._breakpoint = breakpoint;
+    this._scope = scope;
+    this._bail = bail;
+
     this._tokens = [];
     this._done = false;
 
@@ -78,10 +95,14 @@ export default class ManaTokenizer {
           break;
         }
 
-        const token = this._engine.try(this._template, this._index);
+        const token = this._engine.try(this._template, this._index, this._breakpoint, this._scope);
 
         if (token) {
-          this._converge();
+          this._converge(token);
+
+          if (token.type == 'BLOCK' && token.scoped && this._bail)
+            break;
+
           this._tokens.push(token);
           this._index += token.source.length - 1;
         } else
@@ -96,12 +117,25 @@ export default class ManaTokenizer {
     return this._tokens;
   }
 
-  _converge() {
-    if (this._buffer) {
+  /**
+   * @param {ManaToken} [next]
+   * @returns {void}
+   */
+  _converge(next = undefined) {
+    const after =/^BLOCK|PHRASE$/.test(next?.type ?? '');
+    const before = /^BLOCK|PHRASE$/.test(this._tokens.at(-1)?.type ?? '')
+    let value = this._buffer
+
+    if(after)
+      value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '$1');
+    else if(before)
+      value = this._buffer.replace(/^[ \t]*(\n|\r|\r\n)/g, '');
+
+    if (value) {
       this._tokens.push({
         type: 'LITERAL',
         source: this._buffer,
-        value: this._buffer,
+        value,
         priority: 0,
       });
     }
