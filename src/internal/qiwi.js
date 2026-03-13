@@ -13,11 +13,9 @@ export function isIndex(value) {
  * @returns {string}
  */
 export function nextIndex(value) {
-  if (Array.isArray(value))
-    return value.length.toString();
+  if (Array.isArray(value)) return value.length.toString();
 
-  return (Math.max(
-    -1,
-    ...Object.keys(value).filter(isIndex).map(Number)) + 1
+  return (
+    Math.max(-1, ...Object.keys(value).filter(isIndex).map(Number)) + 1
   ).toString();
 }

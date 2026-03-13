@@ -1,12 +1,12 @@
 /**
  * @import { IncomingHttpHeaders } from 'node:http';
- * 
+ *
  * @import { HttpMethod, ServerMessage } from '#~';
  * @import { Application } from '#core';
  * @import { RouteMatch } from '#routing';
  */
 
-import { DataBag } from '#util';
+import { DataBag } from "#util";
 
 export default class Request {
   /**
@@ -14,6 +14,11 @@ export default class Request {
    * @type {Application}
    */
   app;
+  /**
+   * @readonly
+   * @type {Readonly<Buffer>}
+   */
+  body;
   /**
    * @readonly
    * @type {DataBag}
@@ -66,13 +71,6 @@ export default class Request {
   url;
 
   /**
-   * @private
-   * @readonly
-   * @type {Readonly<Buffer>}
-   */
-  body;
-
-  /**
    * @readonly
    * @type {string}
    */
@@ -85,14 +83,17 @@ export default class Request {
    * @type {BufferEncoding}
    */
   get encoding() {
-    return /** @type {BufferEncoding} */ (this.headers['content-encoding']) || 'utf-8';
+    return (
+      /** @type {BufferEncoding} */ (this.headers["content-encoding"]) ||
+      "utf-8"
+    );
   }
 
   /**
-   * 
-   * @param {Application} app 
-   * @param {ServerMessage} message 
-   * @param {RouteMatch?} [route = null] 
+   *
+   * @param {Application} app
+   * @param {ServerMessage} message
+   * @param {RouteMatch?} [route = null]
    */
   constructor(app, message, route = null) {
     this.app = app;
@@ -101,21 +102,21 @@ export default class Request {
     this.body = message.body;
     this.route = route;
 
-    const url = new URL(message.url, 'file://');
+    const url = new URL(message.url, "file://");
 
     this.path = url.pathname;
     this.search = url.search;
     this.url = this.path + this.search;
 
     this.params = new DataBag(this.route?.params);
-    this.cache = new DataBag;
-    this.input = new DataBag;
-    this.query = new DataBag;
+    this.cache = new DataBag();
+    this.input = new DataBag();
+    this.query = new DataBag();
   }
 
   /**
    * @readonly
-   * @returns {Record<string, *>} 
+   * @returns {Record<string, *>}
    */
   all() {
     return {
@@ -140,10 +141,13 @@ export default class Request {
   /**
    * @param {string} key
    * @param {*} fallback
-   * @returns {*} 
+   * @returns {*}
    */
   get(key, fallback = null) {
-    return this.input.get(key, this.query.get(key, this.params.get(key, fallback)));
+    return this.input.get(
+      key,
+      this.query.get(key, this.params.get(key, fallback)),
+    );
   }
 
   /**
@@ -156,7 +160,7 @@ export default class Request {
 
   /**
    * @param  {[key: string, ...others: string[]]} keys
-   * @returns {Record<string, *>} 
+   * @returns {Record<string, *>}
    */
   only(...keys) {
     return {

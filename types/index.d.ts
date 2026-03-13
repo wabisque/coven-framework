@@ -7,6 +7,7 @@ export * from "#mana";
 export * from "#middleware";
 export * from "#provider";
 export * from "#qiwi";
+export * from "#response";
 export * from "#routing";
 export * from "#sarkic";
 export * from "#server";
@@ -81,7 +82,7 @@ export type ManaBlockTokenValue = {
     body: ManaToken[];
     tail: string;
 };
-export type ManaDecorator = (value: any) => string | Promise<string>;
+export type ManaDecorator = (value: any) => string;
 export type ManaEscapeToken = {
     type: "ESCAPE";
     source: string;
@@ -133,10 +134,10 @@ export type ManaPhraseToken = {
 export type ManaPlainToken = ManaEscapeToken | ManaLiteralToken;
 export type ManaRenderFunction = () => Promise<string>;
 export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken;
-export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#core").Response>;
+export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#response").Response>;
 export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends import("#middleware").Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
-export type MiddlewareExecutableAction = PipelinePipeExecutableAction<import("#core").Request, import("#core").Response, MiddlewareAction>;
+export type MiddlewareExecutableAction = PipelinePipeExecutableAction<import("#core").Request, import("#response").Response, MiddlewareAction>;
 export type MiddlewareUsable<TMiddleware extends import("#middleware").Middleware = any> = typeof import("#middleware").Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction;
 export type PipelineAdvance<TOutput extends unknown = any> = () => Promise<TOutput>;
 export type PipelinePipe<TInput extends unknown = any, TOutput extends unknown = any> = PipelinePipeAction<TInput, TOutput> | PipelinePipeEntity<TInput, TOutput> | PipelinePipeExecutable<TInput, TOutput>;

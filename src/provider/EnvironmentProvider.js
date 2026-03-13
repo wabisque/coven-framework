@@ -1,5 +1,5 @@
-import { Environment } from '#env';
-import { Provider } from '#provider';
+import { Environment } from "#env";
+import { Provider } from "#provider";
 
 export default class EnvironmentProvider extends Provider {
   /**
@@ -7,7 +7,7 @@ export default class EnvironmentProvider extends Provider {
    * @returns {Promise<void>}
    */
   async boot() {
-    await this._app.make(Environment).load();
+    this._app.make(Environment).load();
   }
 
   /**
@@ -15,6 +15,6 @@ export default class EnvironmentProvider extends Provider {
    * @returns {void}
    */
   register() {
-    this._app.singleton(Environment, app => new Environment(app));
+    this._app.singleton(Environment, (app) => new Environment(app));
   }
 }

@@ -1,6 +1,7 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import { Request, Response } from '#core';
+ * @import { Request } from '#core';
+ * @import { Response } from '#response';
  */
 
 /**
@@ -9,7 +10,7 @@
 export default class Middleware {
   constructor() {
     if (new.target == Middleware)
-      throw new TypeError('Cannot construct Middleware instances directly.');
+      throw new TypeError("Cannot construct Middleware instances directly.");
   }
 
   /**
@@ -18,6 +19,8 @@ export default class Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    throw new Error(`${this.constructor.name} must implemente the [handle] method.`);
+    throw new Error(
+      `${this.constructor.name} must implemente the [handle] method.`,
+    );
   }
 }

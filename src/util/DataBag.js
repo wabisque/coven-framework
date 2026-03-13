@@ -1,4 +1,4 @@
-import { clone } from '#util';
+import { clone } from "#util";
 
 export default class DataBag {
   /**
@@ -26,7 +26,9 @@ export default class DataBag {
    * @param {[key: string, ...others: string[]]} keys
    */
   except(...keys) {
-    return this._gather(...Object.keys(this._values).filter(key => !keys.includes(key)));
+    return this._gather(
+      ...Object.keys(this._values).filter((key) => !keys.includes(key)),
+    );
   }
 
   /**
@@ -51,8 +53,7 @@ export default class DataBag {
    * @returns {void}
    */
   merge(record) {
-    for (const key in record)
-      this._insert(key, clone(record[key]));
+    for (const key in record) this._insert(key, clone(record[key]));
   }
 
   /**
@@ -79,13 +80,12 @@ export default class DataBag {
    */
   _gather(...keys) {
     const result = {};
-    const values = Object.fromEntries(keys.map(key => [key, this._dig(key)]));
+    const values = Object.fromEntries(keys.map((key) => [key, this._dig(key)]));
 
     for (const key in values) {
       const value = values[key];
 
-      if (value !== undefined)
-        this._insert(key, values[key], result);
+      if (value !== undefined) this._insert(key, values[key], result);
     }
 
     return result;
@@ -94,18 +94,17 @@ export default class DataBag {
   /**
    * @private
    * @param {string} key
-   * @param {Record<string, *>} scope 
+   * @param {Record<string, *>} scope
    * @returns {*}
    */
   _dig(key, scope = this._values) {
-    if (key in scope)
-      return clone(scope[key]);
+    if (key in scope) return clone(scope[key]);
 
-    if (key.includes('.')) {
-      const [head, ...trail] = key.split('.');
+    if (key.includes(".")) {
+      const [head, ...trail] = key.split(".");
 
-      if (head in scope && typeof scope[head] == 'object' && scope[head])
-        return this._dig(trail.join('.'), scope[head]);
+      if (head in scope && typeof scope[head] == "object" && scope[head])
+        return this._dig(trail.join("."), scope[head]);
     }
 
     return undefined;
@@ -119,27 +118,31 @@ export default class DataBag {
    * @returns {void}
    */
   _insert(key, value, initialScope = this._values) {
-    const splits = key.split('.');
+    const splits = key.split(".");
     const tail = /** @type {string} */ (splits.pop());
     let scope = initialScope;
 
     for (let index = 0; index < splits.length; index++) {
       const split = splits[index];
 
-      if (!(split in scope && typeof scope[split] == 'object' && scope[split]))
+      if (!(split in scope && typeof scope[split] == "object" && scope[split]))
         scope[split] = {};
 
       const keys = Object.keys(scope[split]).concat(splits[index + 1] ?? tail);
-      const sequential = keys.every(key => /^[1-9]\d*$/.test(key)
-        && keys.some(otherKey => key == '0'
-          || Number(key) - Number(otherKey) == 1));
+      const sequential = keys.every(
+        (key) =>
+          /^[1-9]\d*$/.test(key) &&
+          keys.some(
+            (otherKey) => key == "0" || Number(key) - Number(otherKey) == 1,
+          ),
+      );
 
       if (Array.isArray(scope[split]) && !sequential)
         scope[split] = { ...scope[split] };
       else if (sequential)
         scope[split] = keys
           .toSorted((key, otherKey) => Number(key) - Number(otherKey))
-          .map(key => scope[split][key]);
+          .map((key) => scope[split][key]);
 
       scope = scope[split];
     }

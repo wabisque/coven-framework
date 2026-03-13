@@ -1,5 +1,5 @@
-import { Configuration } from '#config';
-import { Provider } from '#provider';
+import { Configuration } from "#config";
+import { Provider } from "#provider";
 
 export default class ConfigurationProvider extends Provider {
   /**
@@ -15,6 +15,6 @@ export default class ConfigurationProvider extends Provider {
    * @returns {void}
    */
   register() {
-    this._app.singleton(Configuration, app => new Configuration(app));
+    this._app.singleton(Configuration, (app) => new Configuration(app));
   }
 }

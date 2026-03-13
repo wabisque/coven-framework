@@ -2,8 +2,8 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
  */
 
-import { SarkicParser } from '#sarkic';
-import { trimHttpPath } from '#util';
+import { SarkicParser } from "#sarkic";
+import { trimHttpPath } from "#util";
 
 /**
  * @template {new (...args: *[]) => *} [TController = *]
@@ -58,11 +58,17 @@ export default class Route {
    * @param {string?} [name = null]
    * @param {number} [priority = 0]
    */
-  constructor(methods, signature, action, middleware = [], name = null, priority = 0) {
+  constructor(
+    methods,
+    signature,
+    action,
+    middleware = [],
+    name = null,
+    priority = 0,
+  ) {
     const parseResult = new SarkicParser(signature).parse();
 
-    if (priority < -1)
-      throw new Error('Priority cannot be less than -1.');
+    if (priority < -1) throw new Error("Priority cannot be less than -1.");
 
     this.methods = this._sanitizeMethods(methods);
     this.signature = parseResult.signature;
@@ -81,14 +87,18 @@ export default class Route {
    * @returns {Record<string, string>?}
    */
   matches(method, url) {
-    if (this.methods == '*' || this.methods.includes(method)) {
-      const match = this.regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
+    if (this.methods == "*" || this.methods.includes(method)) {
+      const match = this.regexp.exec(
+        trimHttpPath(new URL(url, "file://").pathname),
+      );
 
       if (match) {
         const params = match.groups ?? {};
 
         for (const key in params)
-          params[key] == null ? delete params[key] : params[key] = decodeURIComponent(params[key]);
+          params[key] == null
+            ? delete params[key]
+            : (params[key] = decodeURIComponent(params[key]));
 
         return params;
       }
@@ -102,8 +112,7 @@ export default class Route {
    * @returns {'*' | [HttpMethod, ...HttpMethod[]]}
    */
   _sanitizeMethods(methods) {
-    if (typeof methods == 'string')
-      return methods;
+    if (typeof methods == "string") return methods;
 
     /**
      * @type {[HttpMethod, ...HttpMethod[]]}
@@ -111,8 +120,7 @@ export default class Route {
     const result = [methods[0]];
 
     for (let i = 1; i < methods.length; i++) {
-      if (!result.includes(methods[i]))
-        result.push(methods[i]);
+      if (!result.includes(methods[i])) result.push(methods[i]);
     }
 
     return result;

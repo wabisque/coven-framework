@@ -41,7 +41,11 @@ export default class QiwiTokenizer {
       for (const [name, value] of params.entries()) {
         let key = [name];
 
-        if (/^[A-Za-z_$][A-Za-z\d_$]*(\[([A-Za-z_$][A-Za-z\d_$]*|0|[1-9]\d*)?\])+$/.test(name))
+        if (
+          /^[A-Za-z_$][A-Za-z\d_$]*(\[([A-Za-z_$][A-Za-z\d_$]*|0|[1-9]\d*)?\])+$/.test(
+            name,
+          )
+        )
           key = name.slice(0, -1).split(/\]?\[/g);
 
         this._tokens.push({

@@ -64,5 +64,5 @@ export default class RouteBuilder<TController extends new (...args: any[]) => an
 import type { RouteAction } from '#~';
 import type { HttpMethod } from '#~';
 import type { MiddlewareAssignable } from '#~';
-import { Route } from '#routing';
+import { Route } from "#routing";
 //# sourceMappingURL=RouteBuilder.d.ts.map

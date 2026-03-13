@@ -2,9 +2,9 @@
  * @import { Application } from '#core';
  */
 
-import { readdir, lstat } from 'node:fs/promises';
+import { readdirSync, lstatSync } from "node:fs";
 
-import { DataBag } from '#util';
+import { DataBag } from "#util";
 
 export default class Configuration {
   /**
@@ -31,7 +31,7 @@ export default class Configuration {
   constructor(app) {
     this._app = app;
 
-    this._bag = new DataBag;
+    this._bag = new DataBag();
     this._loaded = false;
   }
 
@@ -72,26 +72,23 @@ export default class Configuration {
    * @returns {Promise<void>}
    */
   async load() {
-    if (this._loaded)
-      throw new Error('Configuration already loaded.');
+    if (this._loaded) throw new Error("Configuration already loaded.");
 
     const url = new URL(this._app.configPath);
-    const files = await readdir(url);
 
-    await Promise.all(files.map(async file => {
-      if (!file.endsWith('.js'))
-        return;
+    await Promise.all(
+      readdirSync(url).map(async (file) => {
+        if (!file.endsWith(".js")) return;
 
-      const fileUrl = new URL(file, url);
-      const fileStats = await lstat(fileUrl);
+        const fileUrl = new URL(file, url);
 
-      if (!fileStats.isFile())
-        return;
+        if (!lstatSync(fileUrl).isFile()) return;
 
-      const { default: value } = await import(fileUrl.href);
+        const { default: value } = await import(fileUrl.href);
 
-      this._bag.set(file.slice(0, -3), value)
-    }));
+        this._bag.set(file.slice(0, -3), value);
+      }),
+    );
 
     this._loaded = true;
   }

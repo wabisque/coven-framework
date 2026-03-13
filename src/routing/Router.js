@@ -2,8 +2,14 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
  */
 
-import { Route, RouteBuilder, RouteFallbackBuilder, RouteMatch, RouterContext } from '#routing';
-import { trimHttpPath } from '#util';
+import {
+  Route,
+  RouteBuilder,
+  RouteFallbackBuilder,
+  RouteMatch,
+  RouterContext,
+} from "#routing";
+import { trimHttpPath } from "#util";
 
 export default class Router {
   /**
@@ -43,36 +49,43 @@ export default class Router {
 
   constructor() {
     this._aliases = {};
-    this._context = new RouterContext;
+    this._context = new RouterContext();
     this._routes = [];
     this._builders = [];
   }
 
   /**
    * @template {Object} [TController = *]
-   * 
+   *
    * @overload
    * @param {RouteFallbackBuilder<TController>} builder
    * @returns {void}
-   * 
+   *
    * @overload
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware]
    * @returns {void}
-   * 
+   *
    * @param {*[]} args
    * @returns {void}
    */
   fallback(...args) {
     if (this._fallback || this._fallbackBuilder)
-      throw new Error('Fallback route already set.');
+      throw new Error("Fallback route already set.");
 
     if (args[0] instanceof RouteFallbackBuilder)
       return void (this._fallbackBuilder = args[0]);
 
     const [action, middleware] = args;
 
-    this._fallback = new Route('*', '', action, this._sanitizeMiddleware(middleware), undefined, -1);
+    this._fallback = new Route(
+      "*",
+      "",
+      action,
+      this._sanitizeMiddleware(middleware),
+      undefined,
+      -1,
+    );
   }
 
   /**
@@ -93,7 +106,7 @@ export default class Router {
   }
 
   /**
-   * @param {HttpMethod} method 
+   * @param {HttpMethod} method
    * @param {string} url
    */
   match(method, url) {
@@ -103,35 +116,33 @@ export default class Router {
     const match = this._routes.reduce((carry, route) => {
       const priority = carry?.[0].priority ?? 0;
       const specificity = carry?.[0].specificity ?? 0;
-      const check = priority >= 0 && (route.priority > priority || route.priority < 0)
-        || route.priority == priority && route.specificity > specificity;
+      const check =
+        (priority >= 0 && (route.priority > priority || route.priority < 0)) ||
+        (route.priority == priority && route.specificity > specificity);
 
       if (check) {
         const params = route.matches(method, url);
 
-        if (params)
-          return [route, params];
+        if (params) return [route, params];
       }
 
       return carry;
-    }, /** @type {[Route, Record<string, string>]?} */(null));
+    }, /** @type {[Route, Record<string, string>]?} */ (null));
 
-    if (match)
-      return new RouteMatch(...match);
+    if (match) return new RouteMatch(...match);
 
-    if (this._fallback)
-      return new RouteMatch(this._fallback, {});
+    if (this._fallback) return new RouteMatch(this._fallback, {});
 
     return null;
   }
 
   /**
    * @template {Object} [TController = *]
-   * 
+   *
    * @overload
    * @param {RouteBuilder<TController>} builder
    * @returns {void}
-   * 
+   *
    * @overload
    * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
@@ -140,7 +151,7 @@ export default class Router {
    * @param {string} [name]
    * @param {number} [priority]
    * @returns {void}
-   * 
+   *
    * @param {*[]} args
    * @returns {void}
    */
@@ -150,17 +161,24 @@ export default class Router {
 
     const [methods, , action] = args;
     const signature = this._sanitizeSignature(args[1]);
-    const middleware = this._sanitizeMiddleware(args[3])
+    const middleware = this._sanitizeMiddleware(args[3]);
     const name = this._sanitizeName(args[4]);
-    const priority = typeof args[5] == 'number' ? args[5] : this._context.priority;
+    const priority =
+      typeof args[5] == "number" ? args[5] : this._context.priority;
 
-    if (typeof name == 'string' && name in this._aliases)
+    if (typeof name == "string" && name in this._aliases)
       throw new Error(`Route named '${name}' already exists`);
 
-    const route = new Route(methods, signature, action, middleware, name, priority);
+    const route = new Route(
+      methods,
+      signature,
+      action,
+      middleware,
+      name,
+      priority,
+    );
 
-    if (typeof name == 'string')
-      this._aliases[name] = route;
+    if (typeof name == "string") this._aliases[name] = route;
 
     this._routes.push(route);
   }
@@ -170,7 +188,7 @@ export default class Router {
       const [builder, offset] = this._builders[index];
       const route = builder.build();
 
-      if (typeof route.name == 'string') {
+      if (typeof route.name == "string") {
         if (route.name in this._aliases)
           throw new Error(`Route named '${route.name}' already exists`);
 
@@ -181,7 +199,8 @@ export default class Router {
     }
 
     if (this._fallbackBuilder)
-      this._fallback = this._fallbackBuilder.build(), this._fallbackBuilder = undefined;
+      ((this._fallback = this._fallbackBuilder.build()),
+        (this._fallbackBuilder = undefined));
 
     this._builders.splice(0, this._builders.length);
   }
@@ -194,8 +213,7 @@ export default class Router {
   _sanitizeMiddleware(middleware = undefined) {
     const result = this._context.middleware;
 
-    if (middleware)
-      result.push(...middleware);
+    if (middleware) result.push(...middleware);
 
     return result;
   }
@@ -206,7 +224,7 @@ export default class Router {
    * @return {string | undefined}
    */
   _sanitizeName(name = undefined) {
-    return typeof name == 'string' ? this._context.name + name : name;
+    return typeof name == "string" ? this._context.name + name : name;
   }
 
   /**

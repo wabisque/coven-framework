@@ -14,11 +14,11 @@ export default class Provider {
   _app;
 
   /**
-   * @param {Application} app 
+   * @param {Application} app
    */
   constructor(app) {
     if (new.target == Provider)
-      throw new TypeError('Cannot instantiate Provider directly');
+      throw new TypeError("Cannot instantiate Provider directly");
 
     this._app = app;
   }

@@ -24,10 +24,10 @@ export default class ManaExpressionDirective extends ManaDirective {
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
      * @param {number} [priority]
-     * @param {(value: *) => string | Promise<string>} [sanitizer]
+     * @param {ManaDecorator} [sanitizer]
      * @param {boolean} [mute = false]
      */
-    constructor(tab: `{${string}`, cap: `${string}}`, priority?: number, sanitizer?: (value: any) => string | Promise<string>, mute?: boolean);
+    constructor(tab: `{${string}`, cap: `${string}}`, priority?: number, sanitizer?: ManaDecorator, mute?: boolean);
     /**
      * @private
      * @readonly
@@ -37,7 +37,7 @@ export default class ManaExpressionDirective extends ManaDirective {
     /**
      * @private
      * @readonly
-     * @type {((value: *) => string | Promise<string>) | undefined}
+     * @type {ManaDecorator | undefined}
      */
     private readonly _sanitizer;
     /**
@@ -49,9 +49,10 @@ export default class ManaExpressionDirective extends ManaDirective {
      */
     override engage(engine: ManaEngine, source: string, index: number): ManaExpressionToken | null;
 }
-import { ManaDirective } from '#mana';
+import { ManaDirective } from "#mana";
 import type { ManaEngine } from '#mana';
 import type { ManaExpressionToken } from '#~';
 import type { ManaExpressionContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
+import type { ManaDecorator } from '#~';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

@@ -2,8 +2,13 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
  */
 
-import { getApp } from '#internal/app.js';
-import { RouteBuilder, RouteFallbackBuilder, RouteGroupBuilder, Router } from '#routing';
+import { getApp } from "#internal/app.js";
+import {
+  RouteBuilder,
+  RouteFallbackBuilder,
+  RouteGroupBuilder,
+  Router,
+} from "#routing";
 
 export default class RouteFacade {
   /**
@@ -17,7 +22,7 @@ export default class RouteFacade {
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} middleware
    * @returns {void}
@@ -28,36 +33,36 @@ export default class RouteFacade {
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static delete(signature, action) {
-    return this.match('DELETE', signature, action);
+    return this.match("DELETE", signature, action);
   }
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {RouteAction<TController>} action
    * @returns {RouteFallbackBuilder}
    */
   static fallback(action) {
     const builder = new RouteFallbackBuilder(action);
 
-    return this._router.fallback(builder), builder;
+    return (this._router.fallback(builder), builder);
   }
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static get(signature, action) {
-    return this.match(['GET', 'HEAD'], signature, action);
+    return this.match(["GET", "HEAD"], signature, action);
   }
 
   /**
@@ -66,17 +71,20 @@ export default class RouteFacade {
    * @returns {void}
    */
   static group(group, callback) {
-    this._router.group({
-      middleware: group.middleware ?? null,
-      name: group.name ?? null,
-      prefix: group.prefix ?? null,
-      priority: group.priority ?? null,
-    }, callback);
+    this._router.group(
+      {
+        middleware: group.middleware ?? null,
+        name: group.name ?? null,
+        prefix: group.prefix ?? null,
+        priority: group.priority ?? null,
+      },
+      callback,
+    );
   }
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
@@ -84,12 +92,12 @@ export default class RouteFacade {
    */
   static match(methods, signature, action) {
     const builder = new RouteBuilder(
-      (methods == '*' || Array.isArray(methods)) ? methods : [methods],
+      methods == "*" || Array.isArray(methods) ? methods : [methods],
       signature,
       action,
     );
 
-    return this._router.register(builder), builder;
+    return (this._router.register(builder), builder);
   }
 
   /**
@@ -110,24 +118,24 @@ export default class RouteFacade {
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static patch(signature, action) {
-    return this.match('PATCH', signature, action);
+    return this.match("PATCH", signature, action);
   }
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static post(signature, action) {
-    return this.match('POST', signature, action);
+    return this.match("POST", signature, action);
   }
 
   /**
@@ -148,18 +156,18 @@ export default class RouteFacade {
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @return {RouteBuilder}
    */
   static put(signature, action) {
-    return this.match('PUT', signature, action);
+    return this.match("PUT", signature, action);
   }
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
-   * 
+   *
    * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
@@ -167,9 +175,15 @@ export default class RouteFacade {
    * @param {string} [name]
    * @returns {void}
    */
-  static route(methods, signature, action, middleware = undefined, name = undefined) {
+  static route(
+    methods,
+    signature,
+    action,
+    middleware = undefined,
+    name = undefined,
+  ) {
     this._router.register(
-      (methods == '*' || Array.isArray(methods)) ? methods : [methods],
+      methods == "*" || Array.isArray(methods) ? methods : [methods],
       signature,
       action,
       middleware,

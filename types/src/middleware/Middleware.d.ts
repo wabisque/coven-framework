@@ -1,6 +1,7 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import { Request, Response } from '#core';
+ * @import { Request } from '#core';
+ * @import { Response } from '#response';
  */
 /**
  * @abstract
@@ -14,6 +15,6 @@ export default class Middleware {
     handle(request: Request, next: PipelineAdvance<Response>): Promise<Response>;
 }
 import type { Request } from '#core';
-import type { Response } from '#core';
+import type { Response } from '#response';
 import type { PipelineAdvance } from '#~';
 //# sourceMappingURL=Middleware.d.ts.map

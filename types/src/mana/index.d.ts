@@ -7,4 +7,5 @@ export { default as ManaEscapeDirective } from "#mana/ManaEscapeDirective.js";
 export { default as ManaExpressionDirective } from "#mana/ManaExpressionDirective.js";
 export { default as ManaPhraseDirective } from "#mana/ManaPhraseDirective.js";
 export { default as ManaTokenizer } from "#mana/ManaTokenizer.js";
+export { default as ManaView } from "#mana/ManaView.js";
 //# sourceMappingURL=index.d.ts.map

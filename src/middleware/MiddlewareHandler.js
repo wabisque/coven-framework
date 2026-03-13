@@ -46,8 +46,7 @@ export default class MiddlewareHandler {
    * @returns {MiddlewareUsable[]}
    */
   resolve(name) {
-    if (name in this._groups)
-      return [...this._groups[name]];
+    if (name in this._groups) return [...this._groups[name]];
 
     throw new Error(`Middleware group '${name}' not defined.`);
   }

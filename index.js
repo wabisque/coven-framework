@@ -1,7 +1,7 @@
 /**
  * @template {import('#util').Container} [TContainer = *]
  * @template {Object} [TValue = *]
- * 
+ *
  * @typedef ContainerBinding
  * @property {ContainerBindingFactory<TContainer, TValue> | (new (...args: *[]) => TValue)} concrete
  * @property {boolean} shared
@@ -11,7 +11,7 @@
  * @template {import('#util').Container} [TContainer = *]
  * @template {Object} [TValue = *]
  * @template {new (...args: *[]) => TValue} [TAbstract = *]
- * 
+ *
  * @callback ContainerBindingFactory
  * @param {TContainer} container
  * @param {...Partial<ConstructorParameters<TAbstract>>} args
@@ -20,7 +20,7 @@
 
 /**
  * @template {new (...args: *[]) => *} TDependable
- * 
+ *
  * @typedef Dependable
  * @property {TDependable} new
  * @property {{[K in keyof ConstructorParameters<TDependable>]: (new (...args: *[]) => ConstructorParameters<TDependable>[K]) | (() => ConstructorParameters<TDependable>[K]) | undefined}} __dependencies__
@@ -61,7 +61,7 @@
 /**
  * @template {Object} [TContext = *]
  * @template {*} [TInput = *]
- * 
+ *
  * @callback FiniteAutomatonTransition
  * @param {TContext} context
  * @param {TInput | undefined} input
@@ -123,7 +123,7 @@
 /**
  * @callback ManaDecorator
  * @param {*} value
- * @returns {string | Promise<string>}
+ * @returns {string}
  */
 
 /**
@@ -207,34 +207,34 @@
  */
 
 /**
- * @typedef {PipelinePipeAction<import('#core').Request, import('#core').Response>} MiddlewareAction
+ * @typedef {PipelinePipeAction<import('#core').Request, import('#response').Response>} MiddlewareAction
  */
 
 /**
  * @template {import('#middleware').Middleware} [TMiddleware = *]
- * 
+ *
  * @typedef {string | MiddlewareUsable<TMiddleware>} MiddlewareAssignable
  */
 
 /**
  * @template {import('#middleware').Middleware} [TMiddleware = *]
- * 
+ *
  * @typedef {[middleware: new (...args: *[]) => TMiddleware, ...args: Parameters<TMiddleware['handle']> extends [*, *, ...infer IRest] ? IRest : never]} MiddlewareExecutableAbstract
  */
 
 /**
- * @typedef {PipelinePipeExecutableAction<import('#core').Request, import('#core').Response, MiddlewareAction>} MiddlewareExecutableAction
+ * @typedef {PipelinePipeExecutableAction<import('#core').Request, import('#response').Response, MiddlewareAction>} MiddlewareExecutableAction
  */
 
 /**
  * @template {import('#middleware').Middleware} [TMiddleware = *]
- * 
+ *
  * @typedef {typeof import('#middleware').Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction} MiddlewareUsable
  */
 
 /**
  * @template {*} [TOutput = *]
- * 
+ *
  * @callback PipelineAdvance
  * @returns {Promise<TOutput>}
  */
@@ -242,14 +242,14 @@
 /**
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
- * 
+ *
  * @typedef {PipelinePipeAction<TInput, TOutput> | PipelinePipeEntity<TInput, TOutput> | PipelinePipeExecutable<TInput, TOutput>} PipelinePipe
  */
 
 /**
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
- * 
+ *
  * @typedef {PipelinePipeExecutableAction<TInput, TOutput> | PipelinePipeExecutableEntity<TInput, TOutput>} PipelinePipeExecutable
  */
 
@@ -257,7 +257,7 @@
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
  * @template {PipelinePipeAction<TInput, TOutput>} [TAction = PipelinePipeAction<TInput, TOutput>]
- * 
+ *
  * @typedef {[pipe: TAction, ...args: Parameters<TAction> extends [*, *, ...infer IRest] ? IRest : never]} PipelinePipeExecutableAction
  */
 
@@ -265,14 +265,14 @@
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
  * @template {PipelinePipeEntity<TInput, TOutput>} [TEntity = PipelinePipeEntity<TInput, TOutput>]
- * 
+ *
  * @typedef {[pipe: TEntity, ...args: Parameters<TEntity['handle']> extends [*, *, ...infer IRest] ? IRest : never]} PipelinePipeExecutableEntity
  */
 
 /**
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
- * 
+ *
  * @callback PipelinePipeAction
  * @param {TInput} input
  * @param {PipelineAdvance<TOutput>} next
@@ -283,7 +283,7 @@
 /**
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
- * 
+ *
  * @typedef PipelinePipeEntity
  * @property {PipelinePipeAction<TInput, TOutput>} handle
  */
@@ -291,7 +291,7 @@
 /**
  * @template {*} [TInput = *]
  * @template {*} [TOutput = *]
- * 
+ *
  * @callback PipelinePump
  * @param {TInput} input
  * @returns {TOutput | Promise<TOutput>}
@@ -306,7 +306,7 @@
 
 /**
  * @template {new (...args: *[]) => *} [TController = *]
- * 
+ *
  * @typedef {RouteActionFunction | RouteActionTuple<TController>} RouteAction
  */
 
@@ -316,7 +316,7 @@
 
 /**
  * @template {new (...args: *[]) => *} [TController = *]
- * 
+ *
  * @typedef {[controller: TController, action: keyof {[K in keyof InstanceType<TController>]: InstanceType<TController>[K] extends RouteActionFunction ? K : never}]} RouteActionTuple
  */
 
@@ -379,16 +379,17 @@
  * @property {Buffer} body
  */
 
-export * from '#config';
-export * from '#core';
-export * from '#env';
-export * from '#error';
-export * from '#facade';
-export * from '#mana';
-export * from '#middleware';
-export * from '#provider';
-export * from '#qiwi';
-export * from '#routing';
-export * from '#sarkic';
-export * from '#server';
-export * from '#util';
+export * from "#config";
+export * from "#core";
+export * from "#env";
+export * from "#error";
+export * from "#facade";
+export * from "#mana";
+export * from "#middleware";
+export * from "#provider";
+export * from "#qiwi";
+export * from "#response";
+export * from "#routing";
+export * from "#sarkic";
+export * from "#server";
+export * from "#util";

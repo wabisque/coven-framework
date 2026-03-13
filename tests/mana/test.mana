@@ -24,7 +24,7 @@
     Hello world! If statement here!
 
     @if(true)
-      Hello world! Inner If statement here!
+    Hello world! Inner If statement here!
     @endif
   @elseif (a > 3)
     Hello world! Elseif sub-statement here!
@@ -43,7 +43,7 @@
     @for(let j = 1; j <= 10; j++)
       Inner {{j}} 
       @if(i > 5 && i == j)
-      
+
         @break(main)
       @endif
     @endfor

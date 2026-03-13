@@ -12,9 +12,9 @@ export default class ManaDirective {
    * @constant
    */
   static BRACE_ENDS = {
-    ')': '(',
-    ']': '[',
-    '}': '{',
+    ")": "(",
+    "]": "[",
+    "}": "{",
   };
 
   /**
@@ -38,15 +38,13 @@ export default class ManaDirective {
    * @param {string} [cap = '']
    * @param {number} [priority = 0]
    */
-  constructor(tab, cap = '', priority = 0) {
+  constructor(tab, cap = "", priority = 0) {
     if (new.target == ManaDirective)
-      throw new Error('Cannot instantiate abstract class ManaDirective.');
+      throw new Error("Cannot instantiate abstract class ManaDirective.");
 
-    if (!tab)
-      throw new Error('Tab cannot be an empty string.');
+    if (!tab) throw new Error("Tab cannot be an empty string.");
 
-    if (priority < -1)
-      throw new Error('Priority cannot be less than -1.');
+    if (priority < -1) throw new Error("Priority cannot be less than -1.");
 
     this.tab = tab;
     this.cap = cap;
@@ -55,15 +53,15 @@ export default class ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaEngine} engine 
-   * @param {string} source 
+   * @param {ManaEngine} engine
+   * @param {string} source
    * @param {number} index
    * @param {RegExp?} [breakpoint = null]
    * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
    * @returns {ManaToken?}
    */
   engage(engine, source, index, breakpoint = null, scope = undefined) {
-    throw new Error('Abstract method `engage` must be implemented.');
+    throw new Error("Abstract method `engage` must be implemented.");
   }
 
   /**
@@ -73,6 +71,6 @@ export default class ManaDirective {
    * @returns {boolean}
    */
   test(source, index) {
-    throw new Error('Abstract method `test` must be implemented.');
+    throw new Error("Abstract method `test` must be implemented.");
   }
 }

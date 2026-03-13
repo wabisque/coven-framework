@@ -2,7 +2,7 @@
  * @import { RouteAction } from '#~';
  */
 
-import { RouteBuilder } from '#routing';
+import { RouteBuilder } from "#routing";
 
 /**
  * @template {new (...args: *[]) => *} [TController = *]
@@ -12,7 +12,7 @@ export default class RouteFallbackBuilder extends RouteBuilder {
    * @param {RouteAction<TController>} action
    */
   constructor(action) {
-    super('*', '', action);
+    super("*", "", action);
 
     this._priority = -1;
   }
@@ -23,7 +23,7 @@ export default class RouteFallbackBuilder extends RouteBuilder {
    * @returns {this}
    */
   name(name) {
-    throw new TypeError('Fallback routes cannot be named.')
+    throw new TypeError("Fallback routes cannot be named.");
   }
 
   /**
@@ -32,6 +32,6 @@ export default class RouteFallbackBuilder extends RouteBuilder {
    * @returns {this}
    */
   priority(priority) {
-    throw new TypeError('Fallback routes cannot be prioritized.');
+    throw new TypeError("Fallback routes cannot be prioritized.");
   }
 }

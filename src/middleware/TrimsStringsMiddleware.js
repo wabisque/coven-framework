@@ -1,9 +1,10 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import { Request, Response } from '#core';
+ * @import { Request } from '#core';
+ * @import { Response } from '#response';
  */
 
-import { Middleware } from '#middleware';
+import { Middleware } from "#middleware";
 
 export default class TrimsStringsMiddleware extends Middleware {
   /**
@@ -24,12 +25,10 @@ export default class TrimsStringsMiddleware extends Middleware {
    * @returns {*}
    */
   _trim(value) {
-    if (typeof value == 'string')
-      return value.trim();
+    if (typeof value == "string") return value.trim();
 
-    if (typeof value == 'object' && value) {
-      for (const key in value)
-        value[key] = this._trim(value[key]);
+    if (typeof value == "object" && value) {
+      for (const key in value) value[key] = this._trim(value[key]);
     }
 
     return value;

@@ -1,8 +1,8 @@
 /**
- * @import { Response } from '#core';
+ * @import { Response } from '#response';
  */
 
-import { HttpError, ServerHttpError } from '#error';
+import { HttpError, ServerHttpError } from "#error";
 
 export default class ErrorHandler {
   /**
@@ -10,16 +10,14 @@ export default class ErrorHandler {
    * @returns {Response}
    */
   render(error) {
-    if (error instanceof HttpError)
-      return error.render();
+    if (error instanceof HttpError) return error.render();
 
     if (error instanceof Error) {
       const oldError = error;
 
       error = new ServerHttpError(oldError.message, { cause: oldError });
       error.stack = oldError.stack;
-    } else
-      error = new ServerHttpError(String(error));
+    } else error = new ServerHttpError(String(error));
 
     return error.render();
   }

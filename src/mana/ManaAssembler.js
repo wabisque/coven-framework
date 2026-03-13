@@ -3,8 +3,7 @@
  * @import { ManaEngine } from '#mana';
  */
 
-import { getPrefix } from '#internal/mana.js';
-import { ManaTokenizer } from '#mana';
+import { getPrefix } from "#internal/mana.js";
 
 export default class ManaAssembler {
   /**
@@ -21,18 +20,17 @@ export default class ManaAssembler {
   /**
    * @private
    * @readonly
-   * @type {ManaTokenizer}
+   * @type {readonly ManaToken[]}
    */
-  _tokenizer;
+  _tokens;
 
   /**
    * @param {ManaEngine} engine
-   * @param {string} template
+   * @param {ManaToken[]} tokens
    */
-  constructor(engine, template) {
-    this._tokenizer = new ManaTokenizer(engine, template);
-
-    this._assembly = { code: '', state: {} };
+  constructor(engine, tokens) {
+    this._tokens = tokens;
+    this._assembly = { code: "", state: {} };
     this._done = false;
   }
 
@@ -41,14 +39,13 @@ export default class ManaAssembler {
    */
   assemble() {
     if (!this._done) {
-      const tokens = this._tokenizer.tokenize();
-      const key = getPrefix('$template');
+      const key = getPrefix("$template");
       const namespaces = [];
 
       this._assembly.code += `  if(${key}_executed)\n    throw new Error('Template function already called');\n\n  ${key}_called = true;\n\n  return (async () => {\n    let ${key} = '';`;
 
-      for (let index = 0; index < tokens.length; index++) {
-        const conversion = this._covert(tokens[index], key, 2);
+      for (let index = 0; index < this._tokens.length; index++) {
+        const conversion = this._covert(this._tokens[index], key, 2);
 
         if (Array.isArray(conversion)) {
           this._assembly.code += `\n\n${conversion[0]}`;
@@ -57,11 +54,10 @@ export default class ManaAssembler {
             this._assembly.state[key] = conversion[1][key];
             namespaces.push(key);
           }
-        } else if (conversion)
-          this._assembly.code += `\n\n${conversion}`;
+        } else if (conversion) this._assembly.code += `\n\n${conversion}`;
       }
 
-      this._assembly.code += `\n\n    ${namespaces.map(namespace => `delete ${namespace}`).join('\n    ')}\n\n    return ${key};\n  })();\n`;
+      this._assembly.code += `\n\n    ${namespaces.map((namespace) => `delete ${namespace}`).join("\n    ")}\n\n    return ${key};\n  })();\n`;
       this._assembly.state[`${key}_executed`] = false;
 
       this._done = true;
@@ -78,58 +74,57 @@ export default class ManaAssembler {
    * @returns {(string | [code: string, decorators: Record<string, ManaDecorator[]>])?}
    */
   _covert(token, prefix, indent = 0) {
-    if (!token.value)
-      return null;
+    if (!token.value) return null;
 
-    const spaces = '  '.repeat(indent);
-    
-    if(token.type == 'PHRASE')
-      return `${spaces}${token.value};`;
+    const spaces = "  ".repeat(indent);
 
-    if (token.type == 'EXPRESSION') {
+    if (token.type == "PHRASE") return `${spaces}${token.value};`;
+
+    if (token.type == "EXPRESSION") {
       if (!token.value.decorators.length)
         return `${spaces}${prefix} += (${token.value.code});`;
 
-      const namespace = getPrefix('$decorators');
+      const namespace = getPrefix("$decorators");
 
       return [
-        `${spaces}${prefix} += ${token.value.decorators.reduce((carry, _, index) => `await ${namespace}[${index}](${carry})`, `(${token.value.code})`)};`,
+        `${spaces}${prefix} += ${token.value.decorators.reduce((carry, _, index) => `${namespace}[${index}](${carry})`, `(${token.value.code})`)};`,
         { [namespace]: token.value.decorators },
       ];
     }
 
-    if (token.type == 'BLOCK') {
+    if (token.type == "BLOCK") {
       /** @type {Record<string, ManaDecorator[]>} */
       const decorators = {};
       let code = `${spaces}${token.value.head}`;
 
       for (let index = 0; index < token.value.body.length; index++) {
-        const conversion = this._covert(token.value.body[index], prefix, indent + 1);
+        const conversion = this._covert(
+          token.value.body[index],
+          prefix,
+          indent + 1,
+        );
 
-        code += index == 0 ? '\n' : '\n\n';
+        code += index == 0 ? "\n" : "\n\n";
 
         if (Array.isArray(conversion)) {
           code += conversion[0];
 
-          for (const key in conversion[1])
-            decorators[key] = conversion[1][key];
-        } else if (conversion)
-          code += conversion;
+          for (const key in conversion[1]) decorators[key] = conversion[1][key];
+        } else if (conversion) code += conversion;
       }
 
-      code += `${token.value.body.length ? `\n${spaces}` : ''}${token.value.tail}`;
+      code += `${token.value.body.length ? `\n${spaces}` : ""}${token.value.tail}`;
 
       if (token.tether) {
         for (const link of token.tether) {
           const conversion = this._covert(link, prefix, indent);
 
           if (Array.isArray(conversion)) {
-            code += ' ' + conversion[0].trimStart();
+            code += " " + conversion[0].trimStart();
 
             for (const key in conversion[1])
               decorators[key] = conversion[1][key];
-          } else if (conversion)
-            code += ' ' + conversion.trimStart();
+          } else if (conversion) code += " " + conversion.trimStart();
         }
       }
 

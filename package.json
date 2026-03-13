@@ -27,6 +27,8 @@
     "#provider/*": "./src/provider/*",
     "#qiwi": "./src/qiwi/index.js",
     "#qiwi/*": "./src/qiwi/*",
+    "#response": "./src/response/index.js",
+    "#response/*": "./src/response/*",
     "#routing": "./src/routing/index.js",
     "#routing/*": "./src/routing/*",
     "#sarkic": "./src/sarkic/index.js",
@@ -122,6 +124,15 @@
       "types": "./types/qiwi/*.d.ts",
       "default": "./src/qiwi/*.js"
     },
+    "./response": {
+      "types": "./types/response/index.d.ts",
+      "default": "./src/response/index.js"
+    },
+    "./response/index.js": null,
+    "./response/*": {
+      "types": "./types/response/*.d.ts",
+      "default": "./src/response/*.js"
+    },
     "./routing": {
       "types": "./types/routing/index.d.ts",
       "default": "./src/routing/index.js"
@@ -166,7 +177,8 @@
   ],
   "scripts": {
     "build": "tsc",
-    "watch": "tsc --watch"
+    "watch": "tsc --watch",
+    "format": "npx prettier --write \"**/*.js\""
   },
   "engines": {
     "node": ">=25.6.0"

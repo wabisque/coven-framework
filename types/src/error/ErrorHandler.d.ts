@@ -10,5 +10,5 @@ export default class ErrorHandler {
      */
     handle(error: any): Response;
 }
-import type { Response } from '#core';
+import type { Response } from '#response';
 //# sourceMappingURL=ErrorHandler.d.ts.map

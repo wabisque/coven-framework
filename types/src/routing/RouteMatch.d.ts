@@ -47,9 +47,9 @@ export default class RouteMatch {
     _fetchMiddlewarePipes(app: Application): PipelinePipe<Request, Response>[];
 }
 import type { HttpMethod } from '#~';
-import type Request from '#core/Request.js';
-import Response from '#core/Response.js';
-import type Application from '#core/Application.js';
+import type { Request } from '#core';
+import { Response } from "#response";
+import type { Application } from '#core';
 import type { PipelinePipe } from '#~';
-import type Route from '#routing/Route.js';
+import type { Route } from '#routing';
 //# sourceMappingURL=RouteMatch.d.ts.map

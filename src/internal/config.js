@@ -1,5 +1,5 @@
-import { Configuration } from '#config';
-import { getApp } from '#internal/app.js';
+import { Configuration } from "#config";
+import { getApp } from "#internal/app.js";
 
 /**
  * @returns {Configuration}

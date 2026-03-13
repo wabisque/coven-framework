@@ -2,9 +2,9 @@
  * @import { Application } from '#core';
  */
 
-import { readFile } from 'node:fs/promises';
+import { readFileSync } from "node:fs";
 
-import { EnvironmentParser } from '#env';
+import { EnvironmentParser } from "#env";
 
 export default class Environment {
   /**
@@ -48,7 +48,9 @@ export default class Environment {
    * @returns {Record<string, (boolean | number | string)?>}
    */
   except(...keys) {
-    return this._gather(...Object.keys(process.env).filter(key => !keys.includes(key)));
+    return this._gather(
+      ...Object.keys(process.env).filter((key) => !keys.includes(key)),
+    );
   }
 
   /**
@@ -72,18 +74,16 @@ export default class Environment {
   }
 
   /**
-   * @returns {Promise<void>}
+   * @returns {void}
    */
-  async load() {
-    if (this._loaded)
-      throw new Error('Environment already loaded.');
+  load() {
+    if (this._loaded) throw new Error("Environment already loaded.");
 
-    const source = await readFile(new URL(this._app.envPath));
-    const parser = new EnvironmentParser(source.toString());
+    const source = readFileSync(new URL(this._app.envPath), "utf-8");
+    const parser = new EnvironmentParser(source);
     const record = parser.parse();
 
-    for (const key in record)
-      process.env[key] = record[key];
+    for (const key in record) process.env[key] = record[key];
 
     this._loaded = true;
   }
@@ -102,8 +102,7 @@ export default class Environment {
    * @returns {(boolean | number | string)?}
    */
   _convert(value) {
-    if (value == null)
-      return null;
+    if (value == null) return null;
 
     switch (true) {
       case /^true|\(true\)$/i.test(value):
@@ -111,7 +110,7 @@ export default class Environment {
       case /^false|\(false\)$/i.test(value):
         return false;
       case /^empty|\(empty\)$/i.test(value):
-        return '';
+        return "";
       case /^null|\(null\)$/i.test(value):
         return null;
       case /^[-+]?(\d+\.?\d*|\d*\.\d+)(e[+-]?\d+)?$/i.test(value):
@@ -127,10 +126,10 @@ export default class Environment {
    * @returns {Record<string, (boolean | number | string)?>}
    */
   _gather(...keys) {
-    const result = /** @type {Record<string, (boolean | number | string)?>} */ ({});
+    const result =
+      /** @type {Record<string, (boolean | number | string)?>} */ ({});
 
-    for (const key of keys)
-      result[key] = this.get(key);
+    for (const key of keys) result[key] = this.get(key);
 
     return result;
   }

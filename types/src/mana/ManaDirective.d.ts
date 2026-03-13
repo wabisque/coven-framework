@@ -11,9 +11,9 @@ export default class ManaDirective {
      * @constant
      */
     static readonly BRACE_ENDS: {
-        ')': string;
-        ']': string;
-        '}': string;
+        ")": string;
+        "]": string;
+        "}": string;
     };
     /**
      * @param {string} tab

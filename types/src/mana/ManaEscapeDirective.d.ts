@@ -13,7 +13,7 @@ export default class ManaEscapeDirective extends ManaDirective {
      */
     override engage(engine: ManaEngine, source: string, index: number): ManaPlainToken | null;
 }
-import { ManaDirective } from '#mana';
+import { ManaDirective } from "#mana";
 import type { ManaEngine } from '#mana';
 import type { ManaPlainToken } from '#~';
 //# sourceMappingURL=ManaEscapeDirective.d.ts.map

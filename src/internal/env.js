@@ -1,5 +1,5 @@
-import { Environment } from '#env';
-import { getApp } from '#internal/app.js';
+import { Environment } from "#env";
+import { getApp } from "#internal/app.js";
 
 /**
  * @returns {Environment}

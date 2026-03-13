@@ -42,9 +42,9 @@ export default class Environment {
      */
     has(key: string): boolean;
     /**
-     * @returns {Promise<void>}
+     * @returns {void}
      */
-    load(): Promise<void>;
+    load(): void;
     /**
      * @param {[key: string, ...others: string[]]} keys
      * @returns {Record<string, (boolean | number | string)?>}

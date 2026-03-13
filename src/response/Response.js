@@ -1,10 +1,8 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- * 
+ *
  * @import { HttpStatusCode } from '#~';
  */
-
-import { toBuffer } from '#util';
 
 export default class Response {
   /**
@@ -33,20 +31,6 @@ export default class Response {
     this.status = status;
     this.headers = headers;
 
-    this.headers['content-length'] ??= this.body.byteLength;
-  }
-
-  /**
-   * @param {*} [body = null]
-   * @param {HttpStatusCode} [status]
-   * @param {OutgoingHttpHeaders} [headers = {}]
-   */
-  static from(body = null, status = undefined, headers = {}) {
-    const buffer = toBuffer(body);
-
-    headers['content-length'] = buffer.length;
-    headers['content-type'] = typeof body == 'string' || body instanceof Buffer ? 'text/plain' : 'application/json';
-
-    return new Response(buffer, status, headers);
+    this.headers["content-length"] ??= this.body.byteLength;
   }
 }

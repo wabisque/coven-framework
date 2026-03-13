@@ -1,14 +1,13 @@
 /**
  * @import { CreateContextOptions } from 'node:vm';
- * 
- * @import { ManaRenderFunction } from '#~';
+ *
+ * @import { ManaAssembly, ManaRenderFunction } from '#~';
  * @import { ManaEngine } from '#mana';
  */
 
-import { compileFunction, createContext } from 'node:vm';
+import { compileFunction, createContext } from "node:vm";
 
-import { ManaAssembler } from '#mana';
-import { clone } from '#util';
+import { clone } from "#util";
 
 export default class ManaCompiler {
   /**
@@ -25,9 +24,9 @@ export default class ManaCompiler {
   /**
    * @private
    * @readonly
-   * @type {ManaAssembler}
+   * @type {Readonly<ManaAssembly>}
    */
-  _assembler;
+  _assembly;
   /**
    * @private
    * @readonly
@@ -57,19 +56,19 @@ export default class ManaCompiler {
   _render;
 
   /**
-   * 
-   * @param {ManaEngine} engine 
-   * @param {string} template 
-   * @param {Record<string, *>} [data = {}] 
+   *
+   * @param {ManaEngine} engine
+   * @param {ManaAssembly} assembly
+   * @param {Record<string, *>} data
    */
-  constructor(engine, template, data = undefined) {
+  constructor(engine, assembly, data) {
     for (const key in data) {
       if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(key))
         throw new Error(`Invalid data field name "${key}".`);
     }
 
     this._engine = engine;
-    this._assembler = new ManaAssembler(this._engine, template);
+    this._assembly = assembly;
     this._data = clone(data) ?? {};
 
     this._done = false;
@@ -77,16 +76,14 @@ export default class ManaCompiler {
 
   compile() {
     if (!this._func) {
-      const { code, state } = this._assembler.assemble();
+      const { code, state } = this._assembly;
       const dependencies = this._engine.inject(state);
-      const func = compileFunction(
-        code,
-        undefined,
-        {
-          parsingContext: createContext(this._data, ManaCompiler.CONTEXT_OPTIONS),
-          contextExtensions: [createContext(dependencies, ManaCompiler.CONTEXT_OPTIONS)],
-        }
-      );
+      const func = compileFunction(code, undefined, {
+        parsingContext: createContext(this._data, ManaCompiler.CONTEXT_OPTIONS),
+        contextExtensions: [
+          createContext(dependencies, ManaCompiler.CONTEXT_OPTIONS),
+        ],
+      });
 
       this._func = async () => {
         if (this._render == null) {
@@ -96,7 +93,18 @@ export default class ManaCompiler {
           try {
             this._render = await Promise.race([
               func(),
-              new Promise((_, reject) => timeoutHandle = setTimeout(() => reject(new Error(`Template rendering timed out after ${this._engine.maxTimeout}ms`)), this._engine.maxTimeout)),
+              new Promise(
+                (_, reject) =>
+                  (timeoutHandle = setTimeout(
+                    () =>
+                      reject(
+                        new Error(
+                          `Template rendering timed out after ${this._engine.maxTimeout}ms`,
+                        ),
+                      ),
+                    this._engine.maxTimeout,
+                  )),
+              ),
             ]);
           } catch (error) {
             this._error = /** @type {Error} */ (error);
@@ -105,10 +113,9 @@ export default class ManaCompiler {
           }
         }
 
-        if (this._error)
-          throw this._error;
+        if (this._error) throw this._error;
 
-        return this._render ?? '';
+        return this._render ?? "";
       };
     }
 

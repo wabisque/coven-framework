@@ -13,6 +13,11 @@ export default class Request {
     readonly app: Application;
     /**
      * @readonly
+     * @type {Readonly<Buffer>}
+     */
+    readonly body: Readonly<Buffer>;
+    /**
+     * @readonly
      * @type {DataBag}
      */
     readonly cache: DataBag;
@@ -62,12 +67,6 @@ export default class Request {
      */
     readonly url: string;
     /**
-     * @private
-     * @readonly
-     * @type {Readonly<Buffer>}
-     */
-    private readonly body;
-    /**
      * @readonly
      * @type {string}
      */
@@ -105,7 +104,7 @@ export default class Request {
     only(key: string, ...others: string[]): Record<string, any>;
 }
 import type { Application } from '#core';
-import { DataBag } from '#util';
+import { DataBag } from "#util";
 import type { IncomingHttpHeaders } from 'node:http';
 import type { HttpMethod } from '#~';
 import type { RouteMatch } from '#routing';

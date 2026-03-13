@@ -5,5 +5,5 @@ export default class ServerHttpError extends HttpError {
      */
     constructor(message?: string, options?: ErrorOptions);
 }
-import { HttpError } from '#error';
+import { HttpError } from "#error";
 //# sourceMappingURL=ServerHttpError.d.ts.map

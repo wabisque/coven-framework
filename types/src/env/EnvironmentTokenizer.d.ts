@@ -4,19 +4,19 @@ export default class EnviromentTokenizer {
      * @constant
      */
     static readonly BRACED_PATHS: {
-        ':': string;
-        '-': string;
-        '+': string;
-        '}': string;
+        ":": string;
+        "-": string;
+        "+": string;
+        "}": string;
     };
     /**
      * @readonly
      * @constant
      */
     static readonly GENERAL_PATHS: {
-        '\\': string;
+        "\\": string;
         $: string;
-        '': string;
+        "": string;
     };
     /**
      * @readonly

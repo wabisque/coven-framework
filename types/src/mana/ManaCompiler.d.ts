@@ -7,16 +7,16 @@ export default class ManaCompiler {
     /**
      *
      * @param {ManaEngine} engine
-     * @param {string} template
-     * @param {Record<string, *>} [data = {}]
+     * @param {ManaAssembly} assembly
+     * @param {Record<string, *>} data
      */
-    constructor(engine: ManaEngine, template: string, data?: Record<string, any>);
+    constructor(engine: ManaEngine, assembly: ManaAssembly, data: Record<string, any>);
     /**
      * @private
      * @readonly
-     * @type {ManaAssembler}
+     * @type {Readonly<ManaAssembly>}
      */
-    private readonly _assembler;
+    private readonly _assembly;
     /**
      * @private
      * @readonly
@@ -50,4 +50,5 @@ export default class ManaCompiler {
 import type { ManaRenderFunction } from '#~';
 import type { CreateContextOptions } from 'node:vm';
 import type { ManaEngine } from '#mana';
+import type { ManaAssembly } from '#~';
 //# sourceMappingURL=ManaCompiler.d.ts.map
