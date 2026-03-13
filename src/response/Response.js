@@ -31,6 +31,6 @@ export default class Response {
     this.status = status;
     this.headers = headers;
 
-    this.headers["content-length"] ??= this.body.byteLength;
+    this.headers['content-length'] ??= this.body.byteLength;
   }
 }

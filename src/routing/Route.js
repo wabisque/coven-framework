@@ -2,8 +2,8 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
  */
 
-import { SarkicParser } from "#sarkic";
-import { trimHttpPath } from "#util";
+import { SarkicParser } from '#sarkic';
+import { trimHttpPath } from '#util';
 
 /**
  * @template {new (...args: *[]) => *} [TController = *]
@@ -68,7 +68,7 @@ export default class Route {
   ) {
     const parseResult = new SarkicParser(signature).parse();
 
-    if (priority < -1) throw new Error("Priority cannot be less than -1.");
+    if (priority < -1) throw new Error('Priority cannot be less than -1.');
 
     this.methods = this._sanitizeMethods(methods);
     this.signature = parseResult.signature;
@@ -87,9 +87,9 @@ export default class Route {
    * @returns {Record<string, string>?}
    */
   matches(method, url) {
-    if (this.methods == "*" || this.methods.includes(method)) {
+    if (this.methods == '*' || this.methods.includes(method)) {
       const match = this.regexp.exec(
-        trimHttpPath(new URL(url, "file://").pathname),
+        trimHttpPath(new URL(url, 'file://').pathname),
       );
 
       if (match) {
@@ -112,7 +112,7 @@ export default class Route {
    * @returns {'*' | [HttpMethod, ...HttpMethod[]]}
    */
   _sanitizeMethods(methods) {
-    if (typeof methods == "string") return methods;
+    if (typeof methods == 'string') return methods;
 
     /**
      * @type {[HttpMethod, ...HttpMethod[]]}

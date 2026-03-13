@@ -5,5 +5,5 @@ export default class NotFoundHttpError extends HttpError {
      */
     constructor(message?: string, options?: ErrorOptions);
 }
-import { HttpError } from "#error";
+import { HttpError } from '#error';
 //# sourceMappingURL=NotFoundHttpError.d.ts.map

@@ -1,4 +1,4 @@
-import { clone } from "#util";
+import { clone } from '#util';
 
 export default class DataBag {
   /**
@@ -100,11 +100,11 @@ export default class DataBag {
   _dig(key, scope = this._values) {
     if (key in scope) return clone(scope[key]);
 
-    if (key.includes(".")) {
-      const [head, ...trail] = key.split(".");
+    if (key.includes('.')) {
+      const [head, ...trail] = key.split('.');
 
-      if (head in scope && typeof scope[head] == "object" && scope[head])
-        return this._dig(trail.join("."), scope[head]);
+      if (head in scope && typeof scope[head] == 'object' && scope[head])
+        return this._dig(trail.join('.'), scope[head]);
     }
 
     return undefined;
@@ -118,14 +118,14 @@ export default class DataBag {
    * @returns {void}
    */
   _insert(key, value, initialScope = this._values) {
-    const splits = key.split(".");
+    const splits = key.split('.');
     const tail = /** @type {string} */ (splits.pop());
     let scope = initialScope;
 
     for (let index = 0; index < splits.length; index++) {
       const split = splits[index];
 
-      if (!(split in scope && typeof scope[split] == "object" && scope[split]))
+      if (!(split in scope && typeof scope[split] == 'object' && scope[split]))
         scope[split] = {};
 
       const keys = Object.keys(scope[split]).concat(splits[index + 1] ?? tail);
@@ -133,7 +133,7 @@ export default class DataBag {
         (key) =>
           /^[1-9]\d*$/.test(key) &&
           keys.some(
-            (otherKey) => key == "0" || Number(key) - Number(otherKey) == 1,
+            (otherKey) => key == '0' || Number(key) - Number(otherKey) == 1,
           ),
       );
 

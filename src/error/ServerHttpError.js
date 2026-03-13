@@ -1,4 +1,4 @@
-import { HttpError } from "#error";
+import { HttpError } from '#error';
 
 export default class ServerHttpError extends HttpError {
   /**

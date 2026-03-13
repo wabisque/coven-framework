@@ -4,7 +4,7 @@
  * @import { Response } from '#response';
  */
 
-import { Middleware } from "#middleware";
+import { Middleware } from '#middleware';
 
 export default class ParsesJsonBodyMiddleware extends Middleware {
   /**
@@ -15,13 +15,13 @@ export default class ParsesJsonBodyMiddleware extends Middleware {
    */
   async handle(request, next) {
     if (
-      /application\/json/i.test(request.headers["content-type"] ?? "") &&
+      /application\/json/i.test(request.headers['content-type'] ?? '') &&
       request.content.length
     ) {
       const value = JSON.parse(request.content);
 
       request.input.merge(
-        typeof value == "object" && value && !Array.isArray(value)
+        typeof value == 'object' && value && !Array.isArray(value)
           ? value
           : { value },
       );

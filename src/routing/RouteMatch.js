@@ -4,9 +4,9 @@
  * @import { Route } from '#routing';
  */
 
-import { Middleware, MiddlewareHandler } from "#middleware";
-import { GenericResponse, Response } from "#response";
-import { Pipeline } from "#util";
+import { Middleware, MiddlewareHandler } from '#middleware';
+import { GenericResponse, Response } from '#response';
+import { Pipeline } from '#util';
 
 export default class RouteMatch {
   /**
@@ -70,8 +70,8 @@ export default class RouteMatch {
       async (request) => {
         const response = await (Array.isArray(this._route.action)
           ? request.app
-              .make(this._route.action[0])
-              [this._route.action[1]](request)
+            .make(this._route.action[0])
+          [this._route.action[1]](request)
           : this._route.action(request));
 
         return response instanceof Response
@@ -95,7 +95,7 @@ export default class RouteMatch {
     const pipes = [];
 
     for (const assignable of this._route.middleware) {
-      if (typeof assignable == "string")
+      if (typeof assignable == 'string')
         usables.push(...middlewareHandler.resolve(assignable));
       else usables.push(assignable);
     }
@@ -114,24 +114,24 @@ export default class RouteMatch {
 
       if (Middleware.isPrototypeOf(middleware)) {
         const instance = app.make(
-          /** @type {typeof Middleware} */ (middleware),
+          /** @type {typeof Middleware} */(middleware),
         );
 
         pipes.push(
           args
             ? /** @type {PipelinePipeExecutableEntity<Request, Response>} */ ([
-                instance,
-                ...args,
-              ])
+              instance,
+              ...args,
+            ])
             : instance,
         );
       } else
         pipes.push(
           args
             ? /** @type {PipelinePipeExecutableAction<Request, Response>} */ ([
-                middleware,
-                ...args,
-              ])
+              middleware,
+              ...args,
+            ])
             : /** @type {MiddlewareAction} */ (middleware),
         );
     }

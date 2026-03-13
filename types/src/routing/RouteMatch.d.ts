@@ -48,7 +48,7 @@ export default class RouteMatch {
 }
 import type { HttpMethod } from '#~';
 import type { Request } from '#core';
-import { Response } from "#response";
+import { Response } from '#response';
 import type { Application } from '#core';
 import type { PipelinePipe } from '#~';
 import type { Route } from '#routing';

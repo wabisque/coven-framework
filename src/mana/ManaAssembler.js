@@ -3,7 +3,7 @@
  * @import { ManaEngine } from '#mana';
  */
 
-import { getPrefix } from "#internal/mana.js";
+import { getPrefix } from '#internal/mana.js';
 
 export default class ManaAssembler {
   /**
@@ -25,12 +25,16 @@ export default class ManaAssembler {
   _tokens;
 
   /**
-   * @param {ManaEngine} engine
    * @param {ManaToken[]} tokens
    */
-  constructor(engine, tokens) {
+  constructor(tokens) {
     this._tokens = tokens;
-    this._assembly = { code: "", state: {} };
+
+    this._assembly = {
+      prefix: getPrefix('$template'),
+      code: '',
+      state: {},
+    };
     this._done = false;
   }
 
@@ -39,13 +43,13 @@ export default class ManaAssembler {
    */
   assemble() {
     if (!this._done) {
-      const key = getPrefix("$template");
+      const prefix = this._assembly.prefix;
       const namespaces = [];
 
-      this._assembly.code += `  if(${key}_executed)\n    throw new Error('Template function already called');\n\n  ${key}_called = true;\n\n  return (async () => {\n    let ${key} = '';`;
+      this._assembly.code += `  return (async () => {\n    let ${prefix} = '';`;
 
       for (let index = 0; index < this._tokens.length; index++) {
-        const conversion = this._covert(this._tokens[index], key, 2);
+        const conversion = this._covert(this._tokens[index], prefix, 2);
 
         if (Array.isArray(conversion)) {
           this._assembly.code += `\n\n${conversion[0]}`;
@@ -57,8 +61,7 @@ export default class ManaAssembler {
         } else if (conversion) this._assembly.code += `\n\n${conversion}`;
       }
 
-      this._assembly.code += `\n\n    ${namespaces.map((namespace) => `delete ${namespace}`).join("\n    ")}\n\n    return ${key};\n  })();\n`;
-      this._assembly.state[`${key}_executed`] = false;
+      this._assembly.code += `\n\n    ${namespaces.map((namespace) => `delete ${namespace}`).join('\n    ')}\n\n    return ${prefix};\n  })();\n`;
 
       this._done = true;
     }
@@ -76,15 +79,15 @@ export default class ManaAssembler {
   _covert(token, prefix, indent = 0) {
     if (!token.value) return null;
 
-    const spaces = "  ".repeat(indent);
+    const spaces = '  '.repeat(indent);
 
-    if (token.type == "PHRASE") return `${spaces}${token.value};`;
+    if (token.type == 'PHRASE') return `${spaces}${token.value};`;
 
-    if (token.type == "EXPRESSION") {
+    if (token.type == 'EXPRESSION') {
       if (!token.value.decorators.length)
         return `${spaces}${prefix} += (${token.value.code});`;
 
-      const namespace = getPrefix("$decorators");
+      const namespace = getPrefix('$decorators');
 
       return [
         `${spaces}${prefix} += ${token.value.decorators.reduce((carry, _, index) => `${namespace}[${index}](${carry})`, `(${token.value.code})`)};`,
@@ -92,7 +95,7 @@ export default class ManaAssembler {
       ];
     }
 
-    if (token.type == "BLOCK") {
+    if (token.type == 'BLOCK') {
       /** @type {Record<string, ManaDecorator[]>} */
       const decorators = {};
       let code = `${spaces}${token.value.head}`;
@@ -104,7 +107,7 @@ export default class ManaAssembler {
           indent + 1,
         );
 
-        code += index == 0 ? "\n" : "\n\n";
+        code += index == 0 ? '\n' : '\n\n';
 
         if (Array.isArray(conversion)) {
           code += conversion[0];
@@ -113,18 +116,18 @@ export default class ManaAssembler {
         } else if (conversion) code += conversion;
       }
 
-      code += `${token.value.body.length ? `\n${spaces}` : ""}${token.value.tail}`;
+      code += `${token.value.body.length ? `\n${spaces}` : ''}${token.value.tail}`;
 
       if (token.tether) {
         for (const link of token.tether) {
           const conversion = this._covert(link, prefix, indent);
 
           if (Array.isArray(conversion)) {
-            code += " " + conversion[0].trimStart();
+            code += ' ' + conversion[0].trimStart();
 
             for (const key in conversion[1])
               decorators[key] = conversion[1][key];
-          } else if (conversion) code += " " + conversion.trimStart();
+          } else if (conversion) code += ' ' + conversion.trimStart();
         }
       }
 

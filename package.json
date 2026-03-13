@@ -177,8 +177,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "watch": "tsc --watch",
-    "format": "npx prettier --write \"**/*.js\""
+    "watch": "tsc --watch"
   },
   "engines": {
     "node": ">=25.6.0"

@@ -272,5 +272,5 @@ import type { ManaToken } from '#~';
 import type { ManaRenderFunction } from '#~';
 import type { ManaDirective } from '#mana';
 import type { ManaBlockDirective } from '#mana';
-import { ManaView } from "#mana";
+import { ManaView } from '#mana';
 //# sourceMappingURL=ManaEngine.d.ts.map

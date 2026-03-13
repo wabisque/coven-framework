@@ -5,11 +5,11 @@
  * @import { Application } from '#core';
  */
 
-import { createServer } from "node:http";
+import { createServer } from 'node:http';
 
-import { Request } from "#core";
-import { runInContext } from "#internal/context.js";
-import { Router } from "#routing";
+import { Request } from '#core';
+import { runInContext } from '#internal/context.js';
+import { Router } from '#routing';
 
 export default class HttpServer {
   /**
@@ -36,8 +36,8 @@ export default class HttpServer {
       for await (const chunk of req) chunks.push(chunk);
 
       const message = {
-        url: req.url ?? "",
-        method: /** @type {HttpMethod} */ (req.method) ?? "HEAD",
+        url: req.url ?? '',
+        method: /** @type {HttpMethod} */ (req.method) ?? 'HEAD',
         headers: /** @type {Readonly<IncomingHttpHeaders>} */ (req.headers),
         body: Buffer.concat(chunks),
       };

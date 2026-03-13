@@ -85,7 +85,7 @@ export default class Pipeline {
       args.push(...trail);
     }
 
-    return await (typeof pipe == "function"
+    return await (typeof pipe == 'function'
       ? pipe(...args)
       : pipe.handle(...args));
   }

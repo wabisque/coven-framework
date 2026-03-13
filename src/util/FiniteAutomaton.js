@@ -2,7 +2,7 @@
  * @import { FiniteAutomatonTransition } from '#~';
  */
 
-import { clone } from "#util";
+import { clone } from '#util';
 
 /**
  * @template {Object} [TContext = *]

@@ -3,10 +3,10 @@
  * @import { ManaBlockDirective, ManaDirective } from '#mana';
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-import { ManaAssembler, ManaCompiler, ManaTokenizer, ManaView } from "#mana";
+import { ManaAssembler, ManaCompiler, ManaTokenizer, ManaView } from '#mana';
 
 export default class ManaEngine {
   /**
@@ -61,7 +61,7 @@ export default class ManaEngine {
   assemble(source) {
     const tokens = Array.isArray(source) ? source : this.tokenize(source);
 
-    return new ManaAssembler(this, tokens).assemble();
+    return new ManaAssembler(tokens).assemble();
   }
 
   /**
@@ -80,7 +80,7 @@ export default class ManaEngine {
    * @returns {ManaRenderFunction}
    */
   compile(source, data = {}) {
-    const assembly = typeof source == "object" ? source : this.assemble(source);
+    const assembly = typeof source == 'object' ? source : this.assemble(source);
 
     return new ManaCompiler(this, assembly, data).compile();
   }
@@ -108,11 +108,11 @@ export default class ManaEngine {
    */
   load(path) {
     if (!/^[A-Za-z-_$\d\s]+(\.[A-Za-z-_$\d\s]+)*$/.test(path))
-      throw new Error(`Invalid view path "${path}".`);
+      throw new Error(`Invalid view path '${path}'.`);
 
     return readFileSync(
-      new URL(join(this._path, path.split(".").join("/") + ".mana")),
-      "utf8",
+      new URL(join(this._path, path.split('.').join('/') + '.mana')),
+      'utf8',
     );
   }
 
@@ -122,11 +122,11 @@ export default class ManaEngine {
    */
   provide(dependencies) {
     if (!Object.keys(dependencies).length)
-      throw new Error("Empty dependencies object.");
+      throw new Error('Empty dependencies object.');
 
     for (const name in dependencies) {
       if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(name))
-        throw new Error(`Invalid dependency name "${name}".`);
+        throw new Error(`Invalid dependency name '${name}'.`);
 
       this._dependencies[name] = dependencies[name];
     }
@@ -244,7 +244,7 @@ export default class ManaEngine {
     const scoped = scope != this._directives;
     const token = scope.reduce((carry, directive) => {
       const priority = carry?.priority ?? 0;
-      const specificity = carry && "tab" in carry ? carry.tab.length : 0;
+      const specificity = carry && 'tab' in carry ? carry.tab.length : 0;
       const check =
         directive.test(source, index) &&
         ((priority >= 0 &&
@@ -260,20 +260,20 @@ export default class ManaEngine {
           scoped ? breakpoint : null,
           scoped
             ? /** @type {[ManaBlockDirective, ...ManaBlockDirective[]]} */ (
-                scope
-              )
+              scope
+            )
             : undefined,
         );
 
         if (token) {
-          if (token.type === "BLOCK") token.scoped = scoped;
+          if (token.type === 'BLOCK') token.scoped = scoped;
 
           return token;
         }
       }
 
       return carry;
-    }, /** @type {ManaToken?} */ (null));
+    }, /** @type {ManaToken?} */(null));
 
     return token;
   }

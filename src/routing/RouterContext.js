@@ -2,7 +2,7 @@
  * @import { MiddlewareAssignable, RouteGroup } from '#~';
  */
 
-import { trimHttpPath } from "#util";
+import { trimHttpPath } from '#util';
 
 export default class RouterContext {
   /**
@@ -25,7 +25,7 @@ export default class RouterContext {
       if (group.middleware) carry.push(...group.middleware);
 
       return carry;
-    }, /** @type {MiddlewareAssignable[]} */ ([]));
+    }, /** @type {MiddlewareAssignable[]} */([]));
   }
 
   /**
@@ -33,7 +33,7 @@ export default class RouterContext {
    * @type {string}
    */
   get name() {
-    return this._stack.reduce((carry, group) => carry + (group.name ?? ""), "");
+    return this._stack.reduce((carry, group) => carry + (group.name ?? ''), '');
   }
 
   /**
@@ -44,8 +44,8 @@ export default class RouterContext {
     return this._stack.reduce(
       (acc, group) =>
         acc +
-        (typeof group.prefix == "string" ? trimHttpPath(group.prefix) : ""),
-      "",
+        (typeof group.prefix == 'string' ? trimHttpPath(group.prefix) : ''),
+      '',
     );
   }
 

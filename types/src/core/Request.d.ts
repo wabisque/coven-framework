@@ -104,7 +104,7 @@ export default class Request {
     only(key: string, ...others: string[]): Record<string, any>;
 }
 import type { Application } from '#core';
-import { DataBag } from "#util";
+import { DataBag } from '#util';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { HttpMethod } from '#~';
 import type { RouteMatch } from '#routing';

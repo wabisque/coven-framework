@@ -2,7 +2,7 @@
  * @import { FiniteAutomatonTransition, SarkicContext, SarkicToken } from '#~';
  */
 
-import { FiniteAutomaton } from "#util";
+import { FiniteAutomaton } from '#util';
 
 export default class SarkicTokenizer {
   /**
@@ -10,27 +10,27 @@ export default class SarkicTokenizer {
    * @constant
    */
   static BRACE_ENDS = {
-    ")": "(",
-    "]": "[",
+    ')': '(',
+    ']': '[',
   };
   /**
    * @readonly
    * @constant
    */
   static GENERAL_PATHS = {
-    "/": "SEPARATOR",
-    "\\": "ESCAPE",
-    "{": "PARAMETER",
-    "": "END",
+    '/': 'SEPARATOR',
+    '\\': 'ESCAPE',
+    '{': 'PARAMETER',
+    '': 'END',
   };
   /**
    * @readonly
    * @constant
    */
   static PARAMETER_PATHS = {
-    ":": "PARAMETER_REGEXP",
-    "?": "PARAMETER_OPTIONAL",
-    "}": "PARAMETER_END",
+    ':': 'PARAMETER_REGEXP',
+    '?': 'PARAMETER_OPTIONAL',
+    '}': 'PARAMETER_END',
   };
   /**
    * @readonly
@@ -38,24 +38,24 @@ export default class SarkicTokenizer {
    */
   static TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    LITERAL: (context, char = "") => {
-      context.type = "LITERAL";
+    LITERAL: (context, char = '') => {
+      context.type = 'LITERAL';
 
       if (char in this.GENERAL_PATHS) return this._converge(context, char);
 
       context.value = context.source += char;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    SEPARATOR: (context, char = "") => {
-      context.type = "SEPARATOR";
+    SEPARATOR: (context, char = '') => {
+      context.type = 'SEPARATOR';
 
-      if (char != "/") return this._converge(context, char);
+      if (char != '/') return this._converge(context, char);
 
       context.source += char;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    ESCAPE: (context, char = "", state = null) => {
-      context.type = "ESCAPE";
+    ESCAPE: (context, char = '', state = null) => {
+      context.type = 'ESCAPE';
 
       if (context.value) return this._converge(context, char);
 
@@ -65,45 +65,45 @@ export default class SarkicTokenizer {
       context.value += char;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER: (context, char = "") => {
-      context.type = "PARAMETER";
+    PARAMETER: (context, char = '') => {
+      context.type = 'PARAMETER';
 
-      if (!/[A-Za-z_$\s]/.test(char)) throw new Error(`Unexpected "${char}"`);
+      if (!/[A-Za-z_$\s]/.test(char)) throw new Error(`Unexpected '${char}'`);
 
       const valid = /[A-Za-z_$]/.test(char);
 
       context.source += char;
-      context.value += valid ? char : "";
+      context.value += valid ? char : '';
 
-      return valid ? "PARAMETER_NAME" : null;
+      return valid ? 'PARAMETER_NAME' : null;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER_NAME: (context, char = "") => {
+    PARAMETER_NAME: (context, char = '') => {
       if (!/[A-Za-z_$:?}\d\s]/.test(char))
-        throw new Error(`Unexpected "${char}"`);
+        throw new Error(`Unexpected '${char}'`);
 
       const change = /\s/.test(char)
-        ? "PARAMETER_NAME_END"
+        ? 'PARAMETER_NAME_END'
         : this.PARAMETER_PATHS[
             /** @type {keyof typeof this.PARAMETER_PATHS} */ (char)
-          ];
+        ];
 
       if (
         change &&
         context.tokens.some(
-          (token) => token.type == "PARAMETER" && token.value == context.value,
+          (token) => token.type == 'PARAMETER' && token.value == context.value,
         )
       )
-        throw new Error(`Duplicate parameter: "${context.value}"`);
+        throw new Error(`Duplicate parameter: '${context.value}'`);
 
       context.source += char;
-      context.value += change ? "" : char;
+      context.value += change ? '' : char;
 
       return change;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER_NAME_END: (context, char = "") => {
-      if (!/[:?}\s]/.test(char)) throw new Error(`Unexpected "${char}"`);
+    PARAMETER_NAME_END: (context, char = '') => {
+      if (!/[:?}\s]/.test(char)) throw new Error(`Unexpected '${char}'`);
 
       context.source += char;
 
@@ -112,40 +112,40 @@ export default class SarkicTokenizer {
       ];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER_REGEXP: (context, char = "") => {
-      if (!/[(\s]/.test(char)) throw new Error(`Unexpected "${char}"`);
+    PARAMETER_REGEXP: (context, char = '') => {
+      if (!/[(\s]/.test(char)) throw new Error(`Unexpected '${char}'`);
 
-      const braced = char == "(";
+      const braced = char == '(';
 
       context.source += char;
-      context.regexp += braced ? char : "";
+      context.regexp += braced ? char : '';
 
-      return braced ? "PARAMETER_REGEXP_VALUE" : null;
+      return braced ? 'PARAMETER_REGEXP_VALUE' : null;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER_REGEXP_VALUE: (context, char = "") => {
+    PARAMETER_REGEXP_VALUE: (context, char = '') => {
       context.source += char;
       context.regexp += char;
 
-      if (char == ")" && !context.braces) return "PARAMETER_REGEXP_END";
+      if (char == ')' && !context.braces) return 'PARAMETER_REGEXP_END';
 
       const brace = context.braces.slice(-1);
 
-      if (/[)\]]/.test(char) && !brace) throw new Error(`Unexpected "${char}"`);
+      if (/[)\]]/.test(char) && !brace) throw new Error(`Unexpected '${char}'`);
 
-      if (brace == "\\") context.braces = context.braces.slice(0, -1);
+      if (brace == '\\') context.braces = context.braces.slice(0, -1);
       else if (/[[()\]\\]/.test(char)) {
         if (
           brace ==
           this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)]
         )
           context.braces = context.braces.slice(0, -1);
-        else if (char != "[" || char != brace) context.braces += char;
+        else if (char != '[' || char != brace) context.braces += char;
       }
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER_REGEXP_END: (context, char = "") => {
-      if (!/[?}\s]/.test(char)) throw new Error(`Unexpected "${char}"`);
+    PARAMETER_REGEXP_END: (context, char = '') => {
+      if (!/[?}\s]/.test(char)) throw new Error(`Unexpected '${char}'`);
 
       context.source += char;
 
@@ -154,8 +154,8 @@ export default class SarkicTokenizer {
       ];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER_OPTIONAL: (context, char = "") => {
-      if (!/[}\s]/.test(char)) throw new Error(`Unexpected "${char}"`);
+    PARAMETER_OPTIONAL: (context, char = '') => {
+      if (!/[}\s]/.test(char)) throw new Error(`Unexpected '${char}'`);
 
       context.source += char;
       context.optional = true;
@@ -165,11 +165,11 @@ export default class SarkicTokenizer {
       ];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    PARAMETER_END: (context, char = "") => {
-      if (char == "{") throw new Error('Unexpected "{" after "}"');
+    PARAMETER_END: (context, char = '') => {
+      if (char == '{') throw new Error('Unexpected "{" after "}"');
 
       const token = context.tokens.findLast(
-        (token) => token.type == "PARAMETER" && token.optional,
+        (token) => token.type == 'PARAMETER' && token.optional,
       );
 
       if (token && !context.optional)
@@ -202,8 +202,8 @@ export default class SarkicTokenizer {
     this._automaton = new FiniteAutomaton(
       this._createContext(),
       new.target.TRANSITIONS,
-      "LITERAL",
-      ["END"],
+      'LITERAL',
+      ['END'],
     );
   }
 
@@ -219,47 +219,47 @@ export default class SarkicTokenizer {
     const token = context.tokens.at(-1);
 
     if (
-      context.type == "ESCAPE" &&
-      token?.type != "SEPARATOR" &&
+      context.type == 'ESCAPE' &&
+      token?.type != 'SEPARATOR' &&
       context.source
     ) {
       context.tokens.push({
-        type: "SEPARATOR",
+        type: 'SEPARATOR',
         source: context.source,
-        value: "/",
+        value: '/',
       });
 
       context.source = char;
-      context.value = change && change != "SEPARATOR" ? "" : char;
+      context.value = change && change != 'SEPARATOR' ? '' : char;
     } else if (change) {
-      if (token?.type == "LITERAL")
+      if (token?.type == 'LITERAL')
         token.value = token.source += context.source;
       else if (context.source) {
         context.tokens.push({
-          type: "LITERAL",
+          type: 'LITERAL',
           source: context.source,
           value: context.source,
         });
       }
 
-      if (change != "END") context.type = /** @type {*} */ (change);
+      if (change != 'END') context.type = /** @type {*} */ (change);
 
       context.source = char;
-      context.value = change && change != "SEPARATOR" ? "" : char;
+      context.value = change && change != 'SEPARATOR' ? '' : char;
     } else {
-      context.type = "LITERAL";
+      context.type = 'LITERAL';
       context.value = context.source += char;
 
-      if (token?.type == "LITERAL") {
+      if (token?.type == 'LITERAL') {
         context.value = context.source = token.source + context.source;
         context.tokens.pop();
       }
     }
 
-    context.regexp = "";
+    context.regexp = '';
     context.optional = false;
 
-    return change ?? "LITERAL";
+    return change ?? 'LITERAL';
   }
 
   /**
@@ -269,13 +269,13 @@ export default class SarkicTokenizer {
    * @returns {string}
    */
   static _converge(context, char) {
-    if (context.braces) throw new Error("Unclosed brace");
+    if (context.braces) throw new Error('Unclosed brace');
 
     if (context.source) {
       /** @type {SarkicToken} */
       let token;
 
-      if (context.type == "PARAMETER") {
+      if (context.type == 'PARAMETER') {
         token = {
           type: context.type,
           source: context.source,
@@ -298,11 +298,11 @@ export default class SarkicTokenizer {
       this.GENERAL_PATHS[/** @type {keyof typeof this.GENERAL_PATHS} */ (char)];
 
     context.source = char;
-    context.value = change && change != "SEPARATOR" ? "" : char;
-    context.regexp = "";
+    context.value = change && change != 'SEPARATOR' ? '' : char;
+    context.regexp = '';
     context.optional = false;
 
-    return change ?? "LITERAL";
+    return change ?? 'LITERAL';
   }
 
   /**
@@ -311,12 +311,12 @@ export default class SarkicTokenizer {
    */
   _createContext() {
     return {
-      type: "LITERAL",
+      type: 'LITERAL',
       tokens: [],
-      braces: "",
-      source: "",
-      value: "",
-      regexp: "",
+      braces: '',
+      source: '',
+      value: '',
+      regexp: '',
       optional: false,
     };
   }
@@ -327,21 +327,21 @@ export default class SarkicTokenizer {
   tokenize() {
     if (!this._automaton.done) {
       if (!this._automaton.run(this._signature))
-        throw new Error("Unexpected end of signature");
+        throw new Error('Unexpected end of signature');
 
       if (this._automaton.context.tokens.length) {
         const token =
           this._automaton.context.tokens.length > 1 &&
-          this._automaton.context.tokens.at(-1)?.type == "SEPARATOR"
+            this._automaton.context.tokens.at(-1)?.type == 'SEPARATOR'
             ? this._automaton.context.tokens.pop()
             : undefined;
 
-        if (this._automaton.context.tokens[0].type != "SEPARATOR") {
+        if (this._automaton.context.tokens[0].type != 'SEPARATOR') {
           this._automaton.context.tokens.unshift(
             token ?? {
-              type: "SEPARATOR",
-              source: "/",
-              value: "/",
+              type: 'SEPARATOR',
+              source: '/',
+              value: '/',
             },
           );
         }

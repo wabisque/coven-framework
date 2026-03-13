@@ -79,6 +79,7 @@
 
 /**
  * @typedef ManaAssembly
+ * @property {string} prefix
  * @property {string} code
  * @property {Record<string, *>} state
  */
@@ -379,17 +380,17 @@
  * @property {Buffer} body
  */
 
-export * from "#config";
-export * from "#core";
-export * from "#env";
-export * from "#error";
-export * from "#facade";
-export * from "#mana";
-export * from "#middleware";
-export * from "#provider";
-export * from "#qiwi";
-export * from "#response";
-export * from "#routing";
-export * from "#sarkic";
-export * from "#server";
-export * from "#util";
+export * from '#config';
+export * from '#core';
+export * from '#env';
+export * from '#error';
+export * from '#facade';
+export * from '#mana';
+export * from '#middleware';
+export * from '#provider';
+export * from '#qiwi';
+export * from '#response';
+export * from '#routing';
+export * from '#sarkic';
+export * from '#server';
+export * from '#util';

@@ -20,6 +20,6 @@ export default class RouteFallbackBuilder<TController extends new (...args: any[
      */
     override priority(priority: number): this;
 }
-import { RouteBuilder } from "#routing";
+import { RouteBuilder } from '#routing';
 import type { RouteAction } from '#~';
 //# sourceMappingURL=RouteFallbackBuilder.d.ts.map

@@ -3,9 +3,9 @@
  * @import { ManaEngine } from '#mana';
  */
 
-import { stringify } from "#internal/mana.js";
-import { ManaDirective } from "#mana";
-import { FiniteAutomaton } from "#util";
+import { stringify } from '#internal/mana.js';
+import { ManaDirective } from '#mana';
+import { FiniteAutomaton } from '#util';
 
 export default class ManaExpressionDirective extends ManaDirective {
   /**
@@ -14,18 +14,18 @@ export default class ManaExpressionDirective extends ManaDirective {
    */
   static TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-    EXPRESSION: (context, char = "") => {
-      const quoteRegexp = /['"`]/;
-      const brace = context.braces.at(-1) ?? "";
+    EXPRESSION: (context, char = '') => {
+      const quoteRegexp = /[''`]/;
+      const brace = context.braces.at(-1) ?? '';
       let change;
 
-      if (context.cap.startsWith(char) && !context.braces) change = "CAP";
-      else if (char == "\\") change = "ESCAPE";
-      else if (brace == "`" && char == "$") change = "INTERPOLATION";
+      if (context.cap.startsWith(char) && !context.braces) change = 'CAP';
+      else if (char == '\\') change = 'ESCAPE';
+      else if (brace == '`' && char == '$') change = 'INTERPOLATION';
 
       if (!change) {
         if (
-          /['"`([{]/.test(char) &&
+          /[''`([{]/.test(char) &&
           (char == brace || !quoteRegexp.test(brace))
         )
           context.braces =
@@ -37,26 +37,26 @@ export default class ManaExpressionDirective extends ManaDirective {
             brace !=
             ManaExpressionDirective.BRACE_ENDS[
               /** @type {keyof typeof ManaExpressionDirective.BRACE_ENDS} */ (
-                char
-              )
+              char
+            )
             ]
           )
-            throw new Error("Unexpected closing brace.");
+            throw new Error('Unexpected closing brace.');
 
           context.braces = context.braces.slice(0, -1);
         }
       }
 
       context.index++;
-      context.body += change == "CAP" ? "" : char;
-      context.end = change == "CAP" ? char : "";
+      context.body += change == 'CAP' ? '' : char;
+      context.end = change == 'CAP' ? char : '';
 
       return change;
     },
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-    ESCAPE: (context, char = "", state = null) => {
-      if (!/['"`]$/.test(context.braces))
-        throw new Error("Unexpected escape character.");
+    ESCAPE: (context, char = '', state = null) => {
+      if (!/[''`]$/.test(context.braces))
+        throw new Error('Unexpected escape character.');
 
       context.index++;
       context.body += char;
@@ -64,26 +64,26 @@ export default class ManaExpressionDirective extends ManaDirective {
       return state;
     },
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-    INTERPOLATION: (context, char = "", state = null) => {
+    INTERPOLATION: (context, char = '', state = null) => {
       context.index++;
       context.body += char;
-      context.braces += char == "{" ? char : "";
+      context.braces += char == '{' ? char : '';
 
-      return char == "\\" ? "ESCAPE" : state;
+      return char == '\\' ? 'ESCAPE' : state;
     },
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-    CAP: (context, char = "") => {
+    CAP: (context, char = '') => {
       context.index++;
-      context.end += context.end.length < context.cap.length ? char : "";
+      context.end += context.end.length < context.cap.length ? char : '';
 
       if (!context.cap.startsWith(context.end)) {
         context.body += context.end;
-        context.end = "";
+        context.end = '';
 
-        return "EXPRESSION";
+        return 'EXPRESSION';
       }
 
-      return context.end.length == context.cap.length ? "END" : null;
+      return context.end.length == context.cap.length ? 'END' : null;
     },
   };
 
@@ -114,7 +114,7 @@ export default class ManaExpressionDirective extends ManaDirective {
     sanitizer = undefined,
     mute = false,
   ) {
-    if (!cap) throw new Error("Cap cannot be an empty string.");
+    if (!cap) throw new Error('Cap cannot be an empty string.');
 
     super(tab, cap, priority);
 
@@ -133,9 +133,9 @@ export default class ManaExpressionDirective extends ManaDirective {
       tab,
       cap,
       index: tab.length,
-      braces: "",
-      body: "",
-      end: "",
+      braces: '',
+      body: '',
+      end: '',
     };
   }
 
@@ -153,31 +153,31 @@ export default class ManaExpressionDirective extends ManaDirective {
     const automaton = new FiniteAutomaton(
       ManaExpressionDirective._createContext(this.tab, this.cap),
       ManaExpressionDirective.TRANSITIONS,
-      "EXPRESSION",
-      ["END"],
+      'EXPRESSION',
+      ['END'],
     );
 
     if (!automaton.run(input.slice(this.tab.length)))
-      throw new Error("Unexpected EOF.");
+      throw new Error('Unexpected EOF.');
 
     const context = automaton.context;
 
     if (!context || (!context.body && !this._mute)) return null;
 
-    if (context.end != this.cap) throw new Error("Unexpected EOF.");
+    if (context.end != this.cap) throw new Error('Unexpected EOF.');
 
     return {
-      type: "EXPRESSION",
+      type: 'EXPRESSION',
       source: input.slice(0, context.index),
       value: this._mute
         ? null
         : {
-            code: `${context.body.trim()}`,
-            decorators: [
-              stringify,
-              ...(this._sanitizer ? [this._sanitizer] : []),
-            ],
-          },
+          code: `${context.body.trim()}`,
+          decorators: [
+            stringify,
+            ...(this._sanitizer ? [this._sanitizer] : []),
+          ],
+        },
       tab: this.tab,
       cap: this.cap,
       priority: this.priority,

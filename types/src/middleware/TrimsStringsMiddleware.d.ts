@@ -5,5 +5,5 @@ export default class TrimsStringsMiddleware extends Middleware {
      */
     _trim(value: any): any;
 }
-import { Middleware } from "#middleware";
+import { Middleware } from '#middleware';
 //# sourceMappingURL=TrimsStringsMiddleware.d.ts.map

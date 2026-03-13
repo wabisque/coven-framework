@@ -2,7 +2,7 @@
  * @import { Response } from '#response';
  */
 
-import { HttpError, ServerHttpError } from "#error";
+import { HttpError, ServerHttpError } from '#error';
 
 export default class ErrorHandler {
   /**

@@ -50,7 +50,7 @@ export default class RouteGroupBuilder {
    * @returns {void}
    */
   group(callback) {
-    if (this._done) throw new Error("Route group builder already grouped.");
+    if (this._done) throw new Error('Route group builder already grouped.');
 
     this._router.group(
       {

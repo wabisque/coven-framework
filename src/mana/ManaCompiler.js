@@ -5,9 +5,9 @@
  * @import { ManaEngine } from '#mana';
  */
 
-import { compileFunction, createContext } from "node:vm";
+import { compileFunction, createContext } from 'node:vm';
 
-import { clone } from "#util";
+import { clone } from '#util';
 
 export default class ManaCompiler {
   /**
@@ -64,7 +64,7 @@ export default class ManaCompiler {
   constructor(engine, assembly, data) {
     for (const key in data) {
       if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(key))
-        throw new Error(`Invalid data field name "${key}".`);
+        throw new Error(`Invalid data field name '${key}'.`);
     }
 
     this._engine = engine;
@@ -76,7 +76,7 @@ export default class ManaCompiler {
 
   compile() {
     if (!this._func) {
-      const { code, state } = this._assembly;
+      const { code, state: state } = this._assembly;
       const dependencies = this._engine.inject(state);
       const func = compileFunction(code, undefined, {
         parsingContext: createContext(this._data, ManaCompiler.CONTEXT_OPTIONS),
@@ -95,15 +95,15 @@ export default class ManaCompiler {
               func(),
               new Promise(
                 (_, reject) =>
-                  (timeoutHandle = setTimeout(
-                    () =>
-                      reject(
-                        new Error(
-                          `Template rendering timed out after ${this._engine.maxTimeout}ms`,
-                        ),
+                (timeoutHandle = setTimeout(
+                  () =>
+                    reject(
+                      new Error(
+                        `Template rendering timed out after ${this._engine.maxTimeout}ms`,
                       ),
-                    this._engine.maxTimeout,
-                  )),
+                    ),
+                  this._engine.maxTimeout,
+                )),
               ),
             ]);
           } catch (error) {
@@ -115,7 +115,7 @@ export default class ManaCompiler {
 
         if (this._error) throw this._error;
 
-        return this._render ?? "";
+        return this._render ?? '';
       };
     }
 

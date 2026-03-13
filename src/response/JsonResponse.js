@@ -4,7 +4,7 @@
  * @import { HttpStatusCode } from '#~';
  */
 
-import { Response } from "#response";
+import { Response } from '#response';
 
 export default class JsonResponse extends Response {
   /**
@@ -13,7 +13,7 @@ export default class JsonResponse extends Response {
    * @param {OutgoingHttpHeaders} [headers = {}]
    */
   constructor(data = null, status = undefined, headers = {}) {
-    headers["content-type"] = "application/json";
+    headers['content-type'] = 'application/json';
 
     super(Buffer.from(JSON.stringify(data)), status, headers);
   }

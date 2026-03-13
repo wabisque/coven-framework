@@ -1,29 +1,29 @@
-import { ManaBlockDirective } from "#~";
-import { stringify } from "#internal/mana.js";
+import { ManaBlockDirective } from '#~';
+import { stringify } from '#internal/mana.js';
 import {
   ManaEscapeDirective,
   ManaEngine,
   ManaExpressionDirective,
   ManaPhraseDirective,
-} from "#mana";
-import { encodeHtmlEntities } from "#util";
+} from '#mana';
+import { encodeHtmlEntities } from '#util';
 
-const engine = new ManaEngine(new URL("views/", import.meta.url).href);
+const engine = new ManaEngine(new URL('views/', import.meta.url).href);
 
 console.log(engine);
 
 engine.extend(
   new ManaEscapeDirective(undefined, -1),
 
-  new ManaExpressionDirective("{{--", "--}}", -1, undefined, true),
-  new ManaExpressionDirective("{{", "}}", -1, encodeHtmlEntities),
-  new ManaExpressionDirective("{!!", "!!}"),
+  new ManaExpressionDirective('{{--', '--}}', -1, undefined, true),
+  new ManaExpressionDirective('{{', '}}', -1, encodeHtmlEntities),
+  new ManaExpressionDirective('{!!', '!!}'),
 
-  new ManaPhraseDirective("break", -1, true),
-  new ManaPhraseDirective("continue", -1, true),
+  new ManaPhraseDirective('break', -1, true),
+  new ManaPhraseDirective('continue', -1, true),
 
   new ManaBlockDirective(
-    "if",
+    'if',
     -1,
     true,
     undefined,
@@ -32,19 +32,19 @@ engine.extend(
     undefined,
     [
       new ManaBlockDirective(
-        "elseif",
+        'elseif',
         -1,
         true,
         undefined,
         undefined,
         (params) => `else if ${params} {`,
       ),
-      new ManaBlockDirective("else", -1, false),
+      new ManaBlockDirective('else', -1, false),
     ],
   ),
-  new ManaBlockDirective("switch", -1, true, true, true, undefined, undefined, [
+  new ManaBlockDirective('switch', -1, true, true, true, undefined, undefined, [
     new ManaBlockDirective(
-      "case",
+      'case',
       -1,
       true,
       undefined,
@@ -52,18 +52,18 @@ engine.extend(
       (params) => `case ${params}: {`,
     ),
     new ManaBlockDirective(
-      "default",
+      'default',
       -1,
       undefined,
       undefined,
       undefined,
-      () => "default: {",
+      () => 'default: {',
     ),
   ]),
-  new ManaBlockDirective("for", -1, true, undefined, true),
-  new ManaBlockDirective("while", -1, true, undefined, true),
+  new ManaBlockDirective('for', -1, true, undefined, true),
+  new ManaBlockDirective('while', -1, true, undefined, true),
   new ManaBlockDirective(
-    "dowhile",
+    'dowhile',
     -1,
     true,
     undefined,
@@ -79,10 +79,10 @@ engine.provide({
 });
 
 const data = {
-  title: "My Mana Document",
-  message: "Hello World!",
+  title: 'My Mana Document',
+  message: 'Hello World!',
 };
 
-const html = await engine.view("test", data);
+const html = await engine.view('test', data);
 
 console.log(html);

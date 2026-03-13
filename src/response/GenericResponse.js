@@ -4,8 +4,8 @@
  * @import { HttpStatusCode } from '#~';
  */
 
-import { ManaView } from "#mana";
-import { Response } from "#response";
+import { ManaView } from '#mana';
+import { Response } from '#response';
 
 export default class GenericResponse extends Response {
   /**
@@ -19,17 +19,17 @@ export default class GenericResponse extends Response {
     if (data instanceof Buffer) buffer = data;
     else if (data instanceof ManaView) {
       buffer = Buffer.from(data.html);
-      headers["content-type"] = "text/html";
-    } else if (typeof data == "string") {
+      headers['content-type'] = 'text/html';
+    } else if (typeof data == 'string') {
       buffer = Buffer.from(data);
-      headers["content-type"] = "text/string";
+      headers['content-type'] = 'text/string';
     } else {
       try {
         buffer = Buffer.from(JSON.stringify(data));
-        headers["content-type"] = "application/json";
+        headers['content-type'] = 'application/json';
       } catch {
         buffer = Buffer.from(String(data));
-        headers["content-type"] = "text/plain";
+        headers['content-type'] = 'text/plain';
       }
     }
 

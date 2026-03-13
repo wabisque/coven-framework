@@ -2,9 +2,9 @@
  * @import { Application } from '#core';
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync } from 'node:fs';
 
-import { EnvironmentParser } from "#env";
+import { EnvironmentParser } from '#env';
 
 export default class Environment {
   /**
@@ -77,9 +77,9 @@ export default class Environment {
    * @returns {void}
    */
   load() {
-    if (this._loaded) throw new Error("Environment already loaded.");
+    if (this._loaded) throw new Error('Environment already loaded.');
 
-    const source = readFileSync(new URL(this._app.envPath), "utf-8");
+    const source = readFileSync(new URL(this._app.envPath), 'utf-8');
     const parser = new EnvironmentParser(source);
     const record = parser.parse();
 
@@ -110,7 +110,7 @@ export default class Environment {
       case /^false|\(false\)$/i.test(value):
         return false;
       case /^empty|\(empty\)$/i.test(value):
-        return "";
+        return '';
       case /^null|\(null\)$/i.test(value):
         return null;
       case /^[-+]?(\d+\.?\d*|\d*\.\d+)(e[+-]?\d+)?$/i.test(value):

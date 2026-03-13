@@ -49,7 +49,7 @@ export default class ManaExpressionDirective extends ManaDirective {
      */
     override engage(engine: ManaEngine, source: string, index: number): ManaExpressionToken | null;
 }
-import { ManaDirective } from "#mana";
+import { ManaDirective } from '#mana';
 import type { ManaEngine } from '#mana';
 import type { ManaExpressionToken } from '#~';
 import type { ManaExpressionContext } from '#~';

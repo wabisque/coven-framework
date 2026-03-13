@@ -2,8 +2,8 @@
  * @import { ManaView } from '#mana';
  */
 
-import { getApp } from "#internal/app.js";
-import { ManaEngine } from "#mana";
+import { getApp } from '#internal/app.js';
+import { ManaEngine } from '#mana';
 
 export default class ViewFacade {
   /**

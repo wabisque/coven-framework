@@ -136,12 +136,12 @@ export default class Router {
      */
     private _sanitizeSignature;
 }
-import { RouteFallbackBuilder } from "#routing";
+import { RouteFallbackBuilder } from '#routing';
 import type { RouteAction } from '#~';
 import type { MiddlewareAssignable } from '#~';
 import type { RouteGroup } from '#~';
 import type { RouteGroupCallback } from '#~';
 import type { HttpMethod } from '#~';
-import { RouteMatch } from "#routing";
-import { RouteBuilder } from "#routing";
+import { RouteMatch } from '#routing';
+import { RouteBuilder } from '#routing';
 //# sourceMappingURL=Router.d.ts.map

@@ -4,8 +4,8 @@
  * @import { Response } from '#response';
  */
 
-import { Middleware } from "#middleware";
-import { QiwiParser } from "#qiwi";
+import { Middleware } from '#middleware';
+import { QiwiParser } from '#qiwi';
 
 export default class ParsesQueryMiddleware extends Middleware {
   /**

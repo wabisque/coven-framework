@@ -3,14 +3,14 @@
  * @import { ManaEngine } from '#mana';
  */
 
-import { ManaDirective } from "#mana";
+import { ManaDirective } from '#mana';
 
 export default class ManaEscapeDirective extends ManaDirective {
   /**
    * @param {string} [tab = '']
    * @param {number} [priority]
    */
-  constructor(tab = "", priority = undefined) {
+  constructor(tab = '', priority = undefined) {
     super(`@${tab}`, undefined, priority);
   }
 
@@ -29,7 +29,7 @@ export default class ManaEscapeDirective extends ManaDirective {
     if (!token) return null;
 
     return {
-      type: "ESCAPE",
+      type: 'ESCAPE',
       source: this.tab + token.source,
       value: token.source,
       tab: this.tab,

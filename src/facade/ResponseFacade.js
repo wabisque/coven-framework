@@ -4,14 +4,14 @@
  * @import { HttpStatusCode } from '#~';
  */
 
-import { getApp } from "#internal/app.js";
-import { ManaEngine } from "#mana";
+import { getApp } from '#internal/app.js';
+import { ManaEngine } from '#mana';
 import {
   GenericResponse,
   JsonResponse,
   Response,
   ViewResponse,
-} from "#response";
+} from '#response';
 
 export default class ResponseFacade {
   /**

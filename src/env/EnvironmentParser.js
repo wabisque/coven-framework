@@ -1,7 +1,7 @@
-import { parseEnv } from "node:util";
+import { parseEnv } from 'node:util';
 
-import { EnvironmentTokenizer } from "#env";
-import { clone } from "#util";
+import { EnvironmentTokenizer } from '#env';
+import { clone } from '#util';
 
 export default class EnvironmentParser {
   /**
@@ -67,7 +67,7 @@ export default class EnvironmentParser {
 
     const tokens = new EnvironmentTokenizer(this._record[key]).tokenize();
 
-    if (tokens.some((token) => token.type == "VARIABLE")) {
+    if (tokens.some((token) => token.type == 'VARIABLE')) {
       if (this._tracked.includes(key))
         throw new Error(`Circular dependency detected: [${key}]`);
 
@@ -76,7 +76,7 @@ export default class EnvironmentParser {
 
     this._record[key] =
       tokens.reduce((carry, token) => {
-        if (token.type != "VARIABLE") return carry + token.value;
+        if (token.type != 'VARIABLE') return carry + token.value;
 
         this._interpolate(token.value);
 
@@ -85,7 +85,7 @@ export default class EnvironmentParser {
             ? this._record[token.value]
             : process.env[token.value];
 
-        if (!token.fallback) return carry + (target ?? "");
+        if (!token.fallback) return carry + (target ?? '');
 
         const fallback =
           token.fallback in this._record
@@ -95,13 +95,13 @@ export default class EnvironmentParser {
         this._interpolate(token.fallback);
 
         const check =
-          (token.direction == "DEFAULT" &&
+          (token.direction == 'DEFAULT' &&
             (!target || (!token.force && target === undefined))) ||
-          (token.direction == "ALTERNATE" &&
+          (token.direction == 'ALTERNATE' &&
             (!!target || (!token.force && target !== undefined)));
 
-        return carry + ((check ? fallback : target) ?? "");
-      }, "") ?? "";
+        return carry + ((check ? fallback : target) ?? '');
+      }, '') ?? '';
 
     this._tracked.splice(this._tracked.indexOf(key), 1);
     this._treated.push(key);

@@ -1,5 +1,5 @@
-import { Environment } from "#env";
-import { Provider } from "#provider";
+import { Environment } from '#env';
+import { Provider } from '#provider';
 
 export default class EnvironmentProvider extends Provider {
   /**

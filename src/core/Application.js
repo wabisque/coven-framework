@@ -4,11 +4,11 @@
  * @import { Response } from '#response';
  */
 
-import { pathToFileURL } from "node:url";
+import { pathToFileURL } from 'node:url';
 
-import { ErrorHandler, NotFoundHttpError } from "#error";
-import { setApp } from "#internal/app.js";
-import { Container } from "#util";
+import { ErrorHandler, NotFoundHttpError } from '#error';
+import { setApp } from '#internal/app.js';
+import { Container } from '#util';
 
 export default class Application extends Container {
   /**
@@ -52,9 +52,9 @@ export default class Application extends Container {
 
     this.basePath = basePath;
 
-    this.configPath = new URL("config/", this.basePath).href;
-    this.envPath = new URL(".env", this.basePath).href;
-    this.resourcePath = new URL("resources/", this.basePath).href;
+    this.configPath = new URL('config/', this.basePath).href;
+    this.envPath = new URL('.env', this.basePath).href;
+    this.resourcePath = new URL('resources/', this.basePath).href;
 
     this._providers = [];
     this._booted = false;
@@ -70,7 +70,7 @@ export default class Application extends Container {
    * @returns {Promise<void>}
    */
   async boot() {
-    if (this._booted) throw new Error("Application already booted.");
+    if (this._booted) throw new Error('Application already booted.');
 
     for (const provider of this._providers) await provider.boot();
 

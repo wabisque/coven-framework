@@ -2,13 +2,13 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
  */
 
-import { getApp } from "#internal/app.js";
+import { getApp } from '#internal/app.js';
 import {
   RouteBuilder,
   RouteFallbackBuilder,
   RouteGroupBuilder,
   Router,
-} from "#routing";
+} from '#routing';
 
 export default class RouteFacade {
   /**
@@ -39,7 +39,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static delete(signature, action) {
-    return this.match("DELETE", signature, action);
+    return this.match('DELETE', signature, action);
   }
 
   /**
@@ -62,7 +62,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static get(signature, action) {
-    return this.match(["GET", "HEAD"], signature, action);
+    return this.match(['GET', 'HEAD'], signature, action);
   }
 
   /**
@@ -92,7 +92,7 @@ export default class RouteFacade {
    */
   static match(methods, signature, action) {
     const builder = new RouteBuilder(
-      methods == "*" || Array.isArray(methods) ? methods : [methods],
+      methods == '*' || Array.isArray(methods) ? methods : [methods],
       signature,
       action,
     );
@@ -124,7 +124,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static patch(signature, action) {
-    return this.match("PATCH", signature, action);
+    return this.match('PATCH', signature, action);
   }
 
   /**
@@ -135,7 +135,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static post(signature, action) {
-    return this.match("POST", signature, action);
+    return this.match('POST', signature, action);
   }
 
   /**
@@ -162,7 +162,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static put(signature, action) {
-    return this.match("PUT", signature, action);
+    return this.match('PUT', signature, action);
   }
 
   /**
@@ -183,7 +183,7 @@ export default class RouteFacade {
     name = undefined,
   ) {
     this._router.register(
-      methods == "*" || Array.isArray(methods) ? methods : [methods],
+      methods == '*' || Array.isArray(methods) ? methods : [methods],
       signature,
       action,
       middleware,

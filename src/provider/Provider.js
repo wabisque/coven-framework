@@ -18,7 +18,7 @@ export default class Provider {
    */
   constructor(app) {
     if (new.target == Provider)
-      throw new TypeError("Cannot instantiate Provider directly");
+      throw new TypeError('Cannot instantiate Provider directly');
 
     this._app = app;
   }

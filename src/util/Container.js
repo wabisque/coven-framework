@@ -51,8 +51,8 @@ export default class Container {
     if (this._bindings.has(abstract))
       throw new Error(`Binding [${abstract.name}] already exists.`);
 
-    const concrete = typeof args[0] == "function" ? args[0] : abstract;
-    const shared = (typeof args[0] == "function" ? args[1] : args[0]) ?? false;
+    const concrete = typeof args[0] == 'function' ? args[0] : abstract;
+    const shared = (typeof args[0] == 'function' ? args[1] : args[0]) ?? false;
 
     this._bindings.set(abstract, { concrete, shared });
   }
@@ -103,22 +103,22 @@ export default class Container {
       };
       const instance =
         abstract != binding.concrete &&
-        !abstract.isPrototypeOf(binding.concrete)
+          !abstract.isPrototypeOf(binding.concrete)
           ? /** @type {ContainerBindingFactory<this, TValue>} */ (
-              binding.concrete
-            )(this, ...args)
-          : "__dependencies__" in binding.concrete &&
-              Array.isArray(binding.concrete["__dependencies__"])
-            ? new /** @type {TAbstract} */ (binding.concrete)(
-                ...binding.concrete.__dependencies__.map(
-                  (dependency, index) =>
-                    args[index] ??
-                    (!dependency.prototype
-                      ? dependency()
-                      : this.make(dependency)),
-                ),
-              )
-            : new /** @type {TAbstract} */ (binding.concrete)(...args);
+            binding.concrete
+          )(this, ...args)
+          : '__dependencies__' in binding.concrete &&
+            Array.isArray(binding.concrete['__dependencies__'])
+            ? new /** @type {TAbstract} */(binding.concrete)(
+              ...binding.concrete.__dependencies__.map(
+                (dependency, index) =>
+                  args[index] ??
+                  (!dependency.prototype
+                    ? dependency()
+                    : this.make(dependency)),
+              ),
+            )
+            : new /** @type {TAbstract} */(binding.concrete)(...args);
 
       if (binding.shared) this._instances.set(abstract, instance);
 

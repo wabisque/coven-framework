@@ -83,7 +83,7 @@ export default class ManaTokenizer {
     this._tokens = [];
     this._done = false;
 
-    this._buffer = "";
+    this._buffer = '';
     this._index = 0;
     this._char = this._template[this._index];
   }
@@ -112,13 +112,13 @@ export default class ManaTokenizer {
         if (token) {
           this._converge(token);
 
-          if (token.type == "BLOCK" && token.scoped && this._bail) break;
+          if (token.type == 'BLOCK' && token.scoped && this._bail) break;
 
           this._tokens.push(token);
           this._index += token.source.length - 1;
         } else this._buffer += this._char;
 
-        this._char = this._template[this._index + 1] ?? "";
+        this._char = this._template[this._index + 1] ?? '';
       } while (this._index++ < this._template.length);
 
       this._done = true;
@@ -132,22 +132,22 @@ export default class ManaTokenizer {
    * @returns {void}
    */
   _converge(next = undefined) {
-    const after = /^BLOCK|PHRASE$/.test(next?.type ?? "");
-    const before = /^BLOCK|PHRASE$/.test(this._tokens.at(-1)?.type ?? "");
+    const after = /^BLOCK|PHRASE$/.test(next?.type ?? '');
+    const before = /^BLOCK|PHRASE$/.test(this._tokens.at(-1)?.type ?? '');
     let value = this._buffer;
 
-    if (after) value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, "$1");
-    else if (before) value = this._buffer.replace(/^[ \t]*(\n|\r|\r\n)/g, "");
+    if (after) value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '$1');
+    else if (before) value = this._buffer.replace(/^[ \t]*(\n|\r|\r\n)/g, '');
 
     if (value) {
       this._tokens.push({
-        type: "LITERAL",
+        type: 'LITERAL',
         source: this._buffer,
         value,
         priority: 0,
       });
     }
 
-    this._buffer = "";
+    this._buffer = '';
   }
 }

@@ -50,7 +50,7 @@ export default class ManaPhraseDirective extends ManaDirective {
      */
     override engage(engine: ManaEngine, source: string, index: number): ManaPhraseToken | null;
 }
-import { ManaDirective } from "#mana";
+import { ManaDirective } from '#mana';
 import type { ManaEngine } from '#~';
 import type { ManaPhraseToken } from '#~';
 import type { ManaPhraseContext } from '#~';

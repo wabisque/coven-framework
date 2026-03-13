@@ -3,8 +3,8 @@
  * @import { ManaEngine } from '#mana';
  */
 
-import { ManaDirective } from "#mana";
-import { FiniteAutomaton } from "#util";
+import { ManaDirective } from '#mana';
+import { FiniteAutomaton } from '#util';
 
 export default class ManaBlockDirective extends ManaDirective {
   /**
@@ -13,101 +13,101 @@ export default class ManaBlockDirective extends ManaDirective {
    */
   static TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    TAB: (context, char = "") => {
-      if (!/[(:\s]/.test(char)) throw new Error("Unexpected character.");
+    TAB: (context, char = '') => {
+      if (!/[(:\s]/.test(char)) throw new Error('Unexpected character.');
 
       context.index++;
 
-      if (char == "(") {
+      if (char == '(') {
         context.params = context.braces = char;
 
-        return "PARAMETER";
+        return 'PARAMETER';
       }
 
-      return char == ":" ? "LABEL_START" : "TAB_END";
+      return char == ':' ? 'LABEL_START' : 'TAB_END';
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    TAB_END: (context, char = "") => {
+    TAB_END: (context, char = '') => {
       if (!/[(\s]/.test(char))
-        throw new Error("Expected opening parenthesis or whitespace.");
+        throw new Error('Expected opening parenthesis or whitespace.');
 
       context.index++;
 
-      if (char == "(") {
+      if (char == '(') {
         context.params = context.braces = char;
 
-        return "PARAMETER";
+        return 'PARAMETER';
       }
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    LABEL_START: (context, char = "") => {
+    LABEL_START: (context, char = '') => {
       if (!/[A-Za-z_$]/.test(char))
-        throw new Error("Expected alphabetic character.");
+        throw new Error('Expected alphabetic character.');
 
       context.index++;
       context.label = char;
 
-      return "LABEL";
+      return 'LABEL';
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    LABEL: (context, char = "") => {
+    LABEL: (context, char = '') => {
       if (!/[A-Za-z_$(\d\s]/.test(char))
-        throw new Error("Unexpected character.");
+        throw new Error('Unexpected character.');
 
       context.index++;
 
-      if (char == "(") {
+      if (char == '(') {
         context.params = context.braces = char;
 
-        return "PARAMETER";
+        return 'PARAMETER';
       }
 
-      if (/\s/.test(char)) return "LABEL_END";
+      if (/\s/.test(char)) return 'LABEL_END';
 
       context.label += char;
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    LABEL_END: (context, char = "") => {
+    LABEL_END: (context, char = '') => {
       if (!/[(\s]/.test(char))
-        throw new Error("Expected opening parenthesis or whitespace.");
+        throw new Error('Expected opening parenthesis or whitespace.');
 
       context.index++;
 
-      if (char == "(") {
+      if (char == '(') {
         context.params = context.braces = char;
 
-        return "PARAMETER";
+        return 'PARAMETER';
       }
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    PARAMETER_START: (context, char = "") => {
+    PARAMETER_START: (context, char = '') => {
       if (!/[(\s]/.test(char)) {
         console.log(context, char);
-        throw new Error("Expected opening parenthesis or whitespace.");
+        throw new Error('Expected opening parenthesis or whitespace.');
       }
 
-      const braced = char == "(";
+      const braced = char == '(';
 
       context.index++;
-      context.braces += context.params = braced ? char : "";
+      context.braces += context.params = braced ? char : '';
 
-      return braced ? "PARAMETER" : null;
+      return braced ? 'PARAMETER' : null;
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    PARAMETER: (context, char = "") => {
-      if (!char) throw new Error("Unexpected EOF.");
+    PARAMETER: (context, char = '') => {
+      if (!char) throw new Error('Unexpected EOF.');
 
-      const quoteRegexp = /['"`]/;
-      const brace = context.braces.at(-1) ?? "";
+      const quoteRegexp = /[''`]/;
+      const brace = context.braces.at(-1) ?? '';
       let change;
 
-      if (context.cap.startsWith(char) && !context.braces) change = "CAP";
-      else if (char == "\\") change = "ESCAPE";
-      else if (char == "`" && brace == "$") change = "INTERPOLATION";
+      if (context.cap.startsWith(char) && !context.braces) change = 'CAP';
+      else if (char == '\\') change = 'ESCAPE';
+      else if (char == '`' && brace == '$') change = 'INTERPOLATION';
 
       if (!change) {
         if (
-          /['"`([{]/.test(char) &&
+          /[''`([{]/.test(char) &&
           (char == brace || !quoteRegexp.test(brace))
         )
           context.braces =
@@ -121,24 +121,24 @@ export default class ManaBlockDirective extends ManaDirective {
               /** @type {keyof typeof ManaBlockDirective.BRACE_ENDS} */ (char)
             ]
           )
-            throw new Error("Unexpected closing brace.");
+            throw new Error('Unexpected closing brace.');
 
           context.braces = context.braces.slice(0, -1);
         }
       }
 
-      if (change == "CAP" && context.braces)
-        throw new Error("Unexpected character.");
+      if (change == 'CAP' && context.braces)
+        throw new Error('Unexpected character.');
 
       context.index++;
-      context.params += change == "CAP" ? "" : char;
+      context.params += change == 'CAP' ? '' : char;
 
-      return context.braces ? change : "BODY";
+      return context.braces ? change : 'BODY';
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    ESCAPE: (context, char = "", state = null) => {
-      if (!/['"`]$/.test(context.braces))
-        throw new Error("Unexpected escape character.");
+    ESCAPE: (context, char = '', state = null) => {
+      if (!/[''`]$/.test(context.braces))
+        throw new Error('Unexpected escape character.');
 
       context.index++;
       context.params += char;
@@ -146,15 +146,15 @@ export default class ManaBlockDirective extends ManaDirective {
       return state;
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    INTERPOLATION: (context, char = "", state = null) => {
+    INTERPOLATION: (context, char = '', state = null) => {
       context.index++;
       context.params += char;
-      context.braces += char == "{" ? char : "";
+      context.braces += char == '{' ? char : '';
 
-      return char == "\\" ? "ESCAPE" : state;
+      return char == '\\' ? 'ESCAPE' : state;
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    BODY: (context, char = "") => {
+    BODY: (context, char = '') => {
       const scoped = !!context.scope;
       const tokens = context.engine.tokenize(
         context.input.slice(context.index),
@@ -164,9 +164,9 @@ export default class ManaBlockDirective extends ManaDirective {
       );
 
       for (const token of tokens) {
-        if (context.embedded && token.type == "BLOCK" && token.scoped)
+        if (context.embedded && token.type == 'BLOCK' && token.scoped)
           context.body.push(token);
-        else if (token.type == "BLOCK" && token.scoped)
+        else if (token.type == 'BLOCK' && token.scoped)
           context.tether.push(token);
         else context.body.push(token);
       }
@@ -174,18 +174,18 @@ export default class ManaBlockDirective extends ManaDirective {
       const first = context.body[0];
       const last = context.body.at(-1);
 
-      if (first?.type == "LITERAL") {
-        first.value = first.value.startsWith("-")
-          ? first.value.replace(/^-/, "").trimStart()
-          : first.value.replace(/^[ \t]*(?:\n|\r|\r\n)?/, "");
+      if (first?.type == 'LITERAL') {
+        first.value = first.value.startsWith('-')
+          ? first.value.replace(/^-/, '').trimStart()
+          : first.value.replace(/^[ \t]*(?:\n|\r|\r\n)?/, '');
 
         if (!first.value) context.body.shift();
       }
 
-      if (last?.type == "LITERAL") {
-        last.value = last.value.endsWith("-")
-          ? last.value.replace(/-$/, "").trimEnd()
-          : last.value.replace(/(?:\n|\r|\r\n)?[ \t]*$/, "");
+      if (last?.type == 'LITERAL') {
+        last.value = last.value.endsWith('-')
+          ? last.value.replace(/-$/, '').trimEnd()
+          : last.value.replace(/(?:\n|\r|\r\n)?[ \t]*$/, '');
 
         if (!last.value && last != first) context.body.pop();
       }
@@ -200,9 +200,9 @@ export default class ManaBlockDirective extends ManaDirective {
         !scoped &&
         !context.input.slice(0, context.index).endsWith(context.cap)
       )
-        throw new Error("Unexpected EOF.");
+        throw new Error('Unexpected EOF.');
 
-      return "END";
+      return 'END';
     },
   };
 
@@ -271,14 +271,14 @@ export default class ManaBlockDirective extends ManaDirective {
     parameterized = false,
     embedded = false,
     labelled = false,
-    head = (params) => `${tab}${params ? ` ${params}` : ""} {`,
-    tail = () => "}",
+    head = (params) => `${tab}${params ? ` ${params}` : ''} {`,
+    tail = () => '}',
     directives = undefined,
   ) {
-    if (!tab) throw new Error("Tab cannot be an empty string.");
+    if (!tab) throw new Error('Tab cannot be an empty string.');
 
     if (!/^[A-Za-z_][A-Za-z_\d]*$/.test(tab))
-      throw new Error("Tab must be a valid identifier.");
+      throw new Error('Tab must be a valid identifier.');
 
     super(`@${tab}`, `@end${tab}`, priority);
 
@@ -325,9 +325,9 @@ export default class ManaBlockDirective extends ManaDirective {
       embedded,
       breakpoint,
       index: tab.length,
-      braces: "",
-      label: "",
-      params: "",
+      braces: '',
+      label: '',
+      params: '',
       body: [],
       tether: [],
       directives,
@@ -360,8 +360,8 @@ export default class ManaBlockDirective extends ManaDirective {
         scope,
       ),
       ManaBlockDirective.TRANSITIONS,
-      this._labelled ? "TAB" : this._parameterized ? "PARAMETER_START" : "BODY",
-      ["END"],
+      this._labelled ? 'TAB' : this._parameterized ? 'PARAMETER_START' : 'BODY',
+      ['END'],
     );
 
     while (
@@ -369,15 +369,15 @@ export default class ManaBlockDirective extends ManaDirective {
       automaton.context.index < input.length
     );
 
-    if (!automaton.done) throw new Error("Unexpected EOF.");
+    if (!automaton.done) throw new Error('Unexpected EOF.');
 
     /** @type {ManaBlockToken} */
     const token = {
-      type: "BLOCK",
+      type: 'BLOCK',
       source: input.slice(0, automaton.context.index),
       value: {
         head:
-          (automaton.context.label ? `${automaton.context.label}: ` : "") +
+          (automaton.context.label ? `${automaton.context.label}: ` : '') +
           this._head(automaton.context.params || null),
         body: automaton.context.body,
         tail: this._tail(automaton.context.params || null),

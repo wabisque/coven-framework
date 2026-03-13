@@ -6,7 +6,7 @@
  * @import { RouteMatch } from '#routing';
  */
 
-import { DataBag } from "#util";
+import { DataBag } from '#util';
 
 export default class Request {
   /**
@@ -84,8 +84,8 @@ export default class Request {
    */
   get encoding() {
     return (
-      /** @type {BufferEncoding} */ (this.headers["content-encoding"]) ||
-      "utf-8"
+      /** @type {BufferEncoding} */ (this.headers['content-encoding']) ||
+      'utf-8'
     );
   }
 
@@ -102,7 +102,7 @@ export default class Request {
     this.body = message.body;
     this.route = route;
 
-    const url = new URL(message.url, "file://");
+    const url = new URL(message.url, 'file://');
 
     this.path = url.pathname;
     this.search = url.search;

@@ -51,7 +51,7 @@ export default class ManaView {
    * @type {string}
    */
   get html() {
-    if (this._html == null) throw new Error("View not initialized.");
+    if (this._html == null) throw new Error('View not initialized.');
 
     return this._html;
   }
@@ -94,7 +94,7 @@ export default class ManaView {
    * @returns {Promise<void>}
    */
   async init() {
-    if (this._html != null) throw new Error("View already initialized.");
+    if (this._html != null) throw new Error('View already initialized.');
 
     this._html = await this.func();
   }

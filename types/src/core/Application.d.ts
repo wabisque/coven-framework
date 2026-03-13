@@ -49,7 +49,7 @@ export default class Application extends Container {
      */
     run(request: Request): Promise<Response>;
 }
-import { Container } from "#util";
+import { Container } from '#util';
 import type { Provider } from '#provider';
 import type { Request } from '#core';
 import type { Response } from '#response';

@@ -2,9 +2,9 @@
  * @import { HttpStatusCode } from '#~';
  */
 
-import { STATUS_CODES } from "node:http";
+import { STATUS_CODES } from 'node:http';
 
-import { Response } from "#response";
+import { Response } from '#response';
 
 export default class HttpError extends Error {
   /**
@@ -34,7 +34,7 @@ export default class HttpError extends Error {
    */
   constructor(
     status,
-    message = STATUS_CODES[status] ?? "Whoops! Something went wrong.",
+    message = STATUS_CODES[status] ?? 'Whoops! Something went wrong.',
     options = undefined,
   ) {
     super(message, options);
@@ -57,7 +57,7 @@ export default class HttpError extends Error {
         }),
       ),
       this.status,
-      { "content-type": "application/json" },
+      { 'content-type': 'application/json' },
     );
 
     return this._response;

@@ -9,11 +9,11 @@
  * @import { Response } from '#response';
  */
 
-import { ResponseFacade, ViewFacade } from "#facade";
-import { getApp } from "#internal/app.js";
-import { getConfig } from "#internal/config.js";
-import { getContext } from "#internal/context.js";
-import { getEnv } from "#internal/env.js";
+import { ResponseFacade, ViewFacade } from '#facade';
+import { getApp } from '#internal/app.js';
+import { getConfig } from '#internal/config.js';
+import { getContext } from '#internal/context.js';
+import { getEnv } from '#internal/env.js';
 
 /**
  * @returns {Application}
@@ -136,7 +136,7 @@ export function view(...args) {
  * @returns {TValue}
  */
 export function clone(value) {
-  if (typeof value != "object" || !value) return value;
+  if (typeof value != 'object' || !value) return value;
 
   if (value instanceof Buffer)
     return /** @type {TValue} */ (Buffer.from(value));
@@ -180,5 +180,5 @@ export function encodeHtmlEntities(value) {
  * @returns {string}
  */
 export function trimHttpPath(path) {
-  return path.replace(/(^[\\/]*)|[\\/]+/g, "/").replace(/[\\/]+$/g, "");
+  return path.replace(/(^[\\/]*)|[\\/]+/g, '/').replace(/[\\/]+$/g, '');
 }

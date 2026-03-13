@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from 'node:crypto';
 
 /**
  * @param {string} scope
@@ -6,7 +6,7 @@ import { randomBytes, randomUUID } from "node:crypto";
  */
 export function getPrefix(scope) {
   return (
-    scope + randomUUID().replace(/-/g, "") + randomBytes(16).toString("hex")
+    scope + randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex')
   );
 }
 
@@ -15,11 +15,11 @@ export function getPrefix(scope) {
  * @returns {string}
  */
 export function stringify(value) {
-  if (value == null) return "";
+  if (value == null) return '';
 
   if (value instanceof Buffer) return value.toString();
 
-  if (typeof value != "string") {
+  if (typeof value != 'string') {
     try {
       return JSON.stringify(value);
     } catch {

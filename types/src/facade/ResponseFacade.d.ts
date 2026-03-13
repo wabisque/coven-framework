@@ -110,8 +110,8 @@ export default class ResponseFacade {
 }
 import type { HttpStatusCode } from '#~';
 import type { OutgoingHttpHeaders } from 'node:http';
-import { GenericResponse } from "#response";
-import { JsonResponse } from "#response";
-import { Response } from "#response";
-import { ViewResponse } from "#response";
+import { GenericResponse } from '#response';
+import { JsonResponse } from '#response';
+import { Response } from '#response';
+import { ViewResponse } from '#response';
 //# sourceMappingURL=ResponseFacade.d.ts.map

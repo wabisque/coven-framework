@@ -10,7 +10,7 @@
 export default class Middleware {
   constructor() {
     if (new.target == Middleware)
-      throw new TypeError("Cannot construct Middleware instances directly.");
+      throw new TypeError('Cannot construct Middleware instances directly.');
   }
 
   /**

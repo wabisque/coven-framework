@@ -5,7 +5,7 @@
  * @import { ManaView } from '#mana';
  */
 
-import { Response } from "#response";
+import { Response } from '#response';
 
 export default class ViewResponse extends Response {
   /**
@@ -14,7 +14,7 @@ export default class ViewResponse extends Response {
    * @param {OutgoingHttpHeaders} [headers = {}]
    */
   constructor(view, status = undefined, headers = {}) {
-    headers["content-type"] = "text/html";
+    headers['content-type'] = 'text/html';
 
     super(Buffer.from(view.html), status, headers);
   }

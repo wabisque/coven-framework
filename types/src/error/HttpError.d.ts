@@ -26,5 +26,5 @@ export default class HttpError extends Error {
     render(): Response;
 }
 import type { HttpStatusCode } from '#~';
-import { Response } from "#response";
+import { Response } from '#response';
 //# sourceMappingURL=HttpError.d.ts.map

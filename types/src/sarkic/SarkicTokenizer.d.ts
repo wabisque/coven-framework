@@ -4,27 +4,27 @@ export default class SarkicTokenizer {
      * @constant
      */
     static readonly BRACE_ENDS: {
-        ")": string;
-        "]": string;
+        ')': string;
+        ']': string;
     };
     /**
      * @readonly
      * @constant
      */
     static readonly GENERAL_PATHS: {
-        "/": string;
-        "\\": string;
-        "{": string;
-        "": string;
+        '/': string;
+        '\\': string;
+        '{': string;
+        '': string;
     };
     /**
      * @readonly
      * @constant
      */
     static readonly PARAMETER_PATHS: {
-        ":": string;
-        "?": string;
-        "}": string;
+        ':': string;
+        '?': string;
+        '}': string;
     };
     /**
      * @readonly

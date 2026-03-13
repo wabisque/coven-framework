@@ -2,7 +2,7 @@
  * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
  */
 
-import { Route } from "#routing";
+import { Route } from '#routing';
 
 /**
  * @template {new (...args: *[]) => *} [TController = *]

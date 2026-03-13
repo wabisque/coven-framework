@@ -108,7 +108,7 @@ export default class ManaBlockDirective extends ManaDirective {
      */
     override engage(engine: ManaEngine, source: string, index: number, breakpoint?: RegExp | null, scope?: [directive: ManaBlockDirective, ...others: ManaBlockDirective[]]): ManaBlockToken | null;
 }
-import { ManaDirective } from "#mana";
+import { ManaDirective } from '#mana';
 import type { ManaEngine } from '#mana';
 import type { ManaBlockToken } from '#~';
 import type { ManaBlockContext } from '#~';

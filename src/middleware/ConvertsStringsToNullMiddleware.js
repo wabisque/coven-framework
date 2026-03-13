@@ -4,7 +4,7 @@
  * @import { Response } from '#response';
  */
 
-import { Middleware } from "#middleware";
+import { Middleware } from '#middleware';
 
 export default class ConvertsStringsToNullMiddleware extends Middleware {
   /**
@@ -25,9 +25,9 @@ export default class ConvertsStringsToNullMiddleware extends Middleware {
    * @returns {*}
    */
   _convert(value) {
-    if (value == "") return null;
+    if (value == '') return null;
 
-    if (typeof value == "object" && value) {
+    if (typeof value == 'object' && value) {
       for (const key in value) value[key] = this._convert(value[key]);
     }
 

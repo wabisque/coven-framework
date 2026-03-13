@@ -2,9 +2,9 @@
  * @import { Application } from '#core';
  */
 
-import { readdirSync, lstatSync } from "node:fs";
+import { readdirSync, lstatSync } from 'node:fs';
 
-import { DataBag } from "#util";
+import { DataBag } from '#util';
 
 export default class Configuration {
   /**
@@ -72,13 +72,13 @@ export default class Configuration {
    * @returns {Promise<void>}
    */
   async load() {
-    if (this._loaded) throw new Error("Configuration already loaded.");
+    if (this._loaded) throw new Error('Configuration already loaded.');
 
     const url = new URL(this._app.configPath);
 
     await Promise.all(
       readdirSync(url).map(async (file) => {
-        if (!file.endsWith(".js")) return;
+        if (!file.endsWith('.js')) return;
 
         const fileUrl = new URL(file, url);
 
