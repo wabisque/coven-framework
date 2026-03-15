@@ -56,7 +56,7 @@ export default class ManaView {
      * @readonly
      * @type {ManaRenderFunction}
      */
-    readonly func: ManaRenderFunction;
+    readonly function: ManaRenderFunction;
     /**
      * @readonly
      * @type {string?}

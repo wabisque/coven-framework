@@ -112,7 +112,7 @@ export default class RouteMatch {
         args = trail;
       } else middleware = usable;
 
-      if (Middleware.isPrototypeOf(middleware)) {
+      if (Middleware.prototype.isPrototypeOf(middleware.prototype)) {
         const instance = app.make(
           /** @type {typeof Middleware} */(middleware),
         );

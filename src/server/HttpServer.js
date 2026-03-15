@@ -30,23 +30,24 @@ export default class HttpServer {
    */
   constructor(app) {
     this._app = app;
-    this._server = createServer(async (req, res) => {
+    this._server = createServer(async (incoming, transport) => {
       const chunks = [];
 
-      for await (const chunk of req) chunks.push(chunk);
+      for await (const chunk of incoming) chunks.push(chunk);
 
       const message = {
-        url: req.url ?? '',
-        method: /** @type {HttpMethod} */ (req.method) ?? 'HEAD',
-        headers: /** @type {Readonly<IncomingHttpHeaders>} */ (req.headers),
+        url: incoming.url ?? '',
+        method: /** @type {HttpMethod} */ (incoming.method) ?? 'HEAD',
+        headers: /** @type {Readonly<IncomingHttpHeaders>} */ (incoming.headers),
         body: Buffer.concat(chunks),
       };
       const route = app.make(Router).match(message.method, message.url);
       const request = new Request(this._app, message, route);
-      const response = await runInContext(request, () => app.run(request));
+      const context = { request, transport };
+      const response = await runInContext(context, () => app.run(request));
 
-      res.writeHead(response.status, response.headers);
-      res.end(response.body);
+      transport.writeHead(response.status, response.headers);
+      transport.end(response.body);
     });
   }
 

@@ -76,19 +76,17 @@ export default class Configuration {
 
     const url = new URL(this._app.configPath);
 
-    await Promise.all(
-      readdirSync(url).map(async (file) => {
-        if (!file.endsWith('.js')) return;
+    await Promise.all(readdirSync(url).map(async (file) => {
+      if (!file.endsWith('.js')) return;
 
-        const fileUrl = new URL(file, url);
+      const fileUrl = new URL(file, url);
 
-        if (!lstatSync(fileUrl).isFile()) return;
+      if (!lstatSync(fileUrl).isFile()) return;
 
-        const { default: value } = await import(fileUrl.href);
+      const { default: value } = await import(fileUrl.href);
 
-        this._bag.set(file.slice(0, -3), value);
-      }),
-    );
+      this._bag.set(file.slice(0, -3), value);
+    }));
 
     this._loaded = true;
   }

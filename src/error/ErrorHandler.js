@@ -1,32 +1,102 @@
 /**
+ * @import { ErrorRenderable } from '#~';
+ * @import { Application, Request } from '#core';
  * @import { Response } from '#response';
  */
 
-import { HttpError, ServerHttpError } from '#error';
+import { HttpError } from '#error';
+import { JsonResponse } from '#response';
+import { config, generateTrace } from '#util';
 
 export default class ErrorHandler {
   /**
-   * @param {*} error
-   * @returns {Response}
+   * @private
+   * @readonly
+   * @type {Application}
    */
-  render(error) {
-    if (error instanceof HttpError) return error.render();
+  _app;
+  /**
+   * @private
+   * @readonly
+   * @type {Map<new (...args: *[]) => Error, ErrorRenderable>}
+   */
+  _renderables;
 
-    if (error instanceof Error) {
-      const oldError = error;
-
-      error = new ServerHttpError(oldError.message, { cause: oldError });
-      error.stack = oldError.stack;
-    } else error = new ServerHttpError(String(error));
-
-    return error.render();
+  /**
+   * @param {Application} app
+   */
+  constructor(app) {
+    this._app = app;
+    this._renderables = new Map;
   }
 
   /**
+   * @param {Error} error
+   * @returns {JsonResponse}
+   */
+  static renderAsJson(error) {
+    /** @type {Record<string, *>} */
+    const data = { message: error.message };
+
+    if (config('app.debug')) {
+      data.exception = error.constructor.name;
+
+      const trace = generateTrace(error);
+      const head = trace.shift();
+
+      if (head) {
+        data.file = head.file;
+        data.line = head.line;
+        data.column = head.column;
+      }
+
+      if (trace.length)
+        data.trace = trace;
+    }
+
+    return new JsonResponse(data, error instanceof HttpError ? error.status : 500);
+  }
+
+  /**
+   * @param {Request} request
    * @param {*} error
    * @returns {Response}
    */
-  handle(error) {
-    return this.render(error);
+  handle(request, error) {
+    return this._render(request, error);
+  }
+
+  /**
+   * @private
+   * @param {Request} request
+   * @param {*} error
+   * @returns {Response}
+   */
+  _render(request, error) {
+    const cast = error instanceof Error ? error : new Error(String(error), { cause: error });
+    const abstract = this._resolve(cast, ...this._renderables.keys());
+    const renderable = abstract ? (this._renderables.get(abstract) ?? null) : null;
+
+    if (renderable)
+      return renderable(request, cast);
+
+    return ErrorHandler.renderAsJson(cast);
+  }
+
+  /**
+   * @private
+   * @template {Error} [TError = *]
+   * 
+   * @param {TError} error
+   * @param {(new (...args: *[]) => TError)[]} abstracts
+   * @returns {(new (...args: *[]) => TError)?}
+   */
+  _resolve(error, ...abstracts) {
+    return abstracts.reduce((carry, abstract) => {
+      if (!carry)
+        return error instanceof abstract ? abstract : null;
+
+      return carry.prototype.isPrototypeof(abstract.prototype) && error instanceof abstract ? abstract : carry;
+    }, /** @type {(new (...args: *[]) => TError)?} */(null));
   }
 }

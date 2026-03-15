@@ -71,6 +71,12 @@ export default class Request {
   url;
 
   /**
+   * @private
+   * @type {boolean | undefined}
+   */
+  _isApi;
+
+  /**
    * @readonly
    * @type {string}
    */
@@ -87,6 +93,36 @@ export default class Request {
       /** @type {BufferEncoding} */ (this.headers['content-encoding']) ||
       'utf-8'
     );
+  }
+
+  /**
+   * @readonly
+   * @type {boolean}
+   */
+  get isAjax() {
+    return this.headers['x-requested-with']?.includes('XMLHttpRequest') ?? false;
+  }
+
+  /**
+   * @type {boolean}
+   */
+  get isApi() {
+    return this._isApi ?? false;
+  }
+
+  /**
+   * @type {boolean}
+   */
+  set isApi(value) {
+    this._isApi ??= value;
+  }
+
+  /**
+   * @readonly
+   * @type {boolean}
+   */
+  get isJson() {
+    return this.headers['accept']?.includes('application/json') ?? false;
   }
 
   /**

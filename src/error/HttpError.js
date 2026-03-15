@@ -40,26 +40,7 @@ export default class HttpError extends Error {
     super(message, options);
 
     this.status = status;
-  }
 
-  /**
-   * @returns {Response}
-   */
-  render() {
-    this._response ??= new Response(
-      Buffer.from(
-        JSON.stringify({
-          error: this.name,
-          message: this.message,
-          code: this.status,
-          stack: this.stack,
-          cause: this.cause,
-        }),
-      ),
-      this.status,
-      { 'content-type': 'application/json' },
-    );
-
-    return this._response;
+    Error.captureStackTrace(this, new.target);
   }
 }

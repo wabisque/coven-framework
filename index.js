@@ -59,6 +59,23 @@
  */
 
 /**
+ * @template {Error} [TError = *]
+ * 
+ * @callback ErrorRenderable
+ * @param {import('#core').Request} request
+ * @param {TError} error
+ * @returns {import('#response').Response}
+ */
+
+/**
+ * @typedef ErrorTrace
+ * @property {string} function
+ * @property {string} file
+ * @property {number} line
+ * @property {number} column
+ */
+
+/**
  * @template {Object} [TContext = *]
  * @template {*} [TInput = *]
  *
@@ -303,6 +320,12 @@
  * @property {string} source
  * @property {string[]} key
  * @property {string} value
+ */
+
+/**
+ * @typedef RequestContext
+ * @property {import('#core').Request} request
+ * @property {import('node:http').ServerResponse} transport
  */
 
 /**

@@ -20,11 +20,6 @@ export default class HttpError extends Error {
      * @type {string}
      */
     readonly get name(): string;
-    /**
-     * @returns {Response}
-     */
-    render(): Response;
 }
 import type { HttpStatusCode } from '#~';
-import { Response } from '#response';
 //# sourceMappingURL=HttpError.d.ts.map

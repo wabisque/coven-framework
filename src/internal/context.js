@@ -1,31 +1,48 @@
 /**
+ * @import { ServerResponse } from 'node:http';
+ * 
+ * @import { RequestContext, ServerMessage } from '#~';
  * @import { Request } from '#core';
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-/** @type {AsyncLocalStorage<Request>} */
+/** @type {AsyncLocalStorage<RequestContext>} */
 const storage = new AsyncLocalStorage();
+
+/**
+ * @returns {RequestContext}
+ */
+function getContext() {
+  const context = storage.getStore();
+
+  if (!context) throw new Error('No request context available.');
+
+  return context;
+}
 
 /**
  * @returns {Request}
  */
-export function getContext() {
-  const request = storage.getStore();
+export function getRequest() {
+  return getContext().request;
+}
 
-  if (!request) throw new Error('No request context available.');
-
-  return request;
+/**
+ * @returns {ServerResponse}
+ */
+export function getTransport() {
+  return getContext().transport;
 }
 
 /**
  * @template {(...args: *[]) => *} [TCallable = *]
  *
- * @param {Request} request
+ * @param {RequestContext} context
  * @param {TCallable} callback
  * @param {Parameters<TCallable>} args
  * @return {Promise<ReturnType<TCallable>>}
  */
-export async function runInContext(request, callback, ...args) {
-  return await storage.run(request, callback, ...args);
+export async function runInContext(context, callback, ...args) {
+  return await storage.run(context, callback, ...args);
 }

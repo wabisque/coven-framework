@@ -99,11 +99,12 @@ export default class Application extends Container {
    */
   async run(request) {
     try {
-      if (!request.route) throw new NotFoundHttpError();
+      if (!request.route)
+        throw new NotFoundHttpError(`Route [${request.path}] not found.`);
 
       return await request.route.execute(request);
     } catch (error) {
-      return this.make(ErrorHandler).handle(error);
+      return this.make(ErrorHandler).handle(request, error);
     }
   }
 }

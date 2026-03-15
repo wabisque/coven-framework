@@ -103,7 +103,7 @@ export default class Container {
       };
       const instance =
         abstract != binding.concrete &&
-          !abstract.isPrototypeOf(binding.concrete)
+          !abstract.prototype.isPrototypeOf(binding.concrete.prototype)
           ? /** @type {ContainerBindingFactory<this, TValue>} */ (
             binding.concrete
           )(this, ...args)

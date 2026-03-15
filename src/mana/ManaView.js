@@ -17,7 +17,7 @@ export default class ManaView {
    * @readonly
    * @type {ManaRenderFunction}
    */
-  func;
+  function;
   /**
    * @readonly
    * @type {string?}
@@ -87,7 +87,7 @@ export default class ManaView {
 
     this.tokens = tokens;
     this.assembly = assembly;
-    this.func = func;
+    this.function = func;
   }
 
   /**
@@ -96,6 +96,6 @@ export default class ManaView {
   async init() {
     if (this._html != null) throw new Error('View already initialized.');
 
-    this._html = await this.func();
+    this._html = await this.function();
   }
 }

@@ -67,6 +67,11 @@ export default class Request {
      */
     readonly url: string;
     /**
+     * @private
+     * @type {boolean | undefined}
+     */
+    private _isApi;
+    /**
      * @readonly
      * @type {string}
      */
@@ -76,6 +81,24 @@ export default class Request {
      * @type {BufferEncoding}
      */
     readonly get encoding(): BufferEncoding;
+    /**
+     * @readonly
+     * @type {boolean}
+     */
+    readonly get isAjax(): boolean;
+    /**
+     * @type {boolean}
+     */
+    set isApi(value: boolean);
+    /**
+     * @type {boolean}
+     */
+    get isApi(): boolean;
+    /**
+     * @readonly
+     * @type {boolean}
+     */
+    readonly get isJson(): boolean;
     /**
      * @readonly
      * @returns {Record<string, *>}

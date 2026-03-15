@@ -72,9 +72,9 @@ export default class SarkicParser {
           case 'PARAMETER': {
             const next = tokens[index + 1];
             const previous = tokens[index - 1];
-            // @ts-ignore
             const regexp = token.regexp
               ? token.regexp.slice(1, -1)
+              // @ts-ignore
               : `[^${RegExp.escape(next?.value[0] ?? '/')}]+`;
 
             pattern += `(${previous?.type == 'SEPARATOR' ? previous.value : ''}(?<${token.value}>${regexp}))${token.optional ? '?' : ''}`;

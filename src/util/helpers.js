@@ -1,7 +1,7 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
  *
- * @import { HttpStatusCode } from '#~';
+ * @import { ErrorTrace, HttpStatusCode } from '#~';
  * @import { Configuration } from '#config';
  * @import { Application, Request } from '#core';
  * @import { Environment } from '#env';
@@ -12,7 +12,7 @@
 import { ResponseFacade, ViewFacade } from '#facade';
 import { getApp } from '#internal/app.js';
 import { getConfig } from '#internal/config.js';
-import { getContext } from '#internal/context.js';
+import { getRequest } from '#internal/context.js';
 import { getEnv } from '#internal/env.js';
 
 /**
@@ -38,7 +38,8 @@ export function app() {
 export function config(key = undefined, fallback = undefined) {
   const config = getConfig();
 
-  if (key == null) return config;
+  if (key == null)
+    return config;
 
   return config.get(key, fallback);
 }
@@ -78,7 +79,7 @@ export function env(key = undefined, fallback = undefined) {
  * @returns {Request}
  */
 export function request(key = undefined, fallback = undefined) {
-  const response = getContext();
+  const response = getRequest();
 
   if (key == null) return response;
 
@@ -173,6 +174,36 @@ export function encodeHtmlEntities(value) {
     /[\u00A0-\u9999<>\&]/g,
     (char) => `&#x${char.charCodeAt(0).toString(16)};`,
   );
+}
+
+/**
+ * @param {Error} error
+ * @returns {ErrorTrace[]}
+ */
+export function generateTrace(error) {
+  const regexp = /at (?:(.+?) )?\((.+):(\d+):(\d+)\)/;
+  const trace = /** @type {ErrorTrace[]} */ (error.stack
+    ?.split(/\n|\r|\r\n/)
+    .map(line => {
+      const match = line.match(regexp);
+
+      if (match) {
+        if (match[2].startsWith('node:'))
+          return null;
+
+        return {
+          file: match[2].replace('file://', ''),
+          function: match[1] || '<anonymous>',
+          line: Number(match[3]),
+          column: Number(match[4]),
+        };
+      }
+
+      return null;
+    })
+    .filter(Boolean) ?? []);
+
+  return trace;
 }
 
 /**
