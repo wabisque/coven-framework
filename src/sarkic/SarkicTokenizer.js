@@ -45,6 +45,7 @@ export default class SarkicTokenizer {
         return this._converge(context, char);
 
       context.value = context.source += char;
+      context.index++;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     SEPARATOR: (context, char = '') => {
@@ -54,6 +55,7 @@ export default class SarkicTokenizer {
         return this._converge(context, char);
 
       context.source += char;
+      context.index++;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     ESCAPE: (context, char = '', state = null) => {
@@ -67,55 +69,59 @@ export default class SarkicTokenizer {
 
       context.source += char;
       context.value += char;
+      context.index++;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER: (context, char = '') => {
       context.type = 'PARAMETER';
 
       if (!/[A-Za-z_$\s]/.test(char))
-        throw new Error(`Unexpected '${char}'`);
+        throw new SyntaxError(`Unexpected character "${char}" in route parameter at position ${context.index}. Expected parameter name or space " ".`);
 
       const valid = /[A-Za-z_$]/.test(char);
 
       context.source += char;
       context.value += valid ? char : '';
+      context.index++;
 
       return valid ? 'PARAMETER_NAME' : null;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_NAME: (context, char = '') => {
       if (!/[A-Za-z_$:?}\d\s]/.test(char))
-        throw new Error(`Unexpected '${char}'`);
+        throw new SyntaxError(`Unexpected character "${char}" after parameter name at position ${context.index}. Expected "}", "?", or ":".`);
 
-      const change = /\s/.test(char)
-        ? 'PARAMETER_NAME_END'
-        : this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
+      const change = /\s/.test(char) ? 'PARAMETER_NAME_END' : this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
 
       if (change && context.tokens.some((token) => token.type == 'PARAMETER' && token.value == context.value))
-        throw new Error(`Duplicate parameter: '${context.value}'`);
+        throw new Error(`Duplicate parameter "{${context.value}}". Each parameter name must be unique within a route.`);
 
       context.source += char;
       context.value += change ? '' : char;
+      context.index++;
 
       return change;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_NAME_END: (context, char = '') => {
       if (!/[:?}\s]/.test(char))
-        throw new Error(`Unexpected '${char}'`);
+        throw new SyntaxError(`Unexpected character "${char}" after parameter name at position ${context.index}. Expected "}", "?", or ":".`);
 
       context.source += char;
+      context.index++;
 
       return this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_REGEXP: (context, char = '') => {
-      if (!/[(\s]/.test(char)) throw new Error(`Unexpected '${char}'`);
+      if (!/[(\s]/.test(char))
+        throw new SyntaxError(`Unexpected character "${char}" at position ${context.index}. Expected "(" to begin constraint pattern.`);
 
       const braced = char == '(';
 
       context.source += char;
       context.regexp += braced ? char : '';
+      context.index++;
 
       return braced ? 'PARAMETER_REGEXP_VALUE' : null;
     },
@@ -130,7 +136,7 @@ export default class SarkicTokenizer {
       const brace = context.braces.slice(-1);
 
       if (/[)\]]/.test(char) && !brace)
-        throw new Error(`Unexpected '${char}'`);
+        throw new SyntaxError(`Unexpected character "${char}" at position ${context.index}.`);
 
       if (brace == '\\')
         context.braces = context.braces.slice(0, -1);
@@ -140,35 +146,41 @@ export default class SarkicTokenizer {
         else if (char != '[' || char != brace)
           context.braces += char;
       }
+
+      context.index++;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_REGEXP_END: (context, char = '') => {
       if (!/[?}\s]/.test(char))
-        throw new Error(`Unexpected '${char}'`);
+        throw new SyntaxError(`Unexpected character "${char}" in constraint pattern at position ${context.index}. Expected "}" or "?".`);
 
       context.source += char;
+      context.index++;
 
       return this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_OPTIONAL: (context, char = '') => {
       if (!/[}\s]/.test(char))
-        throw new Error(`Unexpected '${char}'`);
+        throw new SyntaxError(`Unexpected character "${char}" after pattern at position ${context.index}. Expected "}".`);
 
       context.source += char;
       context.optional = true;
+      context.index++;
 
       return this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_END: (context, char = '') => {
       if (char == '{')
-        throw new Error('Unexpected "{" after "}"');
+        throw new SyntaxError('Unexpected "{" immediately after "}". Parameters must be separated by literal or separator characters.');
 
       const token = context.tokens.findLast((token) => token.type == 'PARAMETER' && token.optional);
 
       if (token && !context.optional)
-        throw new Error(`Required parameter [${context.value}] cannot follow optional parameter [${token.value}]`);
+        throw new Error(`Required parameter "{${context.value}}" cannot follow optional parameter "{${token.value}?}". All required parameters must come before optional parameters.`);
+
+      context.index++;
 
       return this._converge(context, char);
     },
@@ -233,6 +245,7 @@ export default class SarkicTokenizer {
 
     context.regexp = '';
     context.optional = false;
+    context.index++;
 
     return change ?? 'LITERAL';
   }
@@ -244,7 +257,8 @@ export default class SarkicTokenizer {
    * @returns {string}
    */
   static _converge(context, char) {
-    if (context.braces) throw new Error('Unclosed brace');
+    if (context.braces)
+      throw new SyntaxError(`Unclosed brace in constraint pattern. Missing "${context.braces.at(-1) === '(' ? ')' : ']'}".`);
 
     if (context.source) {
       /** @type {SarkicToken} */
@@ -270,6 +284,7 @@ export default class SarkicTokenizer {
     context.value = change && change != 'SEPARATOR' ? '' : char;
     context.regexp = '';
     context.optional = false;
+    context.index++;
 
     return change ?? 'LITERAL';
   }
@@ -282,6 +297,7 @@ export default class SarkicTokenizer {
     return {
       type: 'LITERAL',
       tokens: [],
+      index: 0,
       braces: '',
       source: '',
       value: '',
@@ -296,7 +312,7 @@ export default class SarkicTokenizer {
   tokenize() {
     if (!this._automaton.done) {
       if (!this._automaton.run(this._signature))
-        throw new Error('Unexpected end of signature');
+        throw new SyntaxError('Unexpected end of route signature. Missing "}" to close parameter.');
 
       if (this._automaton.context.tokens.length) {
         const token = this._automaton.context.tokens.length > 1 && this._automaton.context.tokens.at(-1)?.type == 'SEPARATOR'

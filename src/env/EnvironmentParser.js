@@ -70,7 +70,7 @@ export default class EnvironmentParser {
 
     if (tokens.some((token) => token.type == 'VARIABLE')) {
       if (this._tracked.includes(key))
-        throw new Error(`Circular dependency detected: [${key}]`);
+        throw new Error(`Circular dependency detected in environment variable "${key}". Variable references itself directly or indirectly.`);
 
       this._tracked.push(key);
     }

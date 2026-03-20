@@ -27,7 +27,7 @@ export default class DataBag {
    */
   except(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return this._gather(...Object.keys(this._values).filter((key) => !keys.includes(key)));
   }
@@ -64,7 +64,7 @@ export default class DataBag {
    */
   only(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return this._gather(...keys);
   }

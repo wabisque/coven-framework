@@ -58,7 +58,7 @@ export default class ManaEngine {
    */
   extend(...directives) {
     if (!directives.length)
-      throw new Error('Directives cannot be empty.');
+      throw new TypeError('extend() requires at least one directive.');
 
     for (const directive of directives) {
       if (!this._directives.includes(directive))
@@ -82,11 +82,11 @@ export default class ManaEngine {
   provide(...args) {
     if (typeof args[0] == 'object') {
       if (!Object.keys(args[0]).length)
-        throw new Error('Dependencies cannot be empty.');
+        throw new TypeError('provide() requires at least one dependency.');
 
       for (const name in args[0]) {
         if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(name))
-          throw new Error(`Invalid dependency name '${name}'.`);
+          throw new TypeError(`Invalid dependency name "${name}". Dependency names must be valid JavaScript identifiers (letters, numbers, $, _).`);
 
         this._dependencies[name] = args[0][name];
       }
@@ -100,12 +100,12 @@ export default class ManaEngine {
    */
   resolve(name) {
     if (!/^[A-Za-z-_$\d\s]+(\.[A-Za-z-_$\d\s]+)*$/.test(name))
-      throw new Error(`Invalid view "${name}".`);
+      throw new TypeError(`Invalid view path "${name}". View paths must contain only letters, numbers, dots, hyphens, and underscores.`);
 
     const url = new URL(join(this._path, name.split('.').join('/') + '.mana'));
 
     if (!existsSync(url))
-      throw new Error(`View "${name}" does not exit.`);
+      throw new Error(`View "${name}" not found. Expected file at: ${url.pathname}`);
 
     return url;
   }

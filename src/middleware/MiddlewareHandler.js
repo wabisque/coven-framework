@@ -36,10 +36,10 @@ export default class MiddlewareHandler {
    */
   group(name, ...middleware) {
     if (!middleware.length)
-      throw new Error('Middleware cannot be empty.');
+      throw new TypeError('At least one middleware function or class is required.');
 
     if (name in this._groups)
-      throw new Error(`Middleware group '${name}' already defined.`);
+      throw new Error(`Middleware group "${name}" is already defined. Group names must be unique.`);
 
     this._groups[name] = middleware;
   }
@@ -52,7 +52,7 @@ export default class MiddlewareHandler {
     if (name in this._groups)
       return this._groups[name];
 
-    throw new Error(`Middleware group '${name}' not defined.`);
+    throw new Error(`Middleware group "${name}" does not exist. Define it using MiddlewareHandler.group("${name}", [...]).`);
   }
 
   /**
@@ -61,7 +61,7 @@ export default class MiddlewareHandler {
    */
   use(...middleware) {
     if (!middleware.length)
-      throw new Error('Middleware cannot be empty.');
+      throw new TypeError('At least one middleware function or class is required.');
 
     this._globals.push(...middleware);
   }

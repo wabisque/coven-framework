@@ -380,6 +380,7 @@
  * @typedef SarkicContext
  * @property {SarkicParameterToken['type'] | SarkicPlainToken['type']} type
  * @property {SarkicToken[]} tokens
+ * @property {number} index
  * @property {string} braces
  * @property {string} source
  * @property {string} value

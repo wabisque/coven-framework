@@ -10,7 +10,7 @@ let instance;
  */
 export function getApp() {
   if (!instance)
-    throw new Error('Application not set.');
+    throw new Error('Application has not been initialized.');
 
   return instance;
 }
@@ -21,7 +21,7 @@ export function getApp() {
  */
 export function setApp(app) {
   if (instance)
-    throw new Error('Application already set.');
+    throw new Error('Application has already been set. setApp() can only be called once.');
 
   instance = app;
 }

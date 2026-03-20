@@ -25,7 +25,7 @@ export default class RouteFacade {
    */
   static any(methods, signature, action) {
     if (Array.isArray(methods) && !methods.length)
-      throw new Error('Methods cannot be empty.');
+      throw new TypeError('At least one HTTP method must be specified.');
 
     const builder = new RouteBuilder(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action);
 
@@ -99,7 +99,7 @@ export default class RouteFacade {
     const callback = typeof args[0] == 'function' ? args[0] : args[1];
 
     if (group && !Object.keys(group).length)
-      throw new Error('Group cannot be empty.');
+      throw new TypeError('At least one RouteGroup property must be specified.');
 
     this._router.group({
       middleware: group?.middleware ?? null,
@@ -115,7 +115,7 @@ export default class RouteFacade {
    */
   static middleware(...middleware) {
     if (!middleware.length)
-      throw new Error('Middleware cannot be empty.');
+      throw new TypeError('At least one middleware function, class or alias is required.');
 
     return new RouteGroupBuilder(this._router).middleware(...middleware);
   }
@@ -189,7 +189,7 @@ export default class RouteFacade {
    */
   static route(methods, signature, action, middleware = [], name = undefined) {
     if (!methods.length)
-      throw new Error('Methods cannot be empty.');
+      throw new TypeError('At least one HTTP method must be specified.');
 
     this._router.register(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action, middleware, name);
   }

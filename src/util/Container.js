@@ -49,7 +49,7 @@ export default class Container {
    */
   bind(abstract, ...args) {
     if (this._bindings.has(abstract))
-      throw new Error(`Binding [${abstract.name}] already exists.`);
+      throw new Error(`Cannot bind "${abstract.name}". Binding already exists.`);
 
     const concrete = typeof args[0] == 'function' ? args[0] : abstract;
     const shared = (typeof args[0] == 'function' ? args[1] : args[0]) ?? false;
@@ -77,7 +77,7 @@ export default class Container {
    */
   instance(abstract, instance) {
     if (this._instances.has(abstract))
-      throw new Error(`Instance [${abstract.name}] already set.`);
+      throw new Error(`Cannot set instance for "${abstract.name}". Instance already exists.`);
 
     this._instances.set(abstract, instance);
   }
@@ -94,7 +94,7 @@ export default class Container {
     if (this._instances.has(abstract)) return this._instances.get(abstract);
 
     if (this._tracked.has(abstract))
-      throw new Error(`Circular dependency detected: [${abstract.name}]`);
+      throw new Error(`Circular dependency detected while resolving "${abstract.name}". Check your constructor dependencies for cycles.`);
 
     try {
       const binding = this._bindings.get(abstract) ?? { concrete: abstract, shared: false };

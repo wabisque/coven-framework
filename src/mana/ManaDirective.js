@@ -40,13 +40,13 @@ export default class ManaDirective {
    */
   constructor(tab, cap = '', priority = 0) {
     if (new.target == ManaDirective)
-      throw new Error('Cannot instantiate abstract class ManaDirective.');
+      throw new TypeError('Cannot instantiate abstract class ManaDirective.');
 
     if (!tab)
-      throw new Error('Tab cannot be an empty string.');
+      throw new TypeError('Directive tab cannot be empty.');
 
     if (priority < -1)
-      throw new Error('Priority cannot be less than -1.');
+      throw new RangeError(`Invalid priority ${priority}. Priority must be -1 or greater.`);
 
     this.tab = tab;
     this.cap = cap;
@@ -62,7 +62,7 @@ export default class ManaDirective {
    * @returns {ManaToken?}
    */
   engage(template, start, breakpoint = null, scope = undefined) {
-    throw new Error('Abstract method `engage` must be implemented.');
+    throw new TypeError(`${this.constructor.name} must implement the engage() method.`);
   }
 
   /**
@@ -72,6 +72,6 @@ export default class ManaDirective {
    * @returns {boolean}
    */
   test(template, start) {
-    throw new Error('Abstract method `test` must be implemented.');
+    throw new TypeError(`${this.constructor.name} must implement the test() method.`);
   }
 }

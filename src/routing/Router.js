@@ -65,7 +65,7 @@ export default class Router {
    */
   fallback(...args) {
     if (this._fallback || this._fallbackBuilder)
-      throw new Error('Fallback route already set.');
+      throw new Error('Fallback route has already been defined. Only one fallback route is allowed.');
 
     if (args[0] instanceof RouteFallbackBuilder) {
       this._fallbackBuilder = args[0];
@@ -161,10 +161,10 @@ export default class Router {
     const priority = typeof args[5] == 'number' ? args[5] : this._context.priority;
 
     if (!methods.length)
-      throw new Error('Methods cannot be empty.');
+      throw new TypeError('At least one HTTP method must be specified.');
 
     if (typeof name == 'string' && name in this._aliases)
-      throw new Error(`Route named '${name}' already exists`);
+      throw new Error(`Route name "${name}" is already in use. Route names must be unique.`);
 
     const route = new Route(methods, signature, action, this._sanitizeMiddleware(middleware), name, priority);
 
@@ -181,7 +181,7 @@ export default class Router {
 
       if (typeof route.name == 'string') {
         if (route.name in this._aliases)
-          throw new Error(`Route named '${route.name}' already exists`);
+          throw new Error(`Route name "${route.name}" is already in use. Route names must be unique.`);
 
         this._aliases[route.name] = route;
       }

@@ -70,12 +70,12 @@ export default class Route {
    */
   constructor(methods, signature, action, middleware = [], name = null, priority = 0) {
     if (Array.isArray(methods) && !methods.length)
-      throw new Error('Methods cannot be empty.');
+      throw new TypeError('At least one HTTP method must be specified.');
 
     const parseResult = new SarkicParser(signature).parse();
 
     if (priority < -1)
-      throw new Error('Priority cannot be less than -1.');
+      throw new RangeError(`Invalid priority ${priority}. Priority must be -1 or greater.`);
 
     this.methods = this._sanitizeMethods(methods);
     this.signature = parseResult.signature;

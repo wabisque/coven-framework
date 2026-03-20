@@ -49,7 +49,7 @@ export default class ManaCompiler {
   constructor(template, assembly, data) {
     for (const key in data) {
       if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(key))
-        throw new Error(`Invalid data field name '${key}'.`);
+        throw new TypeError(`Invalid data key "${key}". Data keys must be valid JavaScript identifiers.`);
     }
 
     this._template = template;

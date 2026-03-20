@@ -14,7 +14,7 @@ export default class ManaPhraseDirective extends ManaDirective {
     /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
     PARAMETER_START: (context, char = '') => {
       if (!/[(\s]/.test(char))
-        throw new Error('Expected opening parenthesis or whitespace.');
+        throw new SyntaxError(`Expected "(" or whitespace after @${context.tab}, got "${char}".`);
 
       const braced = char == '(';
 
@@ -26,7 +26,7 @@ export default class ManaPhraseDirective extends ManaDirective {
     /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
     PARAMETER: (context, char = '') => {
       if (!char)
-        throw new Error('Unexpected EOF.');
+        throw new SyntaxError(`Unexpected end of file in @${context.tab} parameters.`);
 
       const quoteRegexp = /[''`]/;
       const brace = context.braces.at(-1) ?? '';
@@ -42,7 +42,7 @@ export default class ManaPhraseDirective extends ManaDirective {
           context.braces = char == brace && quoteRegexp.test(brace) ? context.braces.slice(0, -1) : context.braces + char;
         else if (/[)\]}]/.test(char) && !quoteRegexp.test(brace)) {
           if (brace != this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)])
-            throw new Error('Unexpected closing brace.');
+            throw new SyntaxError(`Mismatched closing brace "${char}". Expected "${this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)] ?? ''}".`);
 
           context.braces = context.braces.slice(0, -1);
         }
@@ -83,10 +83,10 @@ export default class ManaPhraseDirective extends ManaDirective {
    */
   constructor(tab, priority = undefined, parameterized = false, code = (params) => `${tab}${params ? ` ${params}` : ''}`) {
     if (!tab)
-      throw new Error('Tab cannot be an empty string.');
+      throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
 
     if (!/^[A-Za-z_][A-Za-z_\d]*$/.test(tab))
-      throw new Error('Tab must be a valid identifier.');
+      throw new TypeError(`Invalid tab "${tab}". Tab must be a valid JavaScript identifier.`);
 
     super(`@${tab}`, undefined, priority);
 
@@ -133,7 +133,7 @@ export default class ManaPhraseDirective extends ManaDirective {
     while (!automaton.next(template.source[automaton.context.index]) && automaton.context.index < template.source.length);
 
     if (!automaton.done)
-      throw new Error('Unexpected EOF.');
+      throw new SyntaxError(`Unexpected end of file while parsing ${this.tab}.`);
 
     automaton.context.params = automaton.context.params.replace(/(^\s*\(\s*)|(\s*\)\s*$)/g, '',);
 

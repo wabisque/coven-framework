@@ -272,7 +272,7 @@ export default class EnviromentTokenizer {
    */
   tokenize() {
     if (!this._automaton.done && !this._automaton.run(this._value))
-      throw new Error('Unexpected end of environment variable.');
+      throw new SyntaxError('Unexpected end of environment variable.');
 
     return this._automaton.context.tokens;
   }

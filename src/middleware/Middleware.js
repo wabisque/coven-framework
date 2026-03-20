@@ -20,6 +20,6 @@ export default class Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    throw new Error(`${this.constructor.name} must implemente the [handle] method.`);
+    throw new TypeError(`${this.constructor.name} must implement the handle() method.`);
   }
 }

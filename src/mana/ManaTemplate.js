@@ -131,8 +131,10 @@ export default class ManaTemplate {
    * @returns {ManaTokenPosition}
    */
   position(index) {
-    if ((index |= 0) < 0 || index >= this.source.length)
-      throw new Error('Index out of range.');
+    if (index < 0 || index >= this.source.length)
+      throw new RangeError(`Index ${index} is out of range. Template source has ${this.source.length} characters.`);
+
+    index |= 0;
 
     const lines = this.source.slice(0, index).split(/\n|\r|\r\n/);
 

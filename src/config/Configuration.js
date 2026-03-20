@@ -48,7 +48,7 @@ export default class Configuration {
    */
   except(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return this._bag.except(...keys);
   }
@@ -75,7 +75,7 @@ export default class Configuration {
    */
   async load() {
     if (this._loaded)
-      throw new Error('Configuration already loaded.');
+      throw new Error('Configuration has already been loaded. load() can only be called once.');
 
     const url = new URL(this._app.configPath);
 
@@ -94,7 +94,7 @@ export default class Configuration {
    */
   only(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return this._bag.only(...keys);
   }

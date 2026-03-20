@@ -48,7 +48,7 @@ export default class Environment {
    */
   except(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return this._gather(...Object.keys(process.env).filter((key) => !keys.includes(key)));
   }
@@ -78,7 +78,7 @@ export default class Environment {
    */
   load() {
     if (this._loaded)
-      throw new Error('Environment already loaded.');
+      throw new Error('Environment has already been loaded. load() can only be called once.');
 
     const source = readFileSync(new URL(this._app.envPath), 'utf-8');
     const record = new EnvironmentParser(source).parse();
@@ -95,7 +95,7 @@ export default class Environment {
    */
   only(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return this._gather(...keys);
   }

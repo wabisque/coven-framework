@@ -196,6 +196,7 @@ export type RouteGroupCallback = () => void;
 export type SarkicContext = {
     type: SarkicParameterToken["type"] | SarkicPlainToken["type"];
     tokens: SarkicToken[];
+    index: number;
     braces: string;
     source: string;
     value: string;

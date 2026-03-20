@@ -162,7 +162,7 @@ export default class Request {
    */
   except(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return {
       ...this.params.except(...keys),
@@ -194,7 +194,7 @@ export default class Request {
    */
   only(...keys) {
     if (!keys.length)
-      throw new Error('Keys cannot be empty.');
+      throw new TypeError('At least one key must be provided.');
 
     return {
       ...this.params.only(...keys),

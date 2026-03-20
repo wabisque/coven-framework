@@ -70,7 +70,7 @@ export default class Application extends Container {
    */
   async boot() {
     if (this._booted)
-      throw new Error('Application already booted.');
+      throw new Error('Application has already been booted. boot() can only be called once.');
 
     for (const provider of this._providers)
       await provider.boot();
@@ -84,11 +84,11 @@ export default class Application extends Container {
    */
   register(...providers) {
     if (!providers.length)
-      throw new Error('Providers cannot be empty.');
+      throw new TypeError('register() requires at least one provider class.');
 
     for (const provider of providers) {
       if (this._providers.some((instance) => instance.constructor == provider))
-        throw new Error(`Provider [${provider.name}] already registered.`);
+        throw new Error(`Provider "${provider.name}" is already registered. Each provider can only be registered once.`);
 
       const instance = this.make(provider, this);
 
