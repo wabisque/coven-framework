@@ -8,6 +8,15 @@ export default class RouteFacade {
     /**
      * @template {new (...args: *[]) => *} [TController = *]
      *
+     * @param {'*' | HttpMethod | HttpMethod[]} methods
+     * @param {string} signature
+     * @param {RouteAction<TController>} action
+     * @returns {RouteBuilder}
+     */
+    static any<TController extends new (...args: any[]) => any = any>(methods: "*" | HttpMethod | HttpMethod[], signature: string, action: RouteAction<TController>): RouteBuilder;
+    /**
+     * @template {new (...args: *[]) => *} [TController = *]
+     *
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} middleware
      * @returns {void}
@@ -37,25 +46,38 @@ export default class RouteFacade {
      */
     static get<TController extends new (...args: any[]) => any = any>(signature: string, action: RouteAction<TController>): RouteBuilder;
     /**
+     * @overload
+     * @param {RouteGroupCallback} callback
+     * @returns {void}
+     *
+     * @overload
      * @param {Partial<RouteGroup>} group
      * @param {RouteGroupCallback} callback
+     * @returns {void}
+     *
+     * @param {*[]} args
+     * @returns {void}
+     */
+    static group(callback: RouteGroupCallback): void;
+    /**
+     * @overload
+     * @param {RouteGroupCallback} callback
+     * @returns {void}
+     *
+     * @overload
+     * @param {Partial<RouteGroup>} group
+     * @param {RouteGroupCallback} callback
+     * @returns {void}
+     *
+     * @param {*[]} args
      * @returns {void}
      */
     static group(group: Partial<RouteGroup>, callback: RouteGroupCallback): void;
     /**
-     * @template {new (...args: *[]) => *} [TController = *]
-     *
-     * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
-     * @param {string} signature
-     * @param {RouteAction<TController>} action
-     * @returns {RouteBuilder}
-     */
-    static match<TController extends new (...args: any[]) => any = any>(methods: "*" | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>): RouteBuilder;
-    /**
-     * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
+     * @param  {MiddlewareAssignable[]} middleware
      * @returns {RouteGroupBuilder}
      */
-    static middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): RouteGroupBuilder;
+    static middleware(...middleware: MiddlewareAssignable[]): RouteGroupBuilder;
     /**
      * @param  {string} name
      * @returns {RouteGroupBuilder}
@@ -98,21 +120,21 @@ export default class RouteFacade {
     /**
      * @template {new (...args: *[]) => *} [TController = *]
      *
-     * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
+     * @param {'*' | HttpMethod | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} [middleware]
+     * @param {MiddlewareAssignable[]} [middleware = []]
      * @param {string} [name]
      * @returns {void}
      */
-    static route<TController extends new (...args: any[]) => any = any>(methods: "*" | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string): void;
+    static route<TController extends new (...args: any[]) => any = any>(methods: "*" | HttpMethod | HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string): void;
 }
-import type { RouteAction } from '#~';
-import type { MiddlewareAssignable } from '#~';
-import { RouteBuilder } from '#routing';
-import { RouteFallbackBuilder } from '#routing';
-import type { RouteGroup } from '#~';
-import type { RouteGroupCallback } from '#~';
 import type { HttpMethod } from '#~';
+import type { RouteAction } from '#~';
+import { RouteBuilder } from '#routing';
+import type { MiddlewareAssignable } from '#~';
+import { RouteFallbackBuilder } from '#routing';
+import type { RouteGroupCallback } from '#~';
+import type { RouteGroup } from '#~';
 import { RouteGroupBuilder } from '#routing';
 //# sourceMappingURL=RouteFacade.d.ts.map

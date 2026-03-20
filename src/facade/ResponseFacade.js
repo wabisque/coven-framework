@@ -1,17 +1,11 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- *
  * @import { HttpStatusCode } from '#~';
  */
 
 import { getApp } from '#internal/app.js';
 import { ManaEngine } from '#mana';
-import {
-  GenericResponse,
-  JsonResponse,
-  Response,
-  ViewResponse,
-} from '#response';
+import { GenericResponse, JsonResponse, Response, ViewResponse } from '#response';
 
 export default class ResponseFacade {
   /**
@@ -19,22 +13,22 @@ export default class ResponseFacade {
    * @readonly
    * @type {ManaEngine}
    */
-  static get _viewEngine() {
+  static get _view() {
     return getApp().make(ManaEngine);
   }
 
   /**
-   * @param {*} [data]
+   * @param {*} data
    * @param {HttpStatusCode} [status]
    * @param {OutgoingHttpHeaders} [headers]
    * @returns {GenericResponse}
    */
-  static generic(data = undefined, status = undefined, headers = undefined) {
+  static generic(data, status = undefined, headers = undefined) {
     return new GenericResponse(data, status, headers);
   }
 
   /**
-   * @param {*} [data]
+   * @param {*} data
    * @param {HttpStatusCode} [status]
    * @param {OutgoingHttpHeaders} [headers]
    * @returns {JsonResponse}
@@ -44,13 +38,13 @@ export default class ResponseFacade {
   }
 
   /**
-   * @param {Buffer} [body]
+   * @param {(string | Buffer)?} data
    * @param {HttpStatusCode} [status]
    * @param {OutgoingHttpHeaders} [headers]
    * @returns {Response}
    */
-  static raw(body, status = undefined, headers = undefined) {
-    return new Response(body, status, headers);
+  static raw(data, status = undefined, headers = undefined) {
+    return new Response(data instanceof Buffer ? data : Buffer.from(data ?? ''), status, headers);
   }
 
   /**
@@ -59,14 +53,14 @@ export default class ResponseFacade {
    * @param {Record<string, *>} [data]
    * @param {HttpStatusCode} [status]
    * @param {OutgoingHttpHeaders} [headers]
-   * @returns {Promise<ViewResponse>}
+   * @returns {ViewResponse}
    *
    * @overload
    * @param {string} template
    * @param {true} raw
    * @param {HttpStatusCode} [status]
    * @param {OutgoingHttpHeaders} [headers]
-   * @returns {Promise<ViewResponse>}
+   * @returns {ViewResponse}
    *
    * @overload
    * @param {string} template
@@ -74,23 +68,20 @@ export default class ResponseFacade {
    * @param {true} raw
    * @param {HttpStatusCode} [status]
    * @param {OutgoingHttpHeaders} [headers]
-   * @returns {Promise<ViewResponse>}
+   * @returns {ViewResponse}
    *
    * @param  {*[]} args
-   * @returns {Promise<ViewResponse>}
+   * @returns {ViewResponse}
    */
-  static async view(...args) {
+  static view(...args) {
     const ambiguous = args[1] === true;
     const raw = ambiguous || args[2] === true;
-    const source = args[0];
+    const target = args[0];
     const data = ambiguous ? undefined : args[1];
     const status = ambiguous ? args[2] : args[3];
     const headers = ambiguous ? args[3] : args[4];
+    const template = raw ? this._view.template(target, data, true) : this._view.template(target, data);
 
-    const view = await (raw
-      ? this._viewEngine.view(source, data, true)
-      : this._viewEngine.view(source, data));
-
-    return new ViewResponse(view, status, headers);
+    return new ViewResponse(template.render(), status, headers);
   }
 }

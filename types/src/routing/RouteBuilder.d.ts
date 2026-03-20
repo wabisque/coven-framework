@@ -3,11 +3,11 @@
  */
 export default class RouteBuilder<TController extends new (...args: any[]) => any = any> {
     /**
-     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+     * @param {'*' | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      */
-    constructor(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>);
+    constructor(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>);
     /**
      * @protected
      * @readonly
@@ -17,9 +17,9 @@ export default class RouteBuilder<TController extends new (...args: any[]) => an
     /**
      * @protected
      * @readonly
-     * @type {'*' | [HttpMethod, ...HttpMethod[]]}
+     * @type {'*' | HttpMethod[]}
      */
-    protected readonly _methods: "*" | [HttpMethod, ...HttpMethod[]];
+    protected readonly _methods: "*" | HttpMethod[];
     /**
      * @protected
      * @type {MiddlewareAssignable[] | undefined}
@@ -46,10 +46,10 @@ export default class RouteBuilder<TController extends new (...args: any[]) => an
      */
     build(): Route;
     /**
-     * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
+     * @param {MiddlewareAssignable[]} middleware
      * @returns {this}
      */
-    middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): this;
+    middleware(...middleware: MiddlewareAssignable[]): this;
     /**
      * @param {string} name
      * @returns {this}

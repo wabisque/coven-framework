@@ -4,20 +4,12 @@
 
 import { STATUS_CODES } from 'node:http';
 
-import { Response } from '#response';
-
 export default class HttpError extends Error {
   /**
    * @readonly
    * @type {HttpStatusCode}
    */
   status;
-
-  /**
-   * @private
-   * @type {Response | undefined}
-   */
-  _response;
 
   /**
    * @readonly
@@ -32,11 +24,7 @@ export default class HttpError extends Error {
    * @param {string} [message = STATUS_CODES[code] ?? 'Whoops! Something went wrong.']
    * @param {ErrorOptions} [options]
    */
-  constructor(
-    status,
-    message = STATUS_CODES[status] ?? 'Whoops! Something went wrong.',
-    options = undefined,
-  ) {
+  constructor(status, message = STATUS_CODES[status] ?? 'Whoops! Something went wrong.', options = undefined) {
     super(message, options);
 
     this.status = status;

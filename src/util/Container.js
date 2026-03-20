@@ -44,7 +44,7 @@ export default class Container {
    * @returns {void}
    *
    * @param {TAbstract} abstract
-   * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean]} args
+   * @param  {*[]} args
    * @returns {void}
    */
   bind(abstract, ...args) {
@@ -97,30 +97,16 @@ export default class Container {
       throw new Error(`Circular dependency detected: [${abstract.name}]`);
 
     try {
-      const binding = this._bindings.get(abstract) ?? {
-        concrete: abstract,
-        shared: false,
-      };
-      const instance =
-        abstract != binding.concrete &&
-          !abstract.prototype.isPrototypeOf(binding.concrete.prototype)
-          ? /** @type {ContainerBindingFactory<this, TValue>} */ (
-            binding.concrete
-          )(this, ...args)
-          : '__dependencies__' in binding.concrete &&
-            Array.isArray(binding.concrete['__dependencies__'])
-            ? new /** @type {TAbstract} */(binding.concrete)(
-              ...binding.concrete.__dependencies__.map(
-                (dependency, index) =>
-                  args[index] ??
-                  (!dependency.prototype
-                    ? dependency()
-                    : this.make(dependency)),
-              ),
-            )
-            : new /** @type {TAbstract} */(binding.concrete)(...args);
+      const binding = this._bindings.get(abstract) ?? { concrete: abstract, shared: false };
+      const instance = abstract != binding.concrete && !abstract.prototype.isPrototypeOf(binding.concrete.prototype)
+        ? /** @type {ContainerBindingFactory<this, TValue>} */ (binding.concrete)(this, ...args)
+        : '__dependencies__' in binding.concrete && Array.isArray(binding.concrete['__dependencies__'])
+          ? new /** @type {TAbstract} */(binding.concrete)(...binding.concrete.__dependencies__.map((dependency, index) => args[index]
+            ?? (!dependency.prototype ? dependency() : this.make(dependency))))
+          : new /** @type {TAbstract} */(binding.concrete)(...args);
 
-      if (binding.shared) this._instances.set(abstract, instance);
+      if (binding.shared)
+        this._instances.set(abstract, instance);
 
       return instance;
     } finally {

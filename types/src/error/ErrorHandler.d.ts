@@ -35,16 +35,14 @@ export default class ErrorHandler {
     private _render;
     /**
      * @private
-     * @template {Error} [TError = *]
-     *
-     * @param {TError} error
-     * @param {(new (...args: *[]) => TError)[]} abstracts
-     * @returns {(new (...args: *[]) => TError)?}
+     * @param {Error} error
+     * @param {(new (...args: *[]) => Error)[]} abstracts
+     * @returns {(new (...args: *[]) => Error)?}
      */
     private _resolve;
 }
 import type { Request } from '#core';
-import type { Response } from '#response';
+import { Response } from '#response';
 import { JsonResponse } from '#response';
 import type { Application } from '#core';
 //# sourceMappingURL=ErrorHandler.d.ts.map

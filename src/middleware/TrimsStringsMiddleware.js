@@ -13,9 +13,9 @@ export default class TrimsStringsMiddleware extends Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    request.input.merge(this._trim(request.input.all()));
-    request.query.merge(this._trim(request.query.all()));
-    request.params.merge(this._trim(request.params.all()));
+    request.input.merge(this._trim(request.input.all));
+    request.query.merge(this._trim(request.query.all));
+    request.params.merge(this._trim(request.params.all));
 
     return await next();
   }
@@ -25,10 +25,12 @@ export default class TrimsStringsMiddleware extends Middleware {
    * @returns {*}
    */
   _trim(value) {
-    if (typeof value == 'string') return value.trim();
+    if (typeof value == 'string')
+      return value.trim();
 
-    if (typeof value == 'object' && value) {
-      for (const key in value) value[key] = this._trim(value[key]);
+    if (Array.isArray(value) || Object.prototype.isPrototypeOf(value) && value.constructor == Object) {
+      for (const key in value)
+        value[key] = this._trim(value[key]);
     }
 
     return value;

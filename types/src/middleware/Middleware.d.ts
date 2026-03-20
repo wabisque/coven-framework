@@ -8,6 +8,7 @@
  */
 export default class Middleware {
     /**
+     * @abstract
      * @param {Request} request
      * @param {PipelineAdvance<Response>} next
      * @returns {Promise<Response>}

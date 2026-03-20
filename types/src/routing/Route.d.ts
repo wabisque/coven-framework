@@ -3,14 +3,14 @@
  */
 export default class Route<TController extends new (...args: any[]) => any = any> {
     /**
-     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+     * @param {'*' | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware = []]
      * @param {string?} [name = null]
      * @param {number} [priority = 0]
      */
-    constructor(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null, priority?: number);
+    constructor(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null, priority?: number);
     /**
      * @readonly
      * @type {RouteAction<TController>}
@@ -18,14 +18,14 @@ export default class Route<TController extends new (...args: any[]) => any = any
     readonly action: RouteAction<TController>;
     /**
      * @readonly
-     * @type {'*' | readonly [HttpMethod, ...HttpMethod[]]}
+     * @type {'*' | HttpMethod[]}
      */
-    readonly methods: "*" | readonly [HttpMethod, ...HttpMethod[]];
+    readonly methods: "*" | HttpMethod[];
     /**
      * @readonly
-     * @type {readonly MiddlewareAssignable[]}
+     * @type {MiddlewareAssignable[]}
      */
-    readonly middleware: readonly MiddlewareAssignable[];
+    readonly middleware: MiddlewareAssignable[];
     /**
      * @readonly
      * @type {string?}
@@ -38,11 +38,6 @@ export default class Route<TController extends new (...args: any[]) => any = any
     readonly priority: number;
     /**
      * @readonly
-     * @type {Readonly<RegExp>}
-     */
-    readonly regexp: Readonly<RegExp>;
-    /**
-     * @readonly
      * @type {string}
      */
     readonly signature: string;
@@ -52,16 +47,27 @@ export default class Route<TController extends new (...args: any[]) => any = any
      */
     readonly specificity: number;
     /**
+     * @private
+     * @readonly
+     * @type {RegExp}
+     */
+    private readonly _regexp;
+    /**
+     * @readonly
+     * @type {RegExp}
+     */
+    readonly get regexp(): RegExp;
+    /**
      * @param {HttpMethod} method
      * @param {string} url
      * @returns {Record<string, string>?}
      */
     matches(method: HttpMethod, url: string): Record<string, string> | null;
     /**
-     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
-     * @returns {'*' | [HttpMethod, ...HttpMethod[]]}
+     * @param {'*' | HttpMethod[]} methods
+     * @returns {'*' | HttpMethod[]}
      */
-    _sanitizeMethods(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]]): "*" | [HttpMethod, ...HttpMethod[]];
+    _sanitizeMethods(methods: "*" | HttpMethod[]): "*" | HttpMethod[];
 }
 import type { RouteAction } from '#~';
 import type { HttpMethod } from '#~';

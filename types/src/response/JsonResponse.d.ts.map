@@ -1,1 +1,1 @@
-{"version":3,"file":"JsonResponse.d.ts","sourceRoot":"","sources":["../../../src/response/JsonResponse.js"],"names":[],"mappings":"AAQA;IACE;;;;OAIG;IACH,mBAJW,GAAC,WACD,cAAc,YACd,mBAAmB,EAM7B;CACF;yBAbwB,WAAW;oCAHD,IAAI;yCAFC,WAAW"}
+{"version":3,"file":"JsonResponse.d.ts","sourceRoot":"","sources":["../../../src/response/JsonResponse.js"],"names":[],"mappings":"AAOA;IACE;;;;OAIG;IACH,mBAJW,GAAC,WACD,cAAc,YACd,mBAAmB,EAM7B;CACF;yBAbwB,WAAW;oCAHD,IAAI;yCADC,WAAW"}

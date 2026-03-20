@@ -1,8 +1,8 @@
 /**
- * @param {string} scope
+ * @param {string} tab
  * @returns {string}
  */
-export function getPrefix(scope: string): string;
+export function generatePrefix(tab: string): string;
 /**
  * @param {*} value
  * @returns {string}

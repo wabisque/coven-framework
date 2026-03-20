@@ -118,61 +118,62 @@ export function response(): typeof ResponseFacade;
  * @overload
  * @param {string} path
  * @param {Record<string, *>} [data]
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @param {string} template
  * @param {Record<string, *> | undefined} data
  * @param {true} raw
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @returns {typeof ViewFacade}
  *
  * @param {*[]} args
- * @returns {Promise<ManaView> | typeof ViewFacade}
+ * @returns {ManaView | typeof ViewFacade}
  */
-export function view(path: string, data?: Record<string, any> | undefined): Promise<ManaView>;
+export function view(path: string, data?: Record<string, any> | undefined): ManaView;
 /**
  * @overload
  * @param {string} path
  * @param {Record<string, *>} [data]
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @param {string} template
  * @param {Record<string, *> | undefined} data
  * @param {true} raw
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @returns {typeof ViewFacade}
  *
  * @param {*[]} args
- * @returns {Promise<ManaView> | typeof ViewFacade}
+ * @returns {ManaView | typeof ViewFacade}
  */
-export function view(template: string, data: Record<string, any> | undefined, raw: true): Promise<ManaView>;
+export function view(template: string, data: Record<string, any> | undefined, raw: true): ManaView;
 /**
  * @overload
  * @param {string} path
  * @param {Record<string, *>} [data]
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @param {string} template
  * @param {Record<string, *> | undefined} data
  * @param {true} raw
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @returns {typeof ViewFacade}
  *
  * @param {*[]} args
- * @returns {Promise<ManaView> | typeof ViewFacade}
+ * @returns {ManaView | typeof ViewFacade}
  */
 export function view(): typeof ViewFacade;
 /**
  * @template {*} [TValue = *]
+ *
  * @param {TValue} value
  * @returns {TValue}
  */

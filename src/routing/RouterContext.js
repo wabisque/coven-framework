@@ -22,7 +22,8 @@ export default class RouterContext {
    */
   get middleware() {
     return this._stack.reduce((carry, group) => {
-      if (group.middleware) carry.push(...group.middleware);
+      if (group.middleware)
+        carry.push(...group.middleware);
 
       return carry;
     }, /** @type {MiddlewareAssignable[]} */([]));
@@ -41,12 +42,7 @@ export default class RouterContext {
    * @type {string}
    */
   get prefix() {
-    return this._stack.reduce(
-      (acc, group) =>
-        acc +
-        (typeof group.prefix == 'string' ? trimHttpPath(group.prefix) : ''),
-      '',
-    );
+    return this._stack.reduce((acc, group) => acc + (typeof group.prefix == 'string' ? trimHttpPath(group.prefix) : ''), '');
   }
 
   get priority() {

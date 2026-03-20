@@ -1,6 +1,5 @@
 /**
  * @import { IncomingHttpHeaders } from 'node:http';
- *
  * @import { HttpMethod, ServerMessage } from '#~';
  * @import { Application } from '#core';
  * @import { RouteMatch } from '#routing';
@@ -16,17 +15,12 @@ export default class Request {
   app;
   /**
    * @readonly
-   * @type {Readonly<Buffer>}
-   */
-  body;
-  /**
-   * @readonly
    * @type {DataBag}
    */
   cache;
   /**
    * @readonly
-   * @type {Readonly<IncomingHttpHeaders>}
+   * @type {IncomingHttpHeaders}
    */
   headers;
   /**
@@ -72,16 +66,45 @@ export default class Request {
 
   /**
    * @private
-   * @type {boolean | undefined}
+   * @readonly
+   * @type {Buffer}
    */
-  _isApi;
+  _body;
+
+  /**
+   * @readonly
+   * @type {boolean}
+   */
+  get acceptsJson() {
+    return this.headers['accept']?.includes('application/json') ?? false;
+  }
+
+  /**
+   * @readonly
+   * @type {Record<string, *>}
+   */
+  get all() {
+    return {
+      ...this.params.all,
+      ...this.query.all,
+      ...this.input.all,
+    };
+  }
+
+  /**
+   * @readonly
+   * @type {Buffer}
+   */
+  get body() {
+    return Buffer.from(this._body);
+  }
 
   /**
    * @readonly
    * @type {string}
    */
   get content() {
-    return this.body.toString(this.encoding).trim();
+    return this._body.toString(this.encoding).trim();
   }
 
   /**
@@ -89,10 +112,7 @@ export default class Request {
    * @type {BufferEncoding}
    */
   get encoding() {
-    return (
-      /** @type {BufferEncoding} */ (this.headers['content-encoding']) ||
-      'utf-8'
-    );
+    return /** @type {BufferEncoding} */ (this.headers['content-encoding']) || 'utf-8';
   }
 
   /**
@@ -104,25 +124,11 @@ export default class Request {
   }
 
   /**
-   * @type {boolean}
-   */
-  get isApi() {
-    return this._isApi ?? false;
-  }
-
-  /**
-   * @type {boolean}
-   */
-  set isApi(value) {
-    this._isApi ??= value;
-  }
-
-  /**
    * @readonly
    * @type {boolean}
    */
   get isJson() {
-    return this.headers['accept']?.includes('application/json') ?? false;
+    return this.headers['content-type']?.includes('application/json') ?? false;
   }
 
   /**
@@ -135,7 +141,7 @@ export default class Request {
     this.app = app;
     this.method = message.method;
     this.headers = message.headers;
-    this.body = message.body;
+    this._body = message.body;
     this.route = route;
 
     const url = new URL(message.url, 'file://');
@@ -145,28 +151,19 @@ export default class Request {
     this.url = this.path + this.search;
 
     this.params = new DataBag(this.route?.params);
-    this.cache = new DataBag();
-    this.input = new DataBag();
-    this.query = new DataBag();
+    this.cache = new DataBag;
+    this.input = new DataBag;
+    this.query = new DataBag;
   }
 
   /**
-   * @readonly
-   * @returns {Record<string, *>}
-   */
-  all() {
-    return {
-      ...this.params.all(),
-      ...this.query.all(),
-      ...this.input.all(),
-    };
-  }
-
-  /**
-   * @param  {[key: string, ...others: string[]]} keys
+   * @param {string[]} keys
    * @returns {Record<string, *>}
    */
   except(...keys) {
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
     return {
       ...this.params.except(...keys),
       ...this.query.except(...keys),
@@ -180,10 +177,7 @@ export default class Request {
    * @returns {*}
    */
   get(key, fallback = null) {
-    return this.input.get(
-      key,
-      this.query.get(key, this.params.get(key, fallback)),
-    );
+    return this.input.get(key, this.query.get(key, this.params.get(key, fallback)));
   }
 
   /**
@@ -195,10 +189,13 @@ export default class Request {
   }
 
   /**
-   * @param  {[key: string, ...others: string[]]} keys
+   * @param  {string[]} keys
    * @returns {Record<string, *>}
    */
   only(...keys) {
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
     return {
       ...this.params.only(...keys),
       ...this.query.only(...keys),

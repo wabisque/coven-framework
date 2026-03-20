@@ -1,8 +1,9 @@
 export default class ManaAssembler {
     /**
+     * @param {ManaTemplate} template
      * @param {ManaToken[]} tokens
      */
-    constructor(tokens: ManaToken[]);
+    constructor(template: ManaTemplate, tokens: ManaToken[]);
     /**
      * @private
      * @readonly
@@ -17,7 +18,13 @@ export default class ManaAssembler {
     /**
      * @private
      * @readonly
-     * @type {readonly ManaToken[]}
+     * @type {ManaTemplate}
+     */
+    private readonly _template;
+    /**
+     * @private
+     * @readonly
+     * @type {ManaToken[]}
      */
     private readonly _tokens;
     /**
@@ -34,5 +41,6 @@ export default class ManaAssembler {
     private _covert;
 }
 import type { ManaAssembly } from '#~';
+import type { ManaTemplate } from '#mana';
 import type { ManaToken } from '#~';
 //# sourceMappingURL=ManaAssembler.d.ts.map

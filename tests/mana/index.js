@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { ManaBlockDirective } from '#~';
 import { stringify } from '#internal/mana.js';
 import {
@@ -9,8 +10,6 @@ import {
 import { encodeHtmlEntities } from '#util';
 
 const engine = new ManaEngine(new URL('views/', import.meta.url).href);
-
-console.log(engine);
 
 engine.extend(
   new ManaEscapeDirective(undefined, -1),
@@ -83,6 +82,8 @@ const data = {
   message: 'Hello World!',
 };
 
-const html = await engine.view('test', data);
+const template = engine.template('test', data);
+const view = template.render();
 
-console.log(html);
+console.log(view.output);
+console.log(inspect(view.tokens, true, 4, true));

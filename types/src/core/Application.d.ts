@@ -39,10 +39,10 @@ export default class Application extends Container {
      */
     boot(): Promise<void>;
     /**
-     * @param {[provider: typeof Provider, ...others: typeof Provider[]]} providers
+     * @param {typeof Provider[]} providers
      * @returns {void}
      */
-    register(provider: typeof Provider, ...others: (typeof Provider)[]): void;
+    register(...providers: (typeof Provider)[]): void;
     /**
      * @param {Request} request
      * @returns {Promise<Response>}

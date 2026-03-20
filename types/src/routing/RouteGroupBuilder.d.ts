@@ -44,10 +44,10 @@ export default class RouteGroupBuilder {
      */
     group(callback: RouteGroupCallback): void;
     /**
-     * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
+     * @param  {MiddlewareAssignable[]} middleware
      * @returns {this}
      */
-    middleware(middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]): this;
+    middleware(...middleware: MiddlewareAssignable[]): this;
     /**
      * @param {string} name
      * @returns {this}

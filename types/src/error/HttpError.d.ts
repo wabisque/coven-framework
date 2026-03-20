@@ -11,11 +11,6 @@ export default class HttpError extends Error {
      */
     readonly status: HttpStatusCode;
     /**
-     * @private
-     * @type {Response | undefined}
-     */
-    private _response;
-    /**
      * @readonly
      * @type {string}
      */

@@ -1,5 +1,3 @@
-import { clone } from '#util';
-
 export default class DataBag {
   /**
    * @private
@@ -9,26 +7,29 @@ export default class DataBag {
   _values;
 
   /**
-   * @param {Record<string, *>} [initialValues = {}]
+   * @readonly
+   * @type {Record<string, *>}
    */
-  constructor(initialValues = undefined) {
-    this._values = Object.setPrototypeOf(clone(initialValues) ?? {}, null);
-  }
-
-  /**
-   * @returns {Record<string, *>}
-   */
-  all() {
+  get all() {
     return this._gather(...Object.keys(this._values));
   }
 
   /**
-   * @param {[key: string, ...others: string[]]} keys
+   * @param {Record<string, *>} [initialValues = {}]
+   */
+  constructor(initialValues = {}) {
+    this._values = initialValues;
+  }
+
+  /**
+   * @param {string[]} keys
+   * @returns {Record<string, *>}
    */
   except(...keys) {
-    return this._gather(
-      ...Object.keys(this._values).filter((key) => !keys.includes(key)),
-    );
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
+    return this._gather(...Object.keys(this._values).filter((key) => !keys.includes(key)));
   }
 
   /**
@@ -53,14 +54,18 @@ export default class DataBag {
    * @returns {void}
    */
   merge(record) {
-    for (const key in record) this._insert(key, clone(record[key]));
+    for (const key in record)
+      this._insert(key, record[key]);
   }
 
   /**
-   * @param {[key: string, ...others: string[]]} keys
+   * @param {string[]} keys
    * @returns {Record<string, *>}
    */
   only(...keys) {
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
     return this._gather(...keys);
   }
 
@@ -70,7 +75,27 @@ export default class DataBag {
    * @returns {void}
    */
   set(key, value) {
-    this._insert(key, clone(value));
+    this._insert(key, value);
+  }
+
+  /**
+   * @private
+   * @param {string} key
+   * @param {Record<string, *>} scope
+   * @returns {*}
+   */
+  _dig(key, scope = this._values) {
+    if (Object.prototype.isPrototypeOf(scope) && Object.hasOwn(scope, key))
+      return scope[key];
+
+    if (key.includes('.')) {
+      const [head, ...trail] = key.split('.');
+
+      if (head in scope && Object.prototype.isPrototypeOf(scope[head]))
+        return this._dig(trail.join('.'), scope[head]);
+    }
+
+    return undefined;
   }
 
   /**
@@ -85,29 +110,11 @@ export default class DataBag {
     for (const key in values) {
       const value = values[key];
 
-      if (value !== undefined) this._insert(key, values[key], result);
+      if (value !== undefined)
+        this._insert(key, values[key], result);
     }
 
     return result;
-  }
-
-  /**
-   * @private
-   * @param {string} key
-   * @param {Record<string, *>} scope
-   * @returns {*}
-   */
-  _dig(key, scope = this._values) {
-    if (key in scope) return clone(scope[key]);
-
-    if (key.includes('.')) {
-      const [head, ...trail] = key.split('.');
-
-      if (head in scope && typeof scope[head] == 'object' && scope[head])
-        return this._dig(trail.join('.'), scope[head]);
-    }
-
-    return undefined;
   }
 
   /**
@@ -125,24 +132,19 @@ export default class DataBag {
     for (let index = 0; index < splits.length; index++) {
       const split = splits[index];
 
-      if (!(split in scope && typeof scope[split] == 'object' && scope[split]))
+      if (!(Object.hasOwn(scope, split) && (Object.prototype.isPrototypeOf(scope[split]) && scope[split].constructor == Object || Array.isArray(scope[split]))))
         scope[split] = {};
 
       const keys = Object.keys(scope[split]).concat(splits[index + 1] ?? tail);
-      const sequential = keys.every(
-        (key) =>
-          /^[1-9]\d*$/.test(key) &&
-          keys.some(
-            (otherKey) => key == '0' || Number(key) - Number(otherKey) == 1,
-          ),
-      );
+      const sequential = keys.every((key) => /^[1-9]\d*$/.test(key) && keys.some((otherKey) => key == '0' || Number(key) - Number(otherKey) == 1));
 
       if (Array.isArray(scope[split]) && !sequential)
         scope[split] = { ...scope[split] };
-      else if (sequential)
+      else if (sequential) {
         scope[split] = keys
           .toSorted((key, otherKey) => Number(key) - Number(otherKey))
           .map((key) => scope[split][key]);
+      }
 
       scope = scope[split];
     }

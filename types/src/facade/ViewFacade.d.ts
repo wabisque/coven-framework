@@ -4,79 +4,76 @@ export default class ViewFacade {
      * @readonly
      * @type {ManaEngine}
      */
-    private static readonly get _engine();
+    private static readonly get _view();
     /**
      * @overload
-     * @param {string} path
+     * @param {string} name
      * @param {Record<string, *>} [data]
-     * @returns {Promise<string>}
+     * @returns {ManaView}
      *
      * @overload
-     * @param {string} template
+     * @param {string} source
+     * @param {true} raw
+     * @returns {ManaView}
+     *
+     * @overload
+     * @param {string} source
      * @param {Record<string, *> | undefined} data
      * @param {true} raw
-     * @returns {Promise<string>}
+     * @returns {ManaView}
      *
-     * @param {string} source
-     * @param {Record<string, *>|true} [data]
+     * @param {string} target
+     * @param {Record<string, *> | true} [data]
      * @param {boolean} [raw = false]
-     * @returns {Promise<string>}
+     * @returns {ManaView}
      */
-    static render(path: string, data?: Record<string, any> | undefined): Promise<string>;
+    static render(name: string, data?: Record<string, any> | undefined): ManaView;
     /**
      * @overload
-     * @param {string} path
+     * @param {string} name
      * @param {Record<string, *>} [data]
-     * @returns {Promise<string>}
+     * @returns {ManaView}
      *
      * @overload
-     * @param {string} template
+     * @param {string} source
+     * @param {true} raw
+     * @returns {ManaView}
+     *
+     * @overload
+     * @param {string} source
      * @param {Record<string, *> | undefined} data
      * @param {true} raw
-     * @returns {Promise<string>}
+     * @returns {ManaView}
      *
-     * @param {string} source
-     * @param {Record<string, *>|true} [data]
+     * @param {string} target
+     * @param {Record<string, *> | true} [data]
      * @param {boolean} [raw = false]
-     * @returns {Promise<string>}
+     * @returns {ManaView}
      */
-    static render(template: string, data: Record<string, any> | undefined, raw: true): Promise<string>;
+    static render(source: string, raw: true): ManaView;
     /**
      * @overload
-     * @param {string} path
+     * @param {string} name
      * @param {Record<string, *>} [data]
-     * @returns {Promise<ManaView>}
+     * @returns {ManaView}
      *
      * @overload
-     * @param {string} template
+     * @param {string} source
+     * @param {true} raw
+     * @returns {ManaView}
+     *
+     * @overload
+     * @param {string} source
      * @param {Record<string, *> | undefined} data
      * @param {true} raw
-     * @returns {Promise<ManaView>}
+     * @returns {ManaView}
      *
-     * @param {string} source
-     * @param {Record<string, *>|true} [data]
+     * @param {string} target
+     * @param {Record<string, *> | true} [data]
      * @param {boolean} [raw = false]
-     * @returns {Promise<ManaView>}
+     * @returns {ManaView}
      */
-    static view(path: string, data?: Record<string, any> | undefined): Promise<ManaView>;
-    /**
-     * @overload
-     * @param {string} path
-     * @param {Record<string, *>} [data]
-     * @returns {Promise<ManaView>}
-     *
-     * @overload
-     * @param {string} template
-     * @param {Record<string, *> | undefined} data
-     * @param {true} raw
-     * @returns {Promise<ManaView>}
-     *
-     * @param {string} source
-     * @param {Record<string, *>|true} [data]
-     * @param {boolean} [raw = false]
-     * @returns {Promise<ManaView>}
-     */
-    static view(template: string, data: Record<string, any> | undefined, raw: true): Promise<ManaView>;
+    static render(source: string, data: Record<string, any> | undefined, raw: true): ManaView;
 }
 import type { ManaView } from '#mana';
 //# sourceMappingURL=ViewFacade.d.ts.map

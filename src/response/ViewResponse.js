@@ -1,6 +1,5 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- *
  * @import { HttpStatusCode } from '#~';
  * @import { ManaView } from '#mana';
  */
@@ -16,6 +15,6 @@ export default class ViewResponse extends Response {
   constructor(view, status = undefined, headers = {}) {
     headers['content-type'] = 'text/html';
 
-    super(Buffer.from(view.html), status, headers);
+    super(Buffer.from(view.output), status, headers);
   }
 }

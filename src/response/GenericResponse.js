@@ -1,6 +1,5 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- *
  * @import { HttpStatusCode } from '#~';
  */
 
@@ -16,9 +15,10 @@ export default class GenericResponse extends Response {
   constructor(data = null, status = undefined, headers = {}) {
     let buffer;
 
-    if (data instanceof Buffer) buffer = data;
+    if (data instanceof Buffer)
+      buffer = data;
     else if (data instanceof ManaView) {
-      buffer = Buffer.from(data.html);
+      buffer = Buffer.from(data.output);
       headers['content-type'] = 'text/html';
     } else if (typeof data == 'string') {
       buffer = Buffer.from(data);

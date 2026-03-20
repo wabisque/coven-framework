@@ -1,4 +1,7 @@
 /**
+ * @import { FiniteAutomatonTransition } from '#~';
+ */
+/**
  * @template {Object} [TContext = *]
  * @template {*} [TInput = *]
  * @template {Record<string, FiniteAutomatonTransition<TContext, TInput>>} [TTransitions = Record<string, FiniteAutomatonTransition<TContext, TInput>>]

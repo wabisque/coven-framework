@@ -1,12 +1,10 @@
 /**
  * @import { IncomingHttpHeaders, Server } from 'node:http';
- *
- * @import { HttpMethod } from '#~';
+ * @import { HttpMethod, ServerMessage } from '#~';
  * @import { Application } from '#core';
  */
 
 import { createServer } from 'node:http';
-
 import { Request } from '#core';
 import { runInContext } from '#internal/context.js';
 import { Router } from '#routing';
@@ -33,12 +31,14 @@ export default class HttpServer {
     this._server = createServer(async (incoming, transport) => {
       const chunks = [];
 
-      for await (const chunk of incoming) chunks.push(chunk);
+      for await (const chunk of incoming)
+        chunks.push(chunk);
 
+      /** @type {ServerMessage} */
       const message = {
         url: incoming.url ?? '',
         method: /** @type {HttpMethod} */ (incoming.method) ?? 'HEAD',
-        headers: /** @type {Readonly<IncomingHttpHeaders>} */ (incoming.headers),
+        headers: /** @type {IncomingHttpHeaders} */ (incoming.headers),
         body: Buffer.concat(chunks),
       };
       const route = app.make(Router).match(message.method, message.url);

@@ -8,12 +8,14 @@ export default class RouteFallbackBuilder<TController extends new (...args: any[
     constructor(action: RouteAction<TController>);
     _priority: number;
     /**
+     * @deprecated
      * @override
      * @param {string} name
      * @returns {this}
      */
     override name(name: string): this;
     /**
+     * @deprecated
      * @override
      * @param {number} priority
      * @returns {this}

@@ -18,6 +18,7 @@ export default class RouteFallbackBuilder extends RouteBuilder {
   }
 
   /**
+   * @deprecated
    * @override
    * @param {string} name
    * @returns {this}
@@ -27,6 +28,7 @@ export default class RouteFallbackBuilder extends RouteBuilder {
   }
 
   /**
+   * @deprecated
    * @override
    * @param {number} priority
    * @returns {this}

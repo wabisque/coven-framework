@@ -2,8 +2,6 @@
  * @import { FiniteAutomatonTransition } from '#~';
  */
 
-import { clone } from '#util';
-
 /**
  * @template {Object} [TContext = *]
  * @template {*} [TInput = *]
@@ -93,9 +91,11 @@ export default class FiniteAutomaton {
    * @returns {boolean}
    */
   run(sequence) {
-    for (const input of sequence) this.next(input);
+    for (const input of sequence)
+      this.next(input);
 
-    if (!this._done) this.next();
+    if (!this._done)
+      this.next();
 
     return this._done;
   }
@@ -105,13 +105,10 @@ export default class FiniteAutomaton {
    * @returns {boolean}
    */
   next(input = undefined) {
-    if (this._done) return this._done;
+    if (this._done)
+      return this._done;
 
-    const state = this._transitions[this._state]?.(
-      this._context,
-      input,
-      this._previousState,
-    );
+    const state = this._transitions[this._state]?.(this._context, input, this._previousState);
 
     this._previousState = this._state;
     this._state = state ?? this._state;

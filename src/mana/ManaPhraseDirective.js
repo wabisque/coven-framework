@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaEngine, ManaGenerator, ManaPhraseContext, ManaPhraseToken } from '#~';
+ * @import { FiniteAutomatonTransition, ManaEngine, ManaGenerator, ManaPhraseContext, ManaPhraseToken, ManaTemplate } from '#~';
  */
 
 import { ManaDirective } from '#mana';
@@ -25,31 +25,23 @@ export default class ManaPhraseDirective extends ManaDirective {
     },
     /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
     PARAMETER: (context, char = '') => {
-      if (!char) throw new Error('Unexpected EOF.');
+      if (!char)
+        throw new Error('Unexpected EOF.');
 
       const quoteRegexp = /[''`]/;
       const brace = context.braces.at(-1) ?? '';
       let change;
 
-      if (char == '\\') change = 'ESCAPE';
-      else if (char == '`' && brace == '$') change = 'INTERPOLATION';
+      if (char == '\\')
+        change = 'ESCAPE';
+      else if (char == '`' && brace == '$')
+        change = 'INTERPOLATION';
 
       if (!change) {
-        if (
-          /[''`([{]/.test(char) &&
-          (char == brace || !quoteRegexp.test(brace))
-        )
-          context.braces =
-            char == brace && quoteRegexp.test(brace)
-              ? context.braces.slice(0, -1)
-              : context.braces + char;
+        if (/[''`([{]/.test(char) && (char == brace || !quoteRegexp.test(brace)))
+          context.braces = char == brace && quoteRegexp.test(brace) ? context.braces.slice(0, -1) : context.braces + char;
         else if (/[)\]}]/.test(char) && !quoteRegexp.test(brace)) {
-          if (
-            brace !=
-            ManaPhraseDirective.BRACE_ENDS[
-              /** @type {keyof typeof ManaPhraseDirective.BRACE_ENDS} */ (char)
-            ]
-          )
+          if (brace != this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)])
             throw new Error('Unexpected closing brace.');
 
           context.braces = context.braces.slice(0, -1);
@@ -89,13 +81,9 @@ export default class ManaPhraseDirective extends ManaDirective {
    * @param {boolean} [parameterized = false]
    * @param {(param: string?) => string} [code = params => `${tab}${params ? ` ${params}` : ''}`]
    */
-  constructor(
-    tab,
-    priority = undefined,
-    parameterized = false,
-    code = (params) => `${tab}${params ? ` ${params}` : ''}`,
-  ) {
-    if (!tab) throw new Error('Tab cannot be an empty string.');
+  constructor(tab, priority = undefined, parameterized = false, code = (params) => `${tab}${params ? ` ${params}` : ''}`) {
+    if (!tab)
+      throw new Error('Tab cannot be an empty string.');
 
     if (!/^[A-Za-z_][A-Za-z_\d]*$/.test(tab))
       throw new Error('Tab must be a valid identifier.');
@@ -112,12 +100,14 @@ export default class ManaPhraseDirective extends ManaDirective {
   /**
    * @private
    * @param {string} tab
+   * @param {number} start
    * @return {ManaPhraseContext}
    */
-  static _createContext(tab) {
+  static _createContext(tab, start) {
     return {
       tab,
-      index: tab.length,
+      start,
+      index: start + tab.length,
       braces: '',
       params: '',
     };
@@ -125,37 +115,33 @@ export default class ManaPhraseDirective extends ManaDirective {
 
   /**
    * @override
-   * @param {ManaEngine} engine
-   * @param {string} source
-   * @param {number} index
+   * @param {ManaTemplate} template
+   * @param {number} start
    * @returns {ManaPhraseToken?}
    */
-  engage(engine, source, index) {
-    if (!this.test(source, index)) return null;
+  engage(template, start) {
+    if (!this.test(template, start))
+      return null;
 
-    const input = source.slice(index);
     const automaton = new FiniteAutomaton(
-      ManaPhraseDirective._createContext(this.tab),
-      ManaPhraseDirective.TRANSITIONS,
+      /** @type {typeof ManaPhraseDirective} */(this.constructor)._createContext(this.tab, start),
+      /** @type {typeof ManaPhraseDirective} */(this.constructor).TRANSITIONS,
       this._parameterized ? 'PARAMETER_START' : 'END',
       ['END'],
     );
 
-    while (
-      !automaton.next(input[automaton.context.index]) &&
-      automaton.context.index < input.length
-    );
+    while (!automaton.next(template.source[automaton.context.index]) && automaton.context.index < template.source.length);
 
-    if (!automaton.done) throw new Error('Unexpected EOF.');
+    if (!automaton.done)
+      throw new Error('Unexpected EOF.');
 
-    automaton.context.params = automaton.context.params.replace(
-      /(^\s*\(\s*)|(\s*\)\s*$)/g,
-      '',
-    );
+    automaton.context.params = automaton.context.params.replace(/(^\s*\(\s*)|(\s*\)\s*$)/g, '',);
 
     return {
       type: 'PHRASE',
-      source: input.slice(0, automaton.context.index),
+      start: template.position(automaton.context.start),
+      end: template.position(automaton.context.index),
+      source: template.source.slice(automaton.context.start, automaton.context.index),
       value: this._code(automaton.context.params),
       tab: this.tab,
       priority: this.priority,
@@ -164,11 +150,11 @@ export default class ManaPhraseDirective extends ManaDirective {
 
   /**
    * @override
-   * @param {string} source
-   * @param {number} index
+   * @param {ManaTemplate} template
+   * @param {number} start
    * @returns {boolean}
    */
-  test(source, index) {
-    return this._regexp.test(source.slice(index));
+  test(template, start) {
+    return this._regexp.test(template.source.slice(start));
   }
 }

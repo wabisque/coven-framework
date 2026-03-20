@@ -17,7 +17,7 @@ export default class RouteBuilder {
   /**
    * @protected
    * @readonly
-   * @type {'*' | [HttpMethod, ...HttpMethod[]]}
+   * @type {'*' | HttpMethod[]}
    */
   _methods;
   /**
@@ -43,11 +43,14 @@ export default class RouteBuilder {
   _signature;
 
   /**
-   * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+   * @param {'*' | HttpMethod[]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
    */
   constructor(methods, signature, action) {
+    if (!methods.length)
+      throw new Error('Methods cannot be empty.');
+
     this._methods = methods;
     this._signature = signature;
     this._action = action;
@@ -58,7 +61,7 @@ export default class RouteBuilder {
    */
   build() {
     return new Route(
-      this._methods,
+      /** @type {'*' | HttpMethod[]} */(this._methods),
       this._signature,
       this._action,
       this._middleware,
@@ -68,10 +71,13 @@ export default class RouteBuilder {
   }
 
   /**
-   * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
+   * @param {MiddlewareAssignable[]} middleware
    * @returns {this}
    */
   middleware(...middleware) {
+    if (!middleware.length)
+      throw new Error('Middleware cannot be empty.');
+
     this._middleware ??= [];
     this._middleware.push(...middleware);
 

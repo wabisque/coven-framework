@@ -1,7 +1,5 @@
 import { parseEnv } from 'node:util';
-
 import { EnvironmentTokenizer } from '#env';
-import { clone } from '#util';
 
 export default class EnvironmentParser {
   /**
@@ -32,12 +30,13 @@ export default class EnvironmentParser {
    * @param {string} source
    */
   constructor(source) {
-    const dict = parseEnv(source);
+    const record = parseEnv(source);
 
     this._record = {};
 
-    for (const key in dict) {
-      if (dict[key] !== undefined) this._record[key] = dict[key];
+    for (const key in record) {
+      if (record[key] !== undefined)
+        this._record[key] = record[key];
     }
 
     this._tracked = [];
@@ -50,12 +49,13 @@ export default class EnvironmentParser {
    */
   parse() {
     if (!this._done) {
-      for (const key in this._record) this._interpolate(key);
+      for (const key in this._record)
+        this._interpolate(key);
 
       this._done = true;
     }
 
-    return clone(this._record);
+    return this._record;
   }
 
   /**
@@ -63,7 +63,8 @@ export default class EnvironmentParser {
    * @returns {void}
    */
   _interpolate(key) {
-    if (!(key in this._record) || this._treated.includes(key)) return;
+    if (!(key in this._record) || this._treated.includes(key))
+      return;
 
     const tokens = new EnvironmentTokenizer(this._record[key]).tokenize();
 
@@ -74,34 +75,26 @@ export default class EnvironmentParser {
       this._tracked.push(key);
     }
 
-    this._record[key] =
-      tokens.reduce((carry, token) => {
-        if (token.type != 'VARIABLE') return carry + token.value;
+    this._record[key] = tokens.reduce((carry, token) => {
+      if (token.type != 'VARIABLE')
+        return carry + token.value;
 
-        this._interpolate(token.value);
+      this._interpolate(token.value);
 
-        const target =
-          token.value in this._record
-            ? this._record[token.value]
-            : process.env[token.value];
+      const target = token.value in this._record ? this._record[token.value] : process.env[token.value];
 
-        if (!token.fallback) return carry + (target ?? '');
+      if (!token.fallback)
+        return carry + (target ?? '');
 
-        const fallback =
-          token.fallback in this._record
-            ? this._record[token.fallback]
-            : process.env[token.fallback];
+      const fallback = token.fallback in this._record ? this._record[token.fallback] : process.env[token.fallback];
 
-        this._interpolate(token.fallback);
+      this._interpolate(token.fallback);
 
-        const check =
-          (token.direction == 'DEFAULT' &&
-            (!target || (!token.force && target === undefined))) ||
-          (token.direction == 'ALTERNATE' &&
-            (!!target || (!token.force && target !== undefined)));
+      const check = (token.direction == 'DEFAULT' && (!target || (!token.force && target === undefined)))
+        || (token.direction == 'ALTERNATE' && (!!target || (!token.force && target !== undefined)));
 
-        return carry + ((check ? fallback : target) ?? '');
-      }, '') ?? '';
+      return carry + ((check ? fallback : target) ?? '');
+    }, '');
 
     this._tracked.splice(this._tracked.indexOf(key), 1);
     this._treated.push(key);

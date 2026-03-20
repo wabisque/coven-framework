@@ -3,7 +3,6 @@
  */
 
 import { readFileSync } from 'node:fs';
-
 import { EnvironmentParser } from '#env';
 
 export default class Environment {
@@ -27,9 +26,9 @@ export default class Environment {
 
   /**
    * @readonly
-   * @returns {Record<string, (boolean | number | string)?>}
+   * @type {Record<string, (boolean | number | string)?>}
    */
-  all() {
+  get all() {
     return this._gather(...Object.keys(process.env));
   }
 
@@ -44,13 +43,14 @@ export default class Environment {
   }
 
   /**
-   * @param  {[key: string, ...others: string[]]} keys
+   * @param  {string[]} keys
    * @returns {Record<string, (boolean | number | string)?>}
    */
   except(...keys) {
-    return this._gather(
-      ...Object.keys(process.env).filter((key) => !keys.includes(key)),
-    );
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
+    return this._gather(...Object.keys(process.env).filter((key) => !keys.includes(key)));
   }
 
   /**
@@ -59,7 +59,7 @@ export default class Environment {
    * @returns {(boolean | number | string)?}
    */
   get(key, fallback = null) {
-    if (!(key in this._cache))
+    if (this._cache[key] === undefined)
       this._cache[key] = this._convert(process.env[key]);
 
     return this._cache[key] ?? fallback;
@@ -77,22 +77,26 @@ export default class Environment {
    * @returns {void}
    */
   load() {
-    if (this._loaded) throw new Error('Environment already loaded.');
+    if (this._loaded)
+      throw new Error('Environment already loaded.');
 
     const source = readFileSync(new URL(this._app.envPath), 'utf-8');
-    const parser = new EnvironmentParser(source);
-    const record = parser.parse();
+    const record = new EnvironmentParser(source).parse();
 
-    for (const key in record) process.env[key] = record[key];
+    for (const key in record)
+      process.env[key] = record[key];
 
     this._loaded = true;
   }
 
   /**
-   * @param {[key: string, ...others: string[]]} keys
+   * @param {string[]} keys
    * @returns {Record<string, (boolean | number | string)?>}
    */
   only(...keys) {
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
     return this._gather(...keys);
   }
 
@@ -102,7 +106,8 @@ export default class Environment {
    * @returns {(boolean | number | string)?}
    */
   _convert(value) {
-    if (value == null) return null;
+    if (value == null)
+      return null;
 
     switch (true) {
       case /^true|\(true\)$/i.test(value):
@@ -122,14 +127,15 @@ export default class Environment {
 
   /**
    * @private
-   * @param  {string[]} keys
+   * @param {string[]} keys
    * @returns {Record<string, (boolean | number | string)?>}
    */
   _gather(...keys) {
-    const result =
-      /** @type {Record<string, (boolean | number | string)?>} */ ({});
+    /** @type {Record<string, (boolean | number | string)?>} */
+    const result = {};
 
-    for (const key of keys) result[key] = this.get(key);
+    for (const key of keys)
+      result[key] = this.get(key);
 
     return result;
   }

@@ -3,12 +3,7 @@
  */
 
 import { getApp } from '#internal/app.js';
-import {
-  RouteBuilder,
-  RouteFallbackBuilder,
-  RouteGroupBuilder,
-  Router,
-} from '#routing';
+import { RouteBuilder, RouteFallbackBuilder, RouteGroupBuilder, Router } from '#routing';
 
 export default class RouteFacade {
   /**
@@ -18,6 +13,25 @@ export default class RouteFacade {
    */
   static get _router() {
     return getApp().make(Router);
+  }
+
+  /**
+   * @template {new (...args: *[]) => *} [TController = *]
+   *
+   * @param {'*' | HttpMethod | HttpMethod[]} methods
+   * @param {string} signature
+   * @param {RouteAction<TController>} action
+   * @returns {RouteBuilder}
+   */
+  static any(methods, signature, action) {
+    if (Array.isArray(methods) && !methods.length)
+      throw new Error('Methods cannot be empty.');
+
+    const builder = new RouteBuilder(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action);
+
+    this._router.register(builder);
+
+    return builder;
   }
 
   /**
@@ -39,7 +53,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static delete(signature, action) {
-    return this.match('DELETE', signature, action);
+    return this.any('DELETE', signature, action);
   }
 
   /**
@@ -51,7 +65,9 @@ export default class RouteFacade {
   static fallback(action) {
     const builder = new RouteFallbackBuilder(action);
 
-    return (this._router.fallback(builder), builder);
+    this._router.fallback(builder);
+
+    return builder;
   }
 
   /**
@@ -62,49 +78,45 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static get(signature, action) {
-    return this.match(['GET', 'HEAD'], signature, action);
+    return this.any(['GET', 'HEAD'], signature, action);
   }
 
   /**
+   * @overload
+   * @param {RouteGroupCallback} callback
+   * @returns {void}
+   * 
+   * @overload
    * @param {Partial<RouteGroup>} group
    * @param {RouteGroupCallback} callback
    * @returns {void}
+   * 
+   * @param {*[]} args
+   * @returns {void}
    */
-  static group(group, callback) {
-    this._router.group(
-      {
-        middleware: group.middleware ?? null,
-        name: group.name ?? null,
-        prefix: group.prefix ?? null,
-        priority: group.priority ?? null,
-      },
-      callback,
-    );
+  static group(...args) {
+    const group = typeof args[0] == 'function' ? undefined : args[0];
+    const callback = typeof args[0] == 'function' ? args[0] : args[1];
+
+    if (group && !Object.keys(group).length)
+      throw new Error('Group cannot be empty.');
+
+    this._router.group({
+      middleware: group?.middleware ?? null,
+      name: group?.name ?? null,
+      prefix: group?.prefix ?? null,
+      priority: group?.priority ?? null,
+    }, callback);
   }
 
   /**
-   * @template {new (...args: *[]) => *} [TController = *]
-   *
-   * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
-   * @param {string} signature
-   * @param {RouteAction<TController>} action
-   * @returns {RouteBuilder}
-   */
-  static match(methods, signature, action) {
-    const builder = new RouteBuilder(
-      methods == '*' || Array.isArray(methods) ? methods : [methods],
-      signature,
-      action,
-    );
-
-    return (this._router.register(builder), builder);
-  }
-
-  /**
-   * @param  {[middleware: MiddlewareAssignable, ...others: MiddlewareAssignable[]]} middleware
+   * @param  {MiddlewareAssignable[]} middleware
    * @returns {RouteGroupBuilder}
    */
   static middleware(...middleware) {
+    if (!middleware.length)
+      throw new Error('Middleware cannot be empty.');
+
     return new RouteGroupBuilder(this._router).middleware(...middleware);
   }
 
@@ -124,7 +136,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static patch(signature, action) {
-    return this.match('PATCH', signature, action);
+    return this.any('PATCH', signature, action);
   }
 
   /**
@@ -135,7 +147,7 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static post(signature, action) {
-    return this.match('POST', signature, action);
+    return this.any('POST', signature, action);
   }
 
   /**
@@ -162,32 +174,23 @@ export default class RouteFacade {
    * @return {RouteBuilder}
    */
   static put(signature, action) {
-    return this.match('PUT', signature, action);
+    return this.any('PUT', signature, action);
   }
 
   /**
    * @template {new (...args: *[]) => *} [TController = *]
    *
-   * @param {'*' | HttpMethod | [method: HttpMethod, ...others: HttpMethod[]]} methods
+   * @param {'*' | HttpMethod | HttpMethod[]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
-   * @param {MiddlewareAssignable[]} [middleware]
+   * @param {MiddlewareAssignable[]} [middleware = []]
    * @param {string} [name]
    * @returns {void}
    */
-  static route(
-    methods,
-    signature,
-    action,
-    middleware = undefined,
-    name = undefined,
-  ) {
-    this._router.register(
-      methods == '*' || Array.isArray(methods) ? methods : [methods],
-      signature,
-      action,
-      middleware,
-      name,
-    );
+  static route(methods, signature, action, middleware = [], name = undefined) {
+    if (!methods.length)
+      throw new Error('Methods cannot be empty.');
+
+    this._router.register(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action, middleware, name);
   }
 }

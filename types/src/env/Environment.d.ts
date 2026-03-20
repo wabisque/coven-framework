@@ -22,14 +22,14 @@ export default class Environment {
     private _loaded;
     /**
      * @readonly
-     * @returns {Record<string, (boolean | number | string)?>}
+     * @type {Record<string, (boolean | number | string)?>}
      */
-    readonly all(): Record<string, (boolean | number | string) | null>;
+    readonly get all(): Record<string, (boolean | number | string) | null>;
     /**
-     * @param  {[key: string, ...others: string[]]} keys
+     * @param  {string[]} keys
      * @returns {Record<string, (boolean | number | string)?>}
      */
-    except(key: string, ...others: string[]): Record<string, (boolean | number | string) | null>;
+    except(...keys: string[]): Record<string, (boolean | number | string) | null>;
     /**
      * @param {string} key
      * @param {(boolean | number | string)?} [fallback = null]
@@ -46,10 +46,10 @@ export default class Environment {
      */
     load(): void;
     /**
-     * @param {[key: string, ...others: string[]]} keys
+     * @param {string[]} keys
      * @returns {Record<string, (boolean | number | string)?>}
      */
-    only(key: string, ...others: string[]): Record<string, (boolean | number | string) | null>;
+    only(...keys: string[]): Record<string, (boolean | number | string) | null>;
     /**
      * @private
      * @param {string?} [value]
@@ -58,7 +58,7 @@ export default class Environment {
     private _convert;
     /**
      * @private
-     * @param  {string[]} keys
+     * @param {string[]} keys
      * @returns {Record<string, (boolean | number | string)?>}
      */
     private _gather;

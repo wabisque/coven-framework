@@ -84,7 +84,7 @@ export default class Router {
      * @returns {void}
      *
      * @overload
-     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+     * @param {'*' | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
@@ -104,7 +104,7 @@ export default class Router {
      * @returns {void}
      *
      * @overload
-     * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+     * @param {'*' | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
      * @param {MiddlewareAssignable[]} [middleware]
@@ -115,7 +115,7 @@ export default class Router {
      * @param {*[]} args
      * @returns {void}
      */
-    register<TController extends Object = any>(methods: "*" | [method: HttpMethod, ...others: HttpMethod[]], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined, name?: string | undefined, priority?: number | undefined): void;
+    register<TController extends Object = any>(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined, name?: string | undefined, priority?: number | undefined): void;
     _resolve(): void;
     /**
      * @private

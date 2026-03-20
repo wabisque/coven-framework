@@ -103,25 +103,27 @@
 
 /**
  * @typedef ManaBlockContext
- * @property {import('#mana').ManaEngine} engine
- * @property {string} input
+ * @property {import('#mana').ManaTemplate} template
  * @property {string} tab
  * @property {string} cap
  * @property {boolean} embedded
  * @property {RegExp} breakpoint
+ * @property {number} start
  * @property {number} index
  * @property {string} braces
  * @property {string} label
  * @property {string} params
  * @property {ManaToken[]} body
  * @property {ManaBlockToken[]} tether
- * @property {[import('#mana').ManaBlockDirective, ...import('#mana').ManaBlockDirective[]]} [directives]
- * @property {[import('#mana').ManaBlockDirective, ...import('#mana').ManaBlockDirective[]]} [scope]
+ * @property {import('#mana').ManaBlockDirective[]} directives
+ * @property {import('#mana').ManaBlockDirective[]} [scope]
  */
 
 /**
  * @typedef ManaBlockToken
  * @property {'BLOCK'} type
+ * @property {ManaTokenPosition} start
+ * @property {ManaTokenPosition} end
  * @property {string} source
  * @property {ManaBlockTokenValue} value
  * @property {[ManaBlockToken, ...ManaBlockToken[]]} [tether]
@@ -147,6 +149,8 @@
 /**
  * @typedef ManaEscapeToken
  * @property {'ESCAPE'} type
+ * @property {ManaTokenPosition} start
+ * @property {ManaTokenPosition} end
  * @property {string} source
  * @property {string} value
  * @property {string} tab
@@ -157,6 +161,7 @@
  * @typedef ManaExpressionContext
  * @property {string} tab
  * @property {string} cap
+ * @property {number} start
  * @property {number} index
  * @property {string} body
  * @property {string} braces
@@ -166,6 +171,8 @@
 /**
  * @typedef ManaExpressionToken
  * @property {'EXPRESSION'} type
+ * @property {ManaTokenPosition} start
+ * @property {ManaTokenPosition} end
  * @property {string} source
  * @property {ManaExpressionTokenValue?} value
  * @property {string} tab
@@ -189,6 +196,8 @@
 /**
  * @typedef ManaLiteralToken
  * @property {'LITERAL'} type
+ * @property {ManaTokenPosition} start
+ * @property {ManaTokenPosition} end
  * @property {string} source
  * @property {string} value
  * @property {number} priority
@@ -197,6 +206,7 @@
 /**
  * @typedef ManaPhraseContext
  * @property {string} tab
+ * @property {number} start
  * @property {number} index
  * @property {string} braces
  * @property {string} params
@@ -205,6 +215,8 @@
 /**
  * @typedef ManaPhraseToken
  * @property {'PHRASE'} type
+ * @property {ManaTokenPosition} start
+ * @property {ManaTokenPosition} end
  * @property {string} source
  * @property {string} value
  * @property {string} tab
@@ -217,11 +229,18 @@
 
 /**
  * @callback ManaRenderFunction
- * @returns {Promise<string>}
+ * @returns {string}
  */
 
 /**
  * @typedef {ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken} ManaToken
+ */
+
+/**
+ * @typedef ManaTokenPosition
+ * @property {number} index
+ * @property {number} line
+ * @property {number} column
  */
 
 /**

@@ -36,7 +36,7 @@ export default class Container {
      * @returns {void}
      *
      * @param {TAbstract} abstract
-     * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean]} args
+     * @param  {*[]} args
      * @returns {void}
      */
     bind<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, shared?: boolean | undefined): void;
@@ -56,7 +56,7 @@ export default class Container {
      * @returns {void}
      *
      * @param {TAbstract} abstract
-     * @param  {[shared?: boolean] | [concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean]} args
+     * @param  {*[]} args
      * @returns {void}
      */
     bind<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean | undefined): void;

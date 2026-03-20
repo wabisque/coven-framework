@@ -1,11 +1,10 @@
 /**
  * @import { ErrorRenderable } from '#~';
  * @import { Application, Request } from '#core';
- * @import { Response } from '#response';
  */
 
 import { HttpError } from '#error';
-import { JsonResponse } from '#response';
+import { GenericResponse, JsonResponse, Response } from '#response';
 import { config, generateTrace } from '#util';
 
 export default class ErrorHandler {
@@ -27,6 +26,7 @@ export default class ErrorHandler {
    */
   constructor(app) {
     this._app = app;
+
     this._renderables = new Map;
   }
 
@@ -73,6 +73,14 @@ export default class ErrorHandler {
    * @returns {Response}
    */
   _render(request, error) {
+    if (error instanceof Error) {
+      if ('render' in error && typeof error.render == 'function') {
+        const response = error.render(request);
+
+        return response instanceof Response ? response : new GenericResponse(response, 500);
+      }
+    }
+
     const cast = error instanceof Error ? error : new Error(String(error), { cause: error });
     const abstract = this._resolve(cast, ...this._renderables.keys());
     const renderable = abstract ? (this._renderables.get(abstract) ?? null) : null;
@@ -85,11 +93,9 @@ export default class ErrorHandler {
 
   /**
    * @private
-   * @template {Error} [TError = *]
-   * 
-   * @param {TError} error
-   * @param {(new (...args: *[]) => TError)[]} abstracts
-   * @returns {(new (...args: *[]) => TError)?}
+   * @param {Error} error
+   * @param {(new (...args: *[]) => Error)[]} abstracts
+   * @returns {(new (...args: *[]) => Error)?}
    */
   _resolve(error, ...abstracts) {
     return abstracts.reduce((carry, abstract) => {
@@ -97,6 +103,6 @@ export default class ErrorHandler {
         return error instanceof abstract ? abstract : null;
 
       return carry.prototype.isPrototypeof(abstract.prototype) && error instanceof abstract ? abstract : carry;
-    }, /** @type {(new (...args: *[]) => TError)?} */(null));
+    }, /** @type {(new (...args: *[]) => Error)?} */(null));
   }
 }

@@ -29,11 +29,7 @@ export default class SarkicParser {
   constructor(signature) {
     this._tokenizer = new SarkicTokenizer(signature);
 
-    this._result = {
-      regexp: /(?:)/,
-      signature: '',
-      specificity: 0,
-    };
+    this._result = { regexp: /(?:)/, signature: '', specificity: 0 };
     this._done = false;
   }
 
@@ -61,24 +57,21 @@ export default class SarkicParser {
 
         switch (token.type) {
           case 'SEPARATOR':
-            if (
-              index < tokens.length - 1 &&
-              tokens[index + 1].type != 'PARAMETER'
-            )
+            if (index < tokens.length - 1 && tokens[index + 1].type != 'PARAMETER')
               pattern += token.value;
 
             this._result.signature += token.value;
+
             break;
           case 'PARAMETER': {
             const next = tokens[index + 1];
             const previous = tokens[index - 1];
-            const regexp = token.regexp
-              ? token.regexp.slice(1, -1)
-              // @ts-ignore
-              : `[^${RegExp.escape(next?.value[0] ?? '/')}]+`;
+            // @ts-ignore
+            const regexp = token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value[0] ?? '/')}]+`;
 
             pattern += `(${previous?.type == 'SEPARATOR' ? previous.value : ''}(?<${token.value}>${regexp}))${token.optional ? '?' : ''}`;
             this._result.signature += `{${token.value}${token.regexp ? `:${token.regexp}` : ''}${token.optional ? '?' : ''}}`;
+
             break;
           }
           default:

@@ -1,6 +1,5 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- *
  * @import { HttpStatusCode } from '#~';
  */
 

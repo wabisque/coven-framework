@@ -2,16 +2,15 @@
  * @import { Application } from '#core';
  */
 
-/**
- * @type {Application | undefined}
- */
+/** @type {Application} */
 let instance;
 
 /**
  * @returns {Application}
  */
 export function getApp() {
-  if (!instance) throw new Error('Application not set.');
+  if (!instance)
+    throw new Error('Application not set.');
 
   return instance;
 }
@@ -21,7 +20,8 @@ export function getApp() {
  * @returns {void}
  */
 export function setApp(app) {
-  if (instance) throw new Error('Application already set.');
+  if (instance)
+    throw new Error('Application already set.');
 
   instance = app;
 }

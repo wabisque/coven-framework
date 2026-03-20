@@ -11,7 +11,7 @@ import { Pipeline } from '#util';
 export default class RouteMatch {
   /**
    * @readonly
-   * @type {Readonly<Record<string, string>>}
+   * @type {Record<string, string>}
    */
   params;
 
@@ -29,7 +29,7 @@ export default class RouteMatch {
 
   /**
    * @readonly
-   * @type {'*' | readonly [HttpMethod, ...HttpMethod[]]}
+   * @type {'*' | HttpMethod[]}
    */
   get methods() {
     return this._route.methods;
@@ -65,21 +65,13 @@ export default class RouteMatch {
    * @returns {Promise<Response>}
    */
   async execute(request) {
-    this._pipeline ??= new Pipeline(
-      request,
-      async (request) => {
-        const response = await (Array.isArray(this._route.action)
-          ? request.app
-            .make(this._route.action[0])
-          [this._route.action[1]](request)
-          : this._route.action(request));
+    this._pipeline ??= new Pipeline(request, async (request) => {
+      const response = await (Array.isArray(this._route.action)
+        ? request.app.make(this._route.action[0])[this._route.action[1]](request)
+        : this._route.action(request));
 
-        return response instanceof Response
-          ? response
-          : new GenericResponse(response);
-      },
-      this._fetchMiddlewarePipes(request.app),
-    );
+      return response instanceof Response ? response : new GenericResponse(response);
+    }, this._fetchMiddlewarePipes(request.app));
 
     return await this._pipeline.run();
   }
@@ -90,14 +82,15 @@ export default class RouteMatch {
    */
   _fetchMiddlewarePipes(app) {
     const middlewareHandler = app.make(MiddlewareHandler);
-    const usables = middlewareHandler.middleware();
+    const usables = [...middlewareHandler.middleware];
     /** @type {PipelinePipe<Request, Response>[]} */
     const pipes = [];
 
     for (const assignable of this._route.middleware) {
       if (typeof assignable == 'string')
         usables.push(...middlewareHandler.resolve(assignable));
-      else usables.push(assignable);
+      else
+        usables.push(assignable);
     }
 
     for (const usable of usables) {
@@ -110,30 +103,15 @@ export default class RouteMatch {
 
         middleware = head;
         args = trail;
-      } else middleware = usable;
+      } else
+        middleware = usable;
 
       if (Middleware.prototype.isPrototypeOf(middleware.prototype)) {
-        const instance = app.make(
-          /** @type {typeof Middleware} */(middleware),
-        );
+        const instance = app.make(/** @type {typeof Middleware} */(middleware));
 
-        pipes.push(
-          args
-            ? /** @type {PipelinePipeExecutableEntity<Request, Response>} */ ([
-              instance,
-              ...args,
-            ])
-            : instance,
-        );
+        pipes.push(args ? /** @type {PipelinePipeExecutableEntity<Request, Response>} */ ([instance, ...args]) : instance);
       } else
-        pipes.push(
-          args
-            ? /** @type {PipelinePipeExecutableAction<Request, Response>} */ ([
-              middleware,
-              ...args,
-            ])
-            : /** @type {MiddlewareAction} */ (middleware),
-        );
+        pipes.push(args ? /** @type {PipelinePipeExecutableAction<Request, Response>} */ ([middleware, ...args]) : /** @type {MiddlewareAction} */ (middleware));
     }
 
     return pipes;

@@ -17,6 +17,7 @@ export default class ManaExpressionDirective extends ManaDirective {
      * @private
      * @param {string} tab
      * @param {string} cap
+     * @param {number} start
      * @returns {ManaExpressionContext}
      */
     private static _createContext;
@@ -42,15 +43,14 @@ export default class ManaExpressionDirective extends ManaDirective {
     private readonly _sanitizer;
     /**
      * @override
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {number} index
+     * @param {ManaTemplate} template
+     * @param {number} start
      * @returns {ManaExpressionToken?}
      */
-    override engage(engine: ManaEngine, source: string, index: number): ManaExpressionToken | null;
+    override engage(template: ManaTemplate, start: number): ManaExpressionToken | null;
 }
 import { ManaDirective } from '#mana';
-import type { ManaEngine } from '#mana';
+import type { ManaTemplate } from '#mana';
 import type { ManaExpressionToken } from '#~';
 import type { ManaExpressionContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';

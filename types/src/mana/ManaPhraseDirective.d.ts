@@ -13,6 +13,7 @@ export default class ManaPhraseDirective extends ManaDirective {
     /**
      * @private
      * @param {string} tab
+     * @param {number} start
      * @return {ManaPhraseContext}
      */
     private static _createContext;
@@ -43,15 +44,14 @@ export default class ManaPhraseDirective extends ManaDirective {
     private readonly _regexp;
     /**
      * @override
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {number} index
+     * @param {ManaTemplate} template
+     * @param {number} start
      * @returns {ManaPhraseToken?}
      */
-    override engage(engine: ManaEngine, source: string, index: number): ManaPhraseToken | null;
+    override engage(template: ManaTemplate, start: number): ManaPhraseToken | null;
 }
 import { ManaDirective } from '#mana';
-import type { ManaEngine } from '#~';
+import type { ManaTemplate } from '#~';
 import type { ManaPhraseToken } from '#~';
 import type { ManaPhraseContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';

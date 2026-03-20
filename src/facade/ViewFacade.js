@@ -11,57 +11,38 @@ export default class ViewFacade {
    * @readonly
    * @type {ManaEngine}
    */
-  static get _engine() {
+  static get _view() {
     return getApp().make(ManaEngine);
   }
 
   /**
    * @overload
-   * @param {string} path
+   * @param {string} name
    * @param {Record<string, *>} [data]
-   * @returns {Promise<string>}
+   * @returns {ManaView}
    *
    * @overload
-   * @param {string} template
+   * @param {string} source
+   * @param {true} raw
+   * @returns {ManaView}
+   *
+   * @overload
+   * @param {string} source
    * @param {Record<string, *> | undefined} data
    * @param {true} raw
-   * @returns {Promise<string>}
+   * @returns {ManaView}
    *
-   * @param {string} source
-   * @param {Record<string, *>|true} [data]
+   * @param {string} target
+   * @param {Record<string, *> | true} [data]
    * @param {boolean} [raw = false]
-   * @returns {Promise<string>}
+   * @returns {ManaView}
    */
-  static async render(source, data = undefined, raw = false) {
-    const ambiguous = data === true;
+  static render(target, data = undefined, raw = false) {
+    raw = data === true || raw;
+    data = data === true ? undefined : data;
 
-    return await (ambiguous || raw
-      ? this._engine.render(source, ambiguous ? undefined : data, true)
-      : this._engine.render(source, data));
-  }
+    const template = raw ? this._view.template(target, data, raw) : this._view.template(target, data);
 
-  /**
-   * @overload
-   * @param {string} path
-   * @param {Record<string, *>} [data]
-   * @returns {Promise<ManaView>}
-   *
-   * @overload
-   * @param {string} template
-   * @param {Record<string, *> | undefined} data
-   * @param {true} raw
-   * @returns {Promise<ManaView>}
-   *
-   * @param {string} source
-   * @param {Record<string, *>|true} [data]
-   * @param {boolean} [raw = false]
-   * @returns {Promise<ManaView>}
-   */
-  static async view(source, data = undefined, raw = false) {
-    const ambiguous = data === true;
-
-    return await (ambiguous || raw
-      ? this._engine.view(source, ambiguous ? undefined : data, true)
-      : this._engine.view(source, data));
+    return template.render();
   }
 }

@@ -60,23 +60,25 @@ export type ManaAssembly = {
     state: Record<string, any>;
 };
 export type ManaBlockContext = {
-    engine: import("#mana").ManaEngine;
-    input: string;
+    template: import("#mana").ManaTemplate;
     tab: string;
     cap: string;
     embedded: boolean;
     breakpoint: RegExp;
+    start: number;
     index: number;
     braces: string;
     label: string;
     params: string;
     body: ManaToken[];
     tether: ManaBlockToken[];
-    directives?: [import("#mana").ManaBlockDirective, ...import("#mana").ManaBlockDirective[]] | undefined;
-    scope?: [import("#mana").ManaBlockDirective, ...import("#mana").ManaBlockDirective[]] | undefined;
+    directives: import("#mana").ManaBlockDirective[];
+    scope?: import("#mana").ManaBlockDirective[] | undefined;
 };
 export type ManaBlockToken = {
     type: "BLOCK";
+    start: ManaTokenPosition;
+    end: ManaTokenPosition;
     source: string;
     value: ManaBlockTokenValue;
     tether?: [ManaBlockToken, ...ManaBlockToken[]] | undefined;
@@ -93,6 +95,8 @@ export type ManaBlockTokenValue = {
 export type ManaDecorator = (value: any) => string;
 export type ManaEscapeToken = {
     type: "ESCAPE";
+    start: ManaTokenPosition;
+    end: ManaTokenPosition;
     source: string;
     value: string;
     tab: string;
@@ -101,6 +105,7 @@ export type ManaEscapeToken = {
 export type ManaExpressionContext = {
     tab: string;
     cap: string;
+    start: number;
     index: number;
     body: string;
     braces: string;
@@ -108,6 +113,8 @@ export type ManaExpressionContext = {
 };
 export type ManaExpressionToken = {
     type: "EXPRESSION";
+    start: ManaTokenPosition;
+    end: ManaTokenPosition;
     source: string;
     value: ManaExpressionTokenValue | null;
     tab: string;
@@ -122,26 +129,36 @@ export type ManaExpressionTokenValue = {
 export type ManaGenerator = (params: string | null) => string;
 export type ManaLiteralToken = {
     type: "LITERAL";
+    start: ManaTokenPosition;
+    end: ManaTokenPosition;
     source: string;
     value: string;
     priority: number;
 };
 export type ManaPhraseContext = {
     tab: string;
+    start: number;
     index: number;
     braces: string;
     params: string;
 };
 export type ManaPhraseToken = {
     type: "PHRASE";
+    start: ManaTokenPosition;
+    end: ManaTokenPosition;
     source: string;
     value: string;
     tab: string;
     priority: number;
 };
 export type ManaPlainToken = ManaEscapeToken | ManaLiteralToken;
-export type ManaRenderFunction = () => Promise<string>;
+export type ManaRenderFunction = () => string;
 export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken;
+export type ManaTokenPosition = {
+    index: number;
+    line: number;
+    column: number;
+};
 export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#response").Response>;
 export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends import("#middleware").Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];

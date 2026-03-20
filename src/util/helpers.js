@@ -1,6 +1,5 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- *
  * @import { ErrorTrace, HttpStatusCode } from '#~';
  * @import { Configuration } from '#config';
  * @import { Application, Request } from '#core';
@@ -81,7 +80,8 @@ export function env(key = undefined, fallback = undefined) {
 export function request(key = undefined, fallback = undefined) {
   const response = getRequest();
 
-  if (key == null) return response;
+  if (key == null)
+    return response;
 
   return response.get(key, fallback);
 }
@@ -100,39 +100,39 @@ export function request(key = undefined, fallback = undefined) {
  * @returns {Response | typeof ResponseFacade}
  */
 export function response(...args) {
-  if (!args.length) return ResponseFacade;
+  if (!args.length)
+    return ResponseFacade;
 
-  return ResponseFacade.raw(...args);
+  return ResponseFacade.raw(.../** @type {Parameters<typeof ResponseFacade.raw>} */ (args));
 }
 
 /**
  * @overload
  * @param {string} path
  * @param {Record<string, *>} [data]
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @param {string} template
  * @param {Record<string, *> | undefined} data
  * @param {true} raw
- * @returns {Promise<ManaView>}
+ * @returns {ManaView}
  *
  * @overload
  * @returns {typeof ViewFacade}
  *
  * @param {*[]} args
- * @returns {Promise<ManaView> | typeof ViewFacade}
+ * @returns {ManaView | typeof ViewFacade}
  */
 export function view(...args) {
   if (!args.length) return ViewFacade;
 
-  return ViewFacade.view(
-    .../** @type {Parameters<typeof ViewFacade.view>} */ (args),
-  );
+  return ViewFacade.render(.../** @type {Parameters<typeof ViewFacade.render>} */ (args));
 }
 
 /**
  * @template {*} [TValue = *]
+ * 
  * @param {TValue} value
  * @returns {TValue}
  */
@@ -145,22 +145,17 @@ export function clone(value) {
   if (value instanceof Map)
     return /** @type {TValue} */ (new Map(value.entries().map(clone)));
 
-  if (value instanceof RegExp) return /** @type {TValue} */ (new RegExp(value));
+  if (value instanceof RegExp)
+    return /** @type {TValue} */ (new RegExp(value));
 
   if (value instanceof Set)
     return /** @type {TValue} */ (new Set(value.values().map(clone)));
 
-  const object = Array.isArray(value)
-    ? []
-    : Object.create(Object.getPrototypeOf(value));
+  const object = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
   const descriptors = Object.getOwnPropertyDescriptors(value);
 
-  for (const key in descriptors) {
-    Object.defineProperty(object, key, {
-      ...descriptors[key],
-      value: clone(descriptors[key].value),
-    });
-  }
+  for (const key in descriptors)
+    Object.defineProperty(object, key, { ...descriptors[key], value: clone(descriptors[key].value) });
 
   return object;
 }
@@ -170,10 +165,7 @@ export function clone(value) {
  * @returns {string}
  */
 export function encodeHtmlEntities(value) {
-  return value.replace(
-    /[\u00A0-\u9999<>\&]/g,
-    (char) => `&#x${char.charCodeAt(0).toString(16)};`,
-  );
+  return value.replace(/[\u00A0-\u9999<>\&]/g, (char) => `&#x${char.charCodeAt(0).toString(16)};`);
 }
 
 /**
@@ -192,7 +184,7 @@ export function generateTrace(error) {
           return null;
 
         return {
-          file: match[2].replace('file://', ''),
+          file: match[2],
           function: match[1] || '<anonymous>',
           line: Number(match[3]),
           column: Number(match[4]),

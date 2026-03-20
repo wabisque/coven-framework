@@ -63,7 +63,8 @@ export default class Pipeline {
    * @returns {Promise<TOutput>}
    */
   async _advance(index = 0) {
-    if (this._done) return /** @type {TOutput} */ (this._output);
+    if (this._done)
+      return /** @type {TOutput} */ (this._output);
 
     if (index >= this._pipes.length) {
       this._returnable = await this._pump(this._input);
@@ -85,8 +86,6 @@ export default class Pipeline {
       args.push(...trail);
     }
 
-    return await (typeof pipe == 'function'
-      ? pipe(...args)
-      : pipe.handle(...args));
+    return await (typeof pipe == 'function' ? pipe(...args) : pipe.handle(...args));
   }
 }

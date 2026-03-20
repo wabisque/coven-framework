@@ -13,19 +13,14 @@ export default class Request {
     readonly app: Application;
     /**
      * @readonly
-     * @type {Readonly<Buffer>}
-     */
-    readonly body: Readonly<Buffer>;
-    /**
-     * @readonly
      * @type {DataBag}
      */
     readonly cache: DataBag;
     /**
      * @readonly
-     * @type {Readonly<IncomingHttpHeaders>}
+     * @type {IncomingHttpHeaders}
      */
-    readonly headers: Readonly<IncomingHttpHeaders>;
+    readonly headers: IncomingHttpHeaders;
     /**
      * @readonly
      * @type {DataBag}
@@ -68,9 +63,25 @@ export default class Request {
     readonly url: string;
     /**
      * @private
-     * @type {boolean | undefined}
+     * @readonly
+     * @type {Buffer}
      */
-    private _isApi;
+    private readonly _body;
+    /**
+     * @readonly
+     * @type {boolean}
+     */
+    readonly get acceptsJson(): boolean;
+    /**
+     * @readonly
+     * @type {Record<string, *>}
+     */
+    readonly get all(): Record<string, any>;
+    /**
+     * @readonly
+     * @type {Buffer}
+     */
+    readonly get body(): Buffer;
     /**
      * @readonly
      * @type {string}
@@ -87,28 +98,15 @@ export default class Request {
      */
     readonly get isAjax(): boolean;
     /**
-     * @type {boolean}
-     */
-    set isApi(value: boolean);
-    /**
-     * @type {boolean}
-     */
-    get isApi(): boolean;
-    /**
      * @readonly
      * @type {boolean}
      */
     readonly get isJson(): boolean;
     /**
-     * @readonly
+     * @param {string[]} keys
      * @returns {Record<string, *>}
      */
-    readonly all(): Record<string, any>;
-    /**
-     * @param  {[key: string, ...others: string[]]} keys
-     * @returns {Record<string, *>}
-     */
-    except(key: string, ...others: string[]): Record<string, any>;
+    except(...keys: string[]): Record<string, any>;
     /**
      * @param {string} key
      * @param {*} fallback
@@ -121,10 +119,10 @@ export default class Request {
      */
     has(key: string): boolean;
     /**
-     * @param  {[key: string, ...others: string[]]} keys
+     * @param  {string[]} keys
      * @returns {Record<string, *>}
      */
-    only(key: string, ...others: string[]): Record<string, any>;
+    only(...keys: string[]): Record<string, any>;
 }
 import type { Application } from '#core';
 import { DataBag } from '#util';

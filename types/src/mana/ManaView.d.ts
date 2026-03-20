@@ -1,57 +1,16 @@
 /**
- * @import { ManaAssembly, ManaEngine, ManaRenderFunction, ManaToken } from '#~';
+ * @import { ManaAssembly, ManaRenderFunction, ManaTemplate, ManaToken } from '#~';
  */
 export default class ManaView {
     /**
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} path
-     * @param {Record<string, *>} data
-     * @returns {ManaView}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} template
-     * @param {Record<string, *>} data
-     * @param {true} raw
-     * @returns {ManaView}
-     *
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {Record<string, *>} data
-     * @param {boolean} [raw = false]
+     * @param {ManaTemplate} template
      */
-    constructor(engine: ManaEngine, path: string, data: Record<string, any>);
-    /**
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} path
-     * @param {Record<string, *>} data
-     * @returns {ManaView}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} template
-     * @param {Record<string, *>} data
-     * @param {true} raw
-     * @returns {ManaView}
-     *
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {Record<string, *>} data
-     * @param {boolean} [raw = false]
-     */
-    constructor(engine: ManaEngine, template: string, data: Record<string, any>, raw: true);
+    constructor(template: ManaTemplate);
     /**
      * @readonly
-     * @type {Readonly<ManaAssembly>}
+     * @type {ManaAssembly}
      */
-    readonly assembly: Readonly<ManaAssembly>;
-    /**
-     * @readonly
-     * @type {Readonly<Record<string, *>>}
-     */
-    readonly data: Readonly<Record<string, any>>;
+    readonly assembly: ManaAssembly;
     /**
      * @readonly
      * @type {ManaRenderFunction}
@@ -59,42 +18,22 @@ export default class ManaView {
     readonly function: ManaRenderFunction;
     /**
      * @readonly
-     * @type {string?}
-     */
-    readonly path: string | null;
-    /**
-     * @readonly
      * @type {string}
      */
-    readonly template: string;
+    readonly output: string;
     /**
      * @readonly
-     * @type {readonly ManaToken[]}
+     * @type {ManaTemplate}
      */
-    readonly tokens: readonly ManaToken[];
-    /**
-     * @private
-     * @readonly
-     * @type {ManaEngine}
-     */
-    private readonly _engine;
-    /**
-     * @private
-     * @type {string | undefined}
-     */
-    private _html;
+    readonly template: ManaTemplate;
     /**
      * @readonly
-     * @type {string}
+     * @type {ManaToken[]}
      */
-    readonly get html(): string;
-    /**
-     * @returns {Promise<void>}
-     */
-    init(): Promise<void>;
+    readonly tokens: ManaToken[];
 }
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
+import type { ManaTemplate } from '#~';
 import type { ManaToken } from '#~';
-import type { ManaEngine } from '#~';
 //# sourceMappingURL=ManaView.d.ts.map

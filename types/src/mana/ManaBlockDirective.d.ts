@@ -27,14 +27,14 @@ export default class ManaBlockDirective extends ManaDirective {
     };
     /**
      * @private
-     * @param {ManaEngine} engine
+     * @param {ManaTemplate} template
      * @param {string} tab
      * @param {string} cap
      * @param {boolean} embedded
      * @param {RegExp} breakpoint
-     * @param {string} input
-     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [directives]
-     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
+     * @param {number} start
+     * @param {ManaBlockDirective[]} directives
+     * @param {ManaBlockDirective[]} [scope]
      * @returns {ManaBlockContext}
      */
     private static _createContext;
@@ -46,9 +46,9 @@ export default class ManaBlockDirective extends ManaDirective {
      * @param {boolean} [labelled = false]
      * @param {ManaGenerator} [head = params => `${tab} ${params} {`]
      * @param {ManaGenerator} [tail = () => '}']
-     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [directives]
+     * @param {ManaBlockDirective[]} [directives = []]
      */
-    constructor(tab: string, priority?: number, parameterized?: boolean, embedded?: boolean, labelled?: boolean, head?: ManaGenerator, tail?: ManaGenerator, directives?: [directive: ManaBlockDirective, ...others: ManaBlockDirective[]]);
+    constructor(tab: string, priority?: number, parameterized?: boolean, embedded?: boolean, labelled?: boolean, head?: ManaGenerator, tail?: ManaGenerator, directives?: ManaBlockDirective[]);
     /**
      * @private
      * @readonly
@@ -58,7 +58,7 @@ export default class ManaBlockDirective extends ManaDirective {
     /**
      * @private
      * @readonly
-     * @type {[ManaBlockDirective, ...ManaBlockDirective[]] | undefined}
+     * @type {ManaBlockDirective[]}
      */
     private readonly _directives;
     /**
@@ -99,17 +99,16 @@ export default class ManaBlockDirective extends ManaDirective {
     private readonly _tail;
     /**
      * @override
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {number} index
+     * @param {ManaTemplate} template
+     * @param {number} start
      * @param {RegExp?} [breakpoint = null]
-     * @param {[directive: ManaBlockDirective, ...others: ManaBlockDirective[]]} [scope]
+     * @param {ManaBlockDirective[]} [scope]
      * @returns {ManaBlockToken?}
      */
-    override engage(engine: ManaEngine, source: string, index: number, breakpoint?: RegExp | null, scope?: [directive: ManaBlockDirective, ...others: ManaBlockDirective[]]): ManaBlockToken | null;
+    override engage(template: ManaTemplate, start: number, breakpoint?: RegExp | null, scope?: ManaBlockDirective[]): ManaBlockToken | null;
 }
 import { ManaDirective } from '#mana';
-import type { ManaEngine } from '#mana';
+import type { ManaTemplate } from '#mana';
 import type { ManaBlockToken } from '#~';
 import type { ManaBlockContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';

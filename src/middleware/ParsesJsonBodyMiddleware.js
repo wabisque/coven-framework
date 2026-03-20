@@ -14,17 +14,10 @@ export default class ParsesJsonBodyMiddleware extends Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    if (
-      /application\/json/i.test(request.headers['content-type'] ?? '') &&
-      request.content.length
-    ) {
+    if (request.isJson && request.content.length) {
       const value = JSON.parse(request.content);
 
-      request.input.merge(
-        typeof value == 'object' && value && !Array.isArray(value)
-          ? value
-          : { value },
-      );
+      request.input.merge(typeof value == 'object' && value && !Array.isArray(value) ? value : { value });
     }
 
     return await next();

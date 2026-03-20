@@ -1,6 +1,6 @@
 /**
  * @import { ManaPlainToken } from '#~';
- * @import { ManaEngine } from '#mana';
+ * @import { ManaTemplate } from '#mana';
  */
 
 import { ManaDirective } from '#mana';
@@ -16,20 +16,23 @@ export default class ManaEscapeDirective extends ManaDirective {
 
   /**
    * @override
-   * @param {ManaEngine} engine
-   * @param {string} source
-   * @param {number} index
+   * @param {ManaTemplate} template
+   * @param {number} start
    * @returns {ManaPlainToken?}
    */
-  engage(engine, source, index) {
-    if (!this.test(source, index)) return null;
+  engage(template, start) {
+    if (!this.test(template, start))
+      return null;
 
-    const token = engine.try(source, index + 1);
+    const token = template.sample(start + 1);
 
-    if (!token) return null;
+    if (!token)
+      return null;
 
     return {
       type: 'ESCAPE',
+      start: template.position(start),
+      end: template.position(start + this.tab.length + token.source.length - 1),
       source: this.tab + token.source,
       value: token.source,
       tab: this.tab,
@@ -39,11 +42,11 @@ export default class ManaEscapeDirective extends ManaDirective {
 
   /**
    * @override
-   * @param {string} source
-   * @param {number} index
+   * @param {ManaTemplate} template
+   * @param {number} start
    * @returns {boolean}
    */
-  test(source, index) {
-    return this.tab == source.slice(index, index + this.tab.length);
+  test(template, start) {
+    return this.tab == template.source.slice(start, start + this.tab.length);
   }
 }

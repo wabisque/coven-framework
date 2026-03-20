@@ -1,7 +1,6 @@
 /**
  * @import { ServerResponse } from 'node:http';
- * 
- * @import { RequestContext, ServerMessage } from '#~';
+ * @import { RequestContext } from '#~';
  * @import { Request } from '#core';
  */
 
@@ -16,7 +15,8 @@ const storage = new AsyncLocalStorage();
 function getContext() {
   const context = storage.getStore();
 
-  if (!context) throw new Error('No request context available.');
+  if (!context)
+    throw new Error('No request context available.');
 
   return context;
 }
@@ -41,8 +41,8 @@ export function getTransport() {
  * @param {RequestContext} context
  * @param {TCallable} callback
  * @param {Parameters<TCallable>} args
- * @return {Promise<ReturnType<TCallable>>}
+ * @return {ReturnType<TCallable>}
  */
-export async function runInContext(context, callback, ...args) {
-  return await storage.run(context, callback, ...args);
+export function runInContext(context, callback, ...args) {
+  return storage.run(context, callback, ...args);
 }

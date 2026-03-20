@@ -1,13 +1,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
 /**
- * @param {string} scope
+ * @param {string} tab
  * @returns {string}
  */
-export function getPrefix(scope) {
-  return (
-    scope + randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex')
-  );
+export function generatePrefix(tab) {
+  return (tab + randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex'));
 }
 
 /**
@@ -15,9 +13,11 @@ export function getPrefix(scope) {
  * @returns {string}
  */
 export function stringify(value) {
-  if (value == null) return '';
+  if (value == null)
+    return '';
 
-  if (value instanceof Buffer) return value.toString();
+  if (value instanceof Buffer)
+    return value.toString();
 
   if (typeof value != 'string') {
     try {

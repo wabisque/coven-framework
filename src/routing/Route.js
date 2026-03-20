@@ -16,12 +16,12 @@ export default class Route {
   action;
   /**
    * @readonly
-   * @type {'*' | readonly [HttpMethod, ...HttpMethod[]]}
+   * @type {'*' | HttpMethod[]}
    */
   methods;
   /**
    * @readonly
-   * @type {readonly MiddlewareAssignable[]}
+   * @type {MiddlewareAssignable[]}
    */
   middleware;
   /**
@@ -36,11 +36,6 @@ export default class Route {
   priority;
   /**
    * @readonly
-   * @type {Readonly<RegExp>}
-   */
-  regexp;
-  /**
-   * @readonly
    * @type {string}
    */
   signature;
@@ -51,24 +46,36 @@ export default class Route {
   specificity;
 
   /**
-   * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
+   * @private
+   * @readonly
+   * @type {RegExp}
+   */
+  _regexp;
+
+  /**
+   * @readonly
+   * @type {RegExp}
+   */
+  get regexp() {
+    return new RegExp(this._regexp);
+  }
+
+  /**
+   * @param {'*' | HttpMethod[]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
    * @param {MiddlewareAssignable[]} [middleware = []]
    * @param {string?} [name = null]
    * @param {number} [priority = 0]
    */
-  constructor(
-    methods,
-    signature,
-    action,
-    middleware = [],
-    name = null,
-    priority = 0,
-  ) {
+  constructor(methods, signature, action, middleware = [], name = null, priority = 0) {
+    if (Array.isArray(methods) && !methods.length)
+      throw new Error('Methods cannot be empty.');
+
     const parseResult = new SarkicParser(signature).parse();
 
-    if (priority < -1) throw new Error('Priority cannot be less than -1.');
+    if (priority < -1)
+      throw new Error('Priority cannot be less than -1.');
 
     this.methods = this._sanitizeMethods(methods);
     this.signature = parseResult.signature;
@@ -77,7 +84,7 @@ export default class Route {
     this.name = name;
     this.priority = priority | 0;
 
-    this.regexp = parseResult.regexp;
+    this._regexp = parseResult.regexp;
     this.specificity = parseResult.specificity;
   }
 
@@ -88,17 +95,13 @@ export default class Route {
    */
   matches(method, url) {
     if (this.methods == '*' || this.methods.includes(method)) {
-      const match = this.regexp.exec(
-        trimHttpPath(new URL(url, 'file://').pathname),
-      );
+      const match = this._regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
 
       if (match) {
         const params = match.groups ?? {};
 
         for (const key in params)
-          params[key] == null
-            ? delete params[key]
-            : (params[key] = decodeURIComponent(params[key]));
+          params[key] == null ? delete params[key] : (params[key] = decodeURIComponent(params[key]));
 
         return params;
       }
@@ -108,19 +111,19 @@ export default class Route {
   }
 
   /**
-   * @param {'*' | [method: HttpMethod, ...others: HttpMethod[]]} methods
-   * @returns {'*' | [HttpMethod, ...HttpMethod[]]}
+   * @param {'*' | HttpMethod[]} methods
+   * @returns {'*' | HttpMethod[]}
    */
   _sanitizeMethods(methods) {
-    if (typeof methods == 'string') return methods;
+    if (typeof methods == 'string')
+      return methods;
 
-    /**
-     * @type {[HttpMethod, ...HttpMethod[]]}
-     */
-    const result = [methods[0]];
+    /** @type {HttpMethod[]} */
+    const result = [];
 
-    for (let i = 1; i < methods.length; i++) {
-      if (!result.includes(methods[i])) result.push(methods[i]);
+    for (let i = 0; i < methods.length; i++) {
+      if (!result.includes(methods[i]))
+        result.push(methods[i]);
     }
 
     return result;

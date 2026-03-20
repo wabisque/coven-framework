@@ -3,7 +3,6 @@
  */
 
 import { readdirSync, lstatSync } from 'node:fs';
-
 import { DataBag } from '#util';
 
 export default class Configuration {
@@ -26,28 +25,31 @@ export default class Configuration {
   _loaded;
 
   /**
+   * @readonly
+   * @type {Record<string, *>}
+   */
+  get all() {
+    return this._bag.all;
+  }
+
+  /**
    * @param {Application} app
    */
   constructor(app) {
     this._app = app;
 
-    this._bag = new DataBag();
+    this._bag = new DataBag;
     this._loaded = false;
   }
 
   /**
-   * @readonly
-   * @returns {Record<string, *>}
-   */
-  all() {
-    return this._bag.all;
-  }
-
-  /**
-   * @param {[key: string, ...others: string[]]} keys
+   * @param {string[]} keys
    * @returns {Record<string, *>}
    */
   except(...keys) {
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
     return this._bag.except(...keys);
   }
 
@@ -72,30 +74,28 @@ export default class Configuration {
    * @returns {Promise<void>}
    */
   async load() {
-    if (this._loaded) throw new Error('Configuration already loaded.');
+    if (this._loaded)
+      throw new Error('Configuration already loaded.');
 
     const url = new URL(this._app.configPath);
 
-    await Promise.all(readdirSync(url).map(async (file) => {
-      if (!file.endsWith('.js')) return;
-
-      const fileUrl = new URL(file, url);
-
-      if (!lstatSync(fileUrl).isFile()) return;
-
-      const { default: value } = await import(fileUrl.href);
-
-      this._bag.set(file.slice(0, -3), value);
-    }));
+    await Promise.all(readdirSync(url)
+      .filter(file => /(^[^.]).*\.js$/.test(file))
+      .map(file => ({ name: file.slice(0, -3), path: new URL(file, url) }))
+      .filter(file => lstatSync(file.path).isFile())
+      .map(async (file) => this._bag.set(file.name, (await import(file.path.href)).default)));
 
     this._loaded = true;
   }
 
   /**
-   * @param {[key: string, ...others: string[]]} keys
+   * @param {string[]} keys
    * @returns {Record<string, *>}
    */
   only(...keys) {
+    if (!keys.length)
+      throw new Error('Keys cannot be empty.');
+
     return this._bag.only(...keys);
   }
 }

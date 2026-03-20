@@ -1,20 +1,20 @@
 export default class ManaCompiler {
     /**
      * @readonly
-     * @type {Readonly<CreateContextOptions>}
+     * @type {CreateContextOptions}
      */
-    static readonly CONTEXT_OPTIONS: Readonly<CreateContextOptions>;
+    static readonly CONTEXT_OPTIONS: CreateContextOptions;
     /**
      *
-     * @param {ManaEngine} engine
+     * @param {ManaTemplate} template
      * @param {ManaAssembly} assembly
      * @param {Record<string, *>} data
      */
-    constructor(engine: ManaEngine, assembly: ManaAssembly, data: Record<string, any>);
+    constructor(template: ManaTemplate, assembly: ManaAssembly, data: Record<string, any>);
     /**
      * @private
      * @readonly
-     * @type {Readonly<ManaAssembly>}
+     * @type {ManaAssembly}
      */
     private readonly _assembly;
     /**
@@ -25,30 +25,20 @@ export default class ManaCompiler {
     private readonly _data;
     /**
      * @private
-     * @readonly
-     * @type {ManaEngine}
-     */
-    private readonly _engine;
-    /**
-     * @private
-     * @type {Error | undefined}
-     */
-    private _error;
-    /**
-     * @private
      * @type {ManaRenderFunction | undefined}
      */
-    private _func;
+    private _function;
     /**
      * @private
-     * @type {string | undefined}
+     * @readonly
+     * @type {ManaTemplate}
      */
-    private _render;
+    private readonly _template;
     _done: boolean;
     compile(): ManaRenderFunction;
 }
 import type { ManaRenderFunction } from '#~';
 import type { CreateContextOptions } from 'node:vm';
-import type { ManaEngine } from '#mana';
+import type { ManaTemplate } from '#mana';
 import type { ManaAssembly } from '#~';
 //# sourceMappingURL=ManaCompiler.d.ts.map

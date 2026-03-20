@@ -5,7 +5,6 @@
  */
 
 import { pathToFileURL } from 'node:url';
-
 import { ErrorHandler, NotFoundHttpError } from '#error';
 import { setApp } from '#internal/app.js';
 import { Container } from '#util';
@@ -70,18 +69,23 @@ export default class Application extends Container {
    * @returns {Promise<void>}
    */
   async boot() {
-    if (this._booted) throw new Error('Application already booted.');
+    if (this._booted)
+      throw new Error('Application already booted.');
 
-    for (const provider of this._providers) await provider.boot();
+    for (const provider of this._providers)
+      await provider.boot();
 
     this._booted = true;
   }
 
   /**
-   * @param {[provider: typeof Provider, ...others: typeof Provider[]]} providers
+   * @param {typeof Provider[]} providers
    * @returns {void}
    */
   register(...providers) {
+    if (!providers.length)
+      throw new Error('Providers cannot be empty.');
+
     for (const provider of providers) {
       if (this._providers.some((instance) => instance.constructor == provider))
         throw new Error(`Provider [${provider.name}] already registered.`);

@@ -6,9 +6,9 @@ export default class RouteMatch {
     constructor(route: Route, params: Record<string, string>);
     /**
      * @readonly
-     * @type {Readonly<Record<string, string>>}
+     * @type {Record<string, string>}
      */
-    readonly params: Readonly<Record<string, string>>;
+    readonly params: Record<string, string>;
     /**
      * @private
      * @type {Pipeline | undefined}
@@ -22,9 +22,9 @@ export default class RouteMatch {
     private readonly _route;
     /**
      * @readonly
-     * @type {'*' | readonly [HttpMethod, ...HttpMethod[]]}
+     * @type {'*' | HttpMethod[]}
      */
-    readonly get methods(): "*" | readonly [HttpMethod, ...HttpMethod[]];
+    readonly get methods(): "*" | HttpMethod[];
     /**
      * @readonly
      * @type {string?}

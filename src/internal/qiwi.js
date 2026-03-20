@@ -13,7 +13,8 @@ export function isIndex(value) {
  * @returns {string}
  */
 export function nextIndex(value) {
-  if (Array.isArray(value)) return String(value.length);
+  if (Array.isArray(value))
+    return String(value.length);
 
   return String(Math.max(-1, ...Object.keys(value).filter(isIndex).map(Number)) + 1);
 }

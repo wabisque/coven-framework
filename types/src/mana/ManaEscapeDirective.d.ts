@@ -6,14 +6,13 @@ export default class ManaEscapeDirective extends ManaDirective {
     constructor(tab?: string, priority?: number);
     /**
      * @override
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {number} index
+     * @param {ManaTemplate} template
+     * @param {number} start
      * @returns {ManaPlainToken?}
      */
-    override engage(engine: ManaEngine, source: string, index: number): ManaPlainToken | null;
+    override engage(template: ManaTemplate, start: number): ManaPlainToken | null;
 }
 import { ManaDirective } from '#mana';
-import type { ManaEngine } from '#mana';
+import type { ManaTemplate } from '#mana';
 import type { ManaPlainToken } from '#~';
 //# sourceMappingURL=ManaEscapeDirective.d.ts.map
