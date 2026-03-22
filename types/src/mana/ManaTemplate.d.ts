@@ -111,9 +111,9 @@ export default class ManaTemplate {
     private _view;
     /**
      * @readonly
-     * @type {string?}
+     * @type {string}
      */
-    readonly get path(): string | null;
+    readonly get path(): string;
     /**
      * @overload
      * @param {ManaToken[]} tokens
@@ -172,10 +172,15 @@ export default class ManaTemplate {
      */
     inject(state: Record<string, any>): Record<string, any>;
     /**
-     * @param {number} index
-     * @returns {ManaTokenPosition}
+     * @param {number} number
+     * @returns {string}
      */
-    position(index: number): ManaTokenPosition;
+    line(number: number): string;
+    /**
+     * @param {number} index
+     * @returns {ManaPosition}
+     */
+    position(index: number): ManaPosition;
     /**
      * @returns {ManaView}
      */
@@ -232,7 +237,7 @@ export default class ManaTemplate {
 import type { ManaToken } from '#~';
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
-import type { ManaTokenPosition } from '#~';
+import type { ManaPosition } from '#~';
 import { ManaView } from '#mana';
 import type { ManaBlockDirective } from '#mana';
 import type { ManaBlockToken } from '#~';

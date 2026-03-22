@@ -156,8 +156,6 @@ export default class ManaExpressionDirective extends ManaDirective {
 
     return {
       type: 'EXPRESSION',
-      start: template.position(context.start),
-      end: template.position(context.index - 1),
       source: template.source.slice(context.start, context.index),
       value: this._mute ? null : {
         code: `${context.body.trim()}`,
@@ -167,6 +165,16 @@ export default class ManaExpressionDirective extends ManaDirective {
       cap: this.cap,
       priority: this.priority,
       mute: this._mute,
+      maps: {
+        overall: {
+          start: template.position(context.start),
+          end: template.position(context.index - 1),
+        },
+        value: {
+          start: template.position(context.start + this.tab.length + context.body.length - context.body.trimStart().length),
+          end: template.position(context.start + this.tab.length + context.body.trimEnd().length - 1),
+        },
+      },
     };
   }
 

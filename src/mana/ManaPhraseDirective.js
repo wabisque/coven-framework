@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaEngine, ManaGenerator, ManaPhraseContext, ManaPhraseToken, ManaTemplate } from '#~';
+ * @import { FiniteAutomatonTransition, ManaCodeSegment, ManaEngine, ManaGenerator, ManaPhraseContext, ManaPhraseToken, ManaTemplate } from '#~';
  */
 
 import { ManaDirective } from '#mana';
@@ -13,8 +13,14 @@ export default class ManaPhraseDirective extends ManaDirective {
   static TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
     PARAMETER_START: (context, char = '') => {
-      if (!/[(\s]/.test(char))
-        throw new SyntaxError(`Expected "(" or whitespace after @${context.tab}, got "${char}".`);
+      if (/[A-Za-z_\d]/.test(char))
+        throw new Error('Unexpected character.');
+
+      if (!/[(\s]/.test(char) || !context.parameterized) {
+        context.index = context.start + context.tab.length;
+
+        return 'END';
+      }
 
       const braced = char == '(';
 
@@ -57,11 +63,10 @@ export default class ManaPhraseDirective extends ManaDirective {
   };
 
   /**
-   * @private
    * @readonly
-   * @type {ManaGenerator}
+   * @type {string}
    */
-  _code;
+  _format;
   /**
    * @private
    * @readonly
@@ -74,14 +79,19 @@ export default class ManaPhraseDirective extends ManaDirective {
    * @type {RegExp}
    */
   _regexp;
+  /**
+   * @private
+   * @readonly
+   * @type {boolean}
+   */
+  _stripped;
 
   /**
    * @param {string} tab
    * @param {number} [priority]
-   * @param {boolean} [parameterized = false]
-   * @param {(param: string?) => string} [code = params => `${tab}${params ? ` ${params}` : ''}`]
+   * @param {string} [format]
    */
-  constructor(tab, priority = undefined, parameterized = false, code = (params) => `${tab}${params ? ` ${params}` : ''}`) {
+  constructor(tab, priority = undefined, format = `{h}{p^}`) {
     if (!tab)
       throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
 
@@ -90,8 +100,20 @@ export default class ManaPhraseDirective extends ManaDirective {
 
     super(`@${tab}`, undefined, priority);
 
-    this._parameterized = parameterized;
-    this._code = code;
+    const formatCheck = /^(\{(h(:[A-Za-z_][A-Za-z_\d]*)?|p\^?)\})+$/.test(format)
+      && format
+        .replace(/(^\{)|(\}$)/g, '')
+        .split('}{')
+        .every((split, index, array) => !array
+          .some((other, otherIndex) => otherIndex != index && other[0] == split[0]));
+
+    if (!formatCheck)
+      throw new TypeError(`Invalid format "${format}".`);
+
+    this._format = format;
+
+    this._parameterized = /p/.test(this._format);
+    this._stripped = /p[^}{]*\^/.test(this._format);
 
     // @ts-ignore
     this._regexp = new RegExp(`^${RegExp.escape(this.tab)}(?![A-Za-z_\d])`);
@@ -101,15 +123,17 @@ export default class ManaPhraseDirective extends ManaDirective {
    * @private
    * @param {string} tab
    * @param {number} start
+   * @param {boolean} parameterized
    * @return {ManaPhraseContext}
    */
-  static _createContext(tab, start) {
+  static _createContext(tab, start, parameterized) {
     return {
       tab,
       start,
       index: start + tab.length,
       braces: '',
       params: '',
+      parameterized,
     };
   }
 
@@ -124,9 +148,9 @@ export default class ManaPhraseDirective extends ManaDirective {
       return null;
 
     const automaton = new FiniteAutomaton(
-      /** @type {typeof ManaPhraseDirective} */(this.constructor)._createContext(this.tab, start),
+      /** @type {typeof ManaPhraseDirective} */(this.constructor)._createContext(this.tab, start, this._parameterized),
       /** @type {typeof ManaPhraseDirective} */(this.constructor).TRANSITIONS,
-      this._parameterized ? 'PARAMETER_START' : 'END',
+      'PARAMETER_START',
       ['END'],
     );
 
@@ -135,17 +159,48 @@ export default class ManaPhraseDirective extends ManaDirective {
     if (!automaton.done)
       throw new SyntaxError(`Unexpected end of file while parsing ${this.tab}.`);
 
-    automaton.context.params = automaton.context.params.replace(/(^\s*\(\s*)|(\s*\)\s*$)/g, '',);
+    if (this._stripped)
+      automaton.context.params = automaton.context.params.replace(/(^\()|(\)$)/g, '').trim();
 
-    return {
+    const source = template.source.slice(automaton.context.start, automaton.context.index);
+    const value = /** @type {ManaCodeSegment[]} */ (this._format
+      .replace(/(^\{)|(\}$)/g, '')
+      .split('}{')
+      .map(split => {
+        switch (split[0]) {
+          case 'h':
+            return ['h', split.split(':')[1] ?? this.tab.slice(1)];
+          case 'p':
+            return automaton.context.params ? ['p', automaton.context.params] : null;
+        }
+      })
+      .filter(Boolean));
+
+    /** @type {ManaPhraseToken} */
+    const token = {
       type: 'PHRASE',
-      start: template.position(automaton.context.start),
-      end: template.position(automaton.context.index),
-      source: template.source.slice(automaton.context.start, automaton.context.index),
-      value: this._code(automaton.context.params),
+      source,
+      value,
       tab: this.tab,
       priority: this.priority,
+      maps: {
+        overall: {
+          start: template.position(automaton.context.start),
+          end: template.position(automaton.context.index - 1),
+        },
+      },
     };
+
+    if (automaton.context.params) {
+      const index = source.indexOf(automaton.context.params);
+
+      token.maps.params = {
+        start: template.position(automaton.context.start + index),
+        end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
+      };
+    }
+
+    return token;
   }
 
   /**

@@ -107,7 +107,7 @@ export default class Application extends Container {
         throw new NotFoundHttpError(`Route [${request.path}] not found.`);
 
       return await request.route.execute(request);
-    } catch (error) {
+    } catch (/** @type {*} */ error) {
       return this.make(ErrorHandler).handle(request, error);
     }
   }

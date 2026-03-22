@@ -14,22 +14,21 @@ export default class ManaPhraseDirective extends ManaDirective {
      * @private
      * @param {string} tab
      * @param {number} start
+     * @param {boolean} parameterized
      * @return {ManaPhraseContext}
      */
     private static _createContext;
     /**
      * @param {string} tab
      * @param {number} [priority]
-     * @param {boolean} [parameterized = false]
-     * @param {(param: string?) => string} [code = params => `${tab}${params ? ` ${params}` : ''}`]
+     * @param {string} [format]
      */
-    constructor(tab: string, priority?: number, parameterized?: boolean, code?: (param: string | null) => string);
+    constructor(tab: string, priority?: number, format?: string);
     /**
-     * @private
      * @readonly
-     * @type {ManaGenerator}
+     * @type {string}
      */
-    private readonly _code;
+    readonly _format: string;
     /**
      * @private
      * @readonly
@@ -42,6 +41,12 @@ export default class ManaPhraseDirective extends ManaDirective {
      * @type {RegExp}
      */
     private readonly _regexp;
+    /**
+     * @private
+     * @readonly
+     * @type {boolean}
+     */
+    private readonly _stripped;
     /**
      * @override
      * @param {ManaTemplate} template

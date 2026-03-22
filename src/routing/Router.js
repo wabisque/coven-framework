@@ -88,7 +88,7 @@ export default class Router {
 
     try {
       callback();
-    } catch (error) {
+    } catch (/** @type {*} */ error) {
       throw error;
     } finally {
       this._context.pop();

@@ -36,6 +36,18 @@ export default class ManaCompiler {
     private readonly _template;
     _done: boolean;
     compile(): ManaRenderFunction;
+    /**
+     * @private
+     * @param {ErrorTraceEntry} entry
+     * @returns {(ManaSourceMap | false)?}
+     */
+    private _fetchMap;
+    /**
+     * @private
+     * @param {Error} error
+     * @returns {Error}
+     */
+    private _transform;
 }
 import type { ManaRenderFunction } from '#~';
 import type { CreateContextOptions } from 'node:vm';

@@ -1,9 +1,10 @@
 /**
- * @import { ManaAssembly, ManaBlockToken, ManaRenderFunction, ManaToken, ManaTokenPosition } from '#~';
+ * @import { ManaAssembly, ManaBlockToken, ManaRenderFunction, ManaToken, ManaPosition } from '#~';
  * @import { ManaBlockDirective, ManaDirective, ManaEngine } from '#mana';
  */
 
 import { readFileSync } from 'node:fs';
+import { getLine, getPosition } from '#internal/mana.js';
 import { ManaAssembler, ManaCompiler, ManaTokenizer, ManaView } from '#mana';
 
 export default class ManaTemplate {
@@ -43,10 +44,10 @@ export default class ManaTemplate {
 
   /**
    * @readonly
-   * @type {string?}
+   * @type {string}
    */
   get path() {
-    return this._url?.href ?? null;
+    return this._url?.href ?? 'raw:.mana';
   }
 
   /**
@@ -127,22 +128,19 @@ export default class ManaTemplate {
   }
 
   /**
+   * @param {number} number
+   * @returns {string}
+   */
+  line(number) {
+    return getLine(this.source, number)
+  }
+
+  /**
    * @param {number} index
-   * @returns {ManaTokenPosition}
+   * @returns {ManaPosition}
    */
   position(index) {
-    if (index < 0 || index >= this.source.length)
-      throw new RangeError(`Index ${index} is out of range. Template source has ${this.source.length} characters.`);
-
-    index |= 0;
-
-    const lines = this.source.slice(0, index).split(/\n|\r|\r\n/);
-
-    return {
-      index,
-      line: lines.length,
-      column: (lines.at(-1)?.length ?? 0) + 1,
-    };
+    return getPosition(this.source, index);
   }
 
   /**

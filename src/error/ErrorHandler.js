@@ -41,7 +41,7 @@ export default class ErrorHandler {
     if (config('app.debug')) {
       data.exception = error.constructor.name;
 
-      const trace = generateTrace(error);
+      const trace = generateTrace(error).filter(entry => !entry.file.startsWith('node:'));
       const head = trace.shift();
 
       if (head) {
@@ -50,8 +50,14 @@ export default class ErrorHandler {
         data.column = head.column;
       }
 
-      if (trace.length)
-        data.trace = trace;
+      if (trace.length) {
+        data.trace = trace.map(entry => ({
+          function: entry.function,
+          file: entry.file,
+          line: entry.line,
+          column: entry.column,
+        }));
+      }
     }
 
     return new JsonResponse(data, error instanceof HttpError ? error.status : 500);
@@ -81,7 +87,7 @@ export default class ErrorHandler {
       }
     }
 
-    const cast = error instanceof Error ? error : new Error(String(error), { cause: error });
+    const cast = Error.isError(error) ? error : new Error(String(error), { cause: error });
     const abstract = this._resolve(cast, ...this._renderables.keys());
     const renderable = abstract ? (this._renderables.get(abstract) ?? null) : null;
 

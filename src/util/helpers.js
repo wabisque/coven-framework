@@ -1,6 +1,6 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { ErrorTrace, HttpStatusCode } from '#~';
+ * @import { ErrorTraceEntry, HttpStatusCode } from '#~';
  * @import { Configuration } from '#config';
  * @import { Application, Request } from '#core';
  * @import { Environment } from '#env';
@@ -170,30 +170,61 @@ export function encodeHtmlEntities(value) {
 
 /**
  * @param {Error} error
- * @returns {ErrorTrace[]}
+ * @returns {ErrorTraceEntry[]}
  */
 export function generateTrace(error) {
-  const regexp = /at (?:(.+?) )?\((.+):(\d+):(\d+)\)/;
-  const trace = /** @type {ErrorTrace[]} */ (error.stack
-    ?.split(/\n|\r|\r\n/)
-    .map(line => {
-      const match = line.match(regexp);
+  /** @type {ErrorTraceEntry[]} */
+  const trace = [];
+  const lines = (error.stack ?? '').split(/\n|\r|\r\n/);
+  let offset = 0;
 
-      if (match) {
-        if (match[2].startsWith('node:'))
-          return null;
+  const match = lines[0]?.match(/^(?<file>.*):(?<line>\d+)$/);
 
-        return {
-          file: match[2],
-          function: match[1] || '<anonymous>',
-          line: Number(match[3]),
-          column: Number(match[4]),
-        };
-      }
+  if(match) {
+    const { file = '', line } = /** @type {Record<string, string>} */ (match.groups);
+    const column = lines[2].length - lines[2].trimStart().length + 1;
+    const span = lines[2].trim().length;
 
-      return null;
-    })
-    .filter(Boolean) ?? []);
+    trace.push({
+      source: {
+        index: 0,
+        lines: lines.splice(0, 3),
+      },
+      function: '<module>',
+      file,
+      line: Number(line),
+      column,
+      span,
+      anonymous: true,
+      preview: true,
+    });
+    offset += 3;
+  }
+
+  const regexp = /at (?:(?<function>.+) \((?<file>.*):(?<line>\d+):(?<column>\d+)\)|(?<file0>.*):(?<line0>\d+):(?<column0>\d+))/;
+
+  for(let index = 0; index < lines.length; index++) {
+    const match = lines[index].match(regexp);
+
+    if(match) {
+      const groups = /** @type {Record<string, string>} */ (match.groups);
+      const { function: func = '<anonymous>', file = groups.file0, line = groups.line0, column = groups.column0 } = groups;
+
+      trace.push({
+        source: {
+          index: index + offset,
+          lines: [lines[index]],
+        },
+        function: func,
+        file,
+        line: Number(line),
+        column: Number(column),
+        span: 1,
+        anonymous: !groups.function,
+        preview: false,
+      });
+    }
+  }
 
   return trace;
 }

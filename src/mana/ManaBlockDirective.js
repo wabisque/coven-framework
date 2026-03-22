@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaBlockContext, ManaBlockToken, ManaGenerator } from '#~';
+ * @import { FiniteAutomatonTransition, ManaBlockContext, ManaBlockToken, ManaCodeSegment } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -14,30 +14,45 @@ export default class ManaBlockDirective extends ManaDirective {
   static TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
     TAB: (context, char = '') => {
-      if (!/[(:\s]/.test(char))
+      if (/[A-Za-z_\d]/.test(char))
         throw new Error('Unexpected character.');
+
+      if (!/[(:\s]/.test(char) || !context.parameterized && !context.labelled) {
+        context.index = context.start + context.tab.length;
+
+        return 'BODY';
+      }
 
       context.index++;
 
-      if (char == '(') {
-        context.params = context.braces = char;
+      switch (char) {
+        case '(':
+          context.params = context.braces = char;
 
-        return 'PARAMETER';
+          return context.parameterized ? 'PARAMETER' : 'BODY';
+        case ':':
+          return context.labelled ? 'LABEL_START' : 'BODY';
+        default:
+          return 'TAB_END';
       }
-
-      return char == ':' ? 'LABEL_START' : 'TAB_END';
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
     TAB_END: (context, char = '') => {
-      if (!/[(\s]/.test(char))
-        throw new Error('Expected opening parenthesis or whitespace.');
+      if (!/[(:\s]/.test(char) || !context.parameterized && !context.labelled) {
+        context.index = context.start + context.tab.length;
+
+        return 'BODY';
+      }
 
       context.index++;
 
-      if (char == '(') {
-        context.params = context.braces = char;
+      switch (char) {
+        case '(':
+          context.params = context.braces = char;
 
-        return 'PARAMETER';
+          return context.parameterized ? 'PARAMETER' : 'BODY';
+        case ':':
+          return context.labelled ? 'LABEL_START' : 'BODY';
       }
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
@@ -47,6 +62,8 @@ export default class ManaBlockDirective extends ManaDirective {
 
       context.index++;
       context.label = char;
+
+      console.log({labelled: context.labelled});
 
       return 'LABEL';
     },
@@ -58,9 +75,10 @@ export default class ManaBlockDirective extends ManaDirective {
       context.index++;
 
       if (char == '(') {
-        context.params = context.braces = char;
+        if(context.parameterized)
+          context.params = context.braces = char;
 
-        return 'PARAMETER';
+        return context.parameterized ? 'PARAMETER' : 'BODY';
       }
 
       if (/\s/.test(char))
@@ -70,8 +88,11 @@ export default class ManaBlockDirective extends ManaDirective {
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
     LABEL_END: (context, char = '') => {
-      if (!/[(\s]/.test(char))
-        throw new Error('Expected opening parenthesis or whitespace.');
+      if (!/[(\s]/.test(char) || !context.parameterized) {
+        context.index = context.template.source.slice(0, context.index).lastIndexOf(context.label) + context.label.length;
+
+        return 'BODY';
+      }
 
       context.index++;
 
@@ -80,21 +101,6 @@ export default class ManaBlockDirective extends ManaDirective {
 
         return 'PARAMETER';
       }
-    },
-    /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-    PARAMETER_START: (context, char = '') => {
-      if (!/[(\s]/.test(char)) {
-        console.log(context, char);
-
-        throw new Error('Expected opening parenthesis or whitespace.');
-      }
-
-      const braced = char == '(';
-
-      context.index++;
-      context.braces += context.params = braced ? char : '';
-
-      return braced ? 'PARAMETER' : null;
     },
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
     PARAMETER: (context, char = '') => {
@@ -185,6 +191,7 @@ export default class ManaBlockDirective extends ManaDirective {
           context.body.pop();
       }
 
+      context.previewIndex = context.index - 1;
       context.index += tokens.reduce((carry, token) => carry + token.source.length, 0);
       context.index += scoped ? 0 : context.cap.length;
 
@@ -216,12 +223,6 @@ export default class ManaBlockDirective extends ManaDirective {
   /**
    * @private
    * @readonly
-   * @type {ManaGenerator}
-   */
-  _head;
-  /**
-   * @private
-   * @readonly
    * @type {boolean}
    */
   _labelled;
@@ -234,27 +235,24 @@ export default class ManaBlockDirective extends ManaDirective {
   /**
    * @private
    * @readonly
-   * @type {RegExp}
+   * @type {boolean}
    */
-  _tabRegexp;
+  _stripped;
   /**
    * @private
    * @readonly
-   * @type {ManaGenerator}
+   * @type {RegExp}
    */
-  _tail;
+  _tabRegexp;
 
   /**
    * @param {string} tab
    * @param {number} [priority]
-   * @param {boolean} [parameterized = false]
+   * @param {string} [format = '{l}{h}{p}']
    * @param {boolean} [embedded = false]
-   * @param {boolean} [labelled = false]
-   * @param {ManaGenerator} [head = params => `${tab} ${params} {`]
-   * @param {ManaGenerator} [tail = () => '}']
    * @param {ManaBlockDirective[]} [directives = []]
    */
-  constructor(tab, priority = undefined, parameterized = false, embedded = false, labelled = false, head = (params) => `${tab}${params ? ` ${params}` : ''} {`, tail = () => '}', directives = []) {
+  constructor(tab, priority = undefined, format = '{h}{p}', embedded = false, directives = []) {
     if (!tab)
       throw new Error('Tab cannot be an empty string.');
 
@@ -263,12 +261,24 @@ export default class ManaBlockDirective extends ManaDirective {
 
     super(`@${tab}`, `@end${tab}`, priority);
 
-    this._parameterized = parameterized;
+    const formatCheck = (/^(\{(c|h(:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)?|l|p\^?|t:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)\})+\|?(\{(c|h(:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)?|l|p\^?|t:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)\})*$/.test(format)
+      || /^(\{(c|h(:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)?|l|p\^?|t:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)\})*\|(\{(c|h(:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)?|l|p\^?|t:[A-Za-z_][A-Za-z_\d]*(\s[A-Za-z_][A-Za-z_\d]*)*)\})+$/.test(format))
+      && format
+        .replace(/(^[{|])|([}|]$)/g, '')
+        .split(/\}\|?\{/)
+        .every((split, index, array) => !array
+          .some((other, otherIndex) => otherIndex != index && other[0] == split[0]))
+
+    if (!formatCheck)
+      throw new TypeError(`Invalid format "${format}".`);
+
+    this._format = format;
     this._embedded = embedded;
-    this._labelled = labelled;
-    this._head = head;
-    this._tail = tail;
     this._directives = directives;
+
+    this._labelled = /l/.test(this._format);
+    this._parameterized = /p/.test(this._format);
+    this._stripped = /p[^}{]*\^/.test(this._format);
 
     // @ts-ignore
     this._tabRegexp = new RegExp(`^${RegExp.escape(this.tab)}(?![A-Za-z_\d])`);
@@ -285,10 +295,12 @@ export default class ManaBlockDirective extends ManaDirective {
    * @param {RegExp} breakpoint
    * @param {number} start
    * @param {ManaBlockDirective[]} directives
+   * @param {boolean} parameterized
+   * @param {boolean} labelled
    * @param {ManaBlockDirective[]} [scope]
    * @returns {ManaBlockContext}
    */
-  static _createContext(template, tab, cap, embedded, breakpoint, start, directives, scope = undefined) {
+  static _createContext(template, tab, cap, embedded, breakpoint, start, directives, parameterized, labelled, scope = undefined) {
     return {
       template,
       tab,
@@ -297,12 +309,15 @@ export default class ManaBlockDirective extends ManaDirective {
       breakpoint,
       start,
       index: start + tab.length,
+      previewIndex: start,
       braces: '',
       label: '',
       params: '',
       body: [],
       tether: [],
       directives,
+      parameterized,
+      labelled,
       scope,
     };
   }
@@ -327,37 +342,71 @@ export default class ManaBlockDirective extends ManaDirective {
       this._embedded,
       breakpoint ?? this._capRegexp,
       start,
-        /** @type {ManaBlockDirective[]} */(this._directives),
+      this._directives,
+      this._parameterized,
+      this._labelled,
       scope
     ),
       /** @type {typeof ManaBlockDirective} */(this.constructor).TRANSITIONS,
-      this._labelled ? 'TAB' : this._parameterized ? 'PARAMETER_START' : 'BODY',
+      'TAB',
       ['END'],
     );
 
     while (!automaton.next(template.source[automaton.context.index]) && automaton.context.index < template.source.length);
 
     if (!automaton.done)
-      throw new Error('Unexpected EOF.');
+      throw new SyntaxError(`Unexpected end of file while parsing ${this.tab}.`);
+
+    if (this._stripped)
+      automaton.context.params = automaton.context.params.replace(/(^\()|(\)$)/g, '').trim();
+
+    const source = template.source.slice(automaton.context.start, automaton.context.index);
+    const [headFormat = '', tailFormat = ''] = this._format.split('|');
+    const head = this._extract(headFormat, automaton);
+    const tail = this._extract(tailFormat, automaton);
 
     /** @type {ManaBlockToken} */
     const token = {
       type: 'BLOCK',
-      start: template.position(automaton.context.start),
-      end: template.position(automaton.context.index - 1),
-      source: template.source.slice(automaton.context.start, automaton.context.index),
+      source,
       value: {
-        head: (automaton.context.label ? `${automaton.context.label}: ` : '') + this._head(automaton.context.params || null),
         body: automaton.context.body,
-        tail: this._tail(automaton.context.params || null),
+        head,
+        tail,
       },
       tab: this.tab,
       cap: this.cap,
       priority: this.priority,
+      maps: {
+        overall: {
+          start: template.position(automaton.context.start),
+          end: template.position(automaton.context.previewIndex),
+        },
+      },
     };
 
+    if (automaton.context.label) {
+      const offset = source.indexOf(':');
+      const index = offset + source.slice(offset).indexOf(automaton.context.label);
+
+      token.maps.label = {
+        start: template.position(automaton.context.start + index),
+        end: template.position(automaton.context.start + index + automaton.context.label.length - 1),
+      };
+    }
+
+    if (automaton.context.params) {
+      const offset = source.indexOf('(');
+      const index = offset + source.slice(offset).indexOf(automaton.context.params);
+
+      token.maps.params = {
+        start: template.position(automaton.context.start + index),
+        end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
+      };
+    }
+
     if (automaton.context.tether.length)
-      token.tether = /** @type {[ManaBlockToken, ...ManaBlockToken[]]} */ (automaton.context.tether);
+      token.tether = automaton.context.tether;
 
     return token;
   }
@@ -370,5 +419,32 @@ export default class ManaBlockDirective extends ManaDirective {
    */
   test(template, start) {
     return this._tabRegexp.test(template.source.slice(start));
+  }
+
+  /**
+   * @private
+   * @param {string} format
+   * @param {FiniteAutomaton<ManaBlockContext>} automaton
+   * @returns {ManaCodeSegment[]}
+   */
+  _extract(format, automaton) {
+    return /** @type {ManaCodeSegment[]} */ (format
+      .replace(/(^\{)|(\}$)/g, '')
+      .split('}{')
+      .map(split => {
+        switch (split[0]) {
+          case 'c':
+            return ['c', ':'];
+          case 'h':
+            return ['h', split.split(':')[1] ?? this.tab.slice(1)];
+          case 'l':
+            return automaton.context.label ? ['l', `${automaton.context.label}:`] : undefined;
+          case 'p':
+            return automaton.context.params ? ['p', automaton.context.params] : undefined;
+          case 't':
+            return ['t', split.split(':')[1]];
+        }
+      })
+      .filter(Boolean));
   }
 }

@@ -68,11 +68,21 @@
  */
 
 /**
- * @typedef ErrorTrace
+ * @typedef ErrorTraceEntry
+ * @property {ErrorTraceEntrySource} source
  * @property {string} function
  * @property {string} file
  * @property {number} line
  * @property {number} column
+ * @property {number} span
+ * @property {boolean} anonymous
+ * @property {boolean} preview
+ */
+
+/**
+ * @typedef ErrorTraceEntrySource
+ * @property {number} index
+ * @property {string[]} lines
  */
 
 /**
@@ -98,7 +108,16 @@
  * @typedef ManaAssembly
  * @property {string} prefix
  * @property {string} code
+ * @property {string} source
  * @property {Record<string, *>} state
+ * @property {ManaSourceMap[]} maps
+ */
+
+/**
+ * @typedef ManaAssemblyBlock
+ * @property {string} code
+ * @property {Record<string, ManaDecorator[]>} [decorators]
+ * @property {[start: number, end: number, range: ManaSourceRange, precise?: true][]} [maps]
  */
 
 /**
@@ -110,34 +129,43 @@
  * @property {RegExp} breakpoint
  * @property {number} start
  * @property {number} index
+ * @property {number} previewIndex
  * @property {string} braces
  * @property {string} label
  * @property {string} params
  * @property {ManaToken[]} body
  * @property {ManaBlockToken[]} tether
  * @property {import('#mana').ManaBlockDirective[]} directives
+ * @property {boolean} parameterized
+ * @property {boolean} labelled
  * @property {import('#mana').ManaBlockDirective[]} [scope]
  */
 
 /**
  * @typedef ManaBlockToken
  * @property {'BLOCK'} type
- * @property {ManaTokenPosition} start
- * @property {ManaTokenPosition} end
  * @property {string} source
  * @property {ManaBlockTokenValue} value
- * @property {[ManaBlockToken, ...ManaBlockToken[]]} [tether]
  * @property {string} tab
  * @property {string?} cap
  * @property {number} priority
  * @property {boolean} [scoped]
+ * @property {ManaBlockToken[]} [tether]
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange} [maps.params]
+ * @property {ManaSourceRange} [maps.label]
  */
 
 /**
  * @typedef ManaBlockTokenValue
- * @property {string} head
  * @property {ManaToken[]} body
- * @property {string} tail
+ * @property {ManaCodeSegment[]} head
+ * @property {ManaCodeSegment[]} tail
+ */
+
+/**
+ * @typedef {[placeholder: 'c' | 'h' | 'l' | 'p' | 't', interpolation: string]} ManaCodeSegment
  */
 
 /**
@@ -149,8 +177,8 @@
 /**
  * @typedef ManaEscapeToken
  * @property {'ESCAPE'} type
- * @property {ManaTokenPosition} start
- * @property {ManaTokenPosition} end
+ * @property {ManaPosition} start
+ * @property {ManaPosition} end
  * @property {string} source
  * @property {string} value
  * @property {string} tab
@@ -171,14 +199,15 @@
 /**
  * @typedef ManaExpressionToken
  * @property {'EXPRESSION'} type
- * @property {ManaTokenPosition} start
- * @property {ManaTokenPosition} end
  * @property {string} source
  * @property {ManaExpressionTokenValue?} value
  * @property {string} tab
  * @property {string} cap
  * @property {number} priority
  * @property {boolean} mute
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange} maps.value
  */
 
 /**
@@ -188,16 +217,10 @@
  */
 
 /**
- * @callback ManaGenerator
- * @param {string?} params
- * @returns {string}
- */
-
-/**
  * @typedef ManaLiteralToken
  * @property {'LITERAL'} type
- * @property {ManaTokenPosition} start
- * @property {ManaTokenPosition} end
+ * @property {ManaPosition} start
+ * @property {ManaPosition} end
  * @property {string} source
  * @property {string} value
  * @property {number} priority
@@ -210,21 +233,30 @@
  * @property {number} index
  * @property {string} braces
  * @property {string} params
+ * @property {boolean} parameterized
  */
 
 /**
  * @typedef ManaPhraseToken
  * @property {'PHRASE'} type
- * @property {ManaTokenPosition} start
- * @property {ManaTokenPosition} end
  * @property {string} source
- * @property {string} value
+ * @property {ManaCodeSegment[]} value
  * @property {string} tab
  * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange} [maps.params]
  */
 
 /**
  * @typedef {ManaEscapeToken | ManaLiteralToken} ManaPlainToken
+ */
+
+/**
+ * @typedef ManaPosition
+ * @property {number} index
+ * @property {number} line
+ * @property {number} column
  */
 
 /**
@@ -233,14 +265,20 @@
  */
 
 /**
- * @typedef {ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken} ManaToken
+ * @typedef ManaSourceMap
+ * @property {ManaSourceRange} template
+ * @property {ManaSourceRange} target
+ * @property {boolean} precise
  */
 
 /**
- * @typedef ManaTokenPosition
- * @property {number} index
- * @property {number} line
- * @property {number} column
+ * @typedef ManaSourceRange
+ * @property {ManaPosition} start
+ * @property {ManaPosition} end
+*/
+
+/**
+ * @typedef {ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken} ManaToken
  */
 
 /**

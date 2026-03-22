@@ -1,4 +1,3 @@
-import { inspect } from 'node:util';
 import { ManaBlockDirective } from '#~';
 import { stringify } from '#internal/mana.js';
 import {
@@ -18,58 +17,32 @@ engine.extend(
   new ManaExpressionDirective('{{', '}}', -1, encodeHtmlEntities),
   new ManaExpressionDirective('{!!', '!!}'),
 
-  new ManaPhraseDirective('break', -1, true),
-  new ManaPhraseDirective('continue', -1, true),
+  new ManaPhraseDirective('break', -1),
+  new ManaPhraseDirective('continue', -1),
 
   new ManaBlockDirective(
     'if',
     -1,
-    true,
-    undefined,
-    undefined,
     undefined,
     undefined,
     [
-      new ManaBlockDirective(
-        'elseif',
-        -1,
-        true,
-        undefined,
-        undefined,
-        (params) => `else if ${params} {`,
-      ),
-      new ManaBlockDirective('else', -1, false),
+      new ManaBlockDirective('elseif', -1, '{h:else if}{p}'),
+      new ManaBlockDirective('else', -1, '{h}'),
     ],
   ),
-  new ManaBlockDirective('switch', -1, true, true, true, undefined, undefined, [
-    new ManaBlockDirective(
-      'case',
-      -1,
-      true,
-      undefined,
-      undefined,
-      (params) => `case ${params}: {`,
-    ),
-    new ManaBlockDirective(
-      'default',
-      -1,
-      undefined,
-      undefined,
-      undefined,
-      () => 'default: {',
-    ),
-  ]),
-  new ManaBlockDirective('for', -1, true, undefined, true),
-  new ManaBlockDirective('while', -1, true, undefined, true),
   new ManaBlockDirective(
-    'dowhile',
+    'switch',
     -1,
+    '{l}{h}{p}',
     true,
-    undefined,
-    true,
-    () => `do {`,
-    (params) => `} while ${params};`,
+    [
+      new ManaBlockDirective('case', -1, '{h}{p^}{c}'),
+      new ManaBlockDirective('default', -1, '{h}{c}'),
+    ],
   ),
+  new ManaBlockDirective('for', -1, '{l}{h}{p}'),
+  new ManaBlockDirective('while', -1, '{l}{h}{p}'),
+  new ManaBlockDirective('dowhile', -1, '{l}{h:do}|{t:while}{p}'),
 );
 engine.provide({
   $convert: (value) => stringify(value),
@@ -86,4 +59,3 @@ const template = engine.template('test', data);
 const view = template.render();
 
 console.log(view.output);
-console.log(inspect(view.tokens, true, 4, true));

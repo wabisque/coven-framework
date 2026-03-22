@@ -15,8 +15,6 @@ export default class ManaBlockDirective extends ManaDirective {
         /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
         LABEL_END: FiniteAutomatonTransition<ManaBlockContext, string>;
         /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        PARAMETER_START: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
         PARAMETER: FiniteAutomatonTransition<ManaBlockContext, string>;
         /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
         ESCAPE: FiniteAutomatonTransition<ManaBlockContext, string>;
@@ -34,6 +32,8 @@ export default class ManaBlockDirective extends ManaDirective {
      * @param {RegExp} breakpoint
      * @param {number} start
      * @param {ManaBlockDirective[]} directives
+     * @param {boolean} parameterized
+     * @param {boolean} labelled
      * @param {ManaBlockDirective[]} [scope]
      * @returns {ManaBlockContext}
      */
@@ -41,14 +41,11 @@ export default class ManaBlockDirective extends ManaDirective {
     /**
      * @param {string} tab
      * @param {number} [priority]
-     * @param {boolean} [parameterized = false]
+     * @param {string} [format = '{l}{h}{p}']
      * @param {boolean} [embedded = false]
-     * @param {boolean} [labelled = false]
-     * @param {ManaGenerator} [head = params => `${tab} ${params} {`]
-     * @param {ManaGenerator} [tail = () => '}']
      * @param {ManaBlockDirective[]} [directives = []]
      */
-    constructor(tab: string, priority?: number, parameterized?: boolean, embedded?: boolean, labelled?: boolean, head?: ManaGenerator, tail?: ManaGenerator, directives?: ManaBlockDirective[]);
+    constructor(tab: string, priority?: number, format?: string, embedded?: boolean, directives?: ManaBlockDirective[]);
     /**
      * @private
      * @readonly
@@ -70,12 +67,6 @@ export default class ManaBlockDirective extends ManaDirective {
     /**
      * @private
      * @readonly
-     * @type {ManaGenerator}
-     */
-    private readonly _head;
-    /**
-     * @private
-     * @readonly
      * @type {boolean}
      */
     private readonly _labelled;
@@ -88,15 +79,16 @@ export default class ManaBlockDirective extends ManaDirective {
     /**
      * @private
      * @readonly
-     * @type {RegExp}
+     * @type {boolean}
      */
-    private readonly _tabRegexp;
+    private readonly _stripped;
     /**
      * @private
      * @readonly
-     * @type {ManaGenerator}
+     * @type {RegExp}
      */
-    private readonly _tail;
+    private readonly _tabRegexp;
+    _format: string;
     /**
      * @override
      * @param {ManaTemplate} template
@@ -106,11 +98,17 @@ export default class ManaBlockDirective extends ManaDirective {
      * @returns {ManaBlockToken?}
      */
     override engage(template: ManaTemplate, start: number, breakpoint?: RegExp | null, scope?: ManaBlockDirective[]): ManaBlockToken | null;
+    /**
+     * @private
+     * @param {string} format
+     * @param {FiniteAutomaton<ManaBlockContext>} automaton
+     * @returns {ManaCodeSegment[]}
+     */
+    private _extract;
 }
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';
 import type { ManaBlockToken } from '#~';
 import type { ManaBlockContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
-import type { ManaGenerator } from '#~';
 //# sourceMappingURL=ManaBlockDirective.d.ts.map

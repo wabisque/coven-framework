@@ -1,4 +1,22 @@
+/**
+ * @import { ManaPosition } from '#~';
+ */
+
 import { randomBytes, randomUUID } from 'node:crypto';
+
+/**
+ * @param {string} source
+ * @param {number} number
+ * @returns {string}
+ */
+export function getLine(source, number) {
+  const lines = source.split(/\n|\r|\r\n/);
+
+  if(number < 1 || number > lines.length)
+    throw new RangeError(`Line number ${number} is out of range. Source has ${lines.length} line.`);
+
+  return lines[(number | 0) - 1];
+}
 
 /**
  * @param {string} tab
@@ -6,6 +24,26 @@ import { randomBytes, randomUUID } from 'node:crypto';
  */
 export function generatePrefix(tab) {
   return (tab + randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex'));
+}
+
+/**
+ * @param {string} source
+ * @param {number} index
+ * @returns {ManaPosition}
+ */
+export function getPosition(source, index) {
+  if (index < 0 || index >= source.length)
+    throw new RangeError(`Index ${index} is out of range. Source has ${source.length} characters.`);
+
+  index |= 0;
+
+  const lines = source.slice(0, index).split(/\n|\r|\r\n/);
+
+  return {
+    index,
+    line: lines.length,
+    column: (lines.at(-1)?.length ?? 0) + 1,
+  };
 }
 
 /**

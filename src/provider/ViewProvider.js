@@ -17,73 +17,27 @@ export default class ViewProvider extends Provider {
     const engine = this._app.make(ManaEngine);
 
     engine.extend(
+      // ESCAPE
       new ManaEscapeDirective(undefined, -1),
-
+      // EXPRESSION
       new ManaExpressionDirective('{{--', '--}}', -1, undefined, true),
       new ManaExpressionDirective('{{', '}}', -1, encodeHtmlEntities),
       new ManaExpressionDirective('{!!', '!!}'),
-
-      new ManaPhraseDirective('break', -1, true),
-      new ManaPhraseDirective('continue', -1, true),
-
-      new ManaBlockDirective(
-        'if',
-        -1,
-        true,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        [
-          new ManaBlockDirective(
-            'elseif',
-            -1,
-            true,
-            undefined,
-            undefined,
-            (params) => `else if ${params} {`,
-          ),
-          new ManaBlockDirective('else', -1, false),
-        ],
-      ),
-      new ManaBlockDirective(
-        'switch',
-        -1,
-        true,
-        true,
-        true,
-        undefined,
-        undefined,
-        [
-          new ManaBlockDirective(
-            'case',
-            -1,
-            true,
-            undefined,
-            undefined,
-            (params) => `case ${params}: {`,
-          ),
-          new ManaBlockDirective(
-            'default',
-            -1,
-            undefined,
-            undefined,
-            undefined,
-            () => 'default: {',
-          ),
-        ],
-      ),
-      new ManaBlockDirective('for', -1, true, undefined, true),
-      new ManaBlockDirective('while', -1, true, undefined, true),
-      new ManaBlockDirective(
-        'dowhile',
-        -1,
-        true,
-        undefined,
-        true,
-        () => `do {`,
-        (params) => `} while ${params};`,
-      ),
+      // PHRASE
+      new ManaPhraseDirective('break', -1),
+      new ManaPhraseDirective('continue', -1),
+      // BLOCK
+      new ManaBlockDirective('if', -1, undefined, undefined, [
+        new ManaBlockDirective('elseif', -1, '{h:else if}{p}'),
+        new ManaBlockDirective('else', -1, '{h}'),
+      ]),
+      new ManaBlockDirective('switch', -1, '{l}{h}{p}', true, [
+        new ManaBlockDirective('case', -1, '{h}{p^}{c}'),
+        new ManaBlockDirective('default', -1, '{h}{c}'),
+      ]),
+      new ManaBlockDirective('for', -1, '{l}{h}{p}'),
+      new ManaBlockDirective('while', -1, '{l}{h}{p}'),
+      new ManaBlockDirective('dowhile', -1, '{l}{h:do}|{t:while}{p}'),
     );
   }
 

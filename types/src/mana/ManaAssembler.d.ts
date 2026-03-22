@@ -36,7 +36,7 @@ export default class ManaAssembler {
      * @param {string} prefix
      * @param {ManaToken} token
      * @param {number} [indent = 0]
-     * @returns {(string | [code: string, decorators: Record<string, ManaDecorator[]>])?}
+     * @returns {ManaAssemblyBlock?}
      */
     private _covert;
 }

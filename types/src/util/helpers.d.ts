@@ -185,9 +185,9 @@ export function clone<TValue extends unknown = any>(value: TValue): TValue;
 export function encodeHtmlEntities(value: string): string;
 /**
  * @param {Error} error
- * @returns {ErrorTrace[]}
+ * @returns {ErrorTraceEntry[]}
  */
-export function generateTrace(error: Error): ErrorTrace[];
+export function generateTrace(error: Error): ErrorTraceEntry[];
 /**
  * @param {string} path
  * @returns {string}
@@ -203,5 +203,5 @@ import type { Response } from '#response';
 import { ResponseFacade } from '#facade';
 import type { ManaView } from '#mana';
 import { ViewFacade } from '#facade';
-import type { ErrorTrace } from '#~';
+import type { ErrorTraceEntry } from '#~';
 //# sourceMappingURL=helpers.d.ts.map
