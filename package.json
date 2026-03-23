@@ -27,6 +27,8 @@
     "#provider/*": "./src/provider/*",
     "#qiwi": "./src/qiwi/index.js",
     "#qiwi/*": "./src/qiwi/*",
+    "#request": "./src/request/index.js",
+    "#request/*": "./src/request/*",
     "#response": "./src/response/index.js",
     "#response/*": "./src/response/*",
     "#routing": "./src/routing/index.js",

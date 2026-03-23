@@ -1,6 +1,6 @@
 /**
- * @import { Request } from '#core';
  * @import { Provider } from '#provider';
+ * @import { Request } from '#request';
  * @import { Response } from '#response';
  */
 
@@ -56,6 +56,7 @@ export default class Application extends Container {
     this.resourcePath = new URL('resources/', this.basePath).href;
 
     this._providers = [];
+
     this._booted = false;
 
     this.singleton(Application);
@@ -104,7 +105,7 @@ export default class Application extends Container {
   async run(request) {
     try {
       if (!request.route)
-        throw new NotFoundHttpError(`Route [${request.path}] not found.`);
+        throw new NotFoundHttpError(`Route "${request.method}|${request.path}" not found.`);
 
       return await request.route.execute(request);
     } catch (/** @type {*} */ error) {

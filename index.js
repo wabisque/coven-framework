@@ -282,7 +282,7 @@
  */
 
 /**
- * @typedef {PipelinePipeAction<import('#core').Request, import('#response').Response>} MiddlewareAction
+ * @typedef {PipelinePipeAction<import('#request').Request, import('#response').Response>} MiddlewareAction
  */
 
 /**
@@ -298,7 +298,7 @@
  */
 
 /**
- * @typedef {PipelinePipeExecutableAction<import('#core').Request, import('#response').Response, MiddlewareAction>} MiddlewareExecutableAction
+ * @typedef {PipelinePipeExecutableAction<import('#request').Request, import('#response').Response, MiddlewareAction>} MiddlewareExecutableAction
  */
 
 /**
@@ -381,7 +381,7 @@
 
 /**
  * @typedef RequestContext
- * @property {import('#core').Request} request
+ * @property {import('#request').Request} request
  * @property {import('node:http').ServerResponse} transport
  */
 
@@ -392,7 +392,7 @@
  */
 
 /**
- * @typedef {PipelinePump<import('#core').Request>} RouteActionFunction
+ * @typedef {PipelinePump<import('#request').Request>} RouteActionFunction
  */
 
 /**
@@ -470,6 +470,7 @@ export * from '#mana';
 export * from '#middleware';
 export * from '#provider';
 export * from '#qiwi';
+export * from '#request';
 export * from '#response';
 export * from '#routing';
 export * from '#sarkic';

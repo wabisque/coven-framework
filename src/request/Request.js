@@ -20,7 +20,7 @@ export default class Request {
   cache;
   /**
    * @readonly
-   * @type {IncomingHttpHeaders}
+   * @type {Readonly<IncomingHttpHeaders>}
    */
   headers;
   /**
@@ -93,7 +93,7 @@ export default class Request {
 
   /**
    * @readonly
-   * @type {Buffer}
+   * @type {Readonly<Buffer>}
    */
   get body() {
     return Buffer.from(this._body);
@@ -162,7 +162,7 @@ export default class Request {
    */
   except(...keys) {
     if (!keys.length)
-      throw new TypeError('At least one key must be provided.');
+      throw new TypeError('except() requires at least one key.');
 
     return {
       ...this.params.except(...keys),
@@ -194,7 +194,7 @@ export default class Request {
    */
   only(...keys) {
     if (!keys.length)
-      throw new TypeError('At least one key must be provided.');
+      throw new TypeError('only() requires at least one key.');
 
     return {
       ...this.params.only(...keys),

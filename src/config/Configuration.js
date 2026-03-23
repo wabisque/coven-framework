@@ -48,7 +48,7 @@ export default class Configuration {
    */
   except(...keys) {
     if (!keys.length)
-      throw new TypeError('At least one key must be provided.');
+      throw new TypeError('except() requires at least one key.');
 
     return this._bag.except(...keys);
   }
@@ -94,7 +94,7 @@ export default class Configuration {
    */
   only(...keys) {
     if (!keys.length)
-      throw new TypeError('At least one key must be provided.');
+      throw new TypeError('only() requires at least one key.');
 
     return this._bag.only(...keys);
   }
