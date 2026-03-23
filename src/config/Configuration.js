@@ -55,10 +55,10 @@ export default class Configuration {
 
   /**
    * @param {string} key
-   * @param {*} [fallback]
+   * @param {*} [fallback = null]
    * @returns {*}
    */
-  get(key, fallback = undefined) {
+  get(key, fallback = null) {
     return this._bag.get(key, fallback);
   }
 
@@ -80,10 +80,10 @@ export default class Configuration {
     const url = new URL(this._app.configPath);
 
     await Promise.all(readdirSync(url)
-      .filter(file => /(^[^.]).*\.js$/.test(file))
-      .map(file => ({ name: file.slice(0, -3), path: new URL(file, url) }))
-      .filter(file => lstatSync(file.path).isFile())
-      .map(async (file) => this._bag.set(file.name, (await import(file.path.href)).default)));
+      .filter(name => /(^[^.]).*\.js$/.test(name))
+      .map(name => ({ name: name.slice(0, -3), path: new URL(name, url) }))
+      .filter(descriptor => lstatSync(descriptor.path).isFile())
+      .map(async (descriptor) => this._bag.set(descriptor.name, (await import(descriptor.path.href)).default)));
 
     this._loaded = true;
   }

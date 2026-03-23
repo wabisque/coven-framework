@@ -75,10 +75,15 @@ export default class ManaBlockDirective extends ManaDirective {
       context.index++;
 
       if (char == '(') {
-        if(context.parameterized)
+        if(context.parameterized) {
           context.params = context.braces = char;
 
-        return context.parameterized ? 'PARAMETER' : 'BODY';
+          return  'PARAMETER';
+        }
+
+        context.index = context.template.source.slice(0, context.index).lastIndexOf(context.label) + context.label.length;
+
+        return 'BODY';
       }
 
       if (/\s/.test(char))
