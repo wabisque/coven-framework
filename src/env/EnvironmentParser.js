@@ -41,6 +41,7 @@ export default class EnvironmentParser {
 
     this._tracked = [];
     this._treated = [];
+
     this._done = false;
   }
 
@@ -59,11 +60,12 @@ export default class EnvironmentParser {
   }
 
   /**
+   * @private
    * @param {string} key
    * @returns {void}
    */
   _interpolate(key) {
-    if (!(key in this._record) || this._treated.includes(key))
+    if (!Object.hasOwn(this._record, key) || this._treated.includes(key))
       return;
 
     const tokens = new EnvironmentTokenizer(this._record[key]).tokenize();
@@ -81,19 +83,19 @@ export default class EnvironmentParser {
 
       this._interpolate(token.value);
 
-      const target = token.value in this._record ? this._record[token.value] : process.env[token.value];
+      const value = Object.hasOwn(this._record, token.value) ? this._record[token.value] : process.env[token.value];
 
-      if (!token.fallback)
-        return carry + (target ?? '');
+      if (token.fallback) {
+        this._interpolate(token.fallback);
 
-      const fallback = token.fallback in this._record ? this._record[token.fallback] : process.env[token.fallback];
+        const fallback = Object.hasOwn(this._record, token.fallback) ? this._record[token.fallback] : process.env[token.fallback];
+        const check = (token.direction == 'DEFAULT' && (!value || (!token.force && value === undefined)))
+          || (token.direction == 'ALTERNATE' && (!!value || (!token.force && value !== undefined)));
+  
+        return carry + ((check ? fallback : value) ?? '');
+      }
 
-      this._interpolate(token.fallback);
-
-      const check = (token.direction == 'DEFAULT' && (!target || (!token.force && target === undefined)))
-        || (token.direction == 'ALTERNATE' && (!!target || (!token.force && target !== undefined)));
-
-      return carry + ((check ? fallback : target) ?? '');
+      return carry + (value ?? '');
     }, '');
 
     this._tracked.splice(this._tracked.indexOf(key), 1);

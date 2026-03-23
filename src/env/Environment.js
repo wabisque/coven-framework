@@ -26,7 +26,7 @@ export default class Environment {
 
   /**
    * @readonly
-   * @type {Record<string, (boolean | number | string)?>}
+   * @type {Readonly<Record<string, (boolean | number | string)?>>}
    */
   get all() {
     return this._gather(...Object.keys(process.env));
@@ -44,11 +44,11 @@ export default class Environment {
 
   /**
    * @param  {string[]} keys
-   * @returns {Record<string, (boolean | number | string)?>}
+   * @returns {Readonly<Record<string, (boolean | number | string)?>>}
    */
   except(...keys) {
     if (!keys.length)
-      throw new TypeError('At least one key must be provided.');
+      throw new TypeError('except() requires at least one key.');
 
     return this._gather(...Object.keys(process.env).filter((key) => !keys.includes(key)));
   }
@@ -91,11 +91,11 @@ export default class Environment {
 
   /**
    * @param {string[]} keys
-   * @returns {Record<string, (boolean | number | string)?>}
+   * @returns {Readonly<Record<string, (boolean | number | string)?>>}
    */
   only(...keys) {
     if (!keys.length)
-      throw new TypeError('At least one key must be provided.');
+      throw new TypeError('only() requires at least one key.');
 
     return this._gather(...keys);
   }

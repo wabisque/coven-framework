@@ -26,7 +26,7 @@ export default class Configuration {
 
   /**
    * @readonly
-   * @type {Record<string, *>}
+   * @type {Readonly<Record<string, *>>}
    */
   get all() {
     return this._bag.all;
@@ -44,7 +44,7 @@ export default class Configuration {
 
   /**
    * @param {string[]} keys
-   * @returns {Record<string, *>}
+   * @returns {Readonly<Record<string, *>>}
    */
   except(...keys) {
     if (!keys.length)
@@ -90,7 +90,7 @@ export default class Configuration {
 
   /**
    * @param {string[]} keys
-   * @returns {Record<string, *>}
+   * @returns {Readonly<Record<string, *>>}
    */
   only(...keys) {
     if (!keys.length)

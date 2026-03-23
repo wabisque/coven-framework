@@ -6,10 +6,11 @@ import { FiniteAutomaton } from '#util';
 
 export default class EnviromentTokenizer {
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static BRACED_PATHS = {
+  static _BRACED_PATHS = {
     ':': 'BRACED_VARIABLE_DIRECTION',
     '-': 'BRACED_VARIABLE_FALLBACK',
     '+': 'BRACED_VARIABLE_FALLBACK',
@@ -17,25 +18,27 @@ export default class EnviromentTokenizer {
   };
 
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static GENERAL_PATHS = {
+  static _GENERAL_PATHS = {
     '\\': 'ESCAPE',
     $: 'VARIABLE',
     '': 'END',
   };
 
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static TRANSITIONS = {
+  static _TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     LITERAL: (context, char = '') => {
       context.type = 'LITERAL';
 
-      if (char in this.GENERAL_PATHS)
+      if (char in this._GENERAL_PATHS)
         return this._converge(context, char);
 
       context.value = context.source += char;
@@ -90,10 +93,12 @@ export default class EnviromentTokenizer {
 
       context.source += char;
       context.value += /[A-Za-z_\d]/.test(char) ? char : '';
-      context.direction = char == '-' ? 'DEFAULT' : char == '+' ? 'ALTERNATE' : null;
+      context.direction = char == '-' ? 'DEFAULT' : (char == '+' ? 'ALTERNATE' : null);
       context.force = char == ':';
 
-      return /\s/.test(char) ? 'BRACED_VARIABLE_NAME_END' : this.BRACED_PATHS[/** @type {keyof typeof this.BRACED_PATHS} */ (char)];
+      return /\s/.test(char)
+        ? 'BRACED_VARIABLE_NAME_END'
+        : this._BRACED_PATHS[/** @type {keyof typeof this._BRACED_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_NAME_END: (context, char = '') => {
@@ -101,10 +106,10 @@ export default class EnviromentTokenizer {
         return this._cancel(context, char);
 
       context.source += char;
-      context.direction = char == '-' ? 'DEFAULT' : char == '+' ? 'ALTERNATE' : null;
+      context.direction = char == '-' ? 'DEFAULT' : (char == '+' ? 'ALTERNATE' : null);
       context.force = char == ':';
 
-      return this.BRACED_PATHS[/** @type {keyof typeof this.BRACED_PATHS} */ (char)];
+      return this._BRACED_PATHS[/** @type {keyof typeof this._BRACED_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_DIRECTION: (context, char = '') => {
@@ -112,9 +117,9 @@ export default class EnviromentTokenizer {
         return this._cancel(context, char);
 
       context.source += char;
-      context.direction = char == '-' ? 'DEFAULT' : char == '+' ? 'ALTERNATE' : null;
+      context.direction = char == '-' ? 'DEFAULT' : (char == '+' ? 'ALTERNATE' : null);
 
-      return this.BRACED_PATHS[/** @type {keyof typeof this.BRACED_PATHS} */ (char)];
+      return this._BRACED_PATHS[/** @type {keyof typeof this._BRACED_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_FALLBACK: (context, char = '') => {
@@ -136,7 +141,10 @@ export default class EnviromentTokenizer {
       context.source += char;
       context.fallback += /[A-Za-z_\d]/.test(char) ? char : '';
 
-      return /\s/.test(char) ? 'BRACED_VARIABLE_FALLBACK_END' : char == '}' ? 'BRACED_VARIABLE_END' : null;
+      if(/\s/.test(char))
+        return 'BRACED_VARIABLE_FALLBACK_END';
+
+      return char == '}' ? 'BRACED_VARIABLE_END' : null;
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_FALLBACK_END: (context, char = '') => {
@@ -153,33 +161,12 @@ export default class EnviromentTokenizer {
 
   /**
    * @private
-   * @readonly
-   * @type {FiniteAutomaton<EnvironmentContext, string>}
-   */
-  _automaton;
-  /**
-   * @private
-   * @readonly
-   * @type {string}
-   */
-  _value;
-
-  /**
-   * @param {string} value
-   */
-  constructor(value) {
-    this._value = value;
-    this._automaton = new FiniteAutomaton(new.target._createContext(), new.target.TRANSITIONS, 'LITERAL', ['END']);
-  }
-
-  /**
-   * @private
    * @param {EnvironmentContext} context
    * @param {string} char
    * @returns {string}
    */
   static _cancel(context, char) {
-    const change = this.GENERAL_PATHS[/** @type {keyof typeof this.GENERAL_PATHS} */ (char)];
+    const change = this._GENERAL_PATHS[/** @type {keyof typeof this._GENERAL_PATHS} */ (char)];
     const token = context.tokens.at(-1);
 
     if (change) {
@@ -189,7 +176,7 @@ export default class EnviromentTokenizer {
         context.tokens.push({ type: 'LITERAL', source: context.source, value: context.source });
 
       if (change != 'END')
-        context.type = /** @type {*} */ (change);
+        context.type = /** @type {'ESCAPE' | 'VARIABLE'} */ (change);
 
       context.source = char;
       context.value = '';
@@ -218,29 +205,19 @@ export default class EnviromentTokenizer {
    */
   static _converge(context, char) {
     if (context.source) {
-      /** @type {EnvironmentToken} */
-      let token;
-
-      if (context.type == 'VARIABLE') {
-        token = {
-          type: context.type,
-          source: context.source,
-          value: context.value,
+      context.tokens.push(/** @type {EnvironmentToken} */ ({
+        type: context.type,
+        source: context.source,
+        value: context.value,
+        ...context.type == 'VARIABLE' ? {
           fallback: context.fallback || null,
           direction: context.direction || null,
           force: context.force,
-        };
-      } else {
-        token = {
-          type: context.type,
-          source: context.source,
-          value: context.value,
-        };
-      }
-      context.tokens.push(token);
+        } : undefined,
+      }));
     }
 
-    const change = this.GENERAL_PATHS[/** @type {keyof typeof this.GENERAL_PATHS} */ (char)];
+    const change = this._GENERAL_PATHS[/** @type {keyof typeof this._GENERAL_PATHS} */ (char)];
 
     context.source = char;
     context.value = change ? '' : char;
@@ -255,7 +232,7 @@ export default class EnviromentTokenizer {
    * @private
    * @returns {EnvironmentContext}
    */
-  static _createContext() {
+  static _context() {
     return {
       type: 'LITERAL',
       value: '',
@@ -265,6 +242,28 @@ export default class EnviromentTokenizer {
       force: false,
       tokens: [],
     };
+  }
+
+  /**
+   * @private
+   * @readonly
+   * @type {FiniteAutomaton<EnvironmentContext, string>}
+   */
+  _automaton;
+  /**
+   * @private
+   * @readonly
+   * @type {string}
+   */
+  _value;
+
+  /**
+   * @param {string} value
+   */
+  constructor(value) {
+    this._value = value;
+    
+    this._automaton = new FiniteAutomaton(new.target._context(), new.target._TRANSITIONS, 'LITERAL', ['END']);
   }
 
   /**

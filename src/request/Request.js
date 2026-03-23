@@ -93,7 +93,7 @@ export default class Request {
 
   /**
    * @readonly
-   * @type {Readonly<Buffer>}
+   * @type {Buffer}
    */
   get body() {
     return Buffer.from(this._body);
