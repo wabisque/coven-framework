@@ -18,7 +18,7 @@ export default class ViewFacade {
   /**
    * @overload
    * @param {string} name
-   * @param {Record<string, *>} [data]
+   * @param {Record<string, *>} [data = {}]
    * @returns {ManaView}
    *
    * @overload
@@ -37,9 +37,9 @@ export default class ViewFacade {
    * @param {boolean} [raw = false]
    * @returns {ManaView}
    */
-  static render(target, data = undefined, raw = false) {
+  static render(target, data = {}, raw = false) {
     raw = data === true || raw;
-    data = data === true ? undefined : data;
+    data = data === true ? {} : data;
 
     const template = raw ? this._view.template(target, data, raw) : this._view.template(target, data);
 

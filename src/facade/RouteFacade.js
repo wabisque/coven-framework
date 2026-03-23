@@ -25,7 +25,7 @@ export default class RouteFacade {
    */
   static any(methods, signature, action) {
     if (Array.isArray(methods) && !methods.length)
-      throw new TypeError('At least one HTTP method must be specified.');
+      throw new TypeError('any() requires at least one HTTP method.');
 
     const builder = new RouteBuilder(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action);
 
@@ -95,7 +95,9 @@ export default class RouteFacade {
    * @returns {void}
    */
   static group(...args) {
+    /** @type {Partial<RouteGroup> | undefined} */
     const group = typeof args[0] == 'function' ? undefined : args[0];
+    /** @type {RouteGroupCallback} */
     const callback = typeof args[0] == 'function' ? args[0] : args[1];
 
     if (group && !Object.keys(group).length)
@@ -115,7 +117,7 @@ export default class RouteFacade {
    */
   static middleware(...middleware) {
     if (!middleware.length)
-      throw new TypeError('At least one middleware function, class or alias is required.');
+      throw new TypeError('middleware() requires at least one middleware function, class or alias.');
 
     return new RouteGroupBuilder(this._router).middleware(...middleware);
   }
@@ -151,7 +153,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @param  {string} prefix
+   * @param {string} prefix
    * @returns {RouteGroupBuilder}
    */
   static prefix(prefix) {
@@ -159,7 +161,7 @@ export default class RouteFacade {
   }
 
   /**
-   * @param  {number} priority
+   * @param {number} priority
    * @returns {RouteGroupBuilder}
    */
   static priority(priority) {
@@ -189,7 +191,7 @@ export default class RouteFacade {
    */
   static route(methods, signature, action, middleware = [], name = undefined) {
     if (!methods.length)
-      throw new TypeError('At least one HTTP method must be specified.');
+      throw new TypeError('route() requires at least one HTTP method.');
 
     this._router.register(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action, middleware, name);
   }
