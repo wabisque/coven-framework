@@ -3,6 +3,7 @@
  */
 
 import { randomBytes, randomUUID } from 'node:crypto';
+import { toLines } from '#util';
 
 /**
  * @param {string} source
@@ -10,9 +11,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
  * @returns {string}
  */
 export function getLine(source, number) {
-  const lines = source.split(/\n|\r|\r\n/);
+  const lines = toLines(source);
 
-  if(number < 1 || number > lines.length)
+  if (number < 1 || number > lines.length)
     throw new RangeError(`Line number ${number} is out of range. Source has ${lines.length} line.`);
 
   return lines[(number | 0) - 1];
@@ -35,14 +36,12 @@ export function getPosition(source, index) {
   if (index < 0 || index >= source.length)
     throw new RangeError(`Index ${index} is out of range. Source has ${source.length} characters.`);
 
-  index |= 0;
-
-  const lines = source.slice(0, index).split(/\n|\r|\r\n/);
+  const lines = toLines(source.slice(0, index |= 0));
 
   return {
     index,
     line: lines.length,
-    column: (lines.at(-1)?.length ?? 0) + 1,
+    column: /** @type {string} */ (lines.at(-1)).length + 1,
   };
 }
 

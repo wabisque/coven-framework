@@ -2,9 +2,10 @@
  * @import { OutgoingHttpHeaders } from 'node:http';
  * @import { ErrorTraceEntry, HttpStatusCode } from '#~';
  * @import { Configuration } from '#config';
- * @import { Application, Request } from '#core';
+ * @import { Application } from '#core';
  * @import { Environment } from '#env';
  * @import { ManaView } from '#mana';
+ * @import { Request } from '#request';
  * @import { Response } from '#response';
  */
 
@@ -180,7 +181,7 @@ export function generateTrace(error) {
 
   const match = lines[0]?.match(/^(?<file>.*):(?<line>\d+)$/);
 
-  if(match) {
+  if (match) {
     const { file = '', line } = /** @type {Record<string, string>} */ (match.groups);
     const column = lines[2].length - lines[2].trimStart().length + 1;
     const span = lines[2].trim().length;
@@ -203,10 +204,10 @@ export function generateTrace(error) {
 
   const regexp = /at (?:(?<function>.+) \((?<file>.*):(?<line>\d+):(?<column>\d+)\)|(?<file0>.*):(?<line0>\d+):(?<column0>\d+))/;
 
-  for(let index = 0; index < lines.length; index++) {
+  for (let index = 0; index < lines.length; index++) {
     const match = lines[index].match(regexp);
 
-    if(match) {
+    if (match) {
       const groups = /** @type {Record<string, string>} */ (match.groups);
       const { function: func = '<anonymous>', file = groups.file0, line = groups.line0, column = groups.column0 } = groups;
 
@@ -227,6 +228,14 @@ export function generateTrace(error) {
   }
 
   return trace;
+}
+
+/**
+ * @param {string} string
+ * @returns {string[]}
+ */
+export function toLines(string) {
+  return string.split(/\n|\r|\r\n/);
 }
 
 /**

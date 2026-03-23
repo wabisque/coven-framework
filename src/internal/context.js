@@ -1,7 +1,7 @@
 /**
  * @import { ServerResponse } from 'node:http';
  * @import { RequestContext } from '#~';
- * @import { Request } from '#core';
+ * @import { Request } from '#request';
  */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
