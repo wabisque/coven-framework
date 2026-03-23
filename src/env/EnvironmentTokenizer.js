@@ -141,7 +141,7 @@ export default class EnviromentTokenizer {
       context.source += char;
       context.fallback += /[A-Za-z_\d]/.test(char) ? char : '';
 
-      if(/\s/.test(char))
+      if (/\s/.test(char))
         return 'BRACED_VARIABLE_FALLBACK_END';
 
       return char == '}' ? 'BRACED_VARIABLE_END' : null;
@@ -205,7 +205,7 @@ export default class EnviromentTokenizer {
    */
   static _converge(context, char) {
     if (context.source) {
-      context.tokens.push(/** @type {EnvironmentToken} */ ({
+      context.tokens.push(/** @type {EnvironmentToken} */({
         type: context.type,
         source: context.source,
         value: context.value,
@@ -262,7 +262,7 @@ export default class EnviromentTokenizer {
    */
   constructor(value) {
     this._value = value;
-    
+
     this._automaton = new FiniteAutomaton(new.target._context(), new.target._TRANSITIONS, 'LITERAL', ['END']);
   }
 

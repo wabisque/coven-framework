@@ -91,7 +91,7 @@ export default class EnvironmentParser {
         const fallback = Object.hasOwn(this._record, token.fallback) ? this._record[token.fallback] : process.env[token.fallback];
         const check = (token.direction == 'DEFAULT' && (!value || (!token.force && value === undefined)))
           || (token.direction == 'ALTERNATE' && (!!value || (!token.force && value !== undefined)));
-  
+
         return carry + ((check ? fallback : value) ?? '');
       }
 

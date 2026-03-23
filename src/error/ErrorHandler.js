@@ -1,6 +1,7 @@
 /**
  * @import { ErrorRenderable } from '#~';
- * @import { Application, Request } from '#core';
+ * @import { Application } from '#core';
+ * @import { Request } from '#request';
  */
 
 import { HttpError } from '#error';
@@ -79,22 +80,20 @@ export default class ErrorHandler {
    * @returns {Response}
    */
   _render(request, error) {
-    if (error instanceof Error) {
-      if ('render' in error && typeof error.render == 'function') {
-        const response = error.render(request);
+    const cast = Error.isError(error) ? error : new Error(String(error), { cause: error });
 
-        return response instanceof Response ? response : new GenericResponse(response, 500);
-      }
+    if ('render' in cast && typeof cast.render == 'function') {
+      const response = cast.render(request);
+
+      return response instanceof Response
+        ? response
+        : new GenericResponse(response, cast instanceof HttpError ? cast.status : 500);
     }
 
-    const cast = Error.isError(error) ? error : new Error(String(error), { cause: error });
     const abstract = this._resolve(cast, ...this._renderables.keys());
     const renderable = abstract ? (this._renderables.get(abstract) ?? null) : null;
 
-    if (renderable)
-      return renderable(request, cast);
-
-    return ErrorHandler.renderAsJson(cast);
+    return renderable ? renderable(request, cast) : ErrorHandler.renderAsJson(cast);
   }
 
   /**
