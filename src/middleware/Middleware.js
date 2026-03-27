@@ -8,9 +8,12 @@
  * @abstract
  */
 export default class Middleware {
+  /**
+   * @abstract
+   */
   constructor() {
     if (new.target == Middleware)
-      throw new TypeError('Cannot construct Middleware instances directly.');
+      throw new TypeError('Cannot construct Middleware() directly.');
   }
 
   /**

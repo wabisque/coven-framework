@@ -36,7 +36,7 @@ export default class MiddlewareHandler {
    */
   group(name, ...middleware) {
     if (!middleware.length)
-      throw new TypeError('At least one middleware function or class is required.');
+      throw new TypeError('group() requires at least one middleware function or class.');
 
     if (name in this._groups)
       throw new Error(`Middleware group "${name}" is already defined. Group names must be unique.`);
@@ -61,7 +61,7 @@ export default class MiddlewareHandler {
    */
   use(...middleware) {
     if (!middleware.length)
-      throw new TypeError('At least one middleware function or class is required.');
+      throw new TypeError('use() requires at least one middleware function or class.');
 
     this._globals.push(...middleware);
   }
