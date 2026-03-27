@@ -28,7 +28,7 @@ export default class ConvertsStringsToNullMiddleware extends Middleware {
     if (value == '')
       return null;
 
-    if (Array.isArray(value) || Object.prototype.isPrototypeOf(value) && value.constructor == Object) {
+    if (Array.isArray(value) || Object.prototype.isPrototypeOf(value) && value.constructor == Object || Object.getPrototypeOf(value) == null) {
       for (const key in value)
         value[key] = this._convert(value[key]);
     }

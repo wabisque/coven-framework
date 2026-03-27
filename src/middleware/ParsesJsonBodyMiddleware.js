@@ -17,7 +17,11 @@ export default class ParsesJsonBodyMiddleware extends Middleware {
     if (request.isJson && request.content.length) {
       const value = JSON.parse(request.content);
 
-      request.input.merge(Object.prototype.isPrototypeOf(value) && value.constructor == Object ? value : { value });
+      request.input.merge(
+        Object.prototype.isPrototypeOf(value) && value.constructor == Object || Object.getPrototypeOf(value) == null
+          ? value
+          : { value }
+      );
     }
 
     return await next();

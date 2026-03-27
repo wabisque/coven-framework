@@ -28,7 +28,7 @@ export default class TrimsStringsMiddleware extends Middleware {
     if (typeof value == 'string')
       return value.trim();
 
-    if (Array.isArray(value) || Object.prototype.isPrototypeOf(value) && value.constructor == Object) {
+    if (Array.isArray(value) || Object.prototype.isPrototypeOf(value) && value.constructor == Object || Object.getPrototypeOf(value) == null) {
       for (const key in value)
         value[key] = this._trim(value[key]);
     }

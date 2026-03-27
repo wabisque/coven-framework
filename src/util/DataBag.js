@@ -85,13 +85,13 @@ export default class DataBag {
    * @returns {*}
    */
   _dig(key, scope = this._values) {
-    if (Object.prototype.isPrototypeOf(scope) && Object.hasOwn(scope, key))
+    if ((Object.prototype.isPrototypeOf(scope) || Object.getPrototypeOf(scope) == null) && Object.hasOwn(scope, key))
       return scope[key];
 
     if (key.includes('.')) {
       const [head, ...trail] = key.split('.');
 
-      if (head in scope && Object.prototype.isPrototypeOf(scope[head]))
+      if (Object.hasOwn(scope, head) && (Object.prototype.isPrototypeOf(scope[head]) || Object.getPrototypeOf(scope[head]) == null))
         return this._dig(trail.join('.'), scope[head]);
     }
 
@@ -132,7 +132,7 @@ export default class DataBag {
     for (let index = 0; index < splits.length; index++) {
       const split = splits[index];
 
-      if (!(Object.hasOwn(scope, split) && (Object.prototype.isPrototypeOf(scope[split]) && scope[split].constructor == Object || Array.isArray(scope[split]))))
+      if (!(Object.hasOwn(scope, split) && ((Object.prototype.isPrototypeOf(scope[split]) && scope[split].constructor == Object) || Object.getPrototypeOf(scope[split]) == null || Array.isArray(scope[split]))))
         scope[split] = {};
 
       const keys = Object.keys(scope[split]).concat(splits[index + 1] ?? tail);

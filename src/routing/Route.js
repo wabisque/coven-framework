@@ -100,8 +100,12 @@ export default class Route {
       if (match) {
         const params = match.groups ?? {};
 
-        for (const key in params)
-          params[key] == null ? delete params[key] : (params[key] = decodeURIComponent(params[key]));
+        for (const key in params) {
+          if (params[key] == null)
+            delete params[key];
+          else
+            params[key] = decodeURIComponent(params[key]);
+        }
 
         return params;
       }
