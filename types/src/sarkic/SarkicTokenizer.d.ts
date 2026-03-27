@@ -1,59 +1,28 @@
 export default class SarkicTokenizer {
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly BRACE_ENDS: {
-        ')': string;
-        ']': string;
-    };
+    private static readonly _BRACE_ENDS;
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly GENERAL_PATHS: {
-        '/': string;
-        '\\': string;
-        '{': string;
-        '': string;
-    };
+    private static readonly _GENERAL_PATHS;
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly PARAMETER_PATHS: {
-        ':': string;
-        '?': string;
-        '}': string;
-    };
+    private static readonly _PARAMETER_PATHS;
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly TRANSITIONS: {
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        LITERAL: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        SEPARATOR: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        ESCAPE: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER_NAME: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER_NAME_END: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER_REGEXP: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER_REGEXP_VALUE: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER_REGEXP_END: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER_OPTIONAL: FiniteAutomatonTransition<SarkicContext, string>;
-        /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-        PARAMETER_END: FiniteAutomatonTransition<SarkicContext, string>;
-    };
+    private static readonly _TRANSITIONS;
     /**
      * @private
      * @param {SarkicContext} context
@@ -68,6 +37,11 @@ export default class SarkicTokenizer {
      * @returns {string}
      */
     private static _converge;
+    /**
+     * @private
+     * @returns {SarkicContext}
+     */
+    private static _createContext;
     /**
      * @param {string} signature
      */
@@ -85,16 +59,9 @@ export default class SarkicTokenizer {
      */
     private readonly _signature;
     /**
-     * @private
-     * @returns {SarkicContext}
-     */
-    private _createContext;
-    /**
      * @returns {SarkicToken[]}
      */
     tokenize(): SarkicToken[];
 }
 import type { SarkicToken } from '#~';
-import type { SarkicContext } from '#~';
-import type { FiniteAutomatonTransition } from '#~';
 //# sourceMappingURL=SarkicTokenizer.d.ts.map

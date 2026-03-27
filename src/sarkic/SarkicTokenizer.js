@@ -6,42 +6,46 @@ import { FiniteAutomaton } from '#util';
 
 export default class SarkicTokenizer {
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static BRACE_ENDS = {
+  static _BRACE_ENDS = {
     ')': '(',
     ']': '[',
   };
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static GENERAL_PATHS = {
+  static _GENERAL_PATHS = {
     '/': 'SEPARATOR',
     '\\': 'ESCAPE',
     '{': 'PARAMETER',
     '': 'END',
   };
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static PARAMETER_PATHS = {
+  static _PARAMETER_PATHS = {
     ':': 'PARAMETER_REGEXP',
     '?': 'PARAMETER_OPTIONAL',
     '}': 'PARAMETER_END',
   };
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static TRANSITIONS = {
+  static _TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     LITERAL: (context, char = '') => {
       context.type = 'LITERAL';
 
-      if (char in this.GENERAL_PATHS)
+      if (char in this._GENERAL_PATHS)
         return this._converge(context, char);
 
       context.value = context.source += char;
@@ -91,7 +95,7 @@ export default class SarkicTokenizer {
       if (!/[A-Za-z_$:?}\d\s]/.test(char))
         throw new SyntaxError(`Unexpected character "${char}" after parameter name at position ${context.index}. Expected "}", "?", or ":".`);
 
-      const change = /\s/.test(char) ? 'PARAMETER_NAME_END' : this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
+      const change = /\s/.test(char) ? 'PARAMETER_NAME_END' : this._PARAMETER_PATHS[/** @type {keyof typeof this._PARAMETER_PATHS} */ (char)];
 
       if (change && context.tokens.some((token) => token.type == 'PARAMETER' && token.value == context.value))
         throw new Error(`Duplicate parameter "{${context.value}}". Each parameter name must be unique within a route.`);
@@ -110,7 +114,7 @@ export default class SarkicTokenizer {
       context.source += char;
       context.index++;
 
-      return this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
+      return this._PARAMETER_PATHS[/** @type {keyof typeof this._PARAMETER_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_REGEXP: (context, char = '') => {
@@ -141,7 +145,7 @@ export default class SarkicTokenizer {
       if (brace == '\\')
         context.braces = context.braces.slice(0, -1);
       else if (/[[()\]\\]/.test(char)) {
-        if (brace == this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)])
+        if (brace == this._BRACE_ENDS[/** @type {keyof typeof this._BRACE_ENDS} */ (char)])
           context.braces = context.braces.slice(0, -1);
         else if (char != '[' || char != brace)
           context.braces += char;
@@ -157,7 +161,7 @@ export default class SarkicTokenizer {
       context.source += char;
       context.index++;
 
-      return this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
+      return this._PARAMETER_PATHS[/** @type {keyof typeof this._PARAMETER_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_OPTIONAL: (context, char = '') => {
@@ -168,7 +172,7 @@ export default class SarkicTokenizer {
       context.optional = true;
       context.index++;
 
-      return this.PARAMETER_PATHS[/** @type {keyof typeof this.PARAMETER_PATHS} */ (char)];
+      return this._PARAMETER_PATHS[/** @type {keyof typeof this._PARAMETER_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_END: (context, char = '') => {
@@ -188,33 +192,12 @@ export default class SarkicTokenizer {
 
   /**
    * @private
-   * @readonly
-   * @type {FiniteAutomaton<SarkicContext, string>}
-   */
-  _automaton;
-  /**
-   * @private
-   * @readonly
-   * @type {string}
-   */
-  _signature;
-
-  /**
-   * @param {string} signature
-   */
-  constructor(signature) {
-    this._signature = signature;
-    this._automaton = new FiniteAutomaton(this._createContext(), new.target.TRANSITIONS, 'LITERAL', ['END']);
-  }
-
-  /**
-   * @private
    * @param {SarkicContext} context
    * @param {string} char
    * @returns {string}
    */
   static _cancel(context, char) {
-    const change = this.GENERAL_PATHS[/** @type {keyof typeof this.GENERAL_PATHS} */ (char)];
+    const change = this._GENERAL_PATHS[/** @type {keyof typeof this._GENERAL_PATHS} */ (char)];
     const token = context.tokens.at(-1);
 
     if (context.type == 'ESCAPE' && token?.type != 'SEPARATOR' && context.source) {
@@ -224,9 +207,8 @@ export default class SarkicTokenizer {
     } else if (change) {
       if (token?.type == 'LITERAL')
         token.value = token.source += context.source;
-      else if (context.source) {
+      else if (context.source)
         context.tokens.push({ type: 'LITERAL', source: context.source, value: context.source });
-      }
 
       if (change != 'END')
         context.type = /** @type {*} */ (change);
@@ -278,7 +260,7 @@ export default class SarkicTokenizer {
       context.tokens.push(token);
     }
 
-    const change = this.GENERAL_PATHS[/** @type {keyof typeof this.GENERAL_PATHS} */ (char)];
+    const change = this._GENERAL_PATHS[/** @type {keyof typeof this._GENERAL_PATHS} */ (char)];
 
     context.source = char;
     context.value = change && change != 'SEPARATOR' ? '' : char;
@@ -293,7 +275,7 @@ export default class SarkicTokenizer {
    * @private
    * @returns {SarkicContext}
    */
-  _createContext() {
+  static _createContext() {
     return {
       type: 'LITERAL',
       tokens: [],
@@ -304,6 +286,28 @@ export default class SarkicTokenizer {
       regexp: '',
       optional: false,
     };
+  }
+
+  /**
+   * @private
+   * @readonly
+   * @type {FiniteAutomaton<SarkicContext, string>}
+   */
+  _automaton;
+  /**
+   * @private
+   * @readonly
+   * @type {string}
+   */
+  _signature;
+
+  /**
+   * @param {string} signature
+   */
+  constructor(signature) {
+    this._signature = signature;
+
+    this._automaton = new FiniteAutomaton(new.target._createContext(), new.target._TRANSITIONS, 'LITERAL', ['END']);
   }
 
   /**
