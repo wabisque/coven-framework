@@ -5,7 +5,7 @@
 
 import { generateTrace } from '#util';
 
-export default class ManaSyntaxError extends Error {
+export default class ManaSyntaxError extends SyntaxError {
   /**
    * @readonly
    * @type {string}

@@ -3,9 +3,9 @@
  * @import { ManaTemplate } from '#mana';
  */
 
-import { generateTrace, toLines } from '#util';
+import { generateTrace } from '#util';
 
-export default class ManaRuntimeError extends SyntaxError {
+export default class ManaRuntimeError extends Error {
   /**
    * @readonly
    * @type {string}
@@ -57,7 +57,7 @@ export default class ManaRuntimeError extends SyntaxError {
       stack += '\n'.repeat(Math.min(index, 1));
 
       if (!labelled && !entry.preview) {
-        stack += `${this.name}: ${this.message}`;
+        stack += `${this.name}: ${this.message}\n`;
         labelled = true;
       }
 
@@ -87,7 +87,7 @@ export default class ManaRuntimeError extends SyntaxError {
       const carryLineDiff = result ? (result.target.end.line - result.target.start.line) : Infinity;
       const carryColDiff = result ? (result.target.end.column - result.target.start.column) : Infinity;
       const check = (map.target.start.line < entry.line || map.target.start.line == entry.line && map.target.start.column <= entry.column)
-        && (map.target.start.line > entry.line || map.target.end.line == entry.line && map.target.end.column >= entry.column + entry.span - 1)
+        && (map.target.end.line > entry.line || map.target.end.line == entry.line && map.target.end.column >= entry.column + entry.span - 1)
         && (lineDiff < carryLineDiff
           || lineDiff == carryLineDiff && colDiff < carryColDiff
           || lineDiff == carryLineDiff && colDiff == carryColDiff

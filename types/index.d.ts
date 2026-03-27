@@ -117,14 +117,13 @@ export type ManaCodeSegment = [placeholder: "c" | "h" | "l" | "p" | "t", interpo
 export type ManaDecorator = (value: any) => string;
 export type ManaEscapeToken = {
     type: "ESCAPE";
-    start: ManaPosition;
-    end: ManaPosition;
     source: string;
     value: string;
     tab: string;
     priority: number;
 };
 export type ManaExpressionContext = {
+    template: import("#mana").ManaTemplate;
     tab: string;
     cap: string;
     start: number;
@@ -152,8 +151,6 @@ export type ManaExpressionTokenValue = {
 };
 export type ManaLiteralToken = {
     type: "LITERAL";
-    start: ManaPosition;
-    end: ManaPosition;
     source: string;
     value: string;
     priority: number;

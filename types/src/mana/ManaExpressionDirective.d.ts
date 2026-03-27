@@ -15,6 +15,7 @@ export default class ManaExpressionDirective extends ManaDirective {
     };
     /**
      * @private
+     * @param {ManaTemplate} template
      * @param {string} tab
      * @param {string} cap
      * @param {number} start

@@ -5,10 +5,15 @@ export default class ManaPhraseDirective extends ManaDirective {
      */
     static readonly TRANSITIONS: {
         /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
-        PARAMETER_START: FiniteAutomatonTransition<ManaPhraseContext, string>;
+        TAB: FiniteAutomatonTransition<ManaPhraseContext, string>;
+        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
+        TAB_END: FiniteAutomatonTransition<ManaPhraseContext, string>;
         /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
         PARAMETER: FiniteAutomatonTransition<ManaPhraseContext, string>;
-        END: () => void;
+        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
+        ESCAPE: FiniteAutomatonTransition<ManaPhraseContext, string>;
+        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
+        INTERPOLATION: FiniteAutomatonTransition<ManaPhraseContext, string>;
     };
     /**
      * @private
@@ -54,6 +59,19 @@ export default class ManaPhraseDirective extends ManaDirective {
      * @returns {ManaPhraseToken?}
      */
     override engage(template: ManaTemplate, start: number): ManaPhraseToken | null;
+    /**
+     * @private
+     * @param {string} format
+     * @param {FiniteAutomaton<ManaPhraseContext>} automaton
+     * @returns {ManaCodeSegment[]}
+     */
+    private _extract;
+    /**
+     * @param {string} format
+     * @returns {void}
+     * @throws {TypeError}
+     */
+    _validate(format: string): void;
 }
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#~';

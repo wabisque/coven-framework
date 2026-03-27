@@ -69,8 +69,8 @@ export default class ManaTokenizer {
     this._bail = bail;
 
     this._tokens = [];
-    this._done = false;
 
+    this._done = false;
     this._buffer = '';
     this._char = this._template.source[this._index];
   }
@@ -128,8 +128,6 @@ export default class ManaTokenizer {
     if (value) {
       this._tokens.push({
         type: 'LITERAL',
-        start: this._template.position(this._index - this._buffer.length),
-        end: this._template.position(this._index - 1),
         source: this._buffer,
         value,
         priority: 0,

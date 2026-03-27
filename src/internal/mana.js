@@ -14,7 +14,7 @@ export function getLine(source, number) {
   const lines = toLines(source);
 
   if (number < 1 || number > lines.length)
-    throw new RangeError(`Line number ${number} is out of range. Source has ${lines.length} line.`);
+    throw new RangeError(`Line number ${number} is out of range. Source has ${lines.length} lines.`);
 
   return lines[(number | 0) - 1];
 }
@@ -33,7 +33,7 @@ export function generatePrefix(tab) {
  * @returns {ManaPosition}
  */
 export function getPosition(source, index) {
-  if (index < 0 || index >= source.length)
+  if (index < 0 || index >= (source.length || 1))
     throw new RangeError(`Index ${index} is out of range. Source has ${source.length} characters.`);
 
   const lines = toLines(source.slice(0, index |= 0));

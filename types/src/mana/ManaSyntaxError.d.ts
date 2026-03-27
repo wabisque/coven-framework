@@ -1,4 +1,4 @@
-export default class ManaSyntaxError extends Error {
+export default class ManaSyntaxError extends SyntaxError {
     /**
      * @param {ManaTemplate} template
      * @param {number} index

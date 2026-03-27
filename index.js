@@ -176,8 +176,6 @@
 /**
  * @typedef ManaEscapeToken
  * @property {'ESCAPE'} type
- * @property {ManaPosition} start
- * @property {ManaPosition} end
  * @property {string} source
  * @property {string} value
  * @property {string} tab
@@ -186,6 +184,7 @@
 
 /**
  * @typedef ManaExpressionContext
+ * @property {import('#mana').ManaTemplate} template
  * @property {string} tab
  * @property {string} cap
  * @property {number} start
@@ -218,8 +217,6 @@
 /**
  * @typedef ManaLiteralToken
  * @property {'LITERAL'} type
- * @property {ManaPosition} start
- * @property {ManaPosition} end
  * @property {string} source
  * @property {string} value
  * @property {number} priority

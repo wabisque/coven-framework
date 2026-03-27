@@ -8,10 +8,11 @@
  */
 export default class ManaDirective {
   /**
+   * @protected
    * @readonly
    * @constant
    */
-  static BRACE_ENDS = {
+  static _BRACE_ENDS = {
     ')': '(',
     ']': '[',
     '}': '{',
@@ -34,6 +35,7 @@ export default class ManaDirective {
   tab;
 
   /**
+   * @abstract
    * @param {string} tab
    * @param {string} [cap = '']
    * @param {number} [priority = 0]

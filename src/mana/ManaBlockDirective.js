@@ -64,7 +64,7 @@ export default class ManaBlockDirective extends ManaDirective {
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
     LABEL_START: (context, char = '') => {
       if (!/[A-Za-z_$]/.test(char))
-        throw new ManaSyntaxError(context.template, context.index, 1, `Unexpected "${char}" while parsing ${context.tab}. Expected an alphabetic character.`);
+        throw new ManaSyntaxError(context.template, context.index, 1, `Unexpected "${char}" while parsing ${context.tab}. Expected an alphabetic or ($) character.`);
 
       context.index++;
       context.label = char;
@@ -131,16 +131,13 @@ export default class ManaBlockDirective extends ManaDirective {
       const brace = /** @type {string} */ (context.braces.at(-1));
       const general = /[([{]/.test(brace);
 
-      if (general && Object.hasOwn(this.BRACE_ENDS, char) && this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)] != brace)
-        throw new ManaSyntaxError(context.template, context.index, 1, `Unexpected "${char}" while parsing ${context.tab}.`);
-
       context.index++;
       context.params += char;
 
       if (general) {
         if (/[([{'"`]/.test(char))
           context.braces += char;
-        else if (this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)] == brace)
+        else if (this._BRACE_ENDS[/** @type {keyof typeof this._BRACE_ENDS} */ (char)] == brace)
           context.braces = context.braces.slice(0, -1);
 
         if (!context.braces)
@@ -303,10 +300,10 @@ export default class ManaBlockDirective extends ManaDirective {
    */
   constructor(tab, priority = undefined, format = '{h}{p}', embedded = false, directives = []) {
     if (!tab)
-      throw new TypeError('Tab cannot be an empty string.');
+      throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
 
     if (!/^[A-Za-z_][A-Za-z_\d]*$/.test(tab))
-      throw new TypeError('Tab must be a valid identifier.');
+      throw new TypeError(`Invalid tab "${tab}". Tab must be a valid JavaScript identifier.`);
 
     super(`@${tab}`, `@end${tab}`, priority);
 

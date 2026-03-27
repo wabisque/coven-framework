@@ -7,15 +7,17 @@
  */
 export default class ManaDirective {
     /**
+     * @protected
      * @readonly
      * @constant
      */
-    static readonly BRACE_ENDS: {
+    protected static readonly _BRACE_ENDS: {
         ')': string;
         ']': string;
         '}': string;
     };
     /**
+     * @abstract
      * @param {string} tab
      * @param {string} [cap = '']
      * @param {number} [priority = 0]

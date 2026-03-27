@@ -15,43 +15,49 @@ export default class ManaExpressionDirective extends ManaDirective {
   static TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
     EXPRESSION: (context, char = '') => {
-      const quoteRegexp = /[''`]/;
       const brace = context.braces.at(-1) ?? '';
-      let change;
+      const general = /[([{]/.test(brace);
 
-      if (context.cap.startsWith(char) && !context.braces)
-        change = 'CAP';
-      else if (char == '\\')
-        change = 'ESCAPE';
-      else if (brace == '`' && char == '$')
-        change = 'INTERPOLATION';
+      if (!brace && context.cap[0] == char) {
+        context.index++;
+        context.end += char;
 
-      if (!change) {
-        if (/[''`([{]/.test(char) && (char == brace || !quoteRegexp.test(brace)))
-          context.braces = char == brace && quoteRegexp.test(brace) ? context.braces.slice(0, -1) : context.braces + char;
-        else if (/[)\]}]/.test(char) && !quoteRegexp.test(brace)) {
-          if (brace != this.BRACE_ENDS[/** @type {keyof typeof this.BRACE_ENDS} */ (char)])
-            throw new Error('Unexpected closing brace.');
-
-          context.braces = context.braces.slice(0, -1);
-        }
+        return 'CAP';
       }
-
-      context.index++;
-      context.body += change == 'CAP' ? '' : char;
-      context.end = change == 'CAP' ? char : '';
-
-      return change;
-    },
-    /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-    ESCAPE: (context, char = '', state = null) => {
-      if (!/[''`]$/.test(context.braces))
-        throw new Error('Unexpected escape character.');
 
       context.index++;
       context.body += char;
 
-      return state;
+      if (general) {
+        if (/[([{'"`]/.test(char))
+          context.braces += char;
+        else if (this._BRACE_ENDS[/** @type {keyof typeof this._BRACE_ENDS} */ (char)] == brace)
+          context.braces = context.braces.slice(0, -1);
+
+        return;
+      }
+
+      switch (char) {
+        case '\'':
+        case '"':
+        case '`':
+          context.braces = char == brace ? context.braces.slice(0, -1) : context.braces;
+
+          return;
+        case '\\':
+          return 'ESCAPE';
+        case '$':
+          return brace == '`' ? 'INTERPOLATION' : null;
+        default:
+          return;
+      }
+    },
+    /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
+    ESCAPE: (context, char = '', state = null) => {
+      context.index++;
+      context.body += char;
+
+      return 'EXPRESSION';
     },
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
     INTERPOLATION: (context, char = '', state = null) => {
@@ -59,7 +65,7 @@ export default class ManaExpressionDirective extends ManaDirective {
       context.body += char;
       context.braces += char == '{' ? char : '';
 
-      return char == '\\' ? 'ESCAPE' : state;
+      return char == '\\' ? 'ESCAPE' : 'EXPRESSION';
     },
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
     CAP: (context, char = '') => {
@@ -76,6 +82,27 @@ export default class ManaExpressionDirective extends ManaDirective {
       return context.end.length == context.cap.length ? 'END' : null;
     },
   };
+
+  /**
+   * @private
+   * @param {ManaTemplate} template
+   * @param {string} tab
+   * @param {string} cap
+   * @param {number} start
+   * @returns {ManaExpressionContext}
+   */
+  static _createContext(template, tab, cap, start) {
+    return {
+      template,
+      tab,
+      cap,
+      start,
+      index: start + tab.length,
+      braces: '',
+      body: '',
+      end: '',
+    };
+  }
 
   /**
    * @private
@@ -97,33 +124,14 @@ export default class ManaExpressionDirective extends ManaDirective {
    * @param {ManaDecorator} [sanitizer]
    * @param {boolean} [mute = false]
    */
-  constructor(tab, cap, priority = undefined, sanitizer = undefined, mute = false) {
+  constructor(tab, cap, priority = 0, sanitizer = undefined, mute = false) {
     if (!cap)
-      throw new Error('Cap cannot be an empty string.');
+      throw new TypeError('Cap cannot be an empty string.');
 
     super(tab, cap, priority);
 
     this._sanitizer = sanitizer;
     this._mute = mute;
-  }
-
-  /**
-   * @private
-   * @param {string} tab
-   * @param {string} cap
-   * @param {number} start
-   * @returns {ManaExpressionContext}
-   */
-  static _createContext(tab, cap, start) {
-    return {
-      tab,
-      cap,
-      start,
-      index: start + tab.length,
-      braces: '',
-      body: '',
-      end: '',
-    };
   }
 
   /**
@@ -136,29 +144,24 @@ export default class ManaExpressionDirective extends ManaDirective {
     if (!this.test(template, start))
       return null;
 
+    const ctor = /** @type {typeof ManaExpressionDirective} */(this.constructor);
     const automaton = new FiniteAutomaton(
-      /** @type {typeof ManaExpressionDirective} */(this.constructor)._createContext(this.tab, this.cap, start),
-      /** @type {typeof ManaExpressionDirective} */(this.constructor).TRANSITIONS,
+      ctor._createContext(template, this.tab, this.cap, start),
+      ctor.TRANSITIONS,
       'EXPRESSION',
       ['END'],
     );
 
-    if (!automaton.run(template.source.slice(start + this.tab.length)))
-      throw new Error('Unexpected EOF.');
+    automaton.run(template.source.slice(start + this.tab.length));
 
-    const context = automaton.context;
-
-    if (!context || (!context.body && !this._mute))
+    if (!automaton.done || !automaton.context.body.trim() && !this._mute)
       return null;
-
-    if (context.end != this.cap)
-      throw new Error('Unexpected EOF.');
 
     return {
       type: 'EXPRESSION',
-      source: template.source.slice(context.start, context.index),
+      source: template.source.slice(automaton.context.start, automaton.context.index),
       value: {
-        code: `${context.body.trim()}`,
+        code: automaton.context.body.trim(),
         decorators: this._mute ? [] : [stringify, ...(this._sanitizer ? [this._sanitizer] : [])],
       },
       tab: this.tab,
@@ -167,12 +170,12 @@ export default class ManaExpressionDirective extends ManaDirective {
       mute: this._mute,
       maps: {
         overall: {
-          start: template.position(context.start),
-          end: template.position(context.index - 1),
+          start: template.position(automaton.context.start),
+          end: template.position(automaton.context.index - 1),
         },
         value: {
-          start: template.position(context.start + this.tab.length + context.body.length - context.body.trimStart().length),
-          end: template.position(context.start + this.tab.length + context.body.trimEnd().length - 1),
+          start: template.position(automaton.context.start + this.tab.length + automaton.context.body.length - automaton.context.body.trimStart().length),
+          end: template.position(automaton.context.start + this.tab.length + automaton.context.body.trimEnd().length - 1),
         },
       },
     };

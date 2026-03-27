@@ -85,14 +85,14 @@ export default class ManaCompiler {
             try {
               return _html ??= func();
             } catch (/** @type {*} */ error) {
-              throw _error = Error.isError(error)
+              throw _error = Error.isError(error) && !(error instanceof ManaRuntimeError)
                 ? new ManaRuntimeError(this._template, this._assembly, error)
                 : error;
             }
           };
         })();
       } catch (/** @type {*} */ error) {
-        throw Error.isError(error)
+        throw Error.isError(error) && !(error instanceof ManaRuntimeError)
           ? new ManaRuntimeError(this._template, this._assembly, error)
           : error;
       }

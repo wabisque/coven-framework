@@ -1,6 +1,6 @@
 /**
  * @import { ManaAssembly, ManaBlockToken, ManaRenderFunction, ManaToken, ManaPosition } from '#~';
- * @import { ManaBlockDirective, ManaDirective, ManaEngine } from '#mana';
+ * @import { ManaBlockDirective, ManaEngine } from '#mana';
  */
 
 import { readFileSync } from 'node:fs';
@@ -190,26 +190,28 @@ export default class ManaTemplate {
    */
   _escavate(index, scope = undefined, breakpoint = undefined) {
     const scoped = !!scope;
+    const directives = scope ?? this._engine.directives;
+    let result = /** @type {ManaToken?} */ (null);
 
-    return (scope ?? this._engine.directives).reduce((carry, directive) => {
-      const priority = carry?.priority ?? 0;
-      const specificity = carry && 'tab' in carry ? carry.tab.length : 0;
+    for (const directive of directives) {
+      const priority = result?.priority ?? 0;
+      const specificity = result && 'tab' in result ? result.tab.length : 0;
       const check = directive.test(this, index)
-        && ((priority >= 0 && (directive.priority > priority || directive.priority < 0))
+        && ((priority >= 0 && (directive.priority > priority || directive.priority == -1))
           || (directive.priority == priority && directive.tab.length > specificity));
 
       if (check) {
         const token = directive.engage(this, index, scoped ? breakpoint : null, scope);
 
         if (token) {
-          if (token.type === 'BLOCK')
+          if (token.type == 'BLOCK')
             token.scoped = scoped;
 
-          return token;
+          result = token;
         }
       }
+    }
 
-      return carry;
-    }, /** @type {ManaToken?} */(null));
+    return result;
   }
 }

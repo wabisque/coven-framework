@@ -1,4 +1,4 @@
-export default class ManaRuntimeError extends SyntaxError {
+export default class ManaRuntimeError extends Error {
     /**
      * @param {ManaTemplate} template
      * @param {ManaAssembly} assembly

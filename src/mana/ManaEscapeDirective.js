@@ -24,15 +24,13 @@ export default class ManaEscapeDirective extends ManaDirective {
     if (!this.test(template, start))
       return null;
 
-    const token = template.sample(start + 1);
+    const token = template.sample(start + this.tab.length);
 
     if (!token)
       return null;
 
     return {
       type: 'ESCAPE',
-      start: template.position(start),
-      end: template.position(start + this.tab.length + token.source.length - 1),
       source: this.tab + token.source,
       value: token.source,
       tab: this.tab,
