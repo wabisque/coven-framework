@@ -26,8 +26,8 @@ export default class QiwiParser {
   constructor(query) {
     this._tokenizer = new QiwiTokenizer(query);
 
-    this._result = {};
     this._done = false;
+    this._result = {};
   }
 
   /**
