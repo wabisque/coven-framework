@@ -38,7 +38,7 @@ export default class HttpServer {
       const message = {
         url: incoming.url ?? '',
         method: /** @type {HttpMethod} */ (incoming.method) ?? 'HEAD',
-        headers: /** @type {IncomingHttpHeaders} */ (incoming.headers),
+        headers: incoming.headers,
         body: Buffer.concat(chunks),
       };
       const route = app.make(Router).match(message.method, message.url);
