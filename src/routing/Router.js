@@ -102,10 +102,11 @@ export default class Router {
   match(method, url) {
     this._resolve();
 
-    /** @type {[route: Route, params: Record<string, string>]?} */
-    const match = this._routes.reduce((carry, route) => {
-      const priority = carry?.[0].priority ?? 0;
-      const specificity = carry?.[0].specificity ?? 0;
+    let match = /** @type {[Route, Record<string, string>]?} */ (null);
+
+    for (const route of this._routes) {
+      const priority = match?.[0].priority ?? 0;
+      const specificity = match?.[0].specificity ?? 0;
       const check = (priority >= 0 && (route.priority > priority || route.priority < 0))
         || (route.priority == priority && route.specificity > specificity);
 
@@ -113,11 +114,9 @@ export default class Router {
         const params = route.matches(method, url);
 
         if (params)
-          return [route, params];
+          match = [route, params];
       }
-
-      return carry;
-    }, /** @type {[Route, Record<string, string>]?} */(null));
+    }
 
     if (match)
       return new RouteMatch(...match);

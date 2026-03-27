@@ -21,12 +21,14 @@ export default class RouterContext {
    * @type {MiddlewareAssignable[]}
    */
   get middleware() {
-    return this._stack.reduce((carry, group) => {
-      if (group.middleware)
-        carry.push(...group.middleware);
+    let result = /** @type {MiddlewareAssignable[]} */([]);
 
-      return carry;
-    }, /** @type {MiddlewareAssignable[]} */([]));
+    for (const group of this._stack) {
+      if (group.middleware)
+        result.push(...group.middleware);
+    }
+
+    return result;
   }
 
   /**
@@ -34,7 +36,12 @@ export default class RouterContext {
    * @type {string}
    */
   get name() {
-    return this._stack.reduce((carry, group) => carry + (group.name ?? ''), '');
+    let result = '';
+
+    for (const group of this._stack)
+      result += group.name ?? '';
+
+    return result;
   }
 
   /**
@@ -42,7 +49,12 @@ export default class RouterContext {
    * @type {string}
    */
   get prefix() {
-    return this._stack.reduce((acc, group) => acc + (typeof group.prefix == 'string' ? trimHttpPath(group.prefix) : ''), '');
+    let result = '';
+
+    for (const group of this._stack)
+      result += group.prefix != null ? trimHttpPath(group.prefix) : '';
+
+    return result;
   }
 
   get priority() {
