@@ -1,10 +1,4 @@
-import {
-  ManaBlockDirective,
-  ManaEngine,
-  ManaEscapeDirective,
-  ManaExpressionDirective,
-  ManaPhraseDirective,
-} from '#mana';
+import { ManaBlockDirective, ManaEngine, ManaEscapeDirective, ManaExpressionDirective, ManaPhraseDirective } from '#mana';
 import { Provider } from '#provider';
 import { encodeHtmlEntities } from '#util';
 
