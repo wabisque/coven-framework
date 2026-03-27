@@ -22,17 +22,17 @@ export default class Configuration {
     private _loaded;
     /**
      * @readonly
-     * @type {Record<string, *>}
+     * @type {Readonly<Record<string, *>>}
      */
-    readonly get all(): Record<string, any>;
+    readonly get all(): Readonly<Record<string, any>>;
     /**
      * @param {string[]} keys
-     * @returns {Record<string, *>}
+     * @returns {Readonly<Record<string, *>>}
      */
-    except(...keys: string[]): Record<string, any>;
+    except(...keys: string[]): Readonly<Record<string, any>>;
     /**
      * @param {string} key
-     * @param {*} [fallback]
+     * @param {*} [fallback = null]
      * @returns {*}
      */
     get(key: string, fallback?: any): any;
@@ -47,9 +47,9 @@ export default class Configuration {
     load(): Promise<void>;
     /**
      * @param {string[]} keys
-     * @returns {Record<string, *>}
+     * @returns {Readonly<Record<string, *>>}
      */
-    only(...keys: string[]): Record<string, any>;
+    only(...keys: string[]): Readonly<Record<string, any>>;
 }
 import type { Application } from '#core';
 //# sourceMappingURL=Configuration.d.ts.map

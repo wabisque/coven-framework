@@ -81,8 +81,7 @@ export default class ManaTokenizer {
   tokenize() {
     if (!this._done) {
       do {
-        const broken =
-          this._breakpoint?.test(this._template.source.slice(this._index)) ?? false;
+        const broken = this._breakpoint?.test(this._template.source.slice(this._index)) ?? false;
 
         if (broken || !this._char) {
           this._converge();

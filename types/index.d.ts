@@ -7,6 +7,7 @@ export * from "#mana";
 export * from "#middleware";
 export * from "#provider";
 export * from "#qiwi";
+export * from "#request";
 export * from "#response";
 export * from "#routing";
 export * from "#sarkic";
@@ -44,7 +45,7 @@ export type EnvironmentVariableToken = {
     direction: ("ALTERNATE" | "DEFAULT") | null;
     force: boolean;
 };
-export type ErrorRenderable<TError extends Error = any> = (request: import("#core").Request, error: TError) => import("#response").Response;
+export type ErrorRenderable<TError extends Error = any> = (request: import("#request").Request, error: TError) => import("#response").Response;
 export type ErrorTraceEntry = {
     source: ErrorTraceEntrySource;
     function: string;
@@ -82,7 +83,6 @@ export type ManaBlockContext = {
     breakpoint: RegExp;
     start: number;
     index: number;
-    previewIndex: number;
     braces: string;
     label: string;
     params: string;
@@ -136,7 +136,7 @@ export type ManaExpressionContext = {
 export type ManaExpressionToken = {
     type: "EXPRESSION";
     source: string;
-    value: ManaExpressionTokenValue | null;
+    value: ManaExpressionTokenValue;
     tab: string;
     cap: string;
     priority: number;
@@ -194,10 +194,10 @@ export type ManaSourceRange = {
     end: ManaPosition;
 };
 export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken;
-export type MiddlewareAction = PipelinePipeAction<import("#core").Request, import("#response").Response>;
+export type MiddlewareAction = PipelinePipeAction<import("#request").Request, import("#response").Response>;
 export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends import("#middleware").Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
-export type MiddlewareExecutableAction = PipelinePipeExecutableAction<import("#core").Request, import("#response").Response, MiddlewareAction>;
+export type MiddlewareExecutableAction = PipelinePipeExecutableAction<import("#request").Request, import("#response").Response, MiddlewareAction>;
 export type MiddlewareUsable<TMiddleware extends import("#middleware").Middleware = any> = typeof import("#middleware").Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction;
 export type PipelineAdvance<TOutput extends unknown = any> = () => Promise<TOutput>;
 export type PipelinePipe<TInput extends unknown = any, TOutput extends unknown = any> = PipelinePipeAction<TInput, TOutput> | PipelinePipeEntity<TInput, TOutput> | PipelinePipeExecutable<TInput, TOutput>;
@@ -215,11 +215,11 @@ export type QiwiToken = {
     value: string;
 };
 export type RequestContext = {
-    request: import("#core").Request;
+    request: import("#request").Request;
     transport: import("node:http").ServerResponse;
 };
 export type RouteAction<TController extends new (...args: any[]) => any = any> = RouteActionFunction | RouteActionTuple<TController>;
-export type RouteActionFunction = PipelinePump<import("#core").Request>;
+export type RouteActionFunction = PipelinePump<import("#request").Request>;
 export type RouteActionTuple<TController extends new (...args: any[]) => any = any> = [controller: TController, action: keyof { [K in keyof InstanceType<TController>]: InstanceType<TController>[K] extends RouteActionFunction ? K : never; }];
 export type RouteGroup = {
     prefix: string | null;

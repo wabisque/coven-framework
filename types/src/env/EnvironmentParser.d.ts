@@ -31,9 +31,10 @@ export default class EnvironmentParser {
      */
     parse(): Record<string, string>;
     /**
+     * @private
      * @param {string} key
      * @returns {void}
      */
-    _interpolate(key: string): void;
+    private _interpolate;
 }
 //# sourceMappingURL=EnvironmentParser.d.ts.map

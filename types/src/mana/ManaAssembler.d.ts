@@ -33,12 +33,43 @@ export default class ManaAssembler {
     assemble(): ManaAssembly;
     /**
      * @private
-     * @param {string} prefix
      * @param {ManaToken} token
+     * @param {string} prefix
      * @param {number} [indent = 0]
      * @returns {ManaAssemblyBlock?}
      */
-    private _covert;
+    private _convert;
+    /**
+     * @private
+     * @param {string} prefix
+     * @param {ManaBlockToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock}
+     */
+    private _convertBlock;
+    /**
+     * @private
+     * @param {ManaExpressionToken} token
+     * @param {string} prefix
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock?}
+     */
+    private _convertExpression;
+    /**
+     * @private
+     * @param {ManaToken} token
+     * @param {string} prefix
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock?}
+     */
+    private _convertOther;
+    /**
+     * @private
+     * @param {ManaPhraseToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock}
+     */
+    private _convertPhrase;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaTemplate } from '#mana';

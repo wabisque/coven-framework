@@ -129,7 +129,6 @@
  * @property {RegExp} breakpoint
  * @property {number} start
  * @property {number} index
- * @property {number} previewIndex
  * @property {string} braces
  * @property {string} label
  * @property {string} params
@@ -200,7 +199,7 @@
  * @typedef ManaExpressionToken
  * @property {'EXPRESSION'} type
  * @property {string} source
- * @property {ManaExpressionTokenValue?} value
+ * @property {ManaExpressionTokenValue} value
  * @property {string} tab
  * @property {string} cap
  * @property {number} priority

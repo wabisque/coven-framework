@@ -51,6 +51,6 @@ export default class Application extends Container {
 }
 import { Container } from '#util';
 import type { Provider } from '#provider';
-import type { Request } from '#core';
+import type { Request } from '#request';
 import type { Response } from '#response';
 //# sourceMappingURL=Application.d.ts.map

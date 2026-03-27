@@ -1,6 +1,6 @@
 /**
  * @import { PipelineAdvance } from '#~';
- * @import { Request } from '#core';
+ * @import { Request } from '#request';
  * @import { Response } from '#response';
  */
 

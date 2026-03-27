@@ -100,12 +100,12 @@ export default class RouteFacade {
      */
     static post<TController extends new (...args: any[]) => any = any>(signature: string, action: RouteAction<TController>): RouteBuilder;
     /**
-     * @param  {string} prefix
+     * @param {string} prefix
      * @returns {RouteGroupBuilder}
      */
     static prefix(prefix: string): RouteGroupBuilder;
     /**
-     * @param  {number} priority
+     * @param {number} priority
      * @returns {RouteGroupBuilder}
      */
     static priority(priority: number): RouteGroupBuilder;

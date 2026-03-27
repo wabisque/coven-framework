@@ -157,9 +157,9 @@ export default class ManaExpressionDirective extends ManaDirective {
     return {
       type: 'EXPRESSION',
       source: template.source.slice(context.start, context.index),
-      value: this._mute ? null : {
+      value: {
         code: `${context.body.trim()}`,
-        decorators: [stringify, ...(this._sanitizer ? [this._sanitizer] : [])],
+        decorators: this._mute ? [] : [stringify, ...(this._sanitizer ? [this._sanitizer] : [])],
       },
       tab: this.tab,
       cap: this.cap,

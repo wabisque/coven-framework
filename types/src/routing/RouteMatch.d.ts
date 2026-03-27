@@ -47,7 +47,7 @@ export default class RouteMatch {
     _fetchMiddlewarePipes(app: Application): PipelinePipe<Request, Response>[];
 }
 import type { HttpMethod } from '#~';
-import type { Request } from '#core';
+import type { Request } from '#request';
 import { Response } from '#response';
 import type { Application } from '#core';
 import type { PipelinePipe } from '#~';

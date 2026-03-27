@@ -1,10 +1,11 @@
 /**
  * @import { CreateContextOptions } from 'node:vm';
- * @import { ErrorTraceEntry, ManaAssembly, ManaRenderFunction, ManaSourceMap } from '#~';
+ * @import { ManaAssembly, ManaRenderFunction } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
 import { compileFunction, createContext } from 'node:vm';
+import { ManaRuntimeError } from '#mana';
 import { generateTrace } from '#util';
 
 export default class ManaCompiler {
@@ -62,11 +63,10 @@ export default class ManaCompiler {
 
   compile() {
     if (!this._function) {
-      const { code, state } = this._assembly;
-      const dependencies = this._template.inject(state);
+      const dependencies = this._template.inject(this._assembly.state);
 
       try {
-        const func = /** @type {() => string} */ (compileFunction(code, undefined, {
+        const func = /** @type {() => string} */ (compileFunction(this._assembly.code, undefined, {
           filename: this._template.path ?? undefined,
           parsingContext: createContext(this._data, /** @type {typeof ManaCompiler} */(this.constructor).CONTEXT_OPTIONS),
           contextExtensions: [createContext(dependencies, /** @type {typeof ManaCompiler} */(this.constructor).CONTEXT_OPTIONS)],
@@ -75,7 +75,7 @@ export default class ManaCompiler {
         this._function = (() => {
           /** @type {string} */
           let _html;
-          /** @type {Error} */
+          /** @type {*} */
           let _error;
 
           return () => {
@@ -85,97 +85,19 @@ export default class ManaCompiler {
             try {
               return _html ??= func();
             } catch (/** @type {*} */ error) {
-              throw this._transform(_error = error);
+              throw _error = Error.isError(error)
+                ? new ManaRuntimeError(this._template, this._assembly, error)
+                : error;
             }
           };
         })();
       } catch (/** @type {*} */ error) {
-        throw this._transform(error);
+        throw Error.isError(error)
+          ? new ManaRuntimeError(this._template, this._assembly, error)
+          : error;
       }
     }
 
     return this._function;
-  }
-
-  /**
-   * @private
-   * @param {ErrorTraceEntry} entry
-   * @returns {(ManaSourceMap | false)?}
-   */
-  _fetchMap(entry) {
-    if (entry.file != this._template.path)
-      return false;
-
-    return this._assembly.maps.reduce((carry, map) => {
-      const mapLineDiff = map.target.end.line - map.target.start.line;
-      const mapColumnDiff = map.target.end.column - map.target.start.column;
-      const carryLineDiff = carry ? carry.target.end.line - carry.target.start.line : Infinity;
-      const carryColumnDiff = carry ? carry.target.end.column - carry.target.start.column : Infinity;
-      const check = (map.target.start.line < entry.line || map.target.start.line == entry.line && map.target.start.column <= entry.column)
-        && (map.target.start.line > entry.line || map.target.end.line == entry.line && map.target.end.column >= entry.column + entry.span - 1)
-        && (mapLineDiff < carryLineDiff
-          || mapLineDiff == carryLineDiff && mapColumnDiff < carryColumnDiff
-          || mapLineDiff == carryLineDiff && mapColumnDiff == carryColumnDiff
-          && (!carry?.precise || map.precise));
-
-      if (check)
-        return map;
-
-      return carry;
-    }, /** @type {ManaSourceMap?} */(null));
-  }
-
-  /**
-   * @private
-   * @param {Error} error
-   * @returns {Error}
-   */
-  _transform(error) {
-    const lines = (error.stack ?? '').split(/\n|\r|\n\r/);
-    const trace = generateTrace(error);
-
-    console.log(this._assembly.code);
-    console.log(error.stack);
-
-    for (const entry of trace) {
-      const map = this._fetchMap(entry);
-
-      if (map !== false) {
-        /** @type {string[]} */
-        const replacements = [];
-        const lineOffset = map ? entry.line - map.target.start.line : 0;
-        const columnOffset = map
-          ? (lineOffset == 0 ? map.template.start.column + (map.precise ? entry.column - map.target.start.column : 0) : entry.column) - 1
-          : 0;
-
-        if (entry.preview) {
-          console.log(map);
-          const line = (map ? map.template.start.line : 1) + lineOffset;
-          const span = map?.precise ? entry.span : 1;
-
-          replacements.push(
-            `${this._template.path}:${line}`,
-            this._template.line(line),
-            `${' '.repeat(columnOffset)}${'^'.repeat(span)}`,
-          );
-        } else {
-          const line = lineOffset + 1;
-          const column = columnOffset + 1;
-          const spaces = entry.source.lines[0].length - entry.source.lines[0].trimStart().length;
-
-          replacements.push(
-            ' '.repeat(spaces) + (entry.anonymous
-              ? `at ${this._template.path}:${line}:${column}`
-              : `at ${entry.function} (${this._template.path}:${line}:${column})`)
-          );
-        }
-
-        lines.splice(entry.source.index, replacements.length, ...replacements);
-      }
-    }
-
-    error.stack = lines.join('\n');
-
-    return error;
   }
 }

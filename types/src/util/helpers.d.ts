@@ -189,6 +189,11 @@ export function encodeHtmlEntities(value: string): string;
  */
 export function generateTrace(error: Error): ErrorTraceEntry[];
 /**
+ * @param {string} string
+ * @returns {string[]}
+ */
+export function toLines(string: string): string[];
+/**
  * @param {string} path
  * @returns {string}
  */
@@ -196,7 +201,7 @@ export function trimHttpPath(path: string): string;
 import type { Application } from '#core';
 import type { Configuration } from '#config';
 import type { Environment } from '#env';
-import type { Request } from '#core';
+import type { Request } from '#request';
 import type { HttpStatusCode } from '#~';
 import type { OutgoingHttpHeaders } from 'node:http';
 import type { Response } from '#response';

@@ -12,14 +12,6 @@ export default class HttpError extends Error {
   status;
 
   /**
-   * @readonly
-   * @type {string}
-   */
-  get name() {
-    return this.constructor.name;
-  }
-
-  /**
    * @param {HttpStatusCode} status
    * @param {string} [message = STATUS_CODES[code] ?? 'Whoops! Something went wrong.']
    * @param {ErrorOptions} [options]
@@ -28,6 +20,8 @@ export default class HttpError extends Error {
     super(message, options);
 
     this.status = status;
+    
+    this.name = new.target.name;
 
     Error.captureStackTrace(this, new.target);
   }

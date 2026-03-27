@@ -176,36 +176,37 @@ export function encodeHtmlEntities(value) {
 export function generateTrace(error) {
   /** @type {ErrorTraceEntry[]} */
   const trace = [];
-  const lines = (error.stack ?? '').split(/\n|\r|\r\n/);
-  let offset = 0;
-
-  const match = lines[0]?.match(/^(?<file>.*):(?<line>\d+)$/);
-
-  if (match) {
-    const { file = '', line } = /** @type {Record<string, string>} */ (match.groups);
-    const column = lines[2].length - lines[2].trimStart().length + 1;
-    const span = lines[2].trim().length;
-
-    trace.push({
-      source: {
-        index: 0,
-        lines: lines.splice(0, 3),
-      },
-      function: '<module>',
-      file,
-      line: Number(line),
-      column,
-      span,
-      anonymous: true,
-      preview: true,
-    });
-    offset += 3;
-  }
-
-  const regexp = /at (?:(?<function>.+) \((?<file>.*):(?<line>\d+):(?<column>\d+)\)|(?<file0>.*):(?<line0>\d+):(?<column0>\d+))/;
+  const lines = toLines(error.stack ?? '');
+  const previewRegexp = /^(?<file>.*):(?<line>\d+)$/;
+  const caretRegexp = /^\s*\^+$/;
+  const genericRegexp = /at (?:(?<function>.+) \((?<file>.*):(?<line>\d+):(?<column>\d+)\)|(?<file0>.*):(?<line0>\d+):(?<column0>\d+))/;
 
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(regexp);
+    let match = lines[index].match(previewRegexp);
+
+    if (match && lines[index + 2]?.match(caretRegexp)) {
+      const { file = '', line } = /** @type {Record<string, string>} */ (match.groups);
+      const column = lines[index + 2].length - lines[index + 2].trimStart().length + 1;
+      const span = lines[index + 2].trim().length;
+
+      trace.push({
+        source: {
+          index,
+          lines: lines.slice(index, index + 3),
+        },
+        function: '<module>',
+        file,
+        line: Number(line),
+        column,
+        span,
+        anonymous: true,
+        preview: true,
+      });
+
+      continue;
+    }
+
+    match = lines[index].match(genericRegexp);
 
     if (match) {
       const groups = /** @type {Record<string, string>} */ (match.groups);
@@ -213,8 +214,8 @@ export function generateTrace(error) {
 
       trace.push({
         source: {
-          index: index + offset,
-          lines: [lines[index]],
+          index,
+          lines: lines.slice(index, index + 1),
         },
         function: func,
         file,

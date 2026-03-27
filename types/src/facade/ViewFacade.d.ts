@@ -8,7 +8,7 @@ export default class ViewFacade {
     /**
      * @overload
      * @param {string} name
-     * @param {Record<string, *>} [data]
+     * @param {Record<string, *>} [data = {}]
      * @returns {ManaView}
      *
      * @overload
@@ -31,7 +31,7 @@ export default class ViewFacade {
     /**
      * @overload
      * @param {string} name
-     * @param {Record<string, *>} [data]
+     * @param {Record<string, *>} [data = {}]
      * @returns {ManaView}
      *
      * @overload
@@ -54,7 +54,7 @@ export default class ViewFacade {
     /**
      * @overload
      * @param {string} name
-     * @param {Record<string, *>} [data]
+     * @param {Record<string, *>} [data = {}]
      * @returns {ManaView}
      *
      * @overload

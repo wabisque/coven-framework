@@ -41,7 +41,7 @@ export default class ErrorHandler {
      */
     private _resolve;
 }
-import type { Request } from '#core';
+import type { Request } from '#request';
 import { Response } from '#response';
 import { JsonResponse } from '#response';
 import type { Application } from '#core';

@@ -76,7 +76,7 @@ export default class EnviromentTokenizer {
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE: (context, char = '') => {
-      if (!/[A-Za-z_\s]/.test(char))
+      if (!/[A-Za-z_ \n\r\t]/.test(char))
         return this._cancel(context, char);
 
       const valid = /[A-Za-z_]/.test(char);
@@ -88,7 +88,7 @@ export default class EnviromentTokenizer {
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_NAME: (context, char = '') => {
-      if (!/[A-Za-z_:+-}\d\s]/.test(char))
+      if (!/[A-Za-z_:+-} \d\n\r\t]/.test(char))
         return this._cancel(context, char);
 
       context.source += char;
@@ -96,13 +96,13 @@ export default class EnviromentTokenizer {
       context.direction = char == '-' ? 'DEFAULT' : (char == '+' ? 'ALTERNATE' : null);
       context.force = char == ':';
 
-      return /\s/.test(char)
+      return / \n\r\t/.test(char)
         ? 'BRACED_VARIABLE_NAME_END'
         : this._BRACED_PATHS[/** @type {keyof typeof this._BRACED_PATHS} */ (char)];
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_NAME_END: (context, char = '') => {
-      if (!/[-+:}\s]/.test(char))
+      if (!/[-+:} \n\r\t]/.test(char))
         return this._cancel(context, char);
 
       context.source += char;
@@ -113,7 +113,7 @@ export default class EnviromentTokenizer {
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_DIRECTION: (context, char = '') => {
-      if (!/[-+\s]/.test(char))
+      if (!/[-+ \n\r\t]/.test(char))
         return this._cancel(context, char);
 
       context.source += char;
@@ -123,7 +123,7 @@ export default class EnviromentTokenizer {
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_FALLBACK: (context, char = '') => {
-      if (!/[A-Za-z_\s]/.test(char))
+      if (!/[A-Za-z_ \n\r\t]/.test(char))
         return this._cancel(context, char);
 
       const valid = /[A-Za-z_]/.test(char);
@@ -135,20 +135,20 @@ export default class EnviromentTokenizer {
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_FALLBACK_NAME: (context, char = '') => {
-      if (!/[A-Za-z_}\d\s]/.test(char))
+      if (!/[A-Za-z_}\d\n\r\t]/.test(char))
         return this._cancel(context, char);
 
       context.source += char;
       context.fallback += /[A-Za-z_\d]/.test(char) ? char : '';
 
-      if (/\s/.test(char))
+      if (/ \n\r\t/.test(char))
         return 'BRACED_VARIABLE_FALLBACK_END';
 
       return char == '}' ? 'BRACED_VARIABLE_END' : null;
     },
     /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
     BRACED_VARIABLE_FALLBACK_END: (context, char = '') => {
-      if (!/[}\s]/.test(char))
+      if (!/[} \n\r\t]/.test(char))
         return this._cancel(context, char);
 
       context.source += char;

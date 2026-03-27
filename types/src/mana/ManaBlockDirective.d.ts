@@ -105,6 +105,12 @@ export default class ManaBlockDirective extends ManaDirective {
      * @returns {ManaCodeSegment[]}
      */
     private _extract;
+    /**
+     * @param {string} format
+     * @returns {void}
+     * @throws {TypeError}
+     */
+    _validate(format: string): void;
 }
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';

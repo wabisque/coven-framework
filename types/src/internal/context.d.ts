@@ -15,7 +15,7 @@ export function getTransport(): ServerResponse;
  * @return {ReturnType<TCallable>}
  */
 export function runInContext<TCallable extends (...args: any[]) => any = any>(context: RequestContext, callback: TCallable, ...args: Parameters<TCallable>): ReturnType<TCallable>;
-import type { Request } from '#core';
+import type { Request } from '#request';
 import type { ServerResponse } from 'node:http';
 import type { RequestContext } from '#~';
 //# sourceMappingURL=context.d.ts.map

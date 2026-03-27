@@ -7,46 +7,46 @@ export default class ResponseFacade {
     private static readonly get _view();
     /**
      * @param {*} data
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {GenericResponse}
      */
     static generic(data: any, status?: HttpStatusCode, headers?: OutgoingHttpHeaders): GenericResponse;
     /**
      * @param {*} data
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {JsonResponse}
      */
-    static json(data?: any, status?: HttpStatusCode, headers?: OutgoingHttpHeaders): JsonResponse;
+    static json(data: any, status?: HttpStatusCode, headers?: OutgoingHttpHeaders): JsonResponse;
     /**
      * @param {(string | Buffer)?} data
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {Response}
      */
     static raw(data: (string | Buffer) | null, status?: HttpStatusCode, headers?: OutgoingHttpHeaders): Response;
     /**
      * @overload
      * @param {string} path
-     * @param {Record<string, *>} [data]
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {Record<string, *>} [data = {}]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @overload
      * @param {string} template
      * @param {true} raw
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @overload
      * @param {string} template
      * @param {Record<string, *> | undefined} data
      * @param {true} raw
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @param  {*[]} args
@@ -56,24 +56,24 @@ export default class ResponseFacade {
     /**
      * @overload
      * @param {string} path
-     * @param {Record<string, *>} [data]
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {Record<string, *>} [data = {}]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @overload
      * @param {string} template
      * @param {true} raw
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @overload
      * @param {string} template
      * @param {Record<string, *> | undefined} data
      * @param {true} raw
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @param  {*[]} args
@@ -83,24 +83,24 @@ export default class ResponseFacade {
     /**
      * @overload
      * @param {string} path
-     * @param {Record<string, *>} [data]
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {Record<string, *>} [data = {}]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @overload
      * @param {string} template
      * @param {true} raw
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @overload
      * @param {string} template
      * @param {Record<string, *> | undefined} data
      * @param {true} raw
-     * @param {HttpStatusCode} [status]
-     * @param {OutgoingHttpHeaders} [headers]
+     * @param {HttpStatusCode} [status = 200]
+     * @param {OutgoingHttpHeaders} [headers = {}]
      * @returns {ViewResponse}
      *
      * @param  {*[]} args

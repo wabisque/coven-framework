@@ -1,6 +1,7 @@
 /**
  * @import { HttpMethod, MiddlewareAction, PipelinePipe, PipelinePipeExecutableAction, PipelinePipeExecutableEntity } from '#~';
- * @import { Application, Request } from '#core';
+ * @import { Application } from '#core';
+ * @import { Request } from '#request';
  * @import { Route } from '#routing';
  */
 

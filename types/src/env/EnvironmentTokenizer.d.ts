@@ -1,53 +1,22 @@
 export default class EnviromentTokenizer {
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly BRACED_PATHS: {
-        ':': string;
-        '-': string;
-        '+': string;
-        '}': string;
-    };
+    private static readonly _BRACED_PATHS;
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly GENERAL_PATHS: {
-        '\\': string;
-        $: string;
-        '': string;
-    };
+    private static readonly _GENERAL_PATHS;
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly TRANSITIONS: {
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        LITERAL: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        ESCAPE: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        VARIABLE: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        VARIABLE_NAME: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE_NAME: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE_NAME_END: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE_DIRECTION: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE_FALLBACK: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE_FALLBACK_NAME: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE_FALLBACK_END: FiniteAutomatonTransition<EnvironmentContext, string>;
-        /** @type {FiniteAutomatonTransition<EnvironmentContext, string>} */
-        BRACED_VARIABLE_END: FiniteAutomatonTransition<EnvironmentContext, string>;
-    };
+    private static readonly _TRANSITIONS;
     /**
      * @private
      * @param {EnvironmentContext} context
@@ -66,7 +35,7 @@ export default class EnviromentTokenizer {
      * @private
      * @returns {EnvironmentContext}
      */
-    private static _createContext;
+    private static _context;
     /**
      * @param {string} value
      */
@@ -89,6 +58,4 @@ export default class EnviromentTokenizer {
     tokenize(): EnvironmentToken[];
 }
 import type { EnvironmentToken } from '#~';
-import type { EnvironmentContext } from '#~';
-import type { FiniteAutomatonTransition } from '#~';
 //# sourceMappingURL=EnvironmentTokenizer.d.ts.map
