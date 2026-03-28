@@ -11,9 +11,9 @@ export default class FiniteAutomaton<TContext extends Object = any, TInput exten
      * @param {TContext} context
      * @param {TTransitions} transitions
      * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
-     * @param {[exit: string, ...others: string[]]} exits
+     * @param {string[]} exits
      */
-    constructor(context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never, exits: [exit: string, ...others: string[]]);
+    constructor(context: TContext, transitions: TTransitions, state: keyof TTransitions extends string ? keyof TTransitions : never, exits: string[]);
     /**
      * @private
      * @type {TContext}

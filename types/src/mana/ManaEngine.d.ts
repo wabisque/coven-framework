@@ -70,74 +70,11 @@ export default class ManaEngine {
      */
     resolve(name: string): URL;
     /**
-     * @overload
-     * @param {string} name
-     * @param {Record<string, *>} [data]
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {string} source
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {string} source
-     * @param {Record<string, *> | undefined} data
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
      * @param {string} target
-     * @param {Record<string, *> | true} [data]
-     * @param {boolean} [raw]
+     * @param {import('#~').ManaTemplateOptions} [options]
      * @returns {ManaTemplate}
      */
-    template(name: string, data?: Record<string, any> | undefined): ManaTemplate;
-    /**
-     * @overload
-     * @param {string} name
-     * @param {Record<string, *>} [data]
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {string} source
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {string} source
-     * @param {Record<string, *> | undefined} data
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @param {string} target
-     * @param {Record<string, *> | true} [data]
-     * @param {boolean} [raw]
-     * @returns {ManaTemplate}
-     */
-    template(source: string, raw: true): ManaTemplate;
-    /**
-     * @overload
-     * @param {string} name
-     * @param {Record<string, *>} [data]
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {string} source
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {string} source
-     * @param {Record<string, *> | undefined} data
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @param {string} target
-     * @param {Record<string, *> | true} [data]
-     * @param {boolean} [raw]
-     * @returns {ManaTemplate}
-     */
-    template(source: string, data: Record<string, any> | undefined, raw: true): ManaTemplate;
+    template(target: string, options?: import("#~").ManaTemplateOptions): ManaTemplate;
 }
 import type { ManaDirective } from '#mana';
 import { ManaTemplate } from '#mana';

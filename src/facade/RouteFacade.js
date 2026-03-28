@@ -1,5 +1,5 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback, RouteOptions } from '#~';
  */
 
 import { getApp } from '#internal/app.js';
@@ -38,11 +38,11 @@ export default class RouteFacade {
    * @template {new (...args: *[]) => *} [TController = *]
    *
    * @param {RouteAction<TController>} action
-   * @param {MiddlewareAssignable[]} middleware
+   * @param {RouteOptions} [options]
    * @returns {void}
    */
-  static default(action, middleware = []) {
-    this._router.fallback(action, middleware);
+  static default(action, options = undefined) {
+    this._router.fallback(action, options);
   }
 
   /**
@@ -185,14 +185,13 @@ export default class RouteFacade {
    * @param {'*' | HttpMethod | HttpMethod[]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
-   * @param {MiddlewareAssignable[]} [middleware = []]
-   * @param {string} [name]
+   * @param {RouteOptions} [options]
    * @returns {void}
    */
-  static route(methods, signature, action, middleware = [], name = undefined) {
+  static route(methods, signature, action, options = undefined) {
     if (!methods.length)
       throw new TypeError('route() requires at least one HTTP method.');
 
-    this._router.register(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action, middleware, name);
+    this._router.register(methods == '*' || Array.isArray(methods) ? methods : [methods], signature, action, options);
   }
 }

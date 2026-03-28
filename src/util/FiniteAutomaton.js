@@ -62,9 +62,12 @@ export default class FiniteAutomaton {
    * @param {TContext} context
    * @param {TTransitions} transitions
    * @param {keyof TTransitions extends string ? keyof TTransitions : never} state
-   * @param {[exit: string, ...others: string[]]} exits
+   * @param {string[]} exits
    */
   constructor(context, transitions, state, exits) {
+    if (!exits.length)
+      throw new TypeError(`FiniteAutomaton() requires at least one exit.`)
+
     this._context = context;
     this._transitions = transitions;
     this._state = state;

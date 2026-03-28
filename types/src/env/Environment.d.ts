@@ -22,14 +22,14 @@ export default class Environment {
     private _loaded;
     /**
      * @readonly
-     * @type {Readonly<Record<string, (boolean | number | string)?>>}
+     * @type {Record<string, (boolean | number | string)?>}
      */
-    readonly get all(): Readonly<Record<string, (boolean | number | string) | null>>;
+    readonly get all(): Record<string, (boolean | number | string) | null>;
     /**
      * @param  {string[]} keys
-     * @returns {Readonly<Record<string, (boolean | number | string)?>>}
+     * @returns {Record<string, (boolean | number | string)?>}
      */
-    except(...keys: string[]): Readonly<Record<string, (boolean | number | string) | null>>;
+    except(...keys: string[]): Record<string, (boolean | number | string) | null>;
     /**
      * @param {string} key
      * @param {(boolean | number | string)?} [fallback = null]
@@ -47,9 +47,9 @@ export default class Environment {
     load(): void;
     /**
      * @param {string[]} keys
-     * @returns {Readonly<Record<string, (boolean | number | string)?>>}
+     * @returns {Record<string, (boolean | number | string)?>}
      */
-    only(...keys: string[]): Readonly<Record<string, (boolean | number | string) | null>>;
+    only(...keys: string[]): Record<string, (boolean | number | string) | null>;
     /**
      * @private
      * @param {string?} [value]

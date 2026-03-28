@@ -10,10 +10,11 @@ import { generateTrace } from '#util';
 
 export default class ManaCompiler {
   /**
+   * @private
    * @readonly
    * @type {CreateContextOptions}
    */
-  static CONTEXT_OPTIONS = {
+  static _CONTEXT_OPTIONS = {
     codeGeneration: { strings: false, wasm: false },
     microtaskMode: 'afterEvaluate',
   };
@@ -68,8 +69,8 @@ export default class ManaCompiler {
       try {
         const func = /** @type {() => string} */ (compileFunction(this._assembly.code, undefined, {
           filename: this._template.path ?? undefined,
-          parsingContext: createContext(this._data, /** @type {typeof ManaCompiler} */(this.constructor).CONTEXT_OPTIONS),
-          contextExtensions: [createContext(dependencies, /** @type {typeof ManaCompiler} */(this.constructor).CONTEXT_OPTIONS)],
+          parsingContext: createContext(this._data, /** @type {typeof ManaCompiler} */(this.constructor)._CONTEXT_OPTIONS),
+          contextExtensions: [createContext(dependencies, /** @type {typeof ManaCompiler} */(this.constructor)._CONTEXT_OPTIONS)],
         }));
 
         this._function = (() => {

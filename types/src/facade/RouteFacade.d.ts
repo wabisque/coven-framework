@@ -18,10 +18,10 @@ export default class RouteFacade {
      * @template {new (...args: *[]) => *} [TController = *]
      *
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} middleware
+     * @param {RouteOptions} [options]
      * @returns {void}
      */
-    static default<TController extends new (...args: any[]) => any = any>(action: RouteAction<TController>, middleware?: MiddlewareAssignable[]): void;
+    static default<TController extends new (...args: any[]) => any = any>(action: RouteAction<TController>, options?: RouteOptions): void;
     /**
      * @template {new (...args: *[]) => *} [TController = *]
      *
@@ -123,18 +123,18 @@ export default class RouteFacade {
      * @param {'*' | HttpMethod | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} [middleware = []]
-     * @param {string} [name]
+     * @param {RouteOptions} [options]
      * @returns {void}
      */
-    static route<TController extends new (...args: any[]) => any = any>(methods: "*" | HttpMethod | HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string): void;
+    static route<TController extends new (...args: any[]) => any = any>(methods: "*" | HttpMethod | HttpMethod[], signature: string, action: RouteAction<TController>, options?: RouteOptions): void;
 }
 import type { HttpMethod } from '#~';
 import type { RouteAction } from '#~';
 import { RouteBuilder } from '#routing';
-import type { MiddlewareAssignable } from '#~';
+import type { RouteOptions } from '#~';
 import { RouteFallbackBuilder } from '#routing';
 import type { RouteGroupCallback } from '#~';
 import type { RouteGroup } from '#~';
+import type { MiddlewareAssignable } from '#~';
 import { RouteGroupBuilder } from '#routing';
 //# sourceMappingURL=RouteFacade.d.ts.map

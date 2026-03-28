@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaCodeSegment, ManaEngine, ManaGenerator, ManaPhraseContext, ManaPhraseToken, ManaTemplate } from '#~';
+ * @import { FiniteAutomatonTransition, ManaCodeSegment, ManaPhraseContext, ManaPhraseDirectiveOptions, ManaPhraseToken, ManaTemplate } from '#~';
  */
 
 import { ManaDirective, ManaSyntaxError } from '#mana';
@@ -109,24 +109,6 @@ export default class ManaPhraseDirective extends ManaDirective {
   };
 
   /**
-   * @private
-   * @param {string} tab
-   * @param {number} start
-   * @param {boolean} parameterized
-   * @return {ManaPhraseContext}
-   */
-  static _createContext(tab, start, parameterized) {
-    return {
-      tab,
-      start,
-      index: start + tab.length,
-      braces: '',
-      params: '',
-      parameterized,
-    };
-  }
-
-  /**
    * @readonly
    * @type {string}
    */
@@ -152,17 +134,16 @@ export default class ManaPhraseDirective extends ManaDirective {
 
   /**
    * @param {string} tab
-   * @param {number} [priority]
-   * @param {string} [format]
+   * @param {ManaPhraseDirectiveOptions} [options]
    */
-  constructor(tab, priority = undefined, format = `{h}{p^}`) {
+  constructor(tab, { priority, format = `{h}{p^}` } = {}) {
     if (!tab)
       throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
 
     if (!/^[A-Za-z_][A-Za-z_\d]*$/.test(tab))
       throw new TypeError(`Invalid tab "${tab}". Tab must be a valid JavaScript identifier.`);
 
-    super(`@${tab}`, undefined, priority);
+    super(`@${tab}`, { priority });
 
     this._validate(format);
 
@@ -185,10 +166,16 @@ export default class ManaPhraseDirective extends ManaDirective {
     if (!this.test(template, start))
       return null;
 
-    const ctor = /** @type {typeof ManaPhraseDirective} */(this.constructor);
     const automaton = new FiniteAutomaton(
-      ctor._createContext(this.tab, start, this._parameterized),
-      ctor.TRANSITIONS,
+      {
+        tab: this.tab,
+        start,
+        index: start + this.tab.length,
+        braces: '',
+        params: '',
+        parameterized: this._parameterized,
+      },
+      /** @type {typeof ManaPhraseDirective} */(this.constructor).TRANSITIONS,
       'TAB',
       ['END'],
     );

@@ -1,5 +1,5 @@
 /**
- * @import { ManaAssembly, ManaBlockToken, ManaRenderFunction, ManaToken, ManaPosition } from '#~';
+ * @import { ManaAssembly, ManaBlockToken, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions } from '#~';
  * @import { ManaBlockDirective, ManaEngine } from '#mana';
  */
 
@@ -51,34 +51,14 @@ export default class ManaTemplate {
   }
 
   /**
-   * @overload
-   * @param {ManaEngine} engine
-   * @param {string} name
-   * @param {Record<string, *>} [data = {}]
-   * @returns {ManaTemplate}
-   * 
-   * @overload
-   * @param {ManaEngine} engine
-   * @param {string} source
-   * @param {true} raw
-   * @returns {ManaTemplate}
-   * 
-   * @overload
-   * @param {ManaEngine} engine
-   * @param {string} source
-   * @param {Record<string, *> | undefined} data
-   * @param {true} raw
-   * @returns {ManaTemplate}
-   * 
    * @param {ManaEngine} engine
    * @param {string} target
-   * @param {Record<string, *> | true} [data]
-   * @param {boolean} [raw] 
+   * @param {ManaTemplateOptions} [options]
    */
-  constructor(engine, target, data = {}, raw = false) {
+  constructor(engine, target, { data = {}, raw = false } = {}) {
     this._engine = engine;
-    this.name = raw || data === true ? null : target;
-    this.data = data === true ? {} : data;
+    this.name = raw ? null : target;
+    this.data = data;
 
     if (this.name) {
       this._url = this._engine.resolve(this.name);
@@ -152,43 +132,33 @@ export default class ManaTemplate {
 
   /**
    * @param {number} [start = 0]
-   * @param {RegExp?} [breakpoint = null]
-   * @param {ManaBlockDirective[]} [scope]
-   * @param {boolean} [bail = false]
+   * @param {ManaTokenizerOptions} [options]
    */
-  tokenize(start = 0, breakpoint = null, scope = undefined, bail = false) {
-    return new ManaTokenizer(this, start, breakpoint, scope, bail).tokenize();
+  tokenize(start = 0, options = undefined) {
+    return new ManaTokenizer(this, start, options).tokenize();
   }
 
   /**
    * @param {number} index
-   * @param {RegExp?} [breakpoint]
-   * @param {ManaBlockDirective[]} [scope]
+   * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ManaToken?}
    */
-  sample(index, breakpoint = undefined, scope = undefined) {
-    const token = !!scope ? this._escavate(index, scope, breakpoint) : null;
+  sample(index, options = {}) {
+    let { scope } = options;
 
-    return token ?? this._escavate(index);
+    if (scope)
+      return this._escavate(index, options) ?? this._escavate(index);
+
+    return this._escavate(index);
   }
 
   /**
-   * @overload
    * @param {number} index
-   * @returns {ManaToken?}
-   * 
-   * @overload
-   * @param {number} index
-   * @param {ManaBlockDirective[]} scope
-   * @param {RegExp?} [breakpoint]
-   * @returns {ManaBlockToken?}
-   * 
-   * @param {number} index
-   * @param {ManaBlockDirective[]} [scope]
-   * @param {RegExp?} [breakpoint]
+   * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ManaToken?}
    */
-  _escavate(index, scope = undefined, breakpoint = undefined) {
+  _escavate(index, options = {}) {
+    let { breakpoint, scope } = options;
     const scoped = !!scope;
     const directives = scope ?? this._engine.directives;
     let result = /** @type {ManaToken?} */ (null);
@@ -201,7 +171,7 @@ export default class ManaTemplate {
           || (directive.priority == priority && directive.tab.length > specificity));
 
       if (check) {
-        const token = directive.engage(this, index, scoped ? breakpoint : null, scope);
+        const token = directive.engage(this, index, { breakpoint: scoped ? breakpoint : null, scope });
 
         if (token) {
           if (token.type == 'BLOCK')

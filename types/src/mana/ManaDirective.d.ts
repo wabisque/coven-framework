@@ -1,6 +1,6 @@
 /**
- * @import { ManaToken } from '#~';
- * @import { ManaBlockDirective, ManaTemplate } from '#mana';
+ * @import { ManaDirectiveOptions, ManaToken, ManaTokenizerOptions } from '#~';
+ * @import { ManaTemplate } from '#mana';
  */
 /**
  * @abstract
@@ -19,10 +19,9 @@ export default class ManaDirective {
     /**
      * @abstract
      * @param {string} tab
-     * @param {string} [cap = '']
-     * @param {number} [priority = 0]
+     * @param {ManaDirectiveOptions} [options = {}]
      */
-    constructor(tab: string, cap?: string, priority?: number);
+    constructor(tab: string, options?: ManaDirectiveOptions);
     /**
      * @readonly
      * @type {string}
@@ -42,11 +41,10 @@ export default class ManaDirective {
      * @abstract
      * @param {ManaTemplate} template
      * @param {number} start
-     * @param {RegExp?} [breakpoint = null]
-     * @param {ManaBlockDirective[]} [scope]
+     * @param {ManaTokenizerOptions} [options]
      * @returns {ManaToken?}
      */
-    engage(template: ManaTemplate, start: number, breakpoint?: RegExp | null, scope?: ManaBlockDirective[]): ManaToken | null;
+    engage(template: ManaTemplate, start: number, options?: ManaTokenizerOptions): ManaToken | null;
     /**
      * @abstract
      * @param {ManaTemplate} template
@@ -56,6 +54,7 @@ export default class ManaDirective {
     test(template: ManaTemplate, start: number): boolean;
 }
 import type { ManaTemplate } from '#mana';
-import type { ManaBlockDirective } from '#mana';
+import type { ManaTokenizerOptions } from '#~';
 import type { ManaToken } from '#~';
+import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaDirective.d.ts.map

@@ -111,31 +111,11 @@ export default class ManaEngine {
   }
 
   /**
-   * @overload
-   * @param {string} name
-   * @param {Record<string, *>} [data]
-   * @returns {ManaTemplate}
-   * 
-   * @overload
-   * @param {string} source
-   * @param {true} raw
-   * @returns {ManaTemplate}
-   * 
-   * @overload
-   * @param {string} source
-   * @param {Record<string, *> | undefined} data
-   * @param {true} raw
-   * @returns {ManaTemplate}
-   * 
    * @param {string} target
-   * @param {Record<string, *> | true} [data]
-   * @param {boolean} [raw]
+   * @param {import('#~').ManaTemplateOptions} [options]
    * @returns {ManaTemplate}
    */
-  template(target, data = undefined, raw = undefined) {
-    raw = raw || data === true;
-    data = data === true ? undefined : data;
-
-    return raw ? new ManaTemplate(this, target, data, true) : new ManaTemplate(this, target, data);
+  template(target, options = undefined) {
+    return new ManaTemplate(this, target, options);
   }
 }

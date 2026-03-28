@@ -61,7 +61,7 @@ export default class ErrorHandler {
       }
     }
 
-    return new JsonResponse(data, error instanceof HttpError ? error.status : 500);
+    return new JsonResponse(data, { status: error instanceof HttpError ? error.status : 500 });
   }
 
   /**
@@ -87,7 +87,7 @@ export default class ErrorHandler {
 
       return response instanceof Response
         ? response
-        : new GenericResponse(response, cast instanceof HttpError ? cast.status : 500);
+        : new GenericResponse(response, { status: cast instanceof HttpError ? cast.status : 500 });
     }
 
     const abstract = this._resolve(cast, ...this._renderables.keys());
@@ -103,11 +103,13 @@ export default class ErrorHandler {
    * @returns {(new (...args: *[]) => Error)?}
    */
   _resolve(error, ...abstracts) {
-    return abstracts.reduce((carry, abstract) => {
-      if (!carry)
-        return error instanceof abstract ? abstract : null;
+    let result = /** @type {(new (...args: *[]) => Error)?} */(null);
 
-      return carry.prototype.isPrototypeof(abstract.prototype) && error instanceof abstract ? abstract : carry;
-    }, /** @type {(new (...args: *[]) => Error)?} */(null));
+    for (const abstract of abstracts) {
+      if ((!result || result.prototype.isPrototypeOf(abstract.prototype)) && error instanceof abstract)
+        result = abstract;
+    }
+
+    return result;
   }
 }

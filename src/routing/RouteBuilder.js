@@ -60,14 +60,11 @@ export default class RouteBuilder {
    * @returns {Route}
    */
   build() {
-    return new Route(
-      /** @type {'*' | HttpMethod[]} */(this._methods),
-      this._signature,
-      this._action,
-      this._middleware,
-      this._name,
-      this._priority,
-    );
+    return new Route(this._methods, this._signature, this._action, {
+      priority: this._priority,
+      middleware: this._middleware,
+      name: this._name,
+    });
   }
 
   /**

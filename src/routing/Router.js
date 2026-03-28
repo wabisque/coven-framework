@@ -1,5 +1,5 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback } from '#~';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback, RouteOptions } from '#~';
  */
 
 import { Route, RouteBuilder, RouteFallbackBuilder, RouteMatch, RouterContext } from '#routing';
@@ -57,25 +57,24 @@ export default class Router {
    *
    * @overload
    * @param {RouteAction<TController>} action
-   * @param {MiddlewareAssignable[]} [middleware]
+   * @param {RouteOptions} [options = {}]
    * @returns {void}
    *
-   * @param {*[]} args
+   * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
    * @returns {void}
    */
   fallback(...args) {
     if (this._fallback || this._fallbackBuilder)
       throw new Error('Fallback route has already been defined. Only one fallback route is allowed.');
 
-    if (args[0] instanceof RouteFallbackBuilder) {
+    if (args[0] instanceof RouteFallbackBuilder)
       this._fallbackBuilder = args[0];
+    else {
+      let [action, options = {}] = args;
+      let { middleware } = options;
 
-      return;
+      this._fallback = new Route('*', '', action, { priority: -1, middleware: this._sanitizeMiddleware(middleware) });
     }
-
-    const [action, middleware] = args;
-
-    this._fallback = new Route('*', '', action, this._sanitizeMiddleware(middleware), undefined, -1);
   }
 
   /**
@@ -138,39 +137,41 @@ export default class Router {
    * @param {'*' | HttpMethod[]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
-   * @param {MiddlewareAssignable[]} [middleware]
-   * @param {string} [name]
-   * @param {number} [priority]
+   * @param {RouteOptions} [options]
    * @returns {void}
    *
-   * @param {*[]} args
+   * @param {[target: RouteBuilder | '*' | HttpMethod[], signature?: string, action?: RouteAction, options?: RouteOptions]} args
    * @returns {void}
    */
   register(...args) {
-    if (args[0] instanceof RouteBuilder) {
+    if (args[0] instanceof RouteBuilder)
       this._builders.push([args[0], this._routes.length]);
+    else {
+      let [methods, signature, action, options = {}] = args;
+      let { priority = this._context.priority, middleware, name } = options;
 
-      return;
+      if (!methods.length)
+        throw new TypeError('At least one HTTP method must be specified.');
+
+      if (typeof name == 'string' && name in this._aliases)
+        throw new Error(`Route name "${name}" is already in use. Route names must be unique.`);
+
+      const route = new Route(
+        methods,
+        this._sanitizeSignature(/** @type {string} */(signature)),
+        /** @type {RouteAction} */(action),
+        {
+          priority,
+          middleware: this._sanitizeMiddleware(middleware),
+          name: this._sanitizeName(name),
+        }
+      );
+
+      if (typeof name == 'string')
+        this._aliases[name] = route;
+
+      this._routes.push(route);
     }
-
-    const [methods, , action] = args;
-    const signature = this._sanitizeSignature(args[1]);
-    const middleware = args[3];
-    const name = this._sanitizeName(args[4]);
-    const priority = typeof args[5] == 'number' ? args[5] : this._context.priority;
-
-    if (!methods.length)
-      throw new TypeError('At least one HTTP method must be specified.');
-
-    if (typeof name == 'string' && name in this._aliases)
-      throw new Error(`Route name "${name}" is already in use. Route names must be unique.`);
-
-    const route = new Route(methods, signature, action, this._sanitizeMiddleware(middleware), name, priority);
-
-    if (typeof name == 'string')
-      this._aliases[name] = route;
-
-    this._routes.push(route);
   }
 
   _resolve() {
@@ -212,11 +213,14 @@ export default class Router {
 
   /**
    * @private
-   * @param {string} [name]
-   * @return {string | undefined}
+   * @param {string?} [name]
+   * @return {string | null}
    */
   _sanitizeName(name = undefined) {
-    return typeof name == 'string' ? this._context.name + name : name;
+    if (name == null)
+      return null;
+
+    return this._context.name + name;
   }
 
   /**

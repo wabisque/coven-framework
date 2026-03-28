@@ -20,7 +20,7 @@ export default class HttpError extends Error {
     super(message, options);
 
     this.status = status;
-    
+
     this.name = new.target.name;
 
     Error.captureStackTrace(this, new.target);

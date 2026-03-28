@@ -16,19 +16,10 @@ export default class ManaPhraseDirective extends ManaDirective {
         INTERPOLATION: FiniteAutomatonTransition<ManaPhraseContext, string>;
     };
     /**
-     * @private
      * @param {string} tab
-     * @param {number} start
-     * @param {boolean} parameterized
-     * @return {ManaPhraseContext}
+     * @param {ManaPhraseDirectiveOptions} [options]
      */
-    private static _createContext;
-    /**
-     * @param {string} tab
-     * @param {number} [priority]
-     * @param {string} [format]
-     */
-    constructor(tab: string, priority?: number, format?: string);
+    constructor(tab: string, { priority, format }?: ManaPhraseDirectiveOptions);
     /**
      * @readonly
      * @type {string}
@@ -78,4 +69,5 @@ import type { ManaTemplate } from '#~';
 import type { ManaPhraseToken } from '#~';
 import type { ManaPhraseContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
+import type { ManaPhraseDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaPhraseDirective.d.ts.map

@@ -38,11 +38,6 @@ export default class SarkicTokenizer {
      */
     private static _converge;
     /**
-     * @private
-     * @returns {SarkicContext}
-     */
-    private static _createContext;
-    /**
      * @param {string} signature
      */
     constructor(signature: string);

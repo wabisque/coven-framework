@@ -6,11 +6,9 @@ export default class Route<TController extends new (...args: any[]) => any = any
      * @param {'*' | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} [middleware = []]
-     * @param {string?} [name = null]
-     * @param {number} [priority = 0]
+     * @param {RouteOptions} [options = {}]
      */
-    constructor(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[], name?: string | null, priority?: number);
+    constructor(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>, options?: RouteOptions);
     /**
      * @readonly
      * @type {RouteAction<TController>}
@@ -72,4 +70,5 @@ export default class Route<TController extends new (...args: any[]) => any = any
 import type { RouteAction } from '#~';
 import type { HttpMethod } from '#~';
 import type { MiddlewareAssignable } from '#~';
+import type { RouteOptions } from '#~';
 //# sourceMappingURL=Route.d.ts.map

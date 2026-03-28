@@ -1,5 +1,5 @@
 /**
- * @import { IncomingHttpHeaders, Server } from 'node:http';
+ * @import { Server } from 'node:http';
  * @import { HttpMethod, ServerMessage } from '#~';
  * @import { Application } from '#core';
  */

@@ -1,6 +1,6 @@
 /**
- * @import { ManaToken } from '#~';
- * @import { ManaBlockDirective, ManaTemplate } from '#mana';
+ * @import { ManaDirectiveOptions, ManaToken, ManaTokenizerOptions } from '#~';
+ * @import { ManaTemplate } from '#mana';
  */
 
 /**
@@ -37,10 +37,11 @@ export default class ManaDirective {
   /**
    * @abstract
    * @param {string} tab
-   * @param {string} [cap = '']
-   * @param {number} [priority = 0]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
-  constructor(tab, cap = '', priority = 0) {
+  constructor(tab, options = {}) {
+    let { cap = '', priority = 0 } = options;
+
     if (new.target == ManaDirective)
       throw new TypeError('Cannot instantiate abstract class ManaDirective.');
 
@@ -59,11 +60,10 @@ export default class ManaDirective {
    * @abstract
    * @param {ManaTemplate} template
    * @param {number} start
-   * @param {RegExp?} [breakpoint = null]
-   * @param {ManaBlockDirective[]} [scope]
+   * @param {ManaTokenizerOptions} [options]
    * @returns {ManaToken?}
    */
-  engage(template, start, breakpoint = null, scope = undefined) {
+  engage(template, start, options = undefined) {
     throw new TypeError(`${this.constructor.name} must implement the engage() method.`);
   }
 

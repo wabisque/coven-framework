@@ -1,5 +1,5 @@
 /**
- * @import { ManaToken } from '#~';
+ * @import { ManaToken, ManaTokenizerOptions } from '#~';
  * @import { ManaBlockDirective, ManaTemplate } from '#mana';
  */
 
@@ -57,11 +57,11 @@ export default class ManaTokenizer {
   /**
    * @param {ManaTemplate} template
    * @param {number} [start = 0]
-   * @param {RegExp?} [breakpoint = null]
-   * @param {ManaBlockDirective[]} [scope]
-   * @param {boolean} [bail = false]
+   * @param {ManaTokenizerOptions} [options = {}]
    */
-  constructor(template, start = 0, breakpoint = null, scope = undefined, bail = false) {
+  constructor(template, start = 0, options = {}) {
+    let { scope, breakpoint = null, bail = false } = options;
+
     this._template = template;
     this._index = start;
     this._breakpoint = breakpoint;
@@ -89,7 +89,7 @@ export default class ManaTokenizer {
           break;
         }
 
-        const token = this._template.sample(this._index, this._breakpoint, this._scope);
+        const token = this._template.sample(this._index, { scope: this._scope, breakpoint: this._breakpoint });
 
         if (token) {
           this._converge(token);

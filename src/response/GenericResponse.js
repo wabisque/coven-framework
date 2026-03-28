@@ -1,6 +1,5 @@
 /**
- * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { HttpStatusCode } from '#~';
+ * @import { ResponseOptions } from '#~';
  */
 
 import { ManaView } from '#mana';
@@ -9,10 +8,10 @@ import { Response } from '#response';
 export default class GenericResponse extends Response {
   /**
    * @param {*} [data = null]
-   * @param {HttpStatusCode} [status]
-   * @param {OutgoingHttpHeaders} [headers = {}]
+   * @param {ResponseOptions} [options = {}]
    */
-  constructor(data = null, status = undefined, headers = {}) {
+  constructor(data = null, options = {}) {
+    let { status, headers = {} } = options;
     let buffer;
 
     if (data instanceof Buffer)
@@ -33,6 +32,6 @@ export default class GenericResponse extends Response {
       }
     }
 
-    super(buffer, status, headers);
+    super(buffer, { status, headers });
   }
 }

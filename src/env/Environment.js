@@ -26,7 +26,7 @@ export default class Environment {
 
   /**
    * @readonly
-   * @type {Readonly<Record<string, (boolean | number | string)?>>}
+   * @type {Record<string, (boolean | number | string)?>}
    */
   get all() {
     return this._gather(...Object.keys(process.env));
@@ -44,7 +44,7 @@ export default class Environment {
 
   /**
    * @param  {string[]} keys
-   * @returns {Readonly<Record<string, (boolean | number | string)?>>}
+   * @returns {Record<string, (boolean | number | string)?>}
    */
   except(...keys) {
     if (!keys.length)
@@ -91,7 +91,7 @@ export default class Environment {
 
   /**
    * @param {string[]} keys
-   * @returns {Readonly<Record<string, (boolean | number | string)?>>}
+   * @returns {Record<string, (boolean | number | string)?>}
    */
   only(...keys) {
     if (!keys.length)

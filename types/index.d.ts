@@ -93,6 +93,12 @@ export type ManaBlockContext = {
     labelled: boolean;
     scope?: import("#mana").ManaBlockDirective[] | undefined;
 };
+export type ManaBlockDirectiveOptions = {
+    priority?: number | undefined;
+    format?: string | undefined;
+    embedded?: boolean | undefined;
+    directives?: import("#mana").ManaBlockDirective[] | undefined;
+};
 export type ManaBlockToken = {
     type: "BLOCK";
     source: string;
@@ -115,6 +121,14 @@ export type ManaBlockTokenValue = {
 };
 export type ManaCodeSegment = [placeholder: "c" | "h" | "l" | "p" | "t", interpolation: string];
 export type ManaDecorator = (value: any) => string;
+export type ManaDirectiveOptions = {
+    cap?: string | undefined;
+    priority?: number | undefined;
+};
+export type ManaEscapeDirectiveOptions = {
+    tab?: string | undefined;
+    priority?: number | undefined;
+};
 export type ManaEscapeToken = {
     type: "ESCAPE";
     source: string;
@@ -131,6 +145,11 @@ export type ManaExpressionContext = {
     body: string;
     braces: string;
     end: string;
+};
+export type ManaExpressionDirectiveOptions = {
+    priority?: number | undefined;
+    sanitizer?: ManaDecorator | undefined;
+    mute?: boolean | undefined;
 };
 export type ManaExpressionToken = {
     type: "EXPRESSION";
@@ -163,6 +182,10 @@ export type ManaPhraseContext = {
     params: string;
     parameterized: boolean;
 };
+export type ManaPhraseDirectiveOptions = {
+    priority?: number | undefined;
+    format?: string | undefined;
+};
 export type ManaPhraseToken = {
     type: "PHRASE";
     source: string;
@@ -190,7 +213,16 @@ export type ManaSourceRange = {
     start: ManaPosition;
     end: ManaPosition;
 };
+export type ManaTemplateOptions = {
+    data?: Record<string, any> | undefined;
+    raw?: boolean | undefined;
+};
 export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken;
+export type ManaTokenizerOptions = {
+    scope?: import("#mana").ManaBlockDirective[] | undefined;
+    breakpoint?: RegExp | null | undefined;
+    bail?: boolean | undefined;
+};
 export type MiddlewareAction = PipelinePipeAction<import("#request").Request, import("#response").Response>;
 export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;
 export type MiddlewareExecutableAbstract<TMiddleware extends import("#middleware").Middleware = any> = [middleware: new (...args: any[]) => TMiddleware, ...args: Parameters<TMiddleware["handle"]> extends [any, any, ...infer IRest] ? IRest : never];
@@ -215,6 +247,10 @@ export type RequestContext = {
     request: import("#request").Request;
     transport: import("node:http").ServerResponse;
 };
+export type ResponseOptions = {
+    status?: HttpStatusCode | undefined;
+    headers?: import("node:http").OutgoingHttpHeaders | undefined;
+};
 export type RouteAction<TController extends new (...args: any[]) => any = any> = RouteActionFunction | RouteActionTuple<TController>;
 export type RouteActionFunction = PipelinePump<import("#request").Request>;
 export type RouteActionTuple<TController extends new (...args: any[]) => any = any> = [controller: TController, action: keyof { [K in keyof InstanceType<TController>]: InstanceType<TController>[K] extends RouteActionFunction ? K : never; }];
@@ -225,6 +261,11 @@ export type RouteGroup = {
     priority: number | null;
 };
 export type RouteGroupCallback = () => void;
+export type RouteOptions = {
+    priority?: number | undefined;
+    middleware?: MiddlewareAssignable<any>[] | undefined;
+    name?: string | null | undefined;
+};
 export type SarkicContext = {
     type: SarkicParameterToken["type"] | SarkicPlainToken["type"];
     tokens: SarkicToken[];

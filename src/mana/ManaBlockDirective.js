@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaBlockContext, ManaBlockToken, ManaCodeSegment } from '#~';
+ * @import { FiniteAutomatonTransition, ManaBlockContext, ManaBlockDirectiveOptions, ManaBlockToken, ManaCodeSegment, ManaTokenizerOptions } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -179,9 +179,15 @@ export default class ManaBlockDirective extends ManaDirective {
     /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
     BODY: (context) => {
       const scoped = !!context.scope;
-      const tokens = context.template.tokenize(context.index, context.breakpoint, context.scope ?? context.directives, scoped);
+      const tokens = context.template.tokenize(context.index, {
+        scope: context.scope ?? context.directives,
+        breakpoint: context.breakpoint,
+        bail: scoped,
+      });
 
       for (const token of tokens) {
+        context.index += token.source.length;
+
         if (!context.embedded && token.type == 'BLOCK' && token.scoped)
           context.tether.push(token);
         else
@@ -205,48 +211,12 @@ export default class ManaBlockDirective extends ManaDirective {
           context.body.pop();
       }
 
-      context.index += tokens.reduce((carry, token) => carry + token.source.length, 0);
       context.index += scoped ? 0 : context.cap.length;
 
       if (scoped || context.template.source.slice(0, context.index).endsWith(context.cap))
         return 'END';
     },
   };
-
-  /**
-   * @private
-   * @param {ManaTemplate} template
-   * @param {string} tab
-   * @param {string} cap
-   * @param {boolean} embedded
-   * @param {RegExp} breakpoint
-   * @param {number} start
-   * @param {ManaBlockDirective[]} directives
-   * @param {boolean} parameterized
-   * @param {boolean} labelled
-   * @param {ManaBlockDirective[]} [scope]
-   * @returns {ManaBlockContext}
-   */
-  static _createContext(template, tab, cap, embedded, breakpoint, start, directives, parameterized, labelled, scope = undefined) {
-    return {
-      template,
-      tab,
-      cap,
-      embedded,
-      breakpoint,
-      start,
-      index: start + tab.length,
-      braces: '',
-      label: '',
-      params: '',
-      body: [],
-      tether: [],
-      directives,
-      parameterized,
-      labelled,
-      scope,
-    };
-  }
 
   /**
    * @private
@@ -293,19 +263,18 @@ export default class ManaBlockDirective extends ManaDirective {
 
   /**
    * @param {string} tab
-   * @param {number} [priority]
-   * @param {string} [format = '{l}{h}{p}']
-   * @param {boolean} [embedded = false]
-   * @param {ManaBlockDirective[]} [directives = []]
+   * @param {ManaBlockDirectiveOptions} [options = {}]
    */
-  constructor(tab, priority = undefined, format = '{h}{p}', embedded = false, directives = []) {
+  constructor(tab, options = {}) {
+    let { priority, format = '{h}{p}', embedded = false, directives = [] } = options;
+
     if (!tab)
       throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
 
     if (!/^[A-Za-z_][A-Za-z_\d]*$/.test(tab))
       throw new TypeError(`Invalid tab "${tab}". Tab must be a valid JavaScript identifier.`);
 
-    super(`@${tab}`, `@end${tab}`, priority);
+    super(`@${tab}`, { cap: `@end${tab}`, priority });
 
     this._validate(format);
 
@@ -327,29 +296,35 @@ export default class ManaBlockDirective extends ManaDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {number} start
-   * @param {RegExp?} [breakpoint = null]
-   * @param {ManaBlockDirective[]} [scope]
+   * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ManaBlockToken?}
    */
-  engage(template, start, breakpoint = null, scope = undefined) {
+  engage(template, start, options = {}) {
+    let { scope, breakpoint = null } = options;
+
     if (!this.test(template, start))
       return null;
 
-    const ctor = /** @type {typeof ManaBlockDirective} */(this.constructor);
     const automaton = new FiniteAutomaton(
-      ctor._createContext(
+      {
         template,
-        this.tab,
-        this.cap,
-        this._embedded,
-        breakpoint ?? this._capRegexp,
+        tab: this.tab,
+        cap: this.cap,
+        embedded: this._embedded,
+        breakpoint: breakpoint ?? this._capRegexp,
         start,
-        this._directives,
-        this._parameterized,
-        this._labelled,
-        scope
-      ),
-      ctor.TRANSITIONS,
+        index: start + this.tab.length,
+        braces: '',
+        label: '',
+        params: '',
+        body: [],
+        tether: [],
+        directives: this._directives,
+        parameterized: this._parameterized,
+        labelled: this._labelled,
+        scope,
+      },
+      /** @type {typeof ManaBlockDirective} */(this.constructor).TRANSITIONS,
       'TAB',
       ['END'],
     );

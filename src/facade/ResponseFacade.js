@@ -1,6 +1,6 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { HttpStatusCode } from '#~';
+ * @import { HttpStatusCode, ManaTemplateOptions, ResponseOptions } from '#~';
  */
 
 import { getApp } from '#internal/app.js';
@@ -19,74 +19,42 @@ export default class ResponseFacade {
 
   /**
    * @param {*} data
-   * @param {HttpStatusCode} [status = 200]
-   * @param {OutgoingHttpHeaders} [headers = {}]
+   * @param {ResponseOptions} [options]
    * @returns {GenericResponse}
    */
-  static generic(data, status = 200, headers = {}) {
-    return new GenericResponse(data, status, headers);
+  static generic(data, options = undefined) {
+    return new GenericResponse(data, options);
   }
 
   /**
    * @param {*} data
-   * @param {HttpStatusCode} [status = 200]
-   * @param {OutgoingHttpHeaders} [headers = {}]
+   * @param {ResponseOptions} [options]
    * @returns {JsonResponse}
    */
-  static json(data, status = 200, headers = {}) {
-    return new JsonResponse(data, status, headers);
+  static json(data, options = undefined) {
+    return new JsonResponse(data, options);
   }
 
   /**
    * @param {(string | Buffer)?} data
-   * @param {HttpStatusCode} [status = 200]
-   * @param {OutgoingHttpHeaders} [headers = {}]
+   * @param {ResponseOptions} [options]
    * @returns {Response}
    */
-  static raw(data, status = 200, headers = {}) {
-    return new Response(data instanceof Buffer ? data : Buffer.from(data ?? ''), status, headers);
+  static raw(data, options = undefined) {
+    return new Response(data instanceof Buffer ? data : Buffer.from(data ?? ''), options);
   }
 
   /**
-   * @overload
-   * @param {string} path
-   * @param {Record<string, *>} [data = {}]
-   * @param {HttpStatusCode} [status = 200]
-   * @param {OutgoingHttpHeaders} [headers = {}]
-   * @returns {ViewResponse}
-   *
-   * @overload
-   * @param {string} template
-   * @param {true} raw
-   * @param {HttpStatusCode} [status = 200]
-   * @param {OutgoingHttpHeaders} [headers = {}]
-   * @returns {ViewResponse}
-   *
-   * @overload
-   * @param {string} template
-   * @param {Record<string, *> | undefined} data
-   * @param {true} raw
-   * @param {HttpStatusCode} [status = 200]
-   * @param {OutgoingHttpHeaders} [headers = {}]
-   * @returns {ViewResponse}
-   *
-   * @param  {*[]} args
+   * @param {string} target
+   * @param {ManaTemplateOptions & ResponseOptions} [options = {}]
    * @returns {ViewResponse}
    */
-  static view(...args) {
-    const ambiguous = args[1] === true;
-    const raw = ambiguous || args[2] === true;
-    /** @type {string} */
-    const target = args[0];
-    /** @type {Record<string, *> | undefined} */
-    const data = (ambiguous ? undefined : args[1]) ?? {};
-    /** @type {HttpStatusCode} */
-    const status = (ambiguous ? args[2] : args[3]) ?? 200;
-    /** @type {OutgoingHttpHeaders | undefined} */
-    const headers = (ambiguous ? args[3] : args[4]) ?? {};
+  static view(target, options = {}) {
+    let { data = {}, raw, status, headers } = options;
 
-    const template = raw ? this._view.template(target, data, true) : this._view.template(target, data);
-
-    return new ViewResponse(template.render(), status, headers);
+    return new ViewResponse(
+      this._view.template(target, { data, raw }).render(),
+      { status, headers },
+    );
   }
 }

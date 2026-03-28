@@ -141,6 +141,14 @@
  */
 
 /**
+ * @typedef ManaBlockDirectiveOptions
+ * @property {number} [priority]
+ * @property {string} [format]
+ * @property {boolean} [embedded]
+ * @property {import('#mana').ManaBlockDirective[]} [directives]
+ */
+
+/**
  * @typedef ManaBlockToken
  * @property {'BLOCK'} type
  * @property {string} source
@@ -174,6 +182,18 @@
  */
 
 /**
+ * @typedef ManaDirectiveOptions
+ * @property {string} [cap]
+ * @property {number} [priority]
+ */
+
+/**
+ * @typedef ManaEscapeDirectiveOptions
+ * @property {string} [tab]
+ * @property {number} [priority]
+ */
+
+/**
  * @typedef ManaEscapeToken
  * @property {'ESCAPE'} type
  * @property {string} source
@@ -192,6 +212,13 @@
  * @property {string} body
  * @property {string} braces
  * @property {string} end
+ */
+
+/**
+ * @typedef ManaExpressionDirectiveOptions
+ * @property {number} [priority]
+ * @property {ManaDecorator} [sanitizer]
+ * @property {boolean} [mute]
  */
 
 /**
@@ -233,6 +260,12 @@
  */
 
 /**
+ * @typedef ManaPhraseDirectiveOptions
+ * @property {number} [priority]
+ * @property {string} [format]
+ */
+
+/**
  * @typedef ManaPhraseToken
  * @property {'PHRASE'} type
  * @property {string} source
@@ -271,10 +304,23 @@
  * @typedef ManaSourceRange
  * @property {ManaPosition} start
  * @property {ManaPosition} end
-*/
+ */
+
+/**
+ * @typedef ManaTemplateOptions
+ * @property {Record<string, *>} [data]
+ * @property {boolean} [raw]
+ */
 
 /**
  * @typedef {ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken} ManaToken
+ */
+
+/**
+ * @typedef ManaTokenizerOptions
+ * @property {import('#mana').ManaBlockDirective[]} [scope]
+ * @property {RegExp?} [breakpoint]
+ * @property {boolean} [bail]
  */
 
 /**
@@ -382,6 +428,12 @@
  */
 
 /**
+ * @typedef ResponseOptions
+ * @property {HttpStatusCode} [status]
+ * @property {import('node:http').OutgoingHttpHeaders} [headers]
+ */
+
+/**
  * @template {new (...args: *[]) => *} [TController = *]
  *
  * @typedef {RouteActionFunction | RouteActionTuple<TController>} RouteAction
@@ -408,6 +460,13 @@
 /**
  * @callback RouteGroupCallback
  * @returns {void}
+ */
+
+/**
+ * @typedef RouteOptions
+ * @property {number} [priority]
+ * @property {MiddlewareAssignable[]} [middleware]
+ * @property {string?} [name]
  */
 
 /**

@@ -14,22 +14,11 @@ export default class ManaExpressionDirective extends ManaDirective {
         CAP: FiniteAutomatonTransition<ManaExpressionContext, string>;
     };
     /**
-     * @private
-     * @param {ManaTemplate} template
-     * @param {string} tab
-     * @param {string} cap
-     * @param {number} start
-     * @returns {ManaExpressionContext}
-     */
-    private static _createContext;
-    /**
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
-     * @param {number} [priority]
-     * @param {ManaDecorator} [sanitizer]
-     * @param {boolean} [mute = false]
+     * @param {ManaExpressionDirectiveOptions} [options]
      */
-    constructor(tab: `{${string}`, cap: `${string}}`, priority?: number, sanitizer?: ManaDecorator, mute?: boolean);
+    constructor(tab: `{${string}`, cap: `${string}}`, { priority, sanitizer, mute }?: ManaExpressionDirectiveOptions);
     /**
      * @private
      * @readonly
@@ -55,5 +44,5 @@ import type { ManaTemplate } from '#mana';
 import type { ManaExpressionToken } from '#~';
 import type { ManaExpressionContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
-import type { ManaDecorator } from '#~';
+import type { ManaExpressionDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

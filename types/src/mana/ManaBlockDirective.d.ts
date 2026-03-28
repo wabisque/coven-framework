@@ -24,28 +24,10 @@ export default class ManaBlockDirective extends ManaDirective {
         BODY: FiniteAutomatonTransition<ManaBlockContext, string>;
     };
     /**
-     * @private
-     * @param {ManaTemplate} template
      * @param {string} tab
-     * @param {string} cap
-     * @param {boolean} embedded
-     * @param {RegExp} breakpoint
-     * @param {number} start
-     * @param {ManaBlockDirective[]} directives
-     * @param {boolean} parameterized
-     * @param {boolean} labelled
-     * @param {ManaBlockDirective[]} [scope]
-     * @returns {ManaBlockContext}
+     * @param {ManaBlockDirectiveOptions} [options = {}]
      */
-    private static _createContext;
-    /**
-     * @param {string} tab
-     * @param {number} [priority]
-     * @param {string} [format = '{l}{h}{p}']
-     * @param {boolean} [embedded = false]
-     * @param {ManaBlockDirective[]} [directives = []]
-     */
-    constructor(tab: string, priority?: number, format?: string, embedded?: boolean, directives?: ManaBlockDirective[]);
+    constructor(tab: string, options?: ManaBlockDirectiveOptions);
     /**
      * @private
      * @readonly
@@ -93,11 +75,10 @@ export default class ManaBlockDirective extends ManaDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {number} start
-     * @param {RegExp?} [breakpoint = null]
-     * @param {ManaBlockDirective[]} [scope]
+     * @param {ManaTokenizerOptions} [options = {}]
      * @returns {ManaBlockToken?}
      */
-    override engage(template: ManaTemplate, start: number, breakpoint?: RegExp | null, scope?: ManaBlockDirective[]): ManaBlockToken | null;
+    override engage(template: ManaTemplate, start: number, options?: ManaTokenizerOptions): ManaBlockToken | null;
     /**
      * @private
      * @param {string} format
@@ -114,7 +95,9 @@ export default class ManaBlockDirective extends ManaDirective {
 }
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';
+import type { ManaTokenizerOptions } from '#~';
 import type { ManaBlockToken } from '#~';
 import type { ManaBlockContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
+import type { ManaBlockDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaBlockDirective.d.ts.map

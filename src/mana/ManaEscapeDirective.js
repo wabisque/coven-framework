@@ -1,5 +1,5 @@
 /**
- * @import { ManaPlainToken } from '#~';
+ * @import { ManaEscapeDirectiveOptions, ManaPlainToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -7,11 +7,12 @@ import { ManaDirective } from '#mana';
 
 export default class ManaEscapeDirective extends ManaDirective {
   /**
-   * @param {string} [tab = '']
-   * @param {number} [priority]
+   * @param {ManaEscapeDirectiveOptions} [options = {}]
    */
-  constructor(tab = '', priority = undefined) {
-    super(`@${tab}`, undefined, priority);
+  constructor(options = {}) {
+    let { tab = '', priority } = options;
+
+    super(`@${tab}`, { priority });
   }
 
   /**

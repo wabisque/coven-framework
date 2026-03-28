@@ -1,6 +1,6 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { HttpStatusCode } from '#~';
+ * @import { HttpStatusCode, ResponseOptions } from '#~';
  */
 
 export default class Response {
@@ -22,10 +22,11 @@ export default class Response {
 
   /**
    * @param {Buffer} [body = Buffer.alloc(0)]
-   * @param {HttpStatusCode} [status = 200]
-   * @param {OutgoingHttpHeaders} [headers = {}]
+   * @param {ResponseOptions} [options = {}]
    */
-  constructor(body = Buffer.alloc(0), status = 200, headers = {}) {
+  constructor(body = Buffer.alloc(0), options = {}) {
+    let { status = 200, headers = {} } = options;
+
     this.body = body;
     this.status = status;
     this.headers = headers;

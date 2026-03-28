@@ -1,14 +1,13 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { HttpStatusCode } from '#~';
+ * @import { HttpStatusCode, ResponseOptions } from '#~';
  */
 export default class Response {
     /**
      * @param {Buffer} [body = Buffer.alloc(0)]
-     * @param {HttpStatusCode} [status = 200]
-     * @param {OutgoingHttpHeaders} [headers = {}]
+     * @param {ResponseOptions} [options = {}]
      */
-    constructor(body?: Buffer, status?: HttpStatusCode, headers?: OutgoingHttpHeaders);
+    constructor(body?: Buffer, options?: ResponseOptions);
     /**
      * @readonly
      * @type {Buffer}
@@ -27,4 +26,5 @@ export default class Response {
 }
 import type { OutgoingHttpHeaders } from 'node:http';
 import type { HttpStatusCode } from '#~';
+import type { ResponseOptions } from '#~';
 //# sourceMappingURL=Response.d.ts.map

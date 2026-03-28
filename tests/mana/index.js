@@ -11,38 +11,35 @@ import { encodeHtmlEntities } from '#util';
 const engine = new ManaEngine(new URL('views/', import.meta.url).href);
 
 engine.extend(
-  new ManaEscapeDirective(undefined, -1),
-
-  new ManaExpressionDirective('{{--', '--}}', -1, undefined, true),
-  new ManaExpressionDirective('{{', '}}', -1, encodeHtmlEntities),
+  // ESCAPE
+  new ManaEscapeDirective({ priority: -1 }),
+  // EXPRESSION
+  new ManaExpressionDirective('{{--', '--}}', { priority: -1, mute: true }),
+  new ManaExpressionDirective('{{', '}}', { priority: -1, sanitizer: encodeHtmlEntities }),
   new ManaExpressionDirective('{!!', '!!}'),
-
-  new ManaPhraseDirective('break', -1),
-  new ManaPhraseDirective('continue', -1),
-
-  new ManaBlockDirective(
-    'if',
-    -1,
-    undefined,
-    undefined,
-    [
-      new ManaBlockDirective('elseif', -1, '{h:else if}{p}'),
-      new ManaBlockDirective('else', -1, '{h}'),
+  // PHRASE
+  new ManaPhraseDirective('break', { priority: -1 }),
+  new ManaPhraseDirective('continue', { priority: -1 }),
+  // BLOCK
+  new ManaBlockDirective('if', {
+    priority: -1,
+    directives: [
+      new ManaBlockDirective('elseif', { priority: -1, format: '{h:else if}{p}' }),
+      new ManaBlockDirective('else', { priority: -1, format: '{h}' }),
     ],
-  ),
-  new ManaBlockDirective(
-    'switch',
-    -1,
-    '{l}{h}{p}',
-    true,
-    [
-      new ManaBlockDirective('case', -1, '{h}{p^}{c}'),
-      new ManaBlockDirective('default', -1, '{h}{c}'),
+  }),
+  new ManaBlockDirective('switch', {
+    priority: -1,
+    format: '{l}{h}{p}',
+    embedded: true,
+    directives: [
+      new ManaBlockDirective('case', { priority: -1, format: '{h}{p^}{c}' }),
+      new ManaBlockDirective('default', { priority: -1, format: '{h}{c}' }),
     ],
-  ),
-  new ManaBlockDirective('for', -1, '{l}{h}{p}'),
-  new ManaBlockDirective('while', -1, '{l}{h}{p}'),
-  new ManaBlockDirective('dowhile', -1, '{l}{h:do}|{t:while}{p}'),
+  }),
+  new ManaBlockDirective('for', { priority: -1, format: '{l}{h}{p}' }),
+  new ManaBlockDirective('while', { priority: -1, format: '{l}{h}{p}' }),
+  new ManaBlockDirective('dowhile', { priority: -1, format: '{l}{h:do}|{t:while}{p}' }),
 );
 engine.provide({
   $convert: (value) => stringify(value),

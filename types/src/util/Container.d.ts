@@ -31,12 +31,12 @@ export default class Container {
      *
      * @overload
      * @param {TAbstract} abstract
-     * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} concrete
+     * @param {ContainerBindingFactory<this, TValue> | TAbstract} concrete
      * @param {boolean} [shared = false]
      * @returns {void}
      *
      * @param {TAbstract} abstract
-     * @param  {*[]} args
+     * @param  {[concrete?: boolean | ContainerBindingFactory<this, TValue> | TAbstract, shared?: boolean]} args
      * @returns {void}
      */
     bind<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, shared?: boolean | undefined): void;
@@ -51,15 +51,15 @@ export default class Container {
      *
      * @overload
      * @param {TAbstract} abstract
-     * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} concrete
+     * @param {ContainerBindingFactory<this, TValue> | TAbstract} concrete
      * @param {boolean} [shared = false]
      * @returns {void}
      *
      * @param {TAbstract} abstract
-     * @param  {*[]} args
+     * @param  {[concrete?: boolean | ContainerBindingFactory<this, TValue> | TAbstract, shared?: boolean]} args
      * @returns {void}
      */
-    bind<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, concrete: ContainerBindingFactory<this, TValue> | (TAbstract), shared?: boolean | undefined): void;
+    bind<TAbstract extends new (...args: any[]) => any = any, TValue extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, concrete: ContainerBindingFactory<this, TValue> | TAbstract, shared?: boolean | undefined): void;
     /**
      * @template {new (...args: *[]) => *} [TAbstract = *]
      *

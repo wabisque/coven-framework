@@ -1,6 +1,6 @@
 /**
  * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { ErrorTraceEntry, HttpStatusCode } from '#~';
+ * @import { ErrorTraceEntry, HttpStatusCode, ManaTemplateOptions, ResponseOptions } from '#~';
  * @import { Configuration } from '#config';
  * @import { Application } from '#core';
  * @import { Environment } from '#env';
@@ -31,17 +31,18 @@ export function app() {
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {*}
  */
-export function config(key = undefined, fallback = undefined) {
+export function config(...args) {
   const config = getConfig();
 
-  if (key == null)
+  if (!args.length)
     return config;
 
-  return config.get(key, fallback);
+  let [key, fallback] = args;
+
+  return config.get(/** @type {string} */(key), fallback);
 }
 
 /**
@@ -53,16 +54,18 @@ export function config(key = undefined, fallback = undefined) {
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {*}
  */
-export function env(key = undefined, fallback = undefined) {
+export function env(...args) {
   const env = getEnv();
 
-  if (key == null) return env;
+  if (!args?.length)
+    return env;
 
-  return env.get(key, fallback);
+  let [key, fallback] = args;
+
+  return env.get(/** @type {string} */(key), fallback);
 }
 
 /**
@@ -74,61 +77,60 @@ export function env(key = undefined, fallback = undefined) {
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {Request}
  */
-export function request(key = undefined, fallback = undefined) {
+export function request(...args) {
   const response = getRequest();
 
-  if (key == null)
+  if (!args.length)
     return response;
 
-  return response.get(key, fallback);
+  let [key, fallback] = args;
+
+  return response.get(/** @type {string} */(key), fallback);
 }
 
 /**
  * @overload
- * @param {Buffer} [body]
- * @param {HttpStatusCode} [status]
- * @param {OutgoingHttpHeaders} [headers]
+ * @returns {typeof ResponseFacade}
+ * 
+ * @overload
+ * @param {string | Buffer} [body]
+ * @param {ResponseOptions} [options]
  * @returns {Response}
  *
- * @overload
- * @returns {typeof ResponseFacade}
- *
- * @param {*[]} args
+ * @param {[data?: string | Buffer, options?: ResponseOptions]} args
  * @returns {Response | typeof ResponseFacade}
  */
 export function response(...args) {
   if (!args.length)
     return ResponseFacade;
 
-  return ResponseFacade.raw(.../** @type {Parameters<typeof ResponseFacade.raw>} */ (args));
+  let [data, options] = args;
+
+  return ResponseFacade.raw(/** @type {string | Buffer} */(data), options);
 }
 
 /**
  * @overload
- * @param {string} path
- * @param {Record<string, *>} [data]
- * @returns {ManaView}
- *
- * @overload
- * @param {string} template
- * @param {Record<string, *> | undefined} data
- * @param {true} raw
- * @returns {ManaView}
- *
- * @overload
  * @returns {typeof ViewFacade}
+ * 
+ * @overload
+ * @param {string} target
+ * @param {ManaTemplateOptions} [options]
+ * @returns {ManaView}
  *
- * @param {*[]} args
+ * @param {[target?: string, options?: ManaTemplateOptions]} args
  * @returns {ManaView | typeof ViewFacade}
  */
 export function view(...args) {
-  if (!args.length) return ViewFacade;
+  if (!args.length)
+    return ViewFacade;
 
-  return ViewFacade.render(.../** @type {Parameters<typeof ViewFacade.render>} */ (args));
+  let [target, options] = args;
+
+  return ViewFacade.render(/** @type {string} */(target), options);
 }
 
 /**

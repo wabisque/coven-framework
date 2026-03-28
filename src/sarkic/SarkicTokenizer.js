@@ -273,23 +273,6 @@ export default class SarkicTokenizer {
 
   /**
    * @private
-   * @returns {SarkicContext}
-   */
-  static _createContext() {
-    return {
-      type: 'LITERAL',
-      tokens: [],
-      index: 0,
-      braces: '',
-      source: '',
-      value: '',
-      regexp: '',
-      optional: false,
-    };
-  }
-
-  /**
-   * @private
    * @readonly
    * @type {FiniteAutomaton<SarkicContext, string>}
    */
@@ -307,7 +290,21 @@ export default class SarkicTokenizer {
   constructor(signature) {
     this._signature = signature;
 
-    this._automaton = new FiniteAutomaton(new.target._createContext(), new.target._TRANSITIONS, 'LITERAL', ['END']);
+    this._automaton = new FiniteAutomaton(
+      {
+        type: 'LITERAL',
+        tokens: [],
+        index: 0,
+        braces: '',
+        source: '',
+        value: '',
+        regexp: '',
+        optional: false,
+      },
+      new.target._TRANSITIONS,
+      'LITERAL',
+      ['END'],
+    );
   }
 
   /**

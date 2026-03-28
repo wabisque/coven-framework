@@ -12,26 +12,34 @@ export default class ViewProvider extends Provider {
 
     engine.extend(
       // ESCAPE
-      new ManaEscapeDirective(undefined, -1),
+      new ManaEscapeDirective({ priority: -1 }),
       // EXPRESSION
-      new ManaExpressionDirective('{{--', '--}}', -1, undefined, true),
-      new ManaExpressionDirective('{{', '}}', -1, encodeHtmlEntities),
+      new ManaExpressionDirective('{{--', '--}}', { priority: -1, mute: true }),
+      new ManaExpressionDirective('{{', '}}', { priority: -1, sanitizer: encodeHtmlEntities }),
       new ManaExpressionDirective('{!!', '!!}'),
       // PHRASE
-      new ManaPhraseDirective('break', -1),
-      new ManaPhraseDirective('continue', -1),
+      new ManaPhraseDirective('break', { priority: -1 }),
+      new ManaPhraseDirective('continue', { priority: -1 }),
       // BLOCK
-      new ManaBlockDirective('if', -1, undefined, undefined, [
-        new ManaBlockDirective('elseif', -1, '{h:else if}{p}'),
-        new ManaBlockDirective('else', -1, '{h}'),
-      ]),
-      new ManaBlockDirective('switch', -1, '{l}{h}{p}', true, [
-        new ManaBlockDirective('case', -1, '{h}{p^}{c}'),
-        new ManaBlockDirective('default', -1, '{h}{c}'),
-      ]),
-      new ManaBlockDirective('for', -1, '{l}{h}{p}'),
-      new ManaBlockDirective('while', -1, '{l}{h}{p}'),
-      new ManaBlockDirective('dowhile', -1, '{l}{h:do}|{t:while}{p}'),
+      new ManaBlockDirective('if', {
+        priority: -1,
+        directives: [
+          new ManaBlockDirective('elseif', { priority: -1, format: '{h:else if}{p}' }),
+          new ManaBlockDirective('else', { priority: -1, format: '{h}' }),
+        ],
+      }),
+      new ManaBlockDirective('switch', {
+        priority: -1,
+        format: '{l}{h}{p}',
+        embedded: true,
+        directives: [
+          new ManaBlockDirective('case', { priority: -1, format: '{h}{p^}{c}' }),
+          new ManaBlockDirective('default', { priority: -1, format: '{h}{c}' }),
+        ],
+      }),
+      new ManaBlockDirective('for', { priority: -1, format: '{l}{h}{p}' }),
+      new ManaBlockDirective('while', { priority: -1, format: '{l}{h}{p}' }),
+      new ManaBlockDirective('dowhile', { priority: -1, format: '{l}{h:do}|{t:while}{p}' }),
     );
   }
 

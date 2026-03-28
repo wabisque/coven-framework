@@ -11,8 +11,7 @@ export function app(): Application;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {*}
  */
 export function config(): Configuration;
@@ -25,8 +24,7 @@ export function config(): Configuration;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {*}
  */
 export function config(key: string, fallback?: any): any;
@@ -39,8 +37,7 @@ export function config(key: string, fallback?: any): any;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {*}
  */
 export function env(): Environment;
@@ -53,8 +50,7 @@ export function env(): Environment;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {*}
  */
 export function env(key: string, fallback?: any): any;
@@ -67,8 +63,7 @@ export function env(key: string, fallback?: any): any;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {Request}
  */
 export function request(): Request;
@@ -81,96 +76,62 @@ export function request(): Request;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {string} [key]
- * @param {*} [fallback]
+ * @param {[key?: string, fallback?: *]} args
  * @returns {Request}
  */
 export function request(key: string, fallback?: any): any;
 /**
  * @overload
- * @param {Buffer} [body]
- * @param {HttpStatusCode} [status]
- * @param {OutgoingHttpHeaders} [headers]
- * @returns {Response}
- *
- * @overload
  * @returns {typeof ResponseFacade}
  *
- * @param {*[]} args
- * @returns {Response | typeof ResponseFacade}
- */
-export function response(body?: Buffer<ArrayBufferLike> | undefined, status?: HttpStatusCode | undefined, headers?: OutgoingHttpHeaders | undefined): Response;
-/**
  * @overload
- * @param {Buffer} [body]
- * @param {HttpStatusCode} [status]
- * @param {OutgoingHttpHeaders} [headers]
+ * @param {string | Buffer} [body]
+ * @param {ResponseOptions} [options]
  * @returns {Response}
  *
- * @overload
- * @returns {typeof ResponseFacade}
- *
- * @param {*[]} args
+ * @param {[data?: string | Buffer, options?: ResponseOptions]} args
  * @returns {Response | typeof ResponseFacade}
  */
 export function response(): typeof ResponseFacade;
 /**
  * @overload
- * @param {string} path
- * @param {Record<string, *>} [data]
- * @returns {ManaView}
+ * @returns {typeof ResponseFacade}
  *
  * @overload
- * @param {string} template
- * @param {Record<string, *> | undefined} data
- * @param {true} raw
- * @returns {ManaView}
+ * @param {string | Buffer} [body]
+ * @param {ResponseOptions} [options]
+ * @returns {Response}
  *
- * @overload
- * @returns {typeof ViewFacade}
- *
- * @param {*[]} args
- * @returns {ManaView | typeof ViewFacade}
+ * @param {[data?: string | Buffer, options?: ResponseOptions]} args
+ * @returns {Response | typeof ResponseFacade}
  */
-export function view(path: string, data?: Record<string, any> | undefined): ManaView;
+export function response(body?: string | Buffer<ArrayBufferLike> | undefined, options?: ResponseOptions | undefined): Response;
 /**
  * @overload
- * @param {string} path
- * @param {Record<string, *>} [data]
- * @returns {ManaView}
- *
- * @overload
- * @param {string} template
- * @param {Record<string, *> | undefined} data
- * @param {true} raw
- * @returns {ManaView}
- *
- * @overload
  * @returns {typeof ViewFacade}
  *
- * @param {*[]} args
- * @returns {ManaView | typeof ViewFacade}
- */
-export function view(template: string, data: Record<string, any> | undefined, raw: true): ManaView;
-/**
  * @overload
- * @param {string} path
- * @param {Record<string, *>} [data]
+ * @param {string} target
+ * @param {ManaTemplateOptions} [options]
  * @returns {ManaView}
  *
- * @overload
- * @param {string} template
- * @param {Record<string, *> | undefined} data
- * @param {true} raw
- * @returns {ManaView}
- *
- * @overload
- * @returns {typeof ViewFacade}
- *
- * @param {*[]} args
+ * @param {[target?: string, options?: ManaTemplateOptions]} args
  * @returns {ManaView | typeof ViewFacade}
  */
 export function view(): typeof ViewFacade;
+/**
+ * @overload
+ * @returns {typeof ViewFacade}
+ *
+ * @overload
+ * @param {string} target
+ * @param {ManaTemplateOptions} [options]
+ * @returns {ManaView}
+ *
+ * @param {[target?: string, options?: ManaTemplateOptions]} args
+ * @returns {ManaView | typeof ViewFacade}
+ */
+export function view(target: string, options?: ManaTemplateOptions | undefined): ManaView;
 /**
  * @template {*} [TValue = *]
  *
@@ -202,11 +163,11 @@ import type { Application } from '#core';
 import type { Configuration } from '#config';
 import type { Environment } from '#env';
 import type { Request } from '#request';
-import type { HttpStatusCode } from '#~';
-import type { OutgoingHttpHeaders } from 'node:http';
-import type { Response } from '#response';
 import { ResponseFacade } from '#facade';
-import type { ManaView } from '#mana';
+import type { ResponseOptions } from '#~';
+import type { Response } from '#response';
 import { ViewFacade } from '#facade';
+import type { ManaTemplateOptions } from '#~';
+import type { ManaView } from '#mana';
 import type { ErrorTraceEntry } from '#~';
 //# sourceMappingURL=helpers.d.ts.map

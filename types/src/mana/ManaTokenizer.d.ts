@@ -1,16 +1,14 @@
 /**
- * @import { ManaToken } from '#~';
+ * @import { ManaToken, ManaTokenizerOptions } from '#~';
  * @import { ManaBlockDirective, ManaTemplate } from '#mana';
  */
 export default class ManaTokenizer {
     /**
      * @param {ManaTemplate} template
      * @param {number} [start = 0]
-     * @param {RegExp?} [breakpoint = null]
-     * @param {ManaBlockDirective[]} [scope]
-     * @param {boolean} [bail = false]
+     * @param {ManaTokenizerOptions} [options = {}]
      */
-    constructor(template: ManaTemplate, start?: number, breakpoint?: RegExp | null, scope?: ManaBlockDirective[], bail?: boolean);
+    constructor(template: ManaTemplate, start?: number, options?: ManaTokenizerOptions);
     /**
      * @private
      * @readonly
@@ -72,5 +70,5 @@ export default class ManaTokenizer {
 }
 import type { ManaToken } from '#~';
 import type { ManaTemplate } from '#mana';
-import type { ManaBlockDirective } from '#mana';
+import type { ManaTokenizerOptions } from '#~';
 //# sourceMappingURL=ManaTokenizer.d.ts.map

@@ -1,82 +1,10 @@
 export default class ManaTemplate {
     /**
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} name
-     * @param {Record<string, *>} [data = {}]
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {Record<string, *> | undefined} data
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
      * @param {ManaEngine} engine
      * @param {string} target
-     * @param {Record<string, *> | true} [data]
-     * @param {boolean} [raw]
+     * @param {ManaTemplateOptions} [options]
      */
-    constructor(engine: ManaEngine, name: string, data?: Record<string, any> | undefined);
-    /**
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} name
-     * @param {Record<string, *>} [data = {}]
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {Record<string, *> | undefined} data
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @param {ManaEngine} engine
-     * @param {string} target
-     * @param {Record<string, *> | true} [data]
-     * @param {boolean} [raw]
-     */
-    constructor(engine: ManaEngine, source: string, raw: true);
-    /**
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} name
-     * @param {Record<string, *>} [data = {}]
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @overload
-     * @param {ManaEngine} engine
-     * @param {string} source
-     * @param {Record<string, *> | undefined} data
-     * @param {true} raw
-     * @returns {ManaTemplate}
-     *
-     * @param {ManaEngine} engine
-     * @param {string} target
-     * @param {Record<string, *> | true} [data]
-     * @param {boolean} [raw]
-     */
-    constructor(engine: ManaEngine, source: string, data: Record<string, any> | undefined, raw: true);
+    constructor(engine: ManaEngine, target: string, { data, raw }?: ManaTemplateOptions);
     /**
      * @readonly
      * @type {Record<string, *>}
@@ -187,59 +115,28 @@ export default class ManaTemplate {
     render(): ManaView;
     /**
      * @param {number} [start = 0]
-     * @param {RegExp?} [breakpoint = null]
-     * @param {ManaBlockDirective[]} [scope]
-     * @param {boolean} [bail = false]
+     * @param {ManaTokenizerOptions} [options]
      */
-    tokenize(start?: number, breakpoint?: RegExp | null, scope?: ManaBlockDirective[], bail?: boolean): ManaToken[];
+    tokenize(start?: number, options?: ManaTokenizerOptions): ManaToken[];
     /**
      * @param {number} index
-     * @param {RegExp?} [breakpoint]
-     * @param {ManaBlockDirective[]} [scope]
+     * @param {ManaTokenizerOptions} [options = {}]
      * @returns {ManaToken?}
      */
-    sample(index: number, breakpoint?: RegExp | null, scope?: ManaBlockDirective[]): ManaToken | null;
+    sample(index: number, options?: ManaTokenizerOptions): ManaToken | null;
     /**
-     * @overload
      * @param {number} index
-     * @returns {ManaToken?}
-     *
-     * @overload
-     * @param {number} index
-     * @param {ManaBlockDirective[]} scope
-     * @param {RegExp?} [breakpoint]
-     * @returns {ManaBlockToken?}
-     *
-     * @param {number} index
-     * @param {ManaBlockDirective[]} [scope]
-     * @param {RegExp?} [breakpoint]
+     * @param {ManaTokenizerOptions} [options = {}]
      * @returns {ManaToken?}
      */
-    _escavate(index: number): ManaToken | null;
-    /**
-     * @overload
-     * @param {number} index
-     * @returns {ManaToken?}
-     *
-     * @overload
-     * @param {number} index
-     * @param {ManaBlockDirective[]} scope
-     * @param {RegExp?} [breakpoint]
-     * @returns {ManaBlockToken?}
-     *
-     * @param {number} index
-     * @param {ManaBlockDirective[]} [scope]
-     * @param {RegExp?} [breakpoint]
-     * @returns {ManaToken?}
-     */
-    _escavate(index: number, scope: ManaBlockDirective[], breakpoint?: RegExp | null | undefined): ManaBlockToken | null;
+    _escavate(index: number, options?: ManaTokenizerOptions): ManaToken | null;
 }
 import type { ManaToken } from '#~';
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
 import type { ManaPosition } from '#~';
 import { ManaView } from '#mana';
-import type { ManaBlockDirective } from '#mana';
-import type { ManaBlockToken } from '#~';
+import type { ManaTokenizerOptions } from '#~';
 import type { ManaEngine } from '#mana';
+import type { ManaTemplateOptions } from '#~';
 //# sourceMappingURL=ManaTemplate.d.ts.map

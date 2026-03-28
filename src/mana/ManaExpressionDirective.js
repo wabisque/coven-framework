@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaDecorator, ManaExpressionContext, ManaExpressionToken } from '#~';
+ * @import { FiniteAutomatonTransition, ManaDecorator, ManaExpressionContext, ManaExpressionDirectiveOptions, ManaExpressionToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -85,27 +85,6 @@ export default class ManaExpressionDirective extends ManaDirective {
 
   /**
    * @private
-   * @param {ManaTemplate} template
-   * @param {string} tab
-   * @param {string} cap
-   * @param {number} start
-   * @returns {ManaExpressionContext}
-   */
-  static _createContext(template, tab, cap, start) {
-    return {
-      template,
-      tab,
-      cap,
-      start,
-      index: start + tab.length,
-      braces: '',
-      body: '',
-      end: '',
-    };
-  }
-
-  /**
-   * @private
    * @readonly
    * @type {boolean}
    */
@@ -120,15 +99,13 @@ export default class ManaExpressionDirective extends ManaDirective {
   /**
    * @param {`{${string}`} tab
    * @param {`${string}}`} cap
-   * @param {number} [priority]
-   * @param {ManaDecorator} [sanitizer]
-   * @param {boolean} [mute = false]
+   * @param {ManaExpressionDirectiveOptions} [options]
    */
-  constructor(tab, cap, priority = 0, sanitizer = undefined, mute = false) {
+  constructor(tab, cap, { priority, sanitizer, mute = false } = {}) {
     if (!cap)
       throw new TypeError('Cap cannot be an empty string.');
 
-    super(tab, cap, priority);
+    super(tab, { cap, priority });
 
     this._sanitizer = sanitizer;
     this._mute = mute;
@@ -144,10 +121,18 @@ export default class ManaExpressionDirective extends ManaDirective {
     if (!this.test(template, start))
       return null;
 
-    const ctor = /** @type {typeof ManaExpressionDirective} */(this.constructor);
     const automaton = new FiniteAutomaton(
-      ctor._createContext(template, this.tab, this.cap, start),
-      ctor.TRANSITIONS,
+      {
+        template,
+        tab: this.tab,
+        cap: this.cap,
+        start,
+        index: start + this.tab.length,
+        braces: '',
+        body: '',
+        end: '',
+      },
+      /** @type {typeof ManaExpressionDirective} */(this.constructor).TRANSITIONS,
       'EXPRESSION',
       ['END'],
     );

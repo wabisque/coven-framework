@@ -32,11 +32,6 @@ export default class EnviromentTokenizer {
      */
     private static _converge;
     /**
-     * @private
-     * @returns {EnvironmentContext}
-     */
-    private static _context;
-    /**
      * @param {string} value
      */
     constructor(value: string);

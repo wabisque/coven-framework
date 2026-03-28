@@ -1,4 +1,5 @@
 /**
+ * @import { ManaTemplateOptions } from '#~';
  * @import { ManaView } from '#mana';
  */
 
@@ -16,33 +17,11 @@ export default class ViewFacade {
   }
 
   /**
-   * @overload
-   * @param {string} name
-   * @param {Record<string, *>} [data = {}]
-   * @returns {ManaView}
-   *
-   * @overload
-   * @param {string} source
-   * @param {true} raw
-   * @returns {ManaView}
-   *
-   * @overload
-   * @param {string} source
-   * @param {Record<string, *> | undefined} data
-   * @param {true} raw
-   * @returns {ManaView}
-   *
    * @param {string} target
-   * @param {Record<string, *> | true} [data]
-   * @param {boolean} [raw = false]
+   * @param {ManaTemplateOptions} [options]
    * @returns {ManaView}
    */
-  static render(target, data = {}, raw = false) {
-    raw = data === true || raw;
-    data = data === true ? {} : data;
-
-    const template = raw ? this._view.template(target, data, raw) : this._view.template(target, data);
-
-    return template.render();
+  static render(target, options = undefined) {
+    return this._view.template(target, options).render();
   }
 }

@@ -1,5 +1,5 @@
 /**
- * @import { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
+ * @import { HttpMethod, MiddlewareAssignable, RouteAction, RouteOptions } from '#~';
  */
 
 import { SarkicParser } from '#sarkic';
@@ -64,11 +64,11 @@ export default class Route {
    * @param {'*' | HttpMethod[]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
-   * @param {MiddlewareAssignable[]} [middleware = []]
-   * @param {string?} [name = null]
-   * @param {number} [priority = 0]
+   * @param {RouteOptions} [options = {}]
    */
-  constructor(methods, signature, action, middleware = [], name = null, priority = 0) {
+  constructor(methods, signature, action, options = {}) {
+    let { middleware = [], name = null, priority = 0 } = options;
+
     if (Array.isArray(methods) && !methods.length)
       throw new TypeError('At least one HTTP method must be specified.');
 

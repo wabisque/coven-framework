@@ -230,22 +230,6 @@ export default class EnviromentTokenizer {
 
   /**
    * @private
-   * @returns {EnvironmentContext}
-   */
-  static _context() {
-    return {
-      type: 'LITERAL',
-      value: '',
-      source: '',
-      fallback: '',
-      direction: null,
-      force: false,
-      tokens: [],
-    };
-  }
-
-  /**
-   * @private
    * @readonly
    * @type {FiniteAutomaton<EnvironmentContext, string>}
    */
@@ -263,7 +247,20 @@ export default class EnviromentTokenizer {
   constructor(value) {
     this._value = value;
 
-    this._automaton = new FiniteAutomaton(new.target._context(), new.target._TRANSITIONS, 'LITERAL', ['END']);
+    this._automaton = new FiniteAutomaton(
+      {
+        type: 'LITERAL',
+        value: '',
+        source: '',
+        fallback: '',
+        direction: null,
+        force: false,
+        tokens: [],
+      },
+      new.target._TRANSITIONS,
+      'LITERAL',
+      ['END']
+    );
   }
 
   /**

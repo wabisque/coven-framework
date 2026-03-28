@@ -1,9 +1,8 @@
 export default class ManaEscapeDirective extends ManaDirective {
     /**
-     * @param {string} [tab = '']
-     * @param {number} [priority]
+     * @param {ManaEscapeDirectiveOptions} [options = {}]
      */
-    constructor(tab?: string, priority?: number);
+    constructor(options?: ManaEscapeDirectiveOptions);
     /**
      * @override
      * @param {ManaTemplate} template
@@ -15,4 +14,5 @@ export default class ManaEscapeDirective extends ManaDirective {
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';
 import type { ManaPlainToken } from '#~';
+import type { ManaEscapeDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaEscapeDirective.d.ts.map

@@ -42,10 +42,10 @@ export default class Router {
      *
      * @overload
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} [middleware]
+     * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
      * @returns {void}
      */
     fallback<TController extends Object = any>(builder: RouteFallbackBuilder<TController>): void;
@@ -58,13 +58,13 @@ export default class Router {
      *
      * @overload
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} [middleware]
+     * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
      * @returns {void}
      */
-    fallback<TController extends Object = any>(action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined): void;
+    fallback<TController extends Object = any>(action: RouteAction<TController>, options?: RouteOptions | undefined): void;
     /**
      * @param {RouteGroup} group
      * @param {RouteGroupCallback} callback
@@ -87,12 +87,10 @@ export default class Router {
      * @param {'*' | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} [middleware]
-     * @param {string} [name]
-     * @param {number} [priority]
+     * @param {RouteOptions} [options]
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[target: RouteBuilder | '*' | HttpMethod[], signature?: string, action?: RouteAction, options?: RouteOptions]} args
      * @returns {void}
      */
     register<TController extends Object = any>(builder: RouteBuilder<TController>): void;
@@ -107,15 +105,13 @@ export default class Router {
      * @param {'*' | HttpMethod[]} methods
      * @param {string} signature
      * @param {RouteAction<TController>} action
-     * @param {MiddlewareAssignable[]} [middleware]
-     * @param {string} [name]
-     * @param {number} [priority]
+     * @param {RouteOptions} [options]
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[target: RouteBuilder | '*' | HttpMethod[], signature?: string, action?: RouteAction, options?: RouteOptions]} args
      * @returns {void}
      */
-    register<TController extends Object = any>(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>, middleware?: MiddlewareAssignable[] | undefined, name?: string | undefined, priority?: number | undefined): void;
+    register<TController extends Object = any>(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>, options?: RouteOptions | undefined): void;
     _resolve(): void;
     /**
      * @private
@@ -125,8 +121,8 @@ export default class Router {
     private _sanitizeMiddleware;
     /**
      * @private
-     * @param {string} [name]
-     * @return {string | undefined}
+     * @param {string?} [name]
+     * @return {string | null}
      */
     private _sanitizeName;
     /**
@@ -138,7 +134,7 @@ export default class Router {
 }
 import { RouteFallbackBuilder } from '#routing';
 import type { RouteAction } from '#~';
-import type { MiddlewareAssignable } from '#~';
+import type { RouteOptions } from '#~';
 import type { RouteGroup } from '#~';
 import type { RouteGroupCallback } from '#~';
 import type { HttpMethod } from '#~';

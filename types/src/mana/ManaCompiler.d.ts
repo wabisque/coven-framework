@@ -1,9 +1,10 @@
 export default class ManaCompiler {
     /**
+     * @private
      * @readonly
      * @type {CreateContextOptions}
      */
-    static readonly CONTEXT_OPTIONS: CreateContextOptions;
+    private static readonly _CONTEXT_OPTIONS;
     /**
      *
      * @param {ManaTemplate} template
@@ -38,7 +39,6 @@ export default class ManaCompiler {
     compile(): ManaRenderFunction;
 }
 import type { ManaRenderFunction } from '#~';
-import type { CreateContextOptions } from 'node:vm';
 import type { ManaTemplate } from '#mana';
 import type { ManaAssembly } from '#~';
 //# sourceMappingURL=ManaCompiler.d.ts.map

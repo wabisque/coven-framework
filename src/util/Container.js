@@ -39,20 +39,20 @@ export default class Container {
    *
    * @overload
    * @param {TAbstract} abstract
-   * @param {ContainerBindingFactory<this, TValue> | (TAbstract)} concrete
+   * @param {ContainerBindingFactory<this, TValue> | TAbstract} concrete
    * @param {boolean} [shared = false]
    * @returns {void}
    *
    * @param {TAbstract} abstract
-   * @param  {*[]} args
+   * @param  {[concrete?: boolean | ContainerBindingFactory<this, TValue> | TAbstract, shared?: boolean]} args
    * @returns {void}
    */
   bind(abstract, ...args) {
     if (this._bindings.has(abstract))
       throw new Error(`Cannot bind "${abstract.name}". Binding already exists.`);
 
-    const concrete = typeof args[0] == 'function' ? args[0] : abstract;
-    const shared = (typeof args[0] == 'function' ? args[1] : args[0]) ?? false;
+    let concrete = typeof args[0] == 'function' ? args[0] : abstract;
+    let shared = (typeof args[0] == 'function' ? args[1] : args[0]) ?? false;
 
     this._bindings.set(abstract, { concrete, shared });
   }
