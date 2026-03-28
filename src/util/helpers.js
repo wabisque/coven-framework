@@ -128,9 +128,9 @@ export function view(...args) {
   if (!args.length)
     return ViewFacade;
 
-  let [target, options] = args;
+  let [source, options] = args;
 
-  return ViewFacade.render(/** @type {string} */(target), options);
+  return ViewFacade.render(/** @type {string} */(source), options);
 }
 
 /**

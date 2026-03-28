@@ -19,10 +19,10 @@ export default class HttpError extends Error {
   constructor(status, message = STATUS_CODES[status] ?? 'Whoops! Something went wrong.', options = undefined) {
     super(message, options);
 
+    Error.captureStackTrace(this, new.target);
+
     this.status = status;
 
     this.name = new.target.name;
-
-    Error.captureStackTrace(this, new.target);
   }
 }

@@ -45,15 +45,15 @@ export default class ResponseFacade {
   }
 
   /**
-   * @param {string} target
+   * @param {string} source
    * @param {ManaTemplateOptions & ResponseOptions} [options = {}]
    * @returns {ViewResponse}
    */
-  static view(target, options = {}) {
+  static view(source, options = {}) {
     let { data = {}, raw, status, headers } = options;
 
     return new ViewResponse(
-      this._view.template(target, { data, raw }).render(),
+      this._view.template(source, { data, raw }).render(),
       { status, headers },
     );
   }

@@ -111,11 +111,11 @@ export default class ManaEngine {
   }
 
   /**
-   * @param {string} target
+   * @param {string} source
    * @param {import('#~').ManaTemplateOptions} [options]
    * @returns {ManaTemplate}
    */
-  template(target, options = undefined) {
-    return new ManaTemplate(this, target, options);
+  template(source, options = undefined) {
+    return new ManaTemplate(this, source, options);
   }
 }

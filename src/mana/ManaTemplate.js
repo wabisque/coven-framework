@@ -52,19 +52,19 @@ export default class ManaTemplate {
 
   /**
    * @param {ManaEngine} engine
-   * @param {string} target
+   * @param {string} source
    * @param {ManaTemplateOptions} [options]
    */
-  constructor(engine, target, { data = {}, raw = false } = {}) {
+  constructor(engine, source, { data = {}, raw = false } = {}) {
     this._engine = engine;
-    this.name = raw ? null : target;
+    this.name = raw ? null : source;
     this.data = data;
 
     if (this.name) {
       this._url = this._engine.resolve(this.name);
       this.source = readFileSync(this._url, 'utf-8');
     } else
-      this.source = target;
+      this.source = source;
   }
 
   /** 

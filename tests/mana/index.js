@@ -52,7 +52,7 @@ const data = {
   message: 'Hello World!',
 };
 
-const template = engine.template('test', data);
+const template = engine.template('test', { data });
 const view = template.render();
 
 console.log(view.output);

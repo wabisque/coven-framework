@@ -17,11 +17,11 @@ export default class ViewFacade {
   }
 
   /**
-   * @param {string} target
+   * @param {string} source
    * @param {ManaTemplateOptions} [options]
    * @returns {ManaView}
    */
-  static render(target, options = undefined) {
-    return this._view.template(target, options).render();
+  static render(source, options = undefined) {
+    return this._view.template(source, options).render();
   }
 }

@@ -1,10 +1,10 @@
 export default class ManaTemplate {
     /**
      * @param {ManaEngine} engine
-     * @param {string} target
+     * @param {string} source
      * @param {ManaTemplateOptions} [options]
      */
-    constructor(engine: ManaEngine, target: string, { data, raw }?: ManaTemplateOptions);
+    constructor(engine: ManaEngine, source: string, { data, raw }?: ManaTemplateOptions);
     /**
      * @readonly
      * @type {Record<string, *>}

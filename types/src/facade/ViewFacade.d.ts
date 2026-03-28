@@ -6,11 +6,11 @@ export default class ViewFacade {
      */
     private static readonly get _view();
     /**
-     * @param {string} target
+     * @param {string} source
      * @param {ManaTemplateOptions} [options]
      * @returns {ManaView}
      */
-    static render(target: string, options?: ManaTemplateOptions): ManaView;
+    static render(source: string, options?: ManaTemplateOptions): ManaView;
 }
 import type { ManaTemplateOptions } from '#~';
 import type { ManaView } from '#mana';
