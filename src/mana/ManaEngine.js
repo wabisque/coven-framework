@@ -1,4 +1,5 @@
 /**
+ * @import { ManaTemplateOptions } from '#~';
  * @import { ManaDirective } from '#mana';
  */
 
@@ -112,7 +113,7 @@ export default class ManaEngine {
 
   /**
    * @param {string} source
-   * @param {import('#~').ManaTemplateOptions} [options]
+   * @param {ManaTemplateOptions} [options]
    * @returns {ManaTemplate}
    */
   template(source, options = undefined) {

@@ -68,7 +68,7 @@ export default class ManaCompiler {
 
       try {
         const func = /** @type {() => string} */ (compileFunction(this._assembly.code, undefined, {
-          filename: this._template.path ?? undefined,
+          filename: this._template.path,
           parsingContext: createContext(this._data, /** @type {typeof ManaCompiler} */(this.constructor)._CONTEXT_OPTIONS),
           contextExtensions: [createContext(dependencies, /** @type {typeof ManaCompiler} */(this.constructor)._CONTEXT_OPTIONS)],
         }));
@@ -86,14 +86,14 @@ export default class ManaCompiler {
             try {
               return _html ??= func();
             } catch (/** @type {*} */ error) {
-              throw _error = Error.isError(error) && !(error instanceof ManaRuntimeError)
+              throw _error = Error.isError(error)
                 ? new ManaRuntimeError(this._template, this._assembly, error)
                 : error;
             }
           };
         })();
       } catch (/** @type {*} */ error) {
-        throw Error.isError(error) && !(error instanceof ManaRuntimeError)
+        throw Error.isError(error)
           ? new ManaRuntimeError(this._template, this._assembly, error)
           : error;
       }

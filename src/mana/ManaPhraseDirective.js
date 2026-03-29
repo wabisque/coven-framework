@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaCodeSegment, ManaPhraseContext, ManaPhraseDirectiveOptions, ManaPhraseToken, ManaTemplate } from '#~';
+ * @import { FiniteAutomatonTransition, ManaCodeSegment, ManaDirectiveOptions, ManaPhraseContext, ManaPhraseToken, ManaTemplate } from '#~';
  */
 
 import { ManaDirective, ManaSyntaxError } from '#mana';
@@ -7,10 +7,11 @@ import { FiniteAutomaton } from '#util';
 
 export default class ManaPhraseDirective extends ManaDirective {
   /**
+   * @private
    * @readonly
    * @constant
    */
-  static TRANSITIONS = {
+  static _TRANSITIONS = {
     /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
     TAB: (context, char = '') => {
       if (!context.parameterized)
@@ -134,7 +135,7 @@ export default class ManaPhraseDirective extends ManaDirective {
 
   /**
    * @param {string} tab
-   * @param {ManaPhraseDirectiveOptions} [options]
+   * @param {ManaDirectiveOptions} [options]
    */
   constructor(tab, { priority, format = `{h}{p^}` } = {}) {
     if (!tab)
@@ -175,7 +176,7 @@ export default class ManaPhraseDirective extends ManaDirective {
         params: '',
         parameterized: this._parameterized,
       },
-      /** @type {typeof ManaPhraseDirective} */(this.constructor).TRANSITIONS,
+      /** @type {typeof ManaPhraseDirective} */(this.constructor)._TRANSITIONS,
       'TAB',
       ['END'],
     );

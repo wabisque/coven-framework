@@ -4,12 +4,7 @@ export default class ManaTemplate {
      * @param {string} source
      * @param {ManaTemplateOptions} [options]
      */
-    constructor(engine: ManaEngine, source: string, { data, raw }?: ManaTemplateOptions);
-    /**
-     * @readonly
-     * @type {Record<string, *>}
-     */
-    readonly data: Record<string, any>;
+    constructor(engine: ManaEngine, source: string, options?: ManaTemplateOptions);
     /**
      * @readonly
      * @type {string?}
@@ -21,11 +16,28 @@ export default class ManaTemplate {
      */
     readonly source: string;
     /**
+     * @readonly
+     * @type {string}
+     */
+    readonly uid: string;
+    /**
+     * @private
+     * @readonly
+     * @type {Record<string, *>}
+     */
+    private readonly _data;
+    /**
      * @private
      * @readonly
      * @type {ManaEngine}
      */
     private readonly _engine;
+    /**
+     * @private
+     * @readonly
+     * @type {string[]}
+     */
+    private readonly _tracks;
     /**
      * @private
      * @readonly
@@ -95,6 +107,11 @@ export default class ManaTemplate {
      */
     compile(start?: number | undefined): ManaRenderFunction;
     /**
+     * @param {string} source
+     * @param {ManaTemplateOptions} [options = {}]
+     */
+    include(source: string, options?: ManaTemplateOptions): string;
+    /**
      * @param {Record<string, *>} state
      * @returns {Record<string, *>}
      */
@@ -114,16 +131,16 @@ export default class ManaTemplate {
      */
     render(): ManaView;
     /**
-     * @param {number} [start = 0]
-     * @param {ManaTokenizerOptions} [options]
-     */
-    tokenize(start?: number, options?: ManaTokenizerOptions): ManaToken[];
-    /**
      * @param {number} index
      * @param {ManaTokenizerOptions} [options = {}]
      * @returns {ManaToken?}
      */
     sample(index: number, options?: ManaTokenizerOptions): ManaToken | null;
+    /**
+     * @param {number} [start = 0]
+     * @param {ManaTokenizerOptions} [options]
+     */
+    tokenize(start?: number, options?: ManaTokenizerOptions): ManaToken[];
     /**
      * @param {number} index
      * @param {ManaTokenizerOptions} [options = {}]
@@ -134,9 +151,9 @@ export default class ManaTemplate {
 import type { ManaToken } from '#~';
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
+import type { ManaTemplateOptions } from '#~';
 import type { ManaPosition } from '#~';
 import { ManaView } from '#mana';
 import type { ManaTokenizerOptions } from '#~';
 import type { ManaEngine } from '#mana';
-import type { ManaTemplateOptions } from '#~';
 //# sourceMappingURL=ManaTemplate.d.ts.map

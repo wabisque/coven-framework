@@ -16,9 +16,9 @@ export default class ManaExpressionDirective extends ManaDirective {
     /**
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
-     * @param {ManaExpressionDirectiveOptions} [options]
+     * @param {ManaDirectiveOptions} [options]
      */
-    constructor(tab: `{${string}`, cap: `${string}}`, { priority, sanitizer, mute }?: ManaExpressionDirectiveOptions);
+    constructor(tab: `{${string}`, cap: `${string}}`, { priority, sanitizer, mute }?: ManaDirectiveOptions);
     /**
      * @private
      * @readonly
@@ -44,5 +44,5 @@ import type { ManaTemplate } from '#mana';
 import type { ManaExpressionToken } from '#~';
 import type { ManaExpressionContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
-import type { ManaExpressionDirectiveOptions } from '#~';
+import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

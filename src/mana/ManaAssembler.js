@@ -1,9 +1,9 @@
 /**
- * @import { ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaEscapeToken, ManaExpressionToken, ManaLiteralToken, ManaPhraseToken, ManaToken } from '#~';
+ * @import { ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaIncludeToken, ManaPhraseToken, ManaToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
-import { generatePrefix, getPosition } from '#internal/mana.js';
+import { getPosition } from '#internal/mana.js';
 
 export default class ManaAssembler {
   /**
@@ -12,6 +12,11 @@ export default class ManaAssembler {
    * @type {ManaAssembly}
    */
   _assembly;
+  /**
+   * @private
+   * @type {number}
+   */
+  _decorator;
   /**
    * @private
    * @type {boolean}
@@ -31,6 +36,30 @@ export default class ManaAssembler {
   _tokens;
 
   /**
+   * @private
+   * @type {string}
+   */
+  get _decoratorPrefix() {
+    return `$decorators_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
+  get _outputPrefix() {
+    return `$output_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
+  get _templatePrefix() {
+    return `$template_${this._template.uid}`;
+  }
+
+  /**
    * @param {ManaTemplate} template
    * @param {ManaToken[]} tokens
    */
@@ -39,13 +68,13 @@ export default class ManaAssembler {
     this._tokens = tokens;
 
     this._assembly = {
-      prefix: generatePrefix('$output_'),
       code: '',
       source: this._template.source,
       state: {},
       maps: [],
     };
 
+    this._decorator = 0;
     this._done = false;
   }
 
@@ -54,15 +83,17 @@ export default class ManaAssembler {
    */
   assemble() {
     if (!this._done) {
-      const namespaces = [];
+      let skipped = false;
 
-      this._assembly.code += `let ${this._assembly.prefix} = '';`;
+      this._assembly.state[this._decoratorPrefix] = {};
+      this._assembly.state[this._outputPrefix] = '';
+      this._assembly.state[this._templatePrefix] = this._template;
 
       for (let index = 0; index < this._tokens.length; index++) {
-        const block = this._convert(this._tokens[index], this._assembly.prefix);
+        const block = this._convert(this._tokens[index]);
 
         if (block) {
-          this._assembly.code += `\n\n${block.code}`;
+          this._assembly.code += (skipped ? '\n\n' : '') + block.code;
 
           if (block.maps) {
             const offset = this._assembly.code.length - block.code.length;
@@ -79,14 +110,14 @@ export default class ManaAssembler {
             }
           }
 
-          for (const key in block.decorators) {
-            this._assembly.state[key] = block.decorators[key];
-            namespaces.push(key);
-          }
+          for (const key in block.decorators)
+            this._assembly.state[this._decoratorPrefix][key] = block.decorators[key];
+
+          skipped = true;
         }
       }
 
-      this._assembly.code += `\n\n${namespaces.map((namespace) => `delete ${namespace}`).join('\n')}\n\nreturn ${this._assembly.prefix};`;
+      this._assembly.code += `\n\nreturn ${this._outputPrefix};`;
       this._done = true;
     }
 
@@ -96,31 +127,31 @@ export default class ManaAssembler {
   /**
    * @private
    * @param {ManaToken} token
-   * @param {string} prefix
    * @param {number} [indent = 0]
    * @returns {ManaAssemblyBlock?}
    */
-  _convert(token, prefix, indent = 0) {
+  _convert(token, indent = 0) {
     switch (token.type) {
       case 'BLOCK':
-        return this._convertBlock(token, prefix, indent);
+        return this._convertBlock(token, indent);
       case 'EXPRESSION':
-        return this._convertExpression(token, prefix, indent);
+        return this._convertExpression(token, indent);
+      case 'INCLUDE':
+        return this._convertInclude(token, indent);
       case 'PHRASE':
         return this._convertPhrase(token, indent);
       default:
-        return this._convertOther(token, prefix, indent);
+        return this._convertOther(token, indent);
     }
   }
 
   /**
    * @private
-   * @param {string} prefix
    * @param {ManaBlockToken} token
    * @param {number} indent
    * @returns {ManaAssemblyBlock}
    */
-  _convertBlock(token, prefix, indent) {
+  _convertBlock(token, indent) {
     const spaces = '  '.repeat(indent);
     /** @type {ManaAssemblyBlock} */
     const block = { code: spaces };
@@ -151,7 +182,7 @@ export default class ManaAssembler {
     code = code ? ' {' : '{';
 
     for (let index = 0; index < token.value.body.length; index++) {
-      const child = this._convert(token.value.body[index], prefix, indent + 1);
+      const child = this._convert(token.value.body[index], indent + 1);
 
       if (child) {
         code += skipped ? '\n\n' : '\n';
@@ -200,7 +231,7 @@ export default class ManaAssembler {
 
     if (token.tether) {
       for (let index = 0; index < token.tether.length; index++) {
-        const tether = this._convert(token.tether[index], prefix, indent);
+        const tether = this._convert(token.tether[index], indent);
 
         if (tether) {
           code += (code && code.endsWith(';') || block.code.endsWith(';')) ? '\n' : ' ';
@@ -228,21 +259,20 @@ export default class ManaAssembler {
   /**
    * @private
    * @param {ManaExpressionToken} token
-   * @param {string} prefix
    * @param {number} indent
    * @returns {ManaAssemblyBlock?}
    */
-  _convertExpression(token, prefix, indent) {
+  _convertExpression(token, indent) {
     if (token.mute)
       return null;
 
-    const namespace = generatePrefix('$decorators_');
+    const index = this._decorator++;
     const spaces = '  '.repeat(indent);
     /** @type {ManaAssemblyBlock} */
     const block = { code: spaces };
-    let code = `${prefix} += ${namespace}.reduce((carry, decorator) => decorator(carry), (`;
+    let code = `${this._outputPrefix} += ${this._decoratorPrefix}[${index}].reduce((carry, decorator) => decorator(carry), (`;
 
-    block.decorators = { [namespace]: token.value.decorators };
+    block.decorators = { [index]: token.value.decorators };
     block.maps = [[block.code.length + code.length, block.code.length + code.length + token.value.code.length, token.maps.value, true]];
 
     code += `${token.value.code}));`;
@@ -254,17 +284,41 @@ export default class ManaAssembler {
   }
 
   /**
+   * @param {ManaIncludeToken} token
+   * @param {number} indent
+   * @returns {ManaAssemblyBlock}
+   */
+  _convertInclude(token, indent) {
+    const spaces = '  '.repeat(indent);
+    /** @type {ManaAssemblyBlock} */
+    const block = { code: spaces };
+    let code = '';
+
+    block.maps = [];
+
+    code += `${this._outputPrefix} += ${this._templatePrefix}.include${token.value}`;
+
+    block.maps.push([block.code.length + code.length - token.value.length, block.code.length + code.length - 1, token.maps.params, true]);
+
+    code += ';';
+
+    block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
+    block.code += code;
+
+    return block;
+  }
+
+  /**
    * @private
    * @param {ManaToken} token
-   * @param {string} prefix
    * @param {number} indent
    * @returns {ManaAssemblyBlock?}
    */
-  _convertOther(token, prefix, indent) {
+  _convertOther(token, indent) {
     if (!token.value)
       return null;
 
-    return { code: `${'  '.repeat(indent)}${prefix} += ${JSON.stringify(token.value)};` };
+    return { code: `${'  '.repeat(indent)}${this._outputPrefix} += ${JSON.stringify(token.value)};` };
   }
 
   /**

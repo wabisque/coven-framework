@@ -5,6 +5,7 @@ import {
   ManaEngine,
   ManaExpressionDirective,
   ManaPhraseDirective,
+  ManaIncludeDirective,
 } from '#mana';
 import { encodeHtmlEntities } from '#util';
 
@@ -40,6 +41,8 @@ engine.extend(
   new ManaBlockDirective('for', { priority: -1, format: '{l}{h}{p}' }),
   new ManaBlockDirective('while', { priority: -1, format: '{l}{h}{p}' }),
   new ManaBlockDirective('dowhile', { priority: -1, format: '{l}{h:do}|{t:while}{p}' }),
+  // INCLUDE
+  new ManaIncludeDirective({ priority: -1 }),
 );
 engine.provide({
   $convert: (value) => stringify(value),

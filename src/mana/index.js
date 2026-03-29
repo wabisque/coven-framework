@@ -2,6 +2,7 @@ export { default as ManaDirective } from '#mana/ManaDirective.js';
 export { default as ManaBlockDirective } from '#mana/ManaBlockDirective.js';
 export { default as ManaEscapeDirective } from '#mana/ManaEscapeDirective.js';
 export { default as ManaExpressionDirective } from '#mana/ManaExpressionDirective.js';
+export { default as ManaIncludeDirective } from '#mana/ManaIncludeDirective.js';
 export { default as ManaPhraseDirective } from '#mana/ManaPhraseDirective.js';
 export { default as ManaAssembler } from '#mana/ManaAssembler.js';
 export { default as ManaCompiler } from '#mana/ManaCompiler.js';

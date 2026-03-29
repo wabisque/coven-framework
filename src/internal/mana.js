@@ -19,12 +19,8 @@ export function getLine(source, number) {
   return lines[(number | 0) - 1];
 }
 
-/**
- * @param {string} tab
- * @returns {string}
- */
-export function generatePrefix(tab) {
-  return (tab + randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex'));
+export function generateUid() {
+  return randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex');
 }
 
 /**

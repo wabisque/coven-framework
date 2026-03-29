@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaDecorator, ManaExpressionContext, ManaExpressionDirectiveOptions, ManaExpressionToken } from '#~';
+ * @import { FiniteAutomatonTransition, ManaDecorator, ManaDirectiveOptions, ManaExpressionContext, ManaExpressionToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -99,7 +99,7 @@ export default class ManaExpressionDirective extends ManaDirective {
   /**
    * @param {`{${string}`} tab
    * @param {`${string}}`} cap
-   * @param {ManaExpressionDirectiveOptions} [options]
+   * @param {ManaDirectiveOptions} [options]
    */
   constructor(tab, cap, { priority, sanitizer, mute = false } = {}) {
     if (!cap)

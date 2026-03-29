@@ -1,8 +1,8 @@
 export default class ManaEscapeDirective extends ManaDirective {
     /**
-     * @param {ManaEscapeDirectiveOptions} [options = {}]
+     * @param {ManaDirectiveOptions} [options = {}]
      */
-    constructor(options?: ManaEscapeDirectiveOptions);
+    constructor(options?: ManaDirectiveOptions);
     /**
      * @override
      * @param {ManaTemplate} template
@@ -14,5 +14,5 @@ export default class ManaEscapeDirective extends ManaDirective {
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';
 import type { ManaPlainToken } from '#~';
-import type { ManaEscapeDirectiveOptions } from '#~';
+import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaEscapeDirective.d.ts.map

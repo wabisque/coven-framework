@@ -1,18 +1,13 @@
 /**
- * @import { ManaAssembly, ManaBlockToken, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions } from '#~';
- * @import { ManaBlockDirective, ManaEngine } from '#mana';
+ * @import { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions } from '#~';
+ * @import { ManaEngine } from '#mana';
  */
 
 import { readFileSync } from 'node:fs';
-import { getLine, getPosition } from '#internal/mana.js';
+import { generateUid, getLine, getPosition } from '#internal/mana.js';
 import { ManaAssembler, ManaCompiler, ManaTokenizer, ManaView } from '#mana';
 
 export default class ManaTemplate {
-  /**
-   * @readonly
-   * @type {Record<string, *>}
-   */
-  data;
   /**
    * @readonly
    * @type {string?}
@@ -23,13 +18,30 @@ export default class ManaTemplate {
    * @type {string}
    */
   source;
+  /**
+   * @readonly
+   * @type {string}
+   */
+  uid;
 
+  /**
+   * @private
+   * @readonly
+   * @type {Record<string, *>}
+   */
+  _data;
   /**
    * @private
    * @readonly
    * @type {ManaEngine}
    */
   _engine;
+  /**
+   * @private
+   * @readonly
+   * @type {string[]}
+   */
+  _tracks;
   /**
    * @private
    * @readonly
@@ -47,7 +59,7 @@ export default class ManaTemplate {
    * @type {string}
    */
   get path() {
-    return this._url?.href ?? 'raw:.mana';
+    return this._url?.href ?? `mana:${this.uid}`;
   }
 
   /**
@@ -55,16 +67,21 @@ export default class ManaTemplate {
    * @param {string} source
    * @param {ManaTemplateOptions} [options]
    */
-  constructor(engine, source, { data = {}, raw = false } = {}) {
+  constructor(engine, source, options = {}) {
+    let { data = {}, tracks = [], raw = false } = options;
+
     this._engine = engine;
     this.name = raw ? null : source;
-    this.data = data;
+    this._data = data;
+    this._tracks = tracks;
 
     if (this.name) {
       this._url = this._engine.resolve(this.name);
       this.source = readFileSync(this._url, 'utf-8');
     } else
       this.source = source;
+
+    this.uid = generateUid();
   }
 
   /** 
@@ -96,7 +113,29 @@ export default class ManaTemplate {
    * @returns {ManaRenderFunction}
    */
   compile(target = undefined) {
-    return new ManaCompiler(this, typeof target == 'object' && target ? target : this.assemble(target), this.data).compile();
+    return new ManaCompiler(this, typeof target == 'object' && target ? target : this.assemble(target), this._data).compile();
+  }
+
+  /**
+   * @param {string} source
+   * @param {ManaTemplateOptions} [options = {}]
+   */
+  include(source, options = {}) {
+    let { data = {}, raw } = options;
+    let tracks = [...this._tracks];
+
+    for (const key in this._data) {
+      if (!Object.hasOwn(data, key))
+        data[key] = this._data[key];
+    }
+
+    if (this.name)
+      tracks.push(this.name);
+
+    if (!raw && tracks.includes(source))
+      throw new Error(`Circular template inclusion detected: ${tracks.join(' → ')} → ${source}`);
+
+    return this._engine.template(source, { data, tracks, raw }).render().output;
   }
 
   /**
@@ -131,14 +170,6 @@ export default class ManaTemplate {
   }
 
   /**
-   * @param {number} [start = 0]
-   * @param {ManaTokenizerOptions} [options]
-   */
-  tokenize(start = 0, options = undefined) {
-    return new ManaTokenizer(this, start, options).tokenize();
-  }
-
-  /**
    * @param {number} index
    * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ManaToken?}
@@ -150,6 +181,14 @@ export default class ManaTemplate {
       return this._escavate(index, options) ?? this._escavate(index);
 
     return this._escavate(index);
+  }
+
+  /**
+   * @param {number} [start = 0]
+   * @param {ManaTokenizerOptions} [options]
+   */
+  tokenize(start = 0, options = undefined) {
+    return new ManaTokenizer(this, start, options).tokenize();
   }
 
   /**

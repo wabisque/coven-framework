@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaBlockContext, ManaBlockDirectiveOptions, ManaBlockToken, ManaCodeSegment, ManaTokenizerOptions } from '#~';
+ * @import { FiniteAutomatonTransition, ManaBlockContext, ManaBlockToken, ManaCodeSegment, ManaDirectiveOptions, ManaTokenizerOptions } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -263,7 +263,7 @@ export default class ManaBlockDirective extends ManaDirective {
 
   /**
    * @param {string} tab
-   * @param {ManaBlockDirectiveOptions} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(tab, options = {}) {
     let { priority, format = '{h}{p}', embedded = false, directives = [] } = options;

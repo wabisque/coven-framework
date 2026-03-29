@@ -1,25 +1,10 @@
 export default class ManaPhraseDirective extends ManaDirective {
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly TRANSITIONS: {
-        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
-        TAB: FiniteAutomatonTransition<ManaPhraseContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
-        TAB_END: FiniteAutomatonTransition<ManaPhraseContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
-        PARAMETER: FiniteAutomatonTransition<ManaPhraseContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
-        ESCAPE: FiniteAutomatonTransition<ManaPhraseContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaPhraseContext, string>} */
-        INTERPOLATION: FiniteAutomatonTransition<ManaPhraseContext, string>;
-    };
-    /**
-     * @param {string} tab
-     * @param {ManaPhraseDirectiveOptions} [options]
-     */
-    constructor(tab: string, { priority, format }?: ManaPhraseDirectiveOptions);
+    private static readonly _TRANSITIONS;
     /**
      * @readonly
      * @type {string}
@@ -67,7 +52,4 @@ export default class ManaPhraseDirective extends ManaDirective {
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#~';
 import type { ManaPhraseToken } from '#~';
-import type { ManaPhraseContext } from '#~';
-import type { FiniteAutomatonTransition } from '#~';
-import type { ManaPhraseDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaPhraseDirective.d.ts.map

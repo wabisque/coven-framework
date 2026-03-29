@@ -12,6 +12,11 @@ export default class ManaAssembler {
     private readonly _assembly;
     /**
      * @private
+     * @type {number}
+     */
+    private _decorator;
+    /**
+     * @private
      * @type {boolean}
      */
     private _done;
@@ -28,20 +33,33 @@ export default class ManaAssembler {
      */
     private readonly _tokens;
     /**
+     * @private
+     * @type {string}
+     */
+    private get _decoratorPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
+    private get _outputPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
+    private get _templatePrefix();
+    /**
      * @returns {ManaAssembly}
      */
     assemble(): ManaAssembly;
     /**
      * @private
      * @param {ManaToken} token
-     * @param {string} prefix
      * @param {number} [indent = 0]
      * @returns {ManaAssemblyBlock?}
      */
     private _convert;
     /**
      * @private
-     * @param {string} prefix
      * @param {ManaBlockToken} token
      * @param {number} indent
      * @returns {ManaAssemblyBlock}
@@ -50,15 +68,19 @@ export default class ManaAssembler {
     /**
      * @private
      * @param {ManaExpressionToken} token
-     * @param {string} prefix
      * @param {number} indent
      * @returns {ManaAssemblyBlock?}
      */
     private _convertExpression;
     /**
+     * @param {ManaIncludeToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock}
+     */
+    _convertInclude(token: ManaIncludeToken, indent: number): ManaAssemblyBlock;
+    /**
      * @private
      * @param {ManaToken} token
-     * @param {string} prefix
      * @param {number} indent
      * @returns {ManaAssemblyBlock?}
      */
@@ -72,6 +94,8 @@ export default class ManaAssembler {
     private _convertPhrase;
 }
 import type { ManaAssembly } from '#~';
+import type { ManaIncludeToken } from '#~';
+import type { ManaAssemblyBlock } from '#~';
 import type { ManaTemplate } from '#mana';
 import type { ManaToken } from '#~';
 //# sourceMappingURL=ManaAssembler.d.ts.map

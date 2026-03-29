@@ -71,11 +71,12 @@ export default class ManaEngine {
     resolve(name: string): URL;
     /**
      * @param {string} source
-     * @param {import('#~').ManaTemplateOptions} [options]
+     * @param {ManaTemplateOptions} [options]
      * @returns {ManaTemplate}
      */
-    template(source: string, options?: import("#~").ManaTemplateOptions): ManaTemplate;
+    template(source: string, options?: ManaTemplateOptions): ManaTemplate;
 }
 import type { ManaDirective } from '#mana';
+import type { ManaTemplateOptions } from '#~';
 import { ManaTemplate } from '#mana';
 //# sourceMappingURL=ManaEngine.d.ts.map

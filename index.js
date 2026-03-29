@@ -106,7 +106,6 @@
 
 /**
  * @typedef ManaAssembly
- * @property {string} prefix
  * @property {string} code
  * @property {string} source
  * @property {Record<string, *>} state
@@ -138,14 +137,6 @@
  * @property {boolean} parameterized
  * @property {boolean} labelled
  * @property {import('#mana').ManaBlockDirective[]} [scope]
- */
-
-/**
- * @typedef ManaBlockDirectiveOptions
- * @property {number} [priority]
- * @property {string} [format]
- * @property {boolean} [embedded]
- * @property {import('#mana').ManaBlockDirective[]} [directives]
  */
 
 /**
@@ -185,12 +176,11 @@
  * @typedef ManaDirectiveOptions
  * @property {string} [cap]
  * @property {number} [priority]
- */
-
-/**
- * @typedef ManaEscapeDirectiveOptions
- * @property {string} [tab]
- * @property {number} [priority]
+ * @property {string} [format]
+ * @property {boolean} [embedded]
+ * @property {import('#mana').ManaBlockDirective[]} [directives]
+ * @property {ManaDecorator} [sanitizer]
+ * @property {boolean} [mute]
  */
 
 /**
@@ -215,13 +205,6 @@
  */
 
 /**
- * @typedef ManaExpressionDirectiveOptions
- * @property {number} [priority]
- * @property {ManaDecorator} [sanitizer]
- * @property {boolean} [mute]
- */
-
-/**
  * @typedef ManaExpressionToken
  * @property {'EXPRESSION'} type
  * @property {string} source
@@ -242,6 +225,27 @@
  */
 
 /**
+ * @typedef ManaIncludeContext
+ * @property {string} tab
+ * @property {number} start
+ * @property {number} index
+ * @property {string} braces
+ * @property {string} params
+ */
+
+/**
+ * @typedef ManaIncludeToken
+ * @property {'INCLUDE'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {string} tab
+ * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange} maps.params
+ */
+
+/**
  * @typedef ManaLiteralToken
  * @property {'LITERAL'} type
  * @property {string} source
@@ -257,12 +261,6 @@
  * @property {string} braces
  * @property {string} params
  * @property {boolean} parameterized
- */
-
-/**
- * @typedef ManaPhraseDirectiveOptions
- * @property {number} [priority]
- * @property {string} [format]
  */
 
 /**
@@ -309,11 +307,12 @@
 /**
  * @typedef ManaTemplateOptions
  * @property {Record<string, *>} [data]
+ * @property {string[]} [tracks]
  * @property {boolean} [raw]
  */
 
 /**
- * @typedef {ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken} ManaToken
+ * @typedef {ManaBlockToken | ManaExpressionToken | ManaIncludeToken | ManaPlainToken | ManaPhraseToken} ManaToken
  */
 
 /**

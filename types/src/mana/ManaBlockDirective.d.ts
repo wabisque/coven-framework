@@ -24,11 +24,6 @@ export default class ManaBlockDirective extends ManaDirective {
         BODY: FiniteAutomatonTransition<ManaBlockContext, string>;
     };
     /**
-     * @param {string} tab
-     * @param {ManaBlockDirectiveOptions} [options = {}]
-     */
-    constructor(tab: string, options?: ManaBlockDirectiveOptions);
-    /**
      * @private
      * @readonly
      * @type {RegExp}
@@ -99,5 +94,4 @@ import type { ManaTokenizerOptions } from '#~';
 import type { ManaBlockToken } from '#~';
 import type { ManaBlockContext } from '#~';
 import type { FiniteAutomatonTransition } from '#~';
-import type { ManaBlockDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaBlockDirective.d.ts.map

@@ -1,4 +1,4 @@
-import { ManaBlockDirective, ManaEngine, ManaEscapeDirective, ManaExpressionDirective, ManaPhraseDirective } from '#mana';
+import { ManaBlockDirective, ManaEngine, ManaEscapeDirective, ManaExpressionDirective, ManaIncludeDirective, ManaPhraseDirective } from '#mana';
 import { Provider } from '#provider';
 import { encodeHtmlEntities } from '#util';
 
@@ -40,6 +40,8 @@ export default class ViewProvider extends Provider {
       new ManaBlockDirective('for', { priority: -1, format: '{l}{h}{p}' }),
       new ManaBlockDirective('while', { priority: -1, format: '{l}{h}{p}' }),
       new ManaBlockDirective('dowhile', { priority: -1, format: '{l}{h:do}|{t:while}{p}' }),
+      // INCLUDE
+      new ManaIncludeDirective({ priority: -1 }),
     );
   }
 

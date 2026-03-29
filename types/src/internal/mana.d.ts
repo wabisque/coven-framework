@@ -4,11 +4,7 @@
  * @returns {string}
  */
 export function getLine(source: string, number: number): string;
-/**
- * @param {string} tab
- * @returns {string}
- */
-export function generatePrefix(tab: string): string;
+export function generateUid(): string;
 /**
  * @param {string} source
  * @param {number} index

@@ -64,7 +64,6 @@ export type FiniteAutomatonTransition<TContext extends Object = any, TInput exte
 export type HttpMethod = "ACL" | "BIND" | "CHECKOUT" | "CONNECT" | "COPY" | "DELETE" | "GET" | "HEAD" | "LINK" | "LOCK" | "M-SEARCH" | "MERGE" | "MKACTIVITY" | "MKCALENDAR" | "MKCOL" | "MOVE" | "NOTIFY" | "OPTIONS" | "PATCH" | "POST" | "PROPFIND" | "PROPPATCH" | "PURGE" | "PUT" | "QUERY" | "REBIND" | "REPORT" | "SEARCH" | "SOURCE" | "SUBSCRIBE" | "TRACE" | "UNBIND" | "UNLINK" | "UNLOCK" | "UNSUBSCRIBE";
 export type HttpStatusCode = 100 | 101 | 102 | 103 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226 | 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308 | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 421 | 422 | 423 | 424 | 425 | 426 | 428 | 429 | 431 | 451 | 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 509 | 510 | 511;
 export type ManaAssembly = {
-    prefix: string;
     code: string;
     source: string;
     state: Record<string, any>;
@@ -93,12 +92,6 @@ export type ManaBlockContext = {
     labelled: boolean;
     scope?: import("#mana").ManaBlockDirective[] | undefined;
 };
-export type ManaBlockDirectiveOptions = {
-    priority?: number | undefined;
-    format?: string | undefined;
-    embedded?: boolean | undefined;
-    directives?: import("#mana").ManaBlockDirective[] | undefined;
-};
 export type ManaBlockToken = {
     type: "BLOCK";
     source: string;
@@ -124,10 +117,11 @@ export type ManaDecorator = (value: any) => string;
 export type ManaDirectiveOptions = {
     cap?: string | undefined;
     priority?: number | undefined;
-};
-export type ManaEscapeDirectiveOptions = {
-    tab?: string | undefined;
-    priority?: number | undefined;
+    format?: string | undefined;
+    embedded?: boolean | undefined;
+    directives?: import("#mana").ManaBlockDirective[] | undefined;
+    sanitizer?: ManaDecorator | undefined;
+    mute?: boolean | undefined;
 };
 export type ManaEscapeToken = {
     type: "ESCAPE";
@@ -146,11 +140,6 @@ export type ManaExpressionContext = {
     braces: string;
     end: string;
 };
-export type ManaExpressionDirectiveOptions = {
-    priority?: number | undefined;
-    sanitizer?: ManaDecorator | undefined;
-    mute?: boolean | undefined;
-};
 export type ManaExpressionToken = {
     type: "EXPRESSION";
     source: string;
@@ -168,6 +157,24 @@ export type ManaExpressionTokenValue = {
     code: string;
     decorators: ManaDecorator[];
 };
+export type ManaIncludeContext = {
+    tab: string;
+    start: number;
+    index: number;
+    braces: string;
+    params: string;
+};
+export type ManaIncludeToken = {
+    type: "INCLUDE";
+    source: string;
+    value: string;
+    tab: string;
+    priority: number;
+    maps: {
+        overall: ManaSourceRange;
+        params: ManaSourceRange;
+    };
+};
 export type ManaLiteralToken = {
     type: "LITERAL";
     source: string;
@@ -181,10 +188,6 @@ export type ManaPhraseContext = {
     braces: string;
     params: string;
     parameterized: boolean;
-};
-export type ManaPhraseDirectiveOptions = {
-    priority?: number | undefined;
-    format?: string | undefined;
 };
 export type ManaPhraseToken = {
     type: "PHRASE";
@@ -215,9 +218,10 @@ export type ManaSourceRange = {
 };
 export type ManaTemplateOptions = {
     data?: Record<string, any> | undefined;
+    tracks?: string[] | undefined;
     raw?: boolean | undefined;
 };
-export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaPlainToken | ManaPhraseToken;
+export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaIncludeToken | ManaPlainToken | ManaPhraseToken;
 export type ManaTokenizerOptions = {
     scope?: import("#mana").ManaBlockDirective[] | undefined;
     breakpoint?: RegExp | null | undefined;
