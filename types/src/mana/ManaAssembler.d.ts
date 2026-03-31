@@ -110,6 +110,13 @@ export default class ManaAssembler {
      * @returns {ManaAssemblyBlock?}
      */
     private _convertScript;
+    /**
+     * @private
+     * @param {ManaSectionToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock?}
+     */
+    private _convertSection;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaExtendToken } from '#~';

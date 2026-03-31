@@ -1,6 +1,6 @@
 /**
  * @import { ManaToken, ManaTokenizerOptions } from '#~';
- * @import { ManaBlockDirective, ManaTemplate } from '#mana';
+ * @import { ManaDirective, ManaTemplate } from '#mana';
  */
 export default class ManaTokenizer {
     /**
@@ -43,7 +43,7 @@ export default class ManaTokenizer {
     /**
      * @private
      * @readonly
-     * @type {ManaBlockDirective[] | undefined}
+     * @type {ManaDirective[] | undefined}
      */
     private readonly _scope;
     /**

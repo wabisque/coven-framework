@@ -74,27 +74,6 @@ export type ManaAssemblyBlock = {
     decorators?: Record<string, ManaDecorator> | undefined;
     maps?: [start: number, end: number, range: ManaSourceRange, precise?: true | undefined][] | undefined;
 };
-export type ManaChunkContext = {
-    template: import("#mana").ManaTemplate;
-    tab: string;
-    cap: string;
-    embedded: boolean;
-    breakpoint: RegExp;
-    start: number;
-    index: number;
-    braces: string;
-    label: string;
-    params: string;
-    body: string;
-    end: string;
-    tokens: ManaToken[];
-    tether: ManaBlockToken[];
-    directives: import("#mana").ManaBlockDirective[];
-    parameterized: boolean;
-    labelled: boolean;
-    raw: boolean;
-    scope?: import("#mana").ManaBlockDirective[] | undefined;
-};
 export type ManaBlockToken = {
     type: "BLOCK";
     source: string;
@@ -115,6 +94,27 @@ export type ManaBlockTokenValue = {
     head: ManaCodeSegment[];
     tail: ManaCodeSegment[];
 };
+export type ManaChunkContext = {
+    template: import("#mana").ManaTemplate;
+    tab: string;
+    cap: string;
+    embedded: boolean;
+    breakpoint: RegExp;
+    start: number;
+    index: number;
+    braces: string;
+    label: string;
+    params: string;
+    body: string;
+    end: string;
+    tokens: ManaToken[];
+    tether: ManaBlockToken[];
+    directives: import("#mana").ManaDirective[];
+    parameterized: boolean;
+    labelled: boolean;
+    raw: boolean;
+    scope?: import("#mana").ManaDirective[] | undefined;
+};
 export type ManaCodeSegment = [placeholder: "c" | "h" | "l" | "p" | "t", interpolation: string];
 export type ManaDecorator = (value: any) => string;
 export type ManaDirectiveOptions = {
@@ -122,7 +122,7 @@ export type ManaDirectiveOptions = {
     priority?: number | undefined;
     format?: string | undefined;
     embedded?: boolean | undefined;
-    directives?: import("#mana").ManaBlockDirective[] | undefined;
+    directives?: import("#mana").ManaDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
     mute?: boolean | undefined;
     raw?: boolean | undefined;
@@ -166,7 +166,7 @@ export type ManaExtendToken = {
     type: "EXTEND";
     source: string;
     value: string;
-    arguments: string[];
+    args: string[];
     tab: string;
     priority: number;
     maps: {
@@ -178,7 +178,7 @@ export type ManaIncludeToken = {
     type: "INCLUDE";
     source: string;
     value: string;
-    arguments: string[];
+    args: string[];
     tab: string;
     priority: number;
     maps: {
@@ -191,6 +191,16 @@ export type ManaLiteralToken = {
     source: string;
     value: string;
     priority: number;
+};
+export type ManaParentToken = {
+    type: "PARENT";
+    source: string;
+    value: string;
+    tab: string;
+    priority: number;
+    maps: {
+        overall: ManaSourceRange;
+    };
 };
 export type ManaPhraseToken = {
     type: "PHRASE";
@@ -239,6 +249,22 @@ export type ManaScriptToken = {
         body: ManaSourceRange;
     };
 };
+export type ManaSectionToken = {
+    type: "SECTION";
+    source: string;
+    value: ManaSectionTokenValue;
+    args: string[];
+    tab: string;
+    priority: number;
+    maps: {
+        overall: ManaSourceRange;
+        params: ManaSourceRange;
+    };
+};
+export type ManaSectionTokenValue = {
+    params: string;
+    body?: ManaToken[] | undefined;
+};
 export type ManaSourceMap = {
     template: ManaSourceRange;
     target: ManaSourceRange;
@@ -253,9 +279,9 @@ export type ManaTemplateOptions = {
     tracks?: string[] | undefined;
     raw?: boolean | undefined;
 };
-export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken;
+export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken;
 export type ManaTokenizerOptions = {
-    scope?: import("#mana").ManaBlockDirective[] | undefined;
+    scope?: import("#mana").ManaDirective[] | undefined;
     breakpoint?: RegExp | null | undefined;
     bail?: boolean | undefined;
 };

@@ -67,7 +67,7 @@ export function splitCode(code, separator = ',') {
       continue;
     }
 
-    if (!interpolation) {
+    if (interpolation) {
       split += char;
       braces += char == '{' ? char : '';
       escape = char == '\\';
@@ -114,6 +114,11 @@ export function splitCode(code, separator = ',') {
         continue;
     }
   }
+
+  split = split.trim();
+
+  if(split)
+    result.push(split);
 
   return result;
 }

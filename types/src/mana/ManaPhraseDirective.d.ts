@@ -3,9 +3,9 @@ export default class ManaPhraseDirective extends ManaPieceDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {FiniteAutomaton<ManaPieceContext>} automaton
-     * @returns {ManaPhraseToken}
+     * @returns {ManaPhraseToken?}
      */
-    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaPhraseToken;
+    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaPhraseToken | null;
     /**
      * @private
      * @param {string} format

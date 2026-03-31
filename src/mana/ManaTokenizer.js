@@ -1,6 +1,6 @@
 /**
  * @import { ManaToken, ManaTokenizerOptions } from '#~';
- * @import { ManaBlockDirective, ManaTemplate } from '#mana';
+ * @import { ManaDirective, ManaTemplate } from '#mana';
  */
 
 export default class ManaTokenizer {
@@ -38,7 +38,7 @@ export default class ManaTokenizer {
   /**
    * @private
    * @readonly
-   * @type {ManaBlockDirective[] | undefined}
+   * @type {ManaDirective[] | undefined}
    */
   _scope;
   /**
@@ -119,7 +119,7 @@ export default class ManaTokenizer {
     const prev = this._tokens.at(-1);
     let value = this._buffer;
 
-    if(next?.type == 'BLOCK')
+    if (next?.type == 'BLOCK')
       value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '$1');
     else if (next?.type == 'EXPRESSION' && next.mute || next?.type?.match(/^PHRASE|SCRIPT$/))
       value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '');

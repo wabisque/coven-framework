@@ -20,7 +20,7 @@ export default class ManaPhraseDirective extends ManaPieceDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {FiniteAutomaton<ManaPieceContext>} automaton
-   * @returns {ManaPhraseToken}
+   * @returns {ManaPhraseToken?}
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);

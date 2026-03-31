@@ -1,6 +1,6 @@
 /**
  * @import { FiniteAutomatonTransition, ManaChunkContext, ManaDirectiveOptions, ManaTokenizerOptions, ManaToken } from '#~';
- * @import { ManaBlockDirective, ManaTemplate } from '#mana';
+ * @import { ManaTemplate } from '#mana';
  */
 
 import { ManaDirective, ManaSyntaxError } from '#mana';
@@ -296,7 +296,7 @@ export default class ManaChunkDirective extends ManaDirective {
   /**
    * @private
    * @readonly
-   * @type {ManaBlockDirective[]}
+   * @type {ManaDirective[]}
    */
   _directives;
   /**
@@ -376,7 +376,7 @@ export default class ManaChunkDirective extends ManaDirective {
    * @param {ManaTemplate} template
    * @param {number} start
    * @param {Pick<ManaTokenizerOptions, 'scope' | 'breakpoint'>} [options = {}]
-   * @returns {ReturnType<typeof this._assimulate>?}
+   * @returns {ReturnType<typeof this._assimulate>}
    */
   engage(template, start, options = {}) {
     let { scope, breakpoint = null } = options;
@@ -438,7 +438,7 @@ export default class ManaChunkDirective extends ManaDirective {
    * @abstract
    * @param {ManaTemplate} template
    * @param {FiniteAutomaton<ManaChunkContext>} automaton
-   * @returns {ManaToken}
+   * @returns {ManaToken?}
    */
   _assimulate(template, automaton) {
     throw new TypeError(`${this.constructor.name} must implement the _assimulate() method.`);

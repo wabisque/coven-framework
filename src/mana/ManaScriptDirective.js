@@ -20,7 +20,7 @@ export default class ManaScriptDirective extends ManaChunkDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {FiniteAutomaton<ManaChunkContext>} automaton
-   * @returns {ManaScriptToken}
+   * @returns {ManaScriptToken?}
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);

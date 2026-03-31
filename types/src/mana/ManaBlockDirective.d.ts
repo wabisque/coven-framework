@@ -8,9 +8,9 @@ export default class ManaBlockDirective extends ManaChunkDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {FiniteAutomaton<ManaChunkContext>} automaton
-     * @returns {ManaBlockToken}
+     * @returns {ManaBlockToken?}
      */
-    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaChunkContext>): ManaBlockToken;
+    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaChunkContext>): ManaBlockToken | null;
     /**
      * @private
      * @param {string} format

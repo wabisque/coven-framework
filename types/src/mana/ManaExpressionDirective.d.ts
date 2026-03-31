@@ -34,9 +34,9 @@ export default class ManaExpressionDirective extends ManaDirective {
      * @abstract
      * @param {ManaTemplate} template
      * @param {FiniteAutomaton<ManaExpressionContext>} automaton
-     * @returns {ManaToken}
+     * @returns {ManaToken?}
      */
-    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaExpressionContext>): ManaToken;
+    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaExpressionContext>): ManaToken | null;
 }
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';

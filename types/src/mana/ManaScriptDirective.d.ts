@@ -7,9 +7,9 @@ export default class ManaScriptDirective extends ManaChunkDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {FiniteAutomaton<ManaChunkContext>} automaton
-     * @returns {ManaScriptToken}
+     * @returns {ManaScriptToken?}
      */
-    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaChunkContext>): ManaScriptToken;
+    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaChunkContext>): ManaScriptToken | null;
 }
 import { ManaChunkDirective } from '#mana';
 import type { ManaTemplate } from '#mana';

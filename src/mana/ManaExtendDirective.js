@@ -19,7 +19,7 @@ export default class ManaExtendDirective extends ManaPieceDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {FiniteAutomaton<ManaPieceContext>} automaton
-   * @returns {ManaExtendToken}
+   * @returns {ManaExtendToken?}
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);
@@ -30,7 +30,7 @@ export default class ManaExtendDirective extends ManaPieceDirective {
       type: 'EXTEND',
       source,
       value: automaton.context.params,
-      arguments: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
+      args: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
       tab: this.tab,
       priority: this.priority,
       maps: {

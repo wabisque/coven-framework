@@ -24,7 +24,7 @@ export default class ManaBlockDirective extends ManaChunkDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {FiniteAutomaton<ManaChunkContext>} automaton
-   * @returns {ManaBlockToken}
+   * @returns {ManaBlockToken?}
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);

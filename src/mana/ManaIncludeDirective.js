@@ -1,9 +1,10 @@
 /**
- * @import { ManaDirectiveOptions, ManaIncludeToken, ManaPieceContext, ManaTemplate } from '#~';
+ * @import { ManaDirectiveOptions, ManaIncludeToken, ManaPieceContext } from '#~';
+ * @import { ManaTemplate } from '#mana';
+ * @import { FiniteAutomaton } from '#util';
  */
 
 import { ManaPieceDirective } from '#mana';
-import { FiniteAutomaton } from '#util';
 import { splitCode } from '#internal/mana.js';
 
 export default class ManaIncludeDirective extends ManaPieceDirective {
@@ -20,7 +21,7 @@ export default class ManaIncludeDirective extends ManaPieceDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {FiniteAutomaton<ManaPieceContext>} automaton
-   * @returns {ManaIncludeToken}
+   * @returns {ManaIncludeToken?}
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);
@@ -31,7 +32,7 @@ export default class ManaIncludeDirective extends ManaPieceDirective {
       type: 'INCLUDE',
       source,
       value: automaton.context.params,
-      arguments: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
+      args: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
       tab: this.tab,
       priority: this.priority,
       maps: {

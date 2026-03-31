@@ -7,9 +7,9 @@ export default class ManaExtendDirective extends ManaPieceDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {FiniteAutomaton<ManaPieceContext>} automaton
-     * @returns {ManaExtendToken}
+     * @returns {ManaExtendToken?}
      */
-    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaExtendToken;
+    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaExtendToken | null;
 }
 import { ManaPieceDirective } from '#mana';
 import type { ManaTemplate } from '#~';

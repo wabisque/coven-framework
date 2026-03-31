@@ -120,29 +120,6 @@
  */
 
 /**
- * @typedef ManaChunkContext
- * @property {import('#mana').ManaTemplate} template
- * @property {string} tab
- * @property {string} cap
- * @property {boolean} embedded
- * @property {RegExp} breakpoint
- * @property {number} start
- * @property {number} index
- * @property {string} braces
- * @property {string} label
- * @property {string} params
- * @property {string} body
- * @property {string} end
- * @property {ManaToken[]} tokens
- * @property {ManaBlockToken[]} tether
- * @property {import('#mana').ManaBlockDirective[]} directives
- * @property {boolean} parameterized
- * @property {boolean} labelled
- * @property {boolean} raw
- * @property {import('#mana').ManaBlockDirective[]} [scope]
- */
-
-/**
  * @typedef ManaBlockToken
  * @property {'BLOCK'} type
  * @property {string} source
@@ -166,6 +143,29 @@
  */
 
 /**
+ * @typedef ManaChunkContext
+ * @property {import('#mana').ManaTemplate} template
+ * @property {string} tab
+ * @property {string} cap
+ * @property {boolean} embedded
+ * @property {RegExp} breakpoint
+ * @property {number} start
+ * @property {number} index
+ * @property {string} braces
+ * @property {string} label
+ * @property {string} params
+ * @property {string} body
+ * @property {string} end
+ * @property {ManaToken[]} tokens
+ * @property {ManaBlockToken[]} tether
+ * @property {import('#mana').ManaDirective[]} directives
+ * @property {boolean} parameterized
+ * @property {boolean} labelled
+ * @property {boolean} raw
+ * @property {import('#mana').ManaDirective[]} [scope]
+ */
+
+/**
  * @typedef {[placeholder: 'c' | 'h' | 'l' | 'p' | 't', interpolation: string]} ManaCodeSegment
  */
 
@@ -181,7 +181,7 @@
  * @property {number} [priority]
  * @property {string} [format]
  * @property {boolean} [embedded]
- * @property {import('#mana').ManaBlockDirective[]} [directives]
+ * @property {import('#mana').ManaDirective[]} [directives]
  * @property {ManaDecorator} [sanitizer]
  * @property {boolean} [mute]
  * @property {boolean} [raw]
@@ -237,7 +237,7 @@
  * @property {'EXTEND'} type
  * @property {string} source
  * @property {string} value
- * @property {string[]} arguments
+ * @property {string[]} args
  * @property {string} tab
  * @property {number} priority
  * @property {Object} maps
@@ -250,7 +250,7 @@
  * @property {'INCLUDE'} type
  * @property {string} source
  * @property {string} value
- * @property {string[]} arguments
+ * @property {string[]} args
  * @property {string} tab
  * @property {number} priority
  * @property {Object} maps
@@ -267,6 +267,17 @@
  */
 
 /**
+ * @typedef ManaParentToken
+ * @property {'PARENT'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {string} tab
+ * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ */
+
+/**
  * @typedef ManaPhraseToken
  * @property {'PHRASE'} type
  * @property {string} source
@@ -277,7 +288,6 @@
  * @property {ManaSourceRange} maps.overall
  * @property {ManaSourceRange} [maps.params]
  */
-
 
 /**
  * @typedef ManaPieceContext
@@ -330,6 +340,25 @@
  */
 
 /**
+ * @typedef ManaSectionToken
+ * @property {'SECTION'} type
+ * @property {string} source
+ * @property {ManaSectionTokenValue} value
+ * @property {string[]} args
+ * @property {string} tab
+ * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange} maps.params
+ */
+
+/**
+ * @typedef ManaSectionTokenValue
+ * @property {string} params
+ * @property {ManaToken[]} [body]
+ */
+
+/**
  * @typedef ManaSourceMap
  * @property {ManaSourceRange} template
  * @property {ManaSourceRange} target
@@ -350,12 +379,12 @@
  */
 
 /**
- * @typedef {ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken } ManaToken
+ * @typedef {ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken } ManaToken
  */
 
 /**
  * @typedef ManaTokenizerOptions
- * @property {import('#mana').ManaBlockDirective[]} [scope]
+ * @property {import('#mana').ManaDirective[]} [scope]
  * @property {RegExp?} [breakpoint]
  * @property {boolean} [bail]
  */

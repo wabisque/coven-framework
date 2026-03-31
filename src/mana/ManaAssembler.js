@@ -1,5 +1,5 @@
 /**
- * @import { ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaPhraseToken, ManaScriptToken, ManaToken } from '#~';
+ * @import { ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaPhraseToken, ManaScriptToken, ManaSectionToken, ManaToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -163,6 +163,8 @@ export default class ManaAssembler {
         return this._convertPhrase(token, indent);
       case 'SCRIPT':
         return this._convertScript(token, indent);
+      case 'SECTION':
+        return this._convertSection(token, indent);
       default:
         return this._convertOther(token, indent);
     }
@@ -431,5 +433,15 @@ export default class ManaAssembler {
     block.code += code;
 
     return block;
+  }
+
+  /**
+   * @private
+   * @param {ManaSectionToken} token
+   * @param {number} indent
+   * @returns {ManaAssemblyBlock?}
+   */
+  _convertSection(token, indent) {
+    return null;
   }
 }

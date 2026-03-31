@@ -6,6 +6,8 @@ export { default as ManaForBlockDirective } from "#mana/ManaForBlockDirective.js
 export { default as ManaIfBlockDirective } from "#mana/ManaIfBlockDirective.js";
 export { default as ManaSwitchBlockDirective } from "#mana/ManaSwitchBlockDirective.js";
 export { default as ManaWhileBlockDirective } from "#mana/ManaWhileBlockDirective.js";
+export { default as ManaScriptDirective } from "#mana/ManaScriptDirective.js";
+export { default as ManaSectionChunkDirective } from "#mana/ManaSectionChunkDirective.js";
 export { default as ManaExpressionDirective } from "#mana/ManaExpressionDirective.js";
 export { default as ManaCommentExpressionDirective } from "#mana/ManaCommentExpressionDirective.js";
 export { default as ManaSafeExpressionDirective } from "#mana/ManaSafeExpressionDirective.js";
@@ -13,11 +15,12 @@ export { default as ManaUnsafeExpressionDirective } from "#mana/ManaUnsafeExpres
 export { default as ManaPieceDirective } from "#mana/ManaPieceDirective.js";
 export { default as ManaExtendDirective } from "#mana/ManaExtendDirective.js";
 export { default as ManaIncludeDirective } from "#mana/ManaIncludeDirective.js";
+export { default as ManaParentDirective } from "#mana/ManaParentDirective.js";
 export { default as ManaPhraseDirective } from "#mana/ManaPhraseDirective.js";
 export { default as ManaBreakPhraseDirective } from "#mana/ManaBreakPhraseDirective.js";
+export { default as ManaSectionPieceDirective } from "#mana/ManaSectionPieceDirective.js";
 export { default as ManaContinuePhraseDirective } from "#mana/ManaContinuePhraseDirective.js";
 export { default as ManaEscapeDirective } from "#mana/ManaEscapeDirective.js";
-export { default as ManaScriptDirective } from "#mana/ManaScriptDirective.js";
 export { default as ManaAssembler } from "#mana/ManaAssembler.js";
 export { default as ManaCompiler } from "#mana/ManaCompiler.js";
 export { default as ManaEngine } from "#mana/ManaEngine.js";

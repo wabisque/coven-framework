@@ -42,9 +42,9 @@ export default class ManaPieceDirective extends ManaDirective {
      * @abstract
      * @param {ManaTemplate} template
      * @param {FiniteAutomaton<ManaPieceContext>} automaton
-     * @returns {ManaToken}
+     * @returns {ManaToken?}
      */
-    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaToken;
+    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaToken | null;
     /**
      * @param {string} format
      * @returns {void}
