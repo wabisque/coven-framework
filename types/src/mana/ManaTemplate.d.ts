@@ -2,7 +2,7 @@ export default class ManaTemplate {
     /**
      * @param {ManaEngine} engine
      * @param {string} source
-     * @param {ManaTemplateOptions} [options]
+     * @param {ManaTemplateOptions} [options = {}]
      */
     constructor(engine: ManaEngine, source: string, options?: ManaTemplateOptions);
     /**
@@ -108,9 +108,14 @@ export default class ManaTemplate {
     compile(start?: number | undefined): ManaRenderFunction;
     /**
      * @param {string} source
-     * @param {ManaTemplateOptions} [options = {}]
+     * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
      */
-    include(source: string, options?: ManaTemplateOptions): string;
+    extend(source: string, options?: Pick<ManaTemplateOptions, "data" | "raw">): string;
+    /**
+     * @param {string} source
+     * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+     */
+    include(source: string, options?: Pick<ManaTemplateOptions, "data" | "raw">): string;
     /**
      * @param {Record<string, *>} state
      * @returns {Record<string, *>}
@@ -132,10 +137,10 @@ export default class ManaTemplate {
     render(): ManaView;
     /**
      * @param {number} index
-     * @param {ManaTokenizerOptions} [options = {}]
+     * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
      * @returns {ManaToken?}
      */
-    sample(index: number, options?: ManaTokenizerOptions): ManaToken | null;
+    sample(index: number, options?: Pick<ManaTokenizerOptions, "breakpoint" | "scope">): ManaToken | null;
     /**
      * @param {number} [start = 0]
      * @param {ManaTokenizerOptions} [options]
@@ -143,10 +148,15 @@ export default class ManaTemplate {
     tokenize(start?: number, options?: ManaTokenizerOptions): ManaToken[];
     /**
      * @param {number} index
-     * @param {ManaTokenizerOptions} [options = {}]
+     * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
      * @returns {ManaToken?}
      */
-    _escavate(index: number, options?: ManaTokenizerOptions): ManaToken | null;
+    _escavate(index: number, options?: Pick<ManaTokenizerOptions, "breakpoint" | "scope">): ManaToken | null;
+    /**
+     * @param {string} source
+     * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+     */
+    _join(source: string, options?: Pick<ManaTemplateOptions, "data" | "raw">): string;
 }
 import type { ManaToken } from '#~';
 import type { ManaAssembly } from '#~';

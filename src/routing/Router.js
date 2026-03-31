@@ -57,10 +57,10 @@ export default class Router {
    *
    * @overload
    * @param {RouteAction<TController>} action
-   * @param {RouteOptions} [options = {}]
+   * @param {Pick<RouteOptions, 'middleware'>} [options = {}]
    * @returns {void}
    *
-   * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
+   * @param {[target: RouteFallbackBuilder | RouteAction, options?: Pick<RouteOptions, 'middleware'>]} args
    * @returns {void}
    */
   fallback(...args) {
@@ -137,7 +137,7 @@ export default class Router {
    * @param {'*' | HttpMethod[]} methods
    * @param {string} signature
    * @param {RouteAction<TController>} action
-   * @param {RouteOptions} [options]
+   * @param {RouteOptions} [options = {}]
    * @returns {void}
    *
    * @param {[target: RouteBuilder | '*' | HttpMethod[], signature?: string, action?: RouteAction, options?: RouteOptions]} args

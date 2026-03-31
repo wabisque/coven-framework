@@ -65,7 +65,7 @@ export default class ManaTemplate {
   /**
    * @param {ManaEngine} engine
    * @param {string} source
-   * @param {ManaTemplateOptions} [options]
+   * @param {ManaTemplateOptions} [options = {}]
    */
   constructor(engine, source, options = {}) {
     let { data = {}, tracks = [], raw = false } = options;
@@ -118,24 +118,22 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {ManaTemplateOptions} [options = {}]
+   * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+   */
+  extend(source, options = {}) {
+    let { data, raw } = options;
+
+    return this._join(source, { data, raw });
+  }
+
+  /**
+   * @param {string} source
+   * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
    */
   include(source, options = {}) {
-    let { data = {}, raw } = options;
-    let tracks = [...this._tracks];
+    let { data, raw } = options;
 
-    for (const key in this._data) {
-      if (!Object.hasOwn(data, key))
-        data[key] = this._data[key];
-    }
-
-    if (this.name)
-      tracks.push(this.name);
-
-    if (!raw && tracks.includes(source))
-      throw new Error(`Circular template inclusion detected: ${tracks.join(' → ')} → ${source}`);
-
-    return this._engine.template(source, { data, tracks, raw }).render().output;
+    return this._join(source, { data, raw });
   }
 
   /**
@@ -171,7 +169,7 @@ export default class ManaTemplate {
 
   /**
    * @param {number} index
-   * @param {ManaTokenizerOptions} [options = {}]
+   * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
    * @returns {ManaToken?}
    */
   sample(index, options = {}) {
@@ -193,7 +191,7 @@ export default class ManaTemplate {
 
   /**
    * @param {number} index
-   * @param {ManaTokenizerOptions} [options = {}]
+   * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
    * @returns {ManaToken?}
    */
   _escavate(index, options = {}) {
@@ -222,5 +220,27 @@ export default class ManaTemplate {
     }
 
     return result;
+  }
+
+  /**
+   * @param {string} source
+   * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+   */
+  _join(source, options = {}) {
+    let { data = {}, raw } = options;
+    let tracks = [...this._tracks];
+
+    for (const key in this._data) {
+      if (!Object.hasOwn(data, key))
+        data[key] = this._data[key];
+    }
+
+    if (this.name)
+      tracks.push(this.name);
+
+    if (!raw && tracks.includes(source))
+      throw new Error(`Circular template joint detected: ${tracks.join(' → ')} → ${source}`);
+
+    return this._engine.template(source, { data, tracks, raw }).render().output;
   }
 }

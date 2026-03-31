@@ -100,7 +100,7 @@ export default class ManaEngine {
    * @returns {URL}
    */
   resolve(name) {
-    if (!/^[A-Za-z-_$\d\s]+(\.[A-Za-z-_$\d\s]+)*$/.test(name))
+    if (!/^[A-Za-z-_$\d\n\r\t ]+(\.[A-Za-z-_$\d\n\r\t ]+)*$/.test(name))
       throw new TypeError(`Invalid view path "${name}". View paths must contain only letters, numbers, dots, hyphens, and underscores.`);
 
     const url = new URL(join(this._path, name.split('.').join('/') + '.mana'));

@@ -42,6 +42,83 @@ export function getPosition(source, index) {
 }
 
 /**
+ * @param {string} code
+ * @param {string} [separator = ',']
+ * @returns {string[]}
+ */
+export function splitCode(code, separator = ',') {
+  const BRACE_ENDS = {
+    ')': '(',
+    ']': '[',
+    '}': '{',
+  };
+  /** @type {string[]} */
+  const result = [];
+  let braces = '';
+  let escape = false;
+  let interpolation = false;
+  let split = '';
+
+  for (const char of code) {
+    if (escape) {
+      split += char;
+      escape = false;
+
+      continue;
+    }
+
+    if (!interpolation) {
+      split += char;
+      braces += char == '{' ? char : '';
+      escape = char == '\\';
+      interpolation = false;
+
+      continue;
+    }
+
+    if (!braces && char == separator[0]) {
+      result.push(split.trim());
+      split = '';
+
+      continue;
+    }
+
+    const brace = /** @type {string} */ (braces.at(-1));
+    const general = /[([{]/.test(brace);
+
+    split += char;
+
+    if (general) {
+      if (/[([{'"`]/.test(char))
+        braces += char;
+      else if (BRACE_ENDS[/** @type {keyof typeof BRACE_ENDS} */ (char)] == brace)
+        braces = braces.slice(0, -1);
+
+      continue;
+    }
+
+    switch (char) {
+      case '\'':
+      case '"':
+      case '`':
+        braces = char == brace ? braces.slice(0, -1) : braces;
+
+        continue;
+      case '\\':
+        escape = true;
+
+        continue;
+      case '$':
+        interpolation = brace == '`';
+
+        continue;
+    }
+  }
+
+  return result;
+}
+
+/**
  * @param {*} value
  * @returns {string}
  */

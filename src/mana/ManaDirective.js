@@ -37,13 +37,13 @@ export default class ManaDirective {
   /**
    * @abstract
    * @param {string} tab
-   * @param {ManaDirectiveOptions} [options = {}]
+   * @param {Pick<ManaDirectiveOptions, 'cap' | 'priority'>} [options = {}]
    */
   constructor(tab, options = {}) {
-    let { cap = '', priority = 0 } = options;
-
     if (new.target == ManaDirective)
-      throw new TypeError('Cannot instantiate abstract class ManaDirective.');
+      throw new TypeError('Cannot instantiate abstract class ManaPieceDirective.');
+
+    let { cap = '', priority = 0 } = options;
 
     if (!tab)
       throw new TypeError('Directive tab cannot be empty.');

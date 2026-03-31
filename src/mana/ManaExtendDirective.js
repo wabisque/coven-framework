@@ -1,0 +1,48 @@
+/**
+ * @import { FiniteAutomaton, ManaDirectiveOptions, ManaExtendToken, ManaPieceContext, ManaTemplate } from '#~';
+ */
+
+import { ManaPieceDirective } from '#mana';
+import { splitCode } from '#internal/mana.js';
+
+export default class ManaExtendDirective extends ManaPieceDirective {
+  /**
+   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+   */
+  constructor(options = {}) {
+    let { priority } = options;
+
+    super('extends', { priority });
+  }
+
+  /**
+   * @override
+   * @param {ManaTemplate} template
+   * @param {FiniteAutomaton<ManaPieceContext>} automaton
+   * @returns {ManaExtendToken}
+   */
+  _assimulate(template, automaton) {
+    const source = template.source.slice(automaton.context.start, automaton.context.index);
+    const offset = source.indexOf('(');
+    const index = offset + source.slice(offset).indexOf(automaton.context.params);
+
+    return {
+      type: 'EXTEND',
+      source,
+      value: automaton.context.params,
+      arguments: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
+      tab: this.tab,
+      priority: this.priority,
+      maps: {
+        overall: {
+          start: template.position(automaton.context.start),
+          end: template.position(automaton.context.index - 1),
+        },
+        params: {
+          start: template.position(automaton.context.start + index),
+          end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
+        },
+      },
+    };
+  }
+}

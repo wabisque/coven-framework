@@ -25,10 +25,11 @@ export default class ResponseFacade {
     static raw(data: (string | Buffer) | null, options?: ResponseOptions): Response;
     /**
      * @param {string} source
-     * @param {ManaTemplateOptions & ResponseOptions} [options = {}]
+     * @param {Pick<ManaTemplateOptions & ResponseOptions, 'data' |
+     *  'raw' | 'status' | 'headers'>} [options = {}]
      * @returns {ViewResponse}
      */
-    static view(source: string, options?: ManaTemplateOptions & ResponseOptions): ViewResponse;
+    static view(source: string, options?: Pick<ManaTemplateOptions & ResponseOptions, "data" | "raw" | "status" | "headers">): ViewResponse;
 }
 import type { ResponseOptions } from '#~';
 import { GenericResponse } from '#response';

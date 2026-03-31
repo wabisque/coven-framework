@@ -46,7 +46,8 @@ export default class ResponseFacade {
 
   /**
    * @param {string} source
-   * @param {ManaTemplateOptions & ResponseOptions} [options = {}]
+   * @param {Pick<ManaTemplateOptions & ResponseOptions, 'data' |
+   *  'raw' | 'status' | 'headers'>} [options = {}]
    * @returns {ViewResponse}
    */
   static view(source, options = {}) {

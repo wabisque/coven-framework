@@ -7,7 +7,7 @@ import { ManaDirective } from '#mana';
 
 export default class ManaEscapeDirective extends ManaDirective {
   /**
-   * @param {ManaDirectiveOptions} [options = {}]
+   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
    */
   constructor(options = {}) {
     let { priority } = options;

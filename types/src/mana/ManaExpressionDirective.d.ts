@@ -1,24 +1,16 @@
 export default class ManaExpressionDirective extends ManaDirective {
     /**
+     * @private
      * @readonly
      * @constant
      */
-    static readonly TRANSITIONS: {
-        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-        EXPRESSION: FiniteAutomatonTransition<ManaExpressionContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-        ESCAPE: FiniteAutomatonTransition<ManaExpressionContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-        INTERPOLATION: FiniteAutomatonTransition<ManaExpressionContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-        CAP: FiniteAutomatonTransition<ManaExpressionContext, string>;
-    };
+    private static readonly _TRANSITIONS;
     /**
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
-     * @param {ManaDirectiveOptions} [options]
+     * @param {Pick<ManaDirectiveOptions, 'priority' | 'sanitizer' | 'mute'>} [options = {}]
      */
-    constructor(tab: `{${string}`, cap: `${string}}`, { priority, sanitizer, mute }?: ManaDirectiveOptions);
+    constructor(tab: `{${string}`, cap: `${string}}`, options?: Pick<ManaDirectiveOptions, "priority" | "sanitizer" | "mute">);
     /**
      * @private
      * @readonly
@@ -35,14 +27,21 @@ export default class ManaExpressionDirective extends ManaDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {number} start
-     * @returns {ManaExpressionToken?}
+     * @returns {ReturnType<typeof this._assimulate>?}
      */
-    override engage(template: ManaTemplate, start: number): ManaExpressionToken | null;
+    override engage(template: ManaTemplate, start: number): ReturnType<typeof this._assimulate> | null;
+    /**
+     * @abstract
+     * @param {ManaTemplate} template
+     * @param {FiniteAutomaton<ManaExpressionContext>} automaton
+     * @returns {ManaToken}
+     */
+    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaExpressionContext>): ManaToken;
 }
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';
-import type { ManaExpressionToken } from '#~';
+import { FiniteAutomaton } from '#util';
 import type { ManaExpressionContext } from '#~';
-import type { FiniteAutomatonTransition } from '#~';
+import type { ManaToken } from '#~';
 import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

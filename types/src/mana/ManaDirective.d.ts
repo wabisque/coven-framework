@@ -19,9 +19,9 @@ export default class ManaDirective {
     /**
      * @abstract
      * @param {string} tab
-     * @param {ManaDirectiveOptions} [options = {}]
+     * @param {Pick<ManaDirectiveOptions, 'cap' | 'priority'>} [options = {}]
      */
-    constructor(tab: string, options?: ManaDirectiveOptions);
+    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "cap" | "priority">);
     /**
      * @readonly
      * @type {string}

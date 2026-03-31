@@ -1,53 +1,31 @@
-import { ManaBlockDirective } from '#~';
+// @ts-check
+
 import { stringify } from '#internal/mana.js';
-import {
-  ManaEscapeDirective,
-  ManaEngine,
-  ManaExpressionDirective,
-  ManaPhraseDirective,
-  ManaIncludeDirective,
-} from '#mana';
+import { ManaEscapeDirective, ManaEngine, ManaIncludeDirective, ManaScriptDirective, ManaExtendDirective, ManaCommentExpressionDirective, ManaSafeExpressionDirective, ManaUnsafeExpressionDirective, ManaBreakPhraseDirective, ManaContinuePhraseDirective, ManaIfBlockDirective, ManaSwitchBlockDirective, ManaForBlockDirective, ManaWhileBlockDirective, ManaDowhileBlockDirective } from '#mana';
 import { encodeHtmlEntities } from '#util';
 
 const engine = new ManaEngine(new URL('views/', import.meta.url).href);
 
 engine.extend(
-  // ESCAPE
   new ManaEscapeDirective({ priority: -1 }),
-  // EXPRESSION
-  new ManaExpressionDirective('{{--', '--}}', { priority: -1, mute: true }),
-  new ManaExpressionDirective('{{', '}}', { priority: -1, sanitizer: encodeHtmlEntities }),
-  new ManaExpressionDirective('{!!', '!!}'),
-  // PHRASE
-  new ManaPhraseDirective('break', { priority: -1 }),
-  new ManaPhraseDirective('continue', { priority: -1 }),
-  // BLOCK
-  new ManaBlockDirective('if', {
-    priority: -1,
-    directives: [
-      new ManaBlockDirective('elseif', { priority: -1, format: '{h:else if}{p}' }),
-      new ManaBlockDirective('else', { priority: -1, format: '{h}' }),
-    ],
-  }),
-  new ManaBlockDirective('switch', {
-    priority: -1,
-    format: '{l}{h}{p}',
-    embedded: true,
-    directives: [
-      new ManaBlockDirective('case', { priority: -1, format: '{h}{p^}{c}' }),
-      new ManaBlockDirective('default', { priority: -1, format: '{h}{c}' }),
-    ],
-  }),
-  new ManaBlockDirective('for', { priority: -1, format: '{l}{h}{p}' }),
-  new ManaBlockDirective('while', { priority: -1, format: '{l}{h}{p}' }),
-  new ManaBlockDirective('dowhile', { priority: -1, format: '{l}{h:do}|{t:while}{p}' }),
-  // INCLUDE
+  new ManaCommentExpressionDirective({ priority: -1 }),
+  new ManaSafeExpressionDirective({ priority: -1 }),
+  new ManaUnsafeExpressionDirective({ priority: -1 }),
+  new ManaBreakPhraseDirective({ priority: -1 }),
+  new ManaContinuePhraseDirective({ priority: -1 }),
   new ManaIncludeDirective({ priority: -1 }),
+  new ManaExtendDirective({ priority: -1 }),
+  new ManaForBlockDirective({ priority: -1 }),
+  new ManaIfBlockDirective({ priority: -1 }),
+  new ManaSwitchBlockDirective({ priority: -1 }),
+  new ManaWhileBlockDirective({ priority: -1 }),
+  new ManaDowhileBlockDirective({ priority: -1 }),
+  new ManaScriptDirective({ priority: -1 }),
 );
 engine.provide({
-  $convert: (value) => stringify(value),
-  $escape: (value) => encodeHtmlEntities(value),
-  $sanitize: (value) => encodeHtmlEntities(stringify(value)),
+  $convert: (/** @type {*} */ value) => stringify(value),
+  $escape: (/** @type {*} */ value) => encodeHtmlEntities(value),
+  $sanitize: (/** @type {*} */ value) => encodeHtmlEntities(stringify(value)),
 });
 
 const data = {

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@yield('title', 'My Title')</title>
+  </head>
+
+  <body>
+    @yield('content')
+      {{-- This is a comment --}}
+      <h1>{{ message }}</h1>
+
+      @script
+      function b(value) {
+        return value * 4;
+      }
+
+      let a = b(2);
+      @endscript
+
+      <p>{{ '<img src="" onerror="console.log()">' }}</p>
+
+      <p>{!! '<img src="" onerror="console.log()">' !!}</p>
+      @@
+
+      <p>@{!! $escape('<img src="" onerror="console.log()">') !!}</p>
+
+      @if (a > 15)
+        Hello world! If statement here!
+
+        @if(true)
+        Hello world! Inner If statement here!
+        @endif
+      @elseif (a > 3)
+        Hello world! Elseif sub-statement here!
+
+        @if(true)
+        Hello world! Inner If statement in elseif here!
+        @endif
+        Hello world! Else sub-statement here!
+      @endif
+
+      @include('quote', { data: { code: 12345 } })
+
+      {{-- @include('test') --}}
+
+      @for:main(let i = 1; i <= 10; i++)
+
+        Iteration {{i}}
+
+        @for(let j = 1; j <= 10; j++)
+          Inner {{j}} 
+          @if(i > 5 && i == j)
+
+            @break(main)
+          @endif
+        @endfor
+      @endfor
+  </body>
+</html>

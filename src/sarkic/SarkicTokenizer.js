@@ -79,7 +79,7 @@ export default class SarkicTokenizer {
     PARAMETER: (context, char = '') => {
       context.type = 'PARAMETER';
 
-      if (!/[A-Za-z_$\s]/.test(char))
+      if (!/[A-Za-z_$\n\r\t ]/.test(char))
         throw new SyntaxError(`Unexpected character "${char}" in route parameter at position ${context.index}. Expected parameter name or space " ".`);
 
       const valid = /[A-Za-z_$]/.test(char);
@@ -92,10 +92,10 @@ export default class SarkicTokenizer {
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_NAME: (context, char = '') => {
-      if (!/[A-Za-z_$:?}\d\s]/.test(char))
+      if (!/[A-Za-z_$:?}\d\n\r\t ]/.test(char))
         throw new SyntaxError(`Unexpected character "${char}" after parameter name at position ${context.index}. Expected "}", "?", or ":".`);
 
-      const change = /\s/.test(char) ? 'PARAMETER_NAME_END' : this._PARAMETER_PATHS[/** @type {keyof typeof this._PARAMETER_PATHS} */ (char)];
+      const change = /[\n\r\t ]/.test(char) ? 'PARAMETER_NAME_END' : this._PARAMETER_PATHS[/** @type {keyof typeof this._PARAMETER_PATHS} */ (char)];
 
       if (change && context.tokens.some((token) => token.type == 'PARAMETER' && token.value == context.value))
         throw new Error(`Duplicate parameter "{${context.value}}". Each parameter name must be unique within a route.`);
@@ -108,7 +108,7 @@ export default class SarkicTokenizer {
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_NAME_END: (context, char = '') => {
-      if (!/[:?}\s]/.test(char))
+      if (!/[:?}\n\r\t ]/.test(char))
         throw new SyntaxError(`Unexpected character "${char}" after parameter name at position ${context.index}. Expected "}", "?", or ":".`);
 
       context.source += char;
@@ -118,7 +118,7 @@ export default class SarkicTokenizer {
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_REGEXP: (context, char = '') => {
-      if (!/[(\s]/.test(char))
+      if (!/[(\n\r\t ]/.test(char))
         throw new SyntaxError(`Unexpected character "${char}" at position ${context.index}. Expected "(" to begin constraint pattern.`);
 
       const braced = char == '(';
@@ -155,7 +155,7 @@ export default class SarkicTokenizer {
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_REGEXP_END: (context, char = '') => {
-      if (!/[?}\s]/.test(char))
+      if (!/[?}\n\r\t ]/.test(char))
         throw new SyntaxError(`Unexpected character "${char}" in constraint pattern at position ${context.index}. Expected "}" or "?".`);
 
       context.source += char;
@@ -165,7 +165,7 @@ export default class SarkicTokenizer {
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
     PARAMETER_OPTIONAL: (context, char = '') => {
-      if (!/[}\s]/.test(char))
+      if (!/[}\n\r\t ]/.test(char))
         throw new SyntaxError(`Unexpected character "${char}" after pattern at position ${context.index}. Expected "}".`);
 
       context.source += char;

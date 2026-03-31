@@ -71,10 +71,10 @@ export type ManaAssembly = {
 };
 export type ManaAssemblyBlock = {
     code: string;
-    decorators?: Record<string, ManaDecorator[]> | undefined;
+    decorators?: Record<string, ManaDecorator> | undefined;
     maps?: [start: number, end: number, range: ManaSourceRange, precise?: true | undefined][] | undefined;
 };
-export type ManaBlockContext = {
+export type ManaChunkContext = {
     template: import("#mana").ManaTemplate;
     tab: string;
     cap: string;
@@ -85,11 +85,14 @@ export type ManaBlockContext = {
     braces: string;
     label: string;
     params: string;
-    body: ManaToken[];
+    body: string;
+    end: string;
+    tokens: ManaToken[];
     tether: ManaBlockToken[];
     directives: import("#mana").ManaBlockDirective[];
     parameterized: boolean;
     labelled: boolean;
+    raw: boolean;
     scope?: import("#mana").ManaBlockDirective[] | undefined;
 };
 export type ManaBlockToken = {
@@ -122,6 +125,7 @@ export type ManaDirectiveOptions = {
     directives?: import("#mana").ManaBlockDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
     mute?: boolean | undefined;
+    raw?: boolean | undefined;
 };
 export type ManaEscapeToken = {
     type: "ESCAPE";
@@ -155,19 +159,26 @@ export type ManaExpressionToken = {
 };
 export type ManaExpressionTokenValue = {
     code: string;
-    decorators: ManaDecorator[];
+    sanitizer?: ManaDecorator | undefined;
 };
-export type ManaIncludeContext = {
+export type ManaLayoutToken = ManaExtendToken | ManaIncludeToken;
+export type ManaExtendToken = {
+    type: "EXTEND";
+    source: string;
+    value: string;
+    arguments: string[];
     tab: string;
-    start: number;
-    index: number;
-    braces: string;
-    params: string;
+    priority: number;
+    maps: {
+        overall: ManaSourceRange;
+        params: ManaSourceRange;
+    };
 };
 export type ManaIncludeToken = {
     type: "INCLUDE";
     source: string;
     value: string;
+    arguments: string[];
     tab: string;
     priority: number;
     maps: {
@@ -181,14 +192,6 @@ export type ManaLiteralToken = {
     value: string;
     priority: number;
 };
-export type ManaPhraseContext = {
-    tab: string;
-    start: number;
-    index: number;
-    braces: string;
-    params: string;
-    parameterized: boolean;
-};
 export type ManaPhraseToken = {
     type: "PHRASE";
     source: string;
@@ -200,6 +203,14 @@ export type ManaPhraseToken = {
         params?: ManaSourceRange | undefined;
     };
 };
+export type ManaPieceContext = {
+    tab: string;
+    start: number;
+    index: number;
+    braces: string;
+    params: string;
+    parameterized: boolean;
+};
 export type ManaPlainToken = ManaEscapeToken | ManaLiteralToken;
 export type ManaPosition = {
     index: number;
@@ -207,6 +218,27 @@ export type ManaPosition = {
     column: number;
 };
 export type ManaRenderFunction = () => string;
+export type ManaScriptContext = {
+    tab: string;
+    cap: string;
+    start: number;
+    index: number;
+    braces: string;
+    body: string;
+    end: string;
+};
+export type ManaScriptToken = {
+    type: "SCRIPT";
+    source: string;
+    value: string | null;
+    tab: string;
+    cap: string;
+    priority: number;
+    maps: {
+        overall: ManaSourceRange;
+        body: ManaSourceRange;
+    };
+};
 export type ManaSourceMap = {
     template: ManaSourceRange;
     target: ManaSourceRange;
@@ -221,7 +253,7 @@ export type ManaTemplateOptions = {
     tracks?: string[] | undefined;
     raw?: boolean | undefined;
 };
-export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaIncludeToken | ManaPlainToken | ManaPhraseToken;
+export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken;
 export type ManaTokenizerOptions = {
     scope?: import("#mana").ManaBlockDirective[] | undefined;
     breakpoint?: RegExp | null | undefined;

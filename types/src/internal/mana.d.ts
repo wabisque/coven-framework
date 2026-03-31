@@ -12,6 +12,12 @@ export function generateUid(): string;
  */
 export function getPosition(source: string, index: number): ManaPosition;
 /**
+ * @param {string} code
+ * @param {string} [separator = ',']
+ * @returns {string[]}
+ */
+export function splitCode(code: string, separator?: string): string[];
+/**
  * @param {*} value
  * @returns {string}
  */

@@ -1,9 +1,9 @@
 /**
- * @import { ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaIncludeToken, ManaPhraseToken, ManaToken } from '#~';
+ * @import { ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaPhraseToken, ManaScriptToken, ManaToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
-import { getPosition } from '#internal/mana.js';
+import { getPosition, stringify } from '#internal/mana.js';
 
 export default class ManaAssembler {
   /**
@@ -47,6 +47,14 @@ export default class ManaAssembler {
    * @private
    * @type {string}
    */
+  get _helperPrefix() {
+    return `$helpers_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
   get _outputPrefix() {
     return `$output_${this._template.uid}`;
   }
@@ -83,17 +91,30 @@ export default class ManaAssembler {
    */
   assemble() {
     if (!this._done) {
-      let skipped = false;
-
+      this._assembly.state[this._templatePrefix] = this._template;
+      this._assembly.state[this._helperPrefix] = { stringify };
       this._assembly.state[this._decoratorPrefix] = {};
       this._assembly.state[this._outputPrefix] = '';
-      this._assembly.state[this._templatePrefix] = this._template;
+      this._assembly.code = `function $echo(value) {\n  ${this._outputPrefix} += ${this._helperPrefix}.stringify(value);\n}`;
+
+      const pos = this._tokens.findIndex(token => token.type == 'EXTEND');
+      const base = pos >= 0
+        ? /** @type {ManaExtendToken} */ (this._tokens.splice(pos, 1)[0])
+        : null;
+
+      if (base)
+        this._tokens.push(base);
 
       for (let index = 0; index < this._tokens.length; index++) {
-        const block = this._convert(this._tokens[index]);
+        const token = this._tokens[index];
+
+        if (base && !(token == base || token.type == 'SCRIPT'))
+          continue;
+
+        const block = this._convert(token);
 
         if (block) {
-          this._assembly.code += (skipped ? '\n\n' : '') + block.code;
+          this._assembly.code += `\n\n${block.code}`;
 
           if (block.maps) {
             const offset = this._assembly.code.length - block.code.length;
@@ -112,8 +133,6 @@ export default class ManaAssembler {
 
           for (const key in block.decorators)
             this._assembly.state[this._decoratorPrefix][key] = block.decorators[key];
-
-          skipped = true;
         }
       }
 
@@ -136,10 +155,14 @@ export default class ManaAssembler {
         return this._convertBlock(token, indent);
       case 'EXPRESSION':
         return this._convertExpression(token, indent);
+      case 'EXTEND':
+        return this._convertExtend(token, indent);
       case 'INCLUDE':
         return this._convertInclude(token, indent);
       case 'PHRASE':
         return this._convertPhrase(token, indent);
+      case 'SCRIPT':
+        return this._convertScript(token, indent);
       default:
         return this._convertOther(token, indent);
     }
@@ -182,23 +205,28 @@ export default class ManaAssembler {
     code = code ? ' {' : '{';
 
     for (let index = 0; index < token.value.body.length; index++) {
-      const child = this._convert(token.value.body[index], indent + 1);
+      const childToken = token.value.body[index];
 
-      if (child) {
+      if (childToken.type == 'EXTEND')
+        continue;
+
+      const childBlock = this._convert(childToken, indent + 1);
+
+      if (childBlock) {
         code += skipped ? '\n\n' : '\n';
         skipped = true;
 
-        if (child.maps) {
+        if (childBlock.maps) {
           const offset = block.code.length + code.length;
 
-          for (const [start, end, range, precise] of child.maps)
+          for (const [start, end, range, precise] of childBlock.maps)
             block.maps.push([start + offset, end + offset, range, precise]);
         }
 
-        for (const key in child.decorators)
-          (block.decorators ??= {})[key] = child.decorators[key];
+        for (const key in childBlock.decorators)
+          (block.decorators ??= {})[key] = childBlock.decorators[key];
 
-        code += child.code;
+        code += childBlock.code;
       }
     }
 
@@ -270,14 +298,41 @@ export default class ManaAssembler {
     const spaces = '  '.repeat(indent);
     /** @type {ManaAssemblyBlock} */
     const block = { code: spaces };
-    let code = `${this._outputPrefix} += ${this._decoratorPrefix}[${index}].reduce((carry, decorator) => decorator(carry), (`;
+    let code = `${this._outputPrefix} += ${token.value.sanitizer ? `${this._decoratorPrefix}[${index}](` : ''}${this._helperPrefix}.stringify(`;
 
-    block.decorators = { [index]: token.value.decorators };
+    if (token.value.sanitizer)
+      block.decorators = { [index]: token.value.sanitizer };
+
     block.maps = [[block.code.length + code.length, block.code.length + code.length + token.value.code.length, token.maps.value, true]];
 
-    code += `${token.value.code}));`;
+    code += `${token.value.code})${token.value.sanitizer ? ')' : ''};`;
 
     block.maps?.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
+    block.code += code;
+
+    return block;
+  }
+
+  /**
+   * @param {ManaExtendToken} token
+   * @param {number} indent
+   * @returns {ManaAssemblyBlock}
+   */
+  _convertExtend(token, indent) {
+    const spaces = '  '.repeat(indent);
+    /** @type {ManaAssemblyBlock} */
+    const block = { code: spaces };
+    let code = '';
+
+    block.maps = [];
+
+    code += `${this._outputPrefix} += ${this._templatePrefix}.extend${token.value}`;
+
+    block.maps.push([block.code.length + code.length - token.value.length, block.code.length + code.length - 1, token.maps.params, true]);
+
+    code += ';';
+
+    block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
     block.code += code;
 
     return block;
@@ -349,6 +404,30 @@ export default class ManaAssembler {
     code += ';';
 
     block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
+    block.code += code;
+
+    return block;
+  }
+
+  /**
+   * @private
+   * @param {ManaScriptToken} token
+   * @param {number} indent
+   * @returns {ManaAssemblyBlock?}
+   */
+  _convertScript(token, indent) {
+    if (!token.value)
+      return null;
+
+    const spaces = '  '.repeat(indent);
+    /** @type {ManaAssemblyBlock} */
+    const block = { code: spaces };
+    let code = token.value;
+
+    block.maps = [
+      [block.code.length, block.code.length + code.length - 1, token.maps.body, true],
+      [block.code.length, block.code.length + code.length - 1, token.maps.overall],
+    ];
     block.code += code;
 
     return block;

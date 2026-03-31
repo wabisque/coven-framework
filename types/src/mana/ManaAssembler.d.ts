@@ -41,6 +41,11 @@ export default class ManaAssembler {
      * @private
      * @type {string}
      */
+    private get _helperPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
     private get _outputPrefix();
     /**
      * @private
@@ -73,6 +78,12 @@ export default class ManaAssembler {
      */
     private _convertExpression;
     /**
+     * @param {ManaExtendToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock}
+     */
+    _convertExtend(token: ManaExtendToken, indent: number): ManaAssemblyBlock;
+    /**
      * @param {ManaIncludeToken} token
      * @param {number} indent
      * @returns {ManaAssemblyBlock}
@@ -92,10 +103,18 @@ export default class ManaAssembler {
      * @returns {ManaAssemblyBlock}
      */
     private _convertPhrase;
+    /**
+     * @private
+     * @param {ManaScriptToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock?}
+     */
+    private _convertScript;
 }
 import type { ManaAssembly } from '#~';
-import type { ManaIncludeToken } from '#~';
+import type { ManaExtendToken } from '#~';
 import type { ManaAssemblyBlock } from '#~';
+import type { ManaIncludeToken } from '#~';
 import type { ManaTemplate } from '#mana';
 import type { ManaToken } from '#~';
 //# sourceMappingURL=ManaAssembler.d.ts.map

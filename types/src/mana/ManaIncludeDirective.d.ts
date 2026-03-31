@@ -1,30 +1,20 @@
-export default class ManaIncludeDirective extends ManaDirective {
+export default class ManaIncludeDirective extends ManaPieceDirective {
     /**
-     * @private
-     * @readonly
-     * @constant
+     * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
      */
-    private static readonly _TRANSITIONS;
+    constructor(options?: Pick<ManaDirectiveOptions, "priority">);
     /**
-     * @param {ManaDirectiveOptions} [options = {}]
+     * @override
+     * @param {ManaTemplate} template
+     * @param {FiniteAutomaton<ManaPieceContext>} automaton
+     * @returns {ManaIncludeToken}
      */
-    constructor(options?: ManaDirectiveOptions);
-    /**
-     * @private
-     * @readonly
-     * @type {RegExp}
-     */
-    private readonly _regexp;
-    /**
-       * @override
-       * @param {ManaTemplate} template
-       * @param {number} start
-       * @returns {ManaIncludeToken?}
-       */
-    override engage(template: ManaTemplate, start: number): ManaIncludeToken | null;
+    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaIncludeToken;
 }
-import { ManaDirective } from '#mana';
+import { ManaPieceDirective } from '#mana';
 import type { ManaTemplate } from '#~';
+import { FiniteAutomaton } from '#util';
+import type { ManaPieceContext } from '#~';
 import type { ManaIncludeToken } from '#~';
 import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaIncludeDirective.d.ts.map

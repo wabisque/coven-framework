@@ -1,97 +1,28 @@
-export default class ManaBlockDirective extends ManaDirective {
+export default class ManaBlockDirective extends ManaChunkDirective {
     /**
-     * @readonly
-     * @constant
+     * @param {string} tab
+     * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'embedded' | 'directives'>} [options = {}]
      */
-    static readonly TRANSITIONS: {
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        TAB: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        TAB_END: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        LABEL_START: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        LABEL: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        LABEL_END: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        PARAMETER: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        ESCAPE: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        INTERPOLATION: FiniteAutomatonTransition<ManaBlockContext, string>;
-        /** @type {FiniteAutomatonTransition<ManaBlockContext, string>} */
-        BODY: FiniteAutomatonTransition<ManaBlockContext, string>;
-    };
-    /**
-     * @private
-     * @readonly
-     * @type {RegExp}
-     */
-    private readonly _capRegexp;
-    /**
-     * @private
-     * @readonly
-     * @type {ManaBlockDirective[]}
-     */
-    private readonly _directives;
-    /**
-     * @private
-     * @readonly
-     * @type {boolean}
-     */
-    private readonly _embedded;
-    /**
-     * @private
-     * @readonly
-     * @type {boolean}
-     */
-    private readonly _labelled;
-    /**
-     * @private
-     * @readonly
-     * @type {boolean}
-     */
-    private readonly _parameterized;
-    /**
-     * @private
-     * @readonly
-     * @type {boolean}
-     */
-    private readonly _stripped;
-    /**
-     * @private
-     * @readonly
-     * @type {RegExp}
-     */
-    private readonly _tabRegexp;
-    _format: string;
+    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "priority" | "format" | "embedded" | "directives">);
     /**
      * @override
      * @param {ManaTemplate} template
-     * @param {number} start
-     * @param {ManaTokenizerOptions} [options = {}]
-     * @returns {ManaBlockToken?}
+     * @param {FiniteAutomaton<ManaChunkContext>} automaton
+     * @returns {ManaBlockToken}
      */
-    override engage(template: ManaTemplate, start: number, options?: ManaTokenizerOptions): ManaBlockToken | null;
+    override _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaChunkContext>): ManaBlockToken;
     /**
      * @private
      * @param {string} format
-     * @param {FiniteAutomaton<ManaBlockContext>} automaton
+     * @param {FiniteAutomaton<ManaChunkContext>} automaton
      * @returns {ManaCodeSegment[]}
      */
     private _extract;
-    /**
-     * @param {string} format
-     * @returns {void}
-     * @throws {TypeError}
-     */
-    _validate(format: string): void;
 }
-import { ManaDirective } from '#mana';
+import { ManaChunkDirective } from '#mana';
 import type { ManaTemplate } from '#mana';
-import type { ManaTokenizerOptions } from '#~';
+import { FiniteAutomaton } from '#util';
+import type { ManaChunkContext } from '#~';
 import type { ManaBlockToken } from '#~';
-import type { ManaBlockContext } from '#~';
-import type { FiniteAutomatonTransition } from '#~';
+import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaBlockDirective.d.ts.map

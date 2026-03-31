@@ -1,8 +1,8 @@
 export default class ManaEscapeDirective extends ManaDirective {
     /**
-     * @param {ManaDirectiveOptions} [options = {}]
+     * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
      */
-    constructor(options?: ManaDirectiveOptions);
+    constructor(options?: Pick<ManaDirectiveOptions, "priority">);
     /**
      * @override
      * @param {ManaTemplate} template

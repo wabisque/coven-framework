@@ -180,7 +180,7 @@ export function generateTrace(error) {
   const trace = [];
   const lines = toLines(error.stack ?? '');
   const previewRegexp = /^(?<file>.*):(?<line>\d+)$/;
-  const caretRegexp = /^\s*\^+$/;
+  const caretRegexp = /^(\t )*\^+$/;
   const genericRegexp = /at (?:(?<function>.+) \((?<file>.*):(?<line>\d+):(?<column>\d+)\)|(?<file0>.*):(?<line0>\d+):(?<column0>\d+))/;
 
   for (let index = 0; index < lines.length; index++) {

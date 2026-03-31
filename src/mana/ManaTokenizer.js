@@ -117,13 +117,14 @@ export default class ManaTokenizer {
    */
   _converge(next = undefined) {
     const prev = this._tokens.at(-1);
-    const after = /^BLOCK|INCLUDE|PHRASE$/.test(next?.type ?? '') || next?.type == 'EXPRESSION' && next.mute;
-    const before = /^BLOCK|INCLUDE|PHRASE$/.test(prev?.type ?? '') || prev?.type == 'EXPRESSION' && prev.mute;
     let value = this._buffer;
 
-    if (after)
+    if(next?.type == 'BLOCK')
       value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '$1');
-    else if (before)
+    else if (next?.type == 'EXPRESSION' && next.mute || next?.type?.match(/^PHRASE|SCRIPT$/))
+      value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '');
+
+    if (prev?.type == 'EXPRESSION' && prev.mute || prev?.type?.match(/^BLOCK|PHRASE|SCRIPT$/))
       value = this._buffer.replace(/^[ \t]*(\n|\r|\r\n)/g, '$1');
 
     if (value) {

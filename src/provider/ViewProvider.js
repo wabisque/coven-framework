@@ -1,6 +1,5 @@
-import { ManaBlockDirective, ManaEngine, ManaEscapeDirective, ManaExpressionDirective, ManaIncludeDirective, ManaPhraseDirective } from '#mana';
+import { ManaBreakPhraseDirective, ManaCommentExpressionDirective, ManaContinuePhraseDirective, ManaDowhileBlockDirective, ManaEngine, ManaEscapeDirective, ManaExtendDirective, ManaForBlockDirective, ManaIfBlockDirective, ManaIncludeDirective, ManaSafeExpressionDirective, ManaScriptDirective, ManaSwitchBlockDirective, ManaUnsafeExpressionDirective, ManaWhileBlockDirective } from '#mana';
 import { Provider } from '#provider';
-import { encodeHtmlEntities } from '#util';
 
 export default class ViewProvider extends Provider {
   /**
@@ -11,37 +10,20 @@ export default class ViewProvider extends Provider {
     const engine = this._app.make(ManaEngine);
 
     engine.extend(
-      // ESCAPE
       new ManaEscapeDirective({ priority: -1 }),
-      // EXPRESSION
-      new ManaExpressionDirective('{{--', '--}}', { priority: -1, mute: true }),
-      new ManaExpressionDirective('{{', '}}', { priority: -1, sanitizer: encodeHtmlEntities }),
-      new ManaExpressionDirective('{!!', '!!}'),
-      // PHRASE
-      new ManaPhraseDirective('break', { priority: -1 }),
-      new ManaPhraseDirective('continue', { priority: -1 }),
-      // BLOCK
-      new ManaBlockDirective('if', {
-        priority: -1,
-        directives: [
-          new ManaBlockDirective('elseif', { priority: -1, format: '{h:else if}{p}' }),
-          new ManaBlockDirective('else', { priority: -1, format: '{h}' }),
-        ],
-      }),
-      new ManaBlockDirective('switch', {
-        priority: -1,
-        format: '{l}{h}{p}',
-        embedded: true,
-        directives: [
-          new ManaBlockDirective('case', { priority: -1, format: '{h}{p^}{c}' }),
-          new ManaBlockDirective('default', { priority: -1, format: '{h}{c}' }),
-        ],
-      }),
-      new ManaBlockDirective('for', { priority: -1, format: '{l}{h}{p}' }),
-      new ManaBlockDirective('while', { priority: -1, format: '{l}{h}{p}' }),
-      new ManaBlockDirective('dowhile', { priority: -1, format: '{l}{h:do}|{t:while}{p}' }),
-      // INCLUDE
+      new ManaCommentExpressionDirective({ priority: -1 }),
+      new ManaSafeExpressionDirective({ priority: -1 }),
+      new ManaUnsafeExpressionDirective({ priority: -1 }),
+      new ManaBreakPhraseDirective({ priority: -1 }),
+      new ManaContinuePhraseDirective({ priority: -1 }),
       new ManaIncludeDirective({ priority: -1 }),
+      new ManaExtendDirective({ priority: -1 }),
+      new ManaForBlockDirective({ priority: -1 }),
+      new ManaIfBlockDirective({ priority: -1 }),
+      new ManaSwitchBlockDirective({ priority: -1 }),
+      new ManaWhileBlockDirective({ priority: -1 }),
+      new ManaDowhileBlockDirective({ priority: -1 }),
+      new ManaScriptDirective({ priority: -1 }),
     );
   }
 
