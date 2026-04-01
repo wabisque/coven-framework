@@ -2,7 +2,7 @@
  * @import { FiniteAutomaton, ManaDirectiveOptions, ManaExtendToken, ManaPieceContext, ManaTemplate } from '#~';
  */
 
-import { ManaPieceDirective } from '#mana';
+import { ManaPieceDirective, ManaSyntaxError } from '#mana';
 import { splitCode } from '#internal/mana.js';
 
 export default class ManaExtendDirective extends ManaPieceDirective {
@@ -12,7 +12,7 @@ export default class ManaExtendDirective extends ManaPieceDirective {
   constructor(options = {}) {
     let { priority } = options;
 
-    super('extends', { priority });
+    super('extends', { priority, format: '{p}' });
   }
 
   /**
@@ -23,14 +23,17 @@ export default class ManaExtendDirective extends ManaPieceDirective {
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);
-    const offset = source.indexOf('(');
-    const index = offset + source.slice(offset).indexOf(automaton.context.params);
+    const [value] = splitCode(automaton.context.params);
+
+    if (!value)
+      throw new ManaSyntaxError(template, automaton.context.start, this.tab.length, `${this.tab} directive requires at least one argument.`);
+
+    const offset = automaton.context.start + this.tab.length + source.slice(this.tab.length).indexOf(value);
 
     return {
       type: 'EXTEND',
       source,
-      value: automaton.context.params,
-      args: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
+      value,
       tab: this.tab,
       priority: this.priority,
       maps: {
@@ -38,9 +41,9 @@ export default class ManaExtendDirective extends ManaPieceDirective {
           start: template.position(automaton.context.start),
           end: template.position(automaton.context.index - 1),
         },
-        params: {
-          start: template.position(automaton.context.start + index),
-          end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
+        value: {
+          start: template.position(offset),
+          end: template.position(offset + value.length - 1),
         },
       },
     };

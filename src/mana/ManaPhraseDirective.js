@@ -11,7 +11,7 @@ export default class ManaPhraseDirective extends ManaPieceDirective {
    * @param {Pick<ManaDirectiveOptions, 'priority' | 'format'>} [options = {}]
    */
   constructor(tab, options = {}) {
-    let { priority, format = `{h}{p^}` } = options;
+    let { priority, format = `{h}{p}` } = options;
 
     super(tab, { priority, format });
   }
@@ -41,12 +41,11 @@ export default class ManaPhraseDirective extends ManaPieceDirective {
     };
 
     if (automaton.context.params) {
-      const offset = source.indexOf('(');
-      const index = offset + source.slice(offset).indexOf(automaton.context.params);
+      const offset = automaton.context.start + this.tab.length + source.slice(this.tab.length).indexOf(automaton.context.params);
 
       token.maps.params = {
-        start: template.position(automaton.context.start + index),
-        end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
+        start: template.position(offset),
+        end: template.position(offset + automaton.context.params.length - 1),
       };
     }
 

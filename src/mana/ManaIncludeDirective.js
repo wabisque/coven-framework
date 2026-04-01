@@ -4,7 +4,7 @@
  * @import { FiniteAutomaton } from '#util';
  */
 
-import { ManaPieceDirective } from '#mana';
+import { ManaPieceDirective, ManaSyntaxError } from '#mana';
 import { splitCode } from '#internal/mana.js';
 
 export default class ManaIncludeDirective extends ManaPieceDirective {
@@ -14,7 +14,7 @@ export default class ManaIncludeDirective extends ManaPieceDirective {
   constructor(options = {}) {
     let { priority } = options;
 
-    super('include', { priority });
+    super('include', { priority, format: '{p}' });
   }
 
   /**
@@ -25,14 +25,16 @@ export default class ManaIncludeDirective extends ManaPieceDirective {
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);
-    const offset = source.indexOf('(');
-    const index = offset + source.slice(offset).indexOf(automaton.context.params);
+    const args = splitCode(automaton.context.params).slice(0, 2);
 
-    return {
+    if (!args.length)
+      throw new ManaSyntaxError(template, automaton.context.start, this.tab.length, `${this.tab} directive requires at least one argument.`);
+
+    /** @type {ManaIncludeToken} */
+    const token = {
       type: 'INCLUDE',
       source,
-      value: automaton.context.params,
-      args: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
+      value: args,
       tab: this.tab,
       priority: this.priority,
       maps: {
@@ -40,11 +42,23 @@ export default class ManaIncludeDirective extends ManaPieceDirective {
           start: template.position(automaton.context.start),
           end: template.position(automaton.context.index - 1),
         },
-        params: {
-          start: template.position(automaton.context.start + index),
-          end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
-        },
+        params: [],
       },
     };
+
+    let marker = this.tab.length;
+
+    for (const arg of args) {
+      const offset = automaton.context.start + (marker += source.slice(marker).indexOf(arg));
+
+      token.maps.params.push({
+        start: template.position(offset),
+        end: template.position(offset + arg.length - 1),
+      });
+
+      marker += arg.length;
+    }
+
+    return token;
   }
 }

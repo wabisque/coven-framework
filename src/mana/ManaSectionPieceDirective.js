@@ -1,5 +1,5 @@
 /**
- * @import { ManaDirectiveOptions, ManaIncludeToken, ManaPieceContext, ManaSectionToken } from '#~';
+ * @import { ManaDirectiveOptions, ManaPieceContext, ManaSectionToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  * @import { FiniteAutomaton } from '#util';
  */
@@ -14,7 +14,7 @@ export default class ManaSectionPieceDirective extends ManaPieceDirective {
   constructor(options = {}) {
     let { priority } = options;
 
-    super('section', { priority });
+    super('section', { priority, format: '{p}' });
   }
 
   /**

@@ -8,8 +8,7 @@ import { getPosition, stringify } from '#internal/mana.js';
 export default class ManaAssembler {
   /**
    * @private
-   * @readonly
-   * @type {ManaAssembly}
+   * @type {ManaAssembly | undefined}
    */
   _assembly;
   /**
@@ -17,11 +16,6 @@ export default class ManaAssembler {
    * @type {number}
    */
   _decorator;
-  /**
-   * @private
-   * @type {boolean}
-   */
-  _done;
   /**
    * @private
    * @readonly
@@ -75,13 +69,6 @@ export default class ManaAssembler {
     this._template = template;
     this._tokens = tokens;
 
-    this._assembly = {
-      code: '',
-      source: this._template.source,
-      state: {},
-      maps: [],
-    };
-
     this._decorator = 0;
     this._done = false;
   }
@@ -90,57 +77,7 @@ export default class ManaAssembler {
    * @returns {ManaAssembly}
    */
   assemble() {
-    if (!this._done) {
-      this._assembly.state[this._templatePrefix] = this._template;
-      this._assembly.state[this._helperPrefix] = { stringify };
-      this._assembly.state[this._decoratorPrefix] = {};
-      this._assembly.state[this._outputPrefix] = '';
-      this._assembly.code = `function $echo(value) {\n  ${this._outputPrefix} += ${this._helperPrefix}.stringify(value);\n}`;
-
-      const pos = this._tokens.findIndex(token => token.type == 'EXTEND');
-      const base = pos >= 0
-        ? /** @type {ManaExtendToken} */ (this._tokens.splice(pos, 1)[0])
-        : null;
-
-      if (base)
-        this._tokens.push(base);
-
-      for (let index = 0; index < this._tokens.length; index++) {
-        const token = this._tokens[index];
-
-        if (base && !(token == base || token.type == 'SCRIPT'))
-          continue;
-
-        const block = this._convert(token);
-
-        if (block) {
-          this._assembly.code += `\n\n${block.code}`;
-
-          if (block.maps) {
-            const offset = this._assembly.code.length - block.code.length;
-
-            for (const [start, end, range, precise = false] of block.maps) {
-              this._assembly.maps.push({
-                template: range,
-                target: {
-                  start: getPosition(this._assembly.code, start + offset),
-                  end: getPosition(this._assembly.code, end + offset),
-                },
-                precise,
-              });
-            }
-          }
-
-          for (const key in block.decorators)
-            this._assembly.state[this._decoratorPrefix][key] = block.decorators[key];
-        }
-      }
-
-      this._assembly.code += `\n\nreturn ${this._outputPrefix};`;
-      this._done = true;
-    }
-
-    return this._assembly;
+    return this._assembly ??= this._generate();
   }
 
   /**
@@ -185,10 +122,14 @@ export default class ManaAssembler {
 
     block.maps = [];
 
+    // Assemble head
     for (let index = 0; index < token.value.head.length; index++) {
       const [placeholder, interpolation] = token.value.head[index];
-      const start = ' '.repeat(Math.min(1, index));
-      const end = placeholder == 'l' ? ' :' : '';
+      const start = ' '.repeat(Math.min(1, index)) + (placeholder == 'p' ? '(' : '');
+      const end = /** @type {Record<string, string>} */ ({
+        l: ' :',
+        p: ')',
+      })[placeholder] ?? '';
       const offset = block.code.length + code.length + start.length;
 
       if (placeholder == 'l' && token.maps.label)
@@ -199,6 +140,7 @@ export default class ManaAssembler {
       code += start + interpolation + end;
     }
 
+    // Set mappings for head
     if (code) {
       block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
       block.code += code;
@@ -206,6 +148,7 @@ export default class ManaAssembler {
 
     code = code ? ' {' : '{';
 
+    // Assemble body
     for (let index = 0; index < token.value.body.length; index++) {
       const childToken = token.value.body[index];
 
@@ -237,9 +180,14 @@ export default class ManaAssembler {
     code = '';
     skipped = false;
 
+    // Assemble tail
     for (let index = 0; index < token.value.tail.length; index++) {
       const [placeholder, interpolation] = token.value.tail[index];
-      const start = ' ' + (placeholder == 'l' ? ' :' : '');
+      const start = /** @type {Record<string, string>} */ ({
+        l: ' :',
+        p: '(',
+      })[placeholder] ?? ' ';
+      const end = placeholder == 'p' ? ')' : '';
       const offset = block.code.length + code.length + start.length;
 
       if (placeholder == 'l' && token.maps.label)
@@ -247,9 +195,10 @@ export default class ManaAssembler {
       else if (placeholder == 'p' && token.maps.params)
         block.maps.push([offset, offset + interpolation.length - 1, token.maps.params, true]);
 
-      code += start + interpolation;
+      code += start + interpolation + end;
     }
 
+    // Set mappings for tail
     if (code) {
       code += ';';
 
@@ -259,6 +208,7 @@ export default class ManaAssembler {
 
     code = '';
 
+    // Assemble tethers
     if (token.tether) {
       for (let index = 0; index < token.tether.length; index++) {
         const tether = this._convert(token.tether[index], indent);
@@ -296,18 +246,24 @@ export default class ManaAssembler {
     if (token.mute)
       return null;
 
-    const index = this._decorator++;
     const spaces = '  '.repeat(indent);
     /** @type {ManaAssemblyBlock} */
     const block = { code: spaces };
-    let code = `${this._outputPrefix} += ${token.value.sanitizer ? `${this._decoratorPrefix}[${index}](` : ''}${this._helperPrefix}.stringify(`;
+    let code = `$echo(`;
 
-    if (token.value.sanitizer)
-      block.decorators = { [index]: token.value.sanitizer };
+    block.maps = [[block.code.length + code.length, block.code.length + code.length + token.value.code.length, token.maps.body, true]];
 
-    block.maps = [[block.code.length + code.length, block.code.length + code.length + token.value.code.length, token.maps.value, true]];
+    code += token.value.code;
 
-    code += `${token.value.code})${token.value.sanitizer ? ')' : ''};`;
+    if (token.value.sanitizer) {
+      const decoratorIndex = this._decorator++;
+
+      block.decorators = { [decoratorIndex]: token.value.sanitizer };
+
+      code += `, ${this._decoratorPrefix}[${decoratorIndex}]`;
+    }
+
+    code += ');';
 
     block.maps?.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
     block.code += code;
@@ -328,11 +284,11 @@ export default class ManaAssembler {
 
     block.maps = [];
 
-    code += `${this._outputPrefix} += ${this._templatePrefix}.extend${token.value}`;
+    code += `$echo(${this._templatePrefix}.extend(${token.value}`;
 
-    block.maps.push([block.code.length + code.length - token.value.length, block.code.length + code.length - 1, token.maps.params, true]);
+    block.maps.push([block.code.length + code.length - token.value.length, block.code.length + code.length - 1, token.maps.value, true]);
 
-    code += ';';
+    code += '));';
 
     block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
     block.code += code;
@@ -353,11 +309,19 @@ export default class ManaAssembler {
 
     block.maps = [];
 
-    code += `${this._outputPrefix} += ${this._templatePrefix}.include${token.value}`;
+    code += `$echo(${this._templatePrefix}.include(`;
 
-    block.maps.push([block.code.length + code.length - token.value.length, block.code.length + code.length - 1, token.maps.params, true]);
+    for (let index = 0; index < token.value.length; index++) {
+      const arg = token.value[index];
 
-    code += ';';
+      code += ', '.repeat(Math.min(index, 1));
+
+      block.maps.push([block.code.length + code.length, block.code.length + code.length + arg.length - 1, token.maps.params[index], true]);
+
+      code += arg;
+    }
+
+    code += '));';
 
     block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
     block.code += code;
@@ -375,7 +339,7 @@ export default class ManaAssembler {
     if (!token.value)
       return null;
 
-    return { code: `${'  '.repeat(indent)}${this._outputPrefix} += ${JSON.stringify(token.value)};` };
+    return { code: `${'  '.repeat(indent)}$echo(${JSON.stringify(token.value)});` };
   }
 
   /**
@@ -443,5 +407,57 @@ export default class ManaAssembler {
    */
   _convertSection(token, indent) {
     return null;
+  }
+
+  /**
+   * @returns {ManaAssembly}
+   */
+  _generate(tokens = this._tokens, indent = 0) {
+    /** @type {ManaAssembly} */
+    const assembly = {
+      code: `let ${this._outputPrefix} = '';\n\nfunction $echo(value, decorator = undefined) {\n  ${this._outputPrefix} += decorator\n    ? decorator(${this._helperPrefix}.stringify(value))\n    : ${this._helperPrefix}.stringify(value);\n}`,
+      source: this._template.source,
+    };
+
+    assembly.state = {
+      [this._templatePrefix]: this._template,
+      [this._helperPrefix]: { stringify },
+    };
+
+    const layoutRegexp = /^SCRIPT|SECTION|YIELD$/;
+    const layoutToken = tokens.find(token => token.type == 'EXTEND');
+
+    if (layoutToken)
+      tokens = tokens.filter(token => layoutRegexp.test(token.type)).concat(layoutToken);
+
+    for (let index = 0; index < tokens.length; index++) {
+      const block = this._convert(tokens[index], indent);
+
+      if (block) {
+        assembly.code += `\n\n${block.code}`;
+
+        if (block.maps) {
+          const offset = assembly.code.length - block.code.length;
+
+          for (const [start, end, range, precise = false] of block.maps) {
+            (assembly.maps ??= []).push({
+              template: range,
+              target: {
+                start: getPosition(assembly.code, start + offset),
+                end: getPosition(assembly.code, end + offset),
+              },
+              precise,
+            });
+          }
+        }
+
+        for (const key in block.decorators)
+          (assembly.state[this._decoratorPrefix] ??= {})[key] = block.decorators[key];
+      }
+    }
+
+    assembly.code += `\n\nreturn ${this._outputPrefix};`;
+
+    return assembly;
   }
 }

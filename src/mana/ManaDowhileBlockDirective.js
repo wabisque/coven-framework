@@ -11,6 +11,6 @@ export default class ManaDowhileBlockDirective extends ManaBlockDirective {
   constructor(options = {}) {
     let { priority } = options;
 
-    super('dowhile', { priority, format: '{l}{h:do}|{t:while}{p}' });
+    super('dowhile', { priority, format: '{l}{h:do}|{t:while}{p}', ignore: ['EXTEND', 'SECTION', /* 'YIELD' */] });
   }
 }

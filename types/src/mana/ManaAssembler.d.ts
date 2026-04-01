@@ -6,20 +6,14 @@ export default class ManaAssembler {
     constructor(template: ManaTemplate, tokens: ManaToken[]);
     /**
      * @private
-     * @readonly
-     * @type {ManaAssembly}
+     * @type {ManaAssembly | undefined}
      */
-    private readonly _assembly;
+    private _assembly;
     /**
      * @private
      * @type {number}
      */
     private _decorator;
-    /**
-     * @private
-     * @type {boolean}
-     */
-    private _done;
     /**
      * @private
      * @readonly
@@ -52,6 +46,7 @@ export default class ManaAssembler {
      * @type {string}
      */
     private get _templatePrefix();
+    _done: boolean;
     /**
      * @returns {ManaAssembly}
      */
@@ -117,11 +112,15 @@ export default class ManaAssembler {
      * @returns {ManaAssemblyBlock?}
      */
     private _convertSection;
+    /**
+     * @returns {ManaAssembly}
+     */
+    _generate(tokens?: ManaToken[], indent?: number): ManaAssembly;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaExtendToken } from '#~';
 import type { ManaAssemblyBlock } from '#~';
 import type { ManaIncludeToken } from '#~';
-import type { ManaTemplate } from '#mana';
 import type { ManaToken } from '#~';
+import type { ManaTemplate } from '#mana';
 //# sourceMappingURL=ManaAssembler.d.ts.map

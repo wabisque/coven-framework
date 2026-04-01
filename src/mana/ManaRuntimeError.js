@@ -79,6 +79,9 @@ export default class ManaRuntimeError extends Error {
     if (entry.file != template.path)
       return false;
 
+    if (!assembly.maps?.length)
+      return null;
+
     let result = /** @type {ManaSourceMap?} */ (null);
 
     for (const map of assembly.maps) {

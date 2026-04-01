@@ -41,7 +41,7 @@ export default class ManaDirective {
    */
   constructor(tab, options = {}) {
     if (new.target == ManaDirective)
-      throw new TypeError('Cannot instantiate abstract class ManaPieceDirective.');
+      throw new TypeError('Cannot instantiate abstract class ManaDirective.');
 
     let { cap = '', priority = 0 } = options;
 

@@ -9,15 +9,15 @@ import { FiniteAutomaton } from '#util';
 export default class ManaBlockDirective extends ManaChunkDirective {
   /**
    * @param {string} tab
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'embedded' | 'directives'>} [options = {}]
+   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'embedded' | 'directives' | 'ignore'>} [options = {}]
    */
   constructor(tab, options = {}) {
-    let { priority, format = '{h}{p}', embedded = false, directives = [] } = options;
+    let { priority, format = '{h}{p}', embedded = false, directives = [], ignore } = options;
 
     if (!format.replace(/|/g, '').trim())
       throw new TypeError(`Invalid format "${format}".`);
 
-    super(tab, { priority, format, embedded, directives });
+    super(tab, { priority, format, embedded, directives, ignore });
   }
 
   /**
@@ -49,22 +49,22 @@ export default class ManaBlockDirective extends ManaChunkDirective {
     };
 
     if (automaton.context.label) {
-      const offset = source.indexOf(':');
-      const index = offset + source.slice(offset).indexOf(automaton.context.label);
+      const marker = source.indexOf(':');
+      const offset = automaton.context.start + marker + source.slice(marker).indexOf(automaton.context.label);
 
       token.maps.label = {
-        start: template.position(automaton.context.start + index),
-        end: template.position(automaton.context.start + index + automaton.context.label.length - 1),
+        start: template.position(offset),
+        end: template.position(offset + automaton.context.label.length - 1),
       };
     }
 
     if (automaton.context.params) {
-      const offset = source.indexOf('(');
-      const index = offset + source.slice(offset).indexOf(automaton.context.params);
+      const marker = source.indexOf('(');
+      const offset = automaton.context.start + source.slice(marker).indexOf(automaton.context.params);
 
       token.maps.params = {
-        start: template.position(automaton.context.start + index),
-        end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
+        start: template.position(offset),
+        end: template.position(+ automaton.context.params.length + automaton.context.params.length - 1),
       };
     }
 
@@ -83,31 +83,29 @@ export default class ManaBlockDirective extends ManaChunkDirective {
   _extract(format, automaton) {
     /** @type {ManaCodeSegment[]} */
     const segments = [];
-    const splits = format.replace(/(^\{)|(\}$)/g, '').split('}{');
+    const splits = format
+      .replace(/(^\{)|(\}$)/g, '')
+      .split('}{')
+      .filter(Boolean);
 
     for (const split of splits) {
-      const placeholder = split[0];
+      const segment = [split[0]];
 
-      if (placeholder == 'l' && !automaton.context.label || placeholder == 'p' && !automaton.context.params)
+      if (split[0] == 'l' && !automaton.context.label || split[0] == 'p' && !automaton.context.params)
         continue;
 
-      switch (placeholder) {
-        case 'c':
-          segments.push([placeholder, ':']);
-          break;
-        case 'h':
-          segments.push([placeholder, split.split(':')[1] ?? this.tab.slice(1)]);
-          break;
-        case 'l':
-          segments.push([placeholder, automaton.context.label]);
-          break;
-        case 'p':
-          segments.push([placeholder, automaton.context.params]);
-          break;
-        case 't':
-          segments.push(['t', split.split(':')[1]]);
-          break;
-      }
+      if (split[0] == 'c')
+        segment.push(':');
+      else if (split[0] == 'h')
+        segment.push(split.split(':')[1] ?? this.tab.slice(1));
+      else if (split[0] == 'l')
+        segment.push(automaton.context.label);
+      else if (split[0] == 'p')
+        segment.push(automaton.context.params);
+      else if (split[0] == 't')
+        segment.push(split.split(':')[1]);
+
+      segments.push(/** @type {ManaCodeSegment} */(segment));
     }
 
     return segments;

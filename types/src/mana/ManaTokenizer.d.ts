@@ -17,7 +17,7 @@ export default class ManaTokenizer {
     private readonly _bail;
     /**
      * @private
-     * @type {RegExp?}
+     * @type {RegExp | undefined}
      */
     private _breakpoint;
     /**
@@ -37,13 +37,19 @@ export default class ManaTokenizer {
     private _done;
     /**
      * @private
+     * @readonly
+     * @type {ManaToken['type'][] | undefined}
+     */
+    private readonly _ignore;
+    /**
+     * @private
      * @type {number}
      */
     private _index;
     /**
      * @private
      * @readonly
-     * @type {ManaDirective[] | undefined}
+     * @type {ManaDirective[][]}
      */
     private readonly _scope;
     /**
@@ -63,10 +69,9 @@ export default class ManaTokenizer {
      */
     tokenize(): ManaToken[];
     /**
-     * @param {ManaToken} [next]
      * @returns {void}
      */
-    _converge(next?: ManaToken): void;
+    _converge(): void;
 }
 import type { ManaToken } from '#~';
 import type { ManaTemplate } from '#mana';

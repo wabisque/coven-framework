@@ -1,9 +1,9 @@
 export default class ManaBlockDirective extends ManaChunkDirective {
     /**
      * @param {string} tab
-     * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'embedded' | 'directives'>} [options = {}]
+     * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'embedded' | 'directives' | 'ignore'>} [options = {}]
      */
-    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "priority" | "format" | "embedded" | "directives">);
+    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "priority" | "format" | "embedded" | "directives" | "ignore">);
     /**
      * @override
      * @param {ManaTemplate} template

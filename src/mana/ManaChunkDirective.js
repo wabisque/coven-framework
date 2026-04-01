@@ -20,12 +20,10 @@ export default class ManaChunkDirective extends ManaDirective {
 
       context.index++;
 
+      if (/\s/.test(char))
+        return 'TAB_END';
+
       switch (char) {
-        case ' ':
-        case '\n':
-        case '\r':
-        case '\t':
-          return 'TAB_END';
         case ':':
           return 'LABEL_START';
         case '(':
@@ -46,12 +44,10 @@ export default class ManaChunkDirective extends ManaDirective {
 
       context.index++;
 
+      if (/\s/.test(char))
+        return;
+
       switch (char) {
-        case ' ':
-        case '\n':
-        case '\r':
-        case '\t':
-          return;
         case ':':
           return 'LABEL_START';
         case '(':
@@ -89,12 +85,10 @@ export default class ManaChunkDirective extends ManaDirective {
 
       context.index++;
 
+      if (/\s/.test(char))
+        return 'LABEL_END';
+
       switch (char) {
-        case ' ':
-        case '\n':
-        case '\r':
-        case '\t':
-          return 'LABEL_END';
         case '(':
           context.params = context.braces = char;
 
@@ -113,12 +107,10 @@ export default class ManaChunkDirective extends ManaDirective {
 
       context.index++;
 
+      if (/\s/.test(char))
+        return;
+
       switch (char) {
-        case ' ':
-        case '\n':
-        case '\r':
-        case '\t':
-          return;
         case '(':
           context.params = context.braces = char;
 
@@ -233,9 +225,9 @@ export default class ManaChunkDirective extends ManaDirective {
     },
     /** @type {FiniteAutomatonTransition<ManaChunkContext, string>} */
     TOKENS: (context) => {
-      const scoped = !!context.scope;
+      const scoped = !context.template.uses(context.origin);
       const tokens = context.template.tokenize(context.index, {
-        scope: context.scope ?? context.directives,
+        scope: [context.directives, ...context.scope],
         breakpoint: context.breakpoint,
         bail: scoped,
       });
@@ -249,26 +241,9 @@ export default class ManaChunkDirective extends ManaDirective {
           context.tokens.push(token);
       }
 
-      const first = context.tokens[0];
-      const last = context.tokens.at(-1);
-
-      if (first?.type == 'LITERAL') {
-        first.value = first.value.startsWith('-') ? first.value.replace(/^-/, '').trimStart() : first.value.replace(/^[ \t]*(\n|\r|\r\n)?/g, '');
-
-        if (!first.value)
-          context.tokens.shift();
-      }
-
-      if (last?.type == 'LITERAL') {
-        last.value = last.value.endsWith('-') ? last.value.replace(/-$/, '').trimEnd() : last.value.replace(/(\n|\r|\r\n)?[ \t]*$/g, '');
-
-        if (!last.value && last != first)
-          context.tokens.pop();
-      }
-
       context.index += scoped ? 0 : context.cap.length;
 
-      if (scoped || context.template.source.slice(0, context.index).endsWith(context.cap))
+      if (scoped || context.template.source.slice(context.start, context.index).endsWith(context.cap))
         return 'END';
     },
     /** @type {FiniteAutomatonTransition<ManaChunkContext, string>} */
@@ -308,6 +283,12 @@ export default class ManaChunkDirective extends ManaDirective {
   /**
    * @private
    * @readonly
+   * @type {ManaToken['type'][]}
+   */
+  _ignore;
+  /**
+   * @private
+   * @readonly
    * @type {boolean}
    */
   _labelled;
@@ -326,25 +307,19 @@ export default class ManaChunkDirective extends ManaDirective {
   /**
    * @private
    * @readonly
-   * @type {boolean}
-   */
-  _stripped;
-  /**
-   * @private
-   * @readonly
    * @type {RegExp}
    */
   _tabRegexp;
 
   /**
    * @param {string} tab
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'raw' | 'embedded' | 'directives'>} [options = {}]
+   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'raw' | 'embedded' | 'directives' | 'ignore'>} [options = {}]
    */
   constructor(tab, options = {}) {
     if (new.target == ManaDirective)
       throw new TypeError('Cannot instantiate abstract class ManaDirective.');
 
-    let { priority, format = '', raw = false, embedded = false, directives = [] } = options;
+    let { priority, format = '', raw = false, embedded = false, directives = [], ignore = [] } = options;
 
     if (!tab)
       throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
@@ -360,10 +335,10 @@ export default class ManaChunkDirective extends ManaDirective {
     this._raw = raw;
     this._embedded = embedded;
     this._directives = directives;
+    this._ignore = [...new Set(ignore)];
 
     this._labelled = /l/.test(this._format);
     this._parameterized = /p/.test(this._format);
-    this._stripped = /p[^}{]*\^/.test(this._format);
 
     // @ts-ignore
     this._tabRegexp = new RegExp(`^${RegExp.escape(this.tab)}(?![A-Za-z_\d])`);
@@ -375,17 +350,18 @@ export default class ManaChunkDirective extends ManaDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {number} start
-   * @param {Pick<ManaTokenizerOptions, 'scope' | 'breakpoint'>} [options = {}]
+   * @param {Pick<ManaTokenizerOptions, 'scope' | 'ignore' | 'breakpoint'>} [options = {}]
    * @returns {ReturnType<typeof this._assimulate>}
    */
   engage(template, start, options = {}) {
-    let { scope, breakpoint = null } = options;
+    let { scope = [], ignore = [], breakpoint = null } = options;
 
     if (!this.test(template, start))
       return null;
 
     const automaton = new FiniteAutomaton(
       {
+        origin: this,
         template,
         tab: this.tab,
         cap: this.cap,
@@ -401,6 +377,7 @@ export default class ManaChunkDirective extends ManaDirective {
         tokens: [],
         tether: [],
         directives: this._directives,
+        ignore: [...new Set(this._ignore.concat(ignore))],
         parameterized: this._parameterized,
         labelled: this._labelled,
         raw: this._raw,
@@ -416,9 +393,7 @@ export default class ManaChunkDirective extends ManaDirective {
     if (!automaton.done)
       throw new ManaSyntaxError(template, automaton.context.start, this.tab.length, `Unexpected end of file while parsing ${this.tab}.`);
 
-    if (this._stripped)
-      automaton.context.params = automaton.context.params.replace(/(^\()|(\)$)/g, '').trim();
-
+    automaton.context.params = automaton.context.params.replace(/(^\(\s*)|(\s*\)$)/g, '');
     automaton.context.body = automaton.context.body.trim();
 
     return this._assimulate(template, automaton);
@@ -452,7 +427,7 @@ export default class ManaChunkDirective extends ManaDirective {
   _validate(format) {
     const segments = format.split('|').filter(Boolean);
 
-    const regexp = /^(\{(c|h(:[A-Za-z_][A-Za-z_\d]*([ \t]+[A-Za-z_][A-Za-z_\d]*)*)?|l|p\^?|t:[A-Za-z_][A-Za-z_\d]*([ \t]+[A-Za-z_][A-Za-z_\d]*)*)\})+$/;
+    const regexp = /^(\{(c|h(:[A-Za-z_][A-Za-z_\d]*([^\S\n\r]+[A-Za-z_][A-Za-z_\d]*)*)?|l|p\^?|t:[A-Za-z_][A-Za-z_\d]*([^\S\n\r]+[A-Za-z_][A-Za-z_\d]*)*)\})+$/;
     const colonRegexp = /^c/;
     const check = segments.length >= 0
       && segments.length <= 2

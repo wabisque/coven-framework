@@ -108,8 +108,8 @@
  * @typedef ManaAssembly
  * @property {string} code
  * @property {string} source
- * @property {Record<string, *>} state
- * @property {ManaSourceMap[]} maps
+ * @property {Record<string, *>} [state]
+ * @property {ManaSourceMap[]} [maps]
  */
 
 /**
@@ -144,6 +144,7 @@
 
 /**
  * @typedef ManaChunkContext
+ * @property {import('#mana').ManaChunkDirective} origin
  * @property {import('#mana').ManaTemplate} template
  * @property {string} tab
  * @property {string} cap
@@ -159,10 +160,11 @@
  * @property {ManaToken[]} tokens
  * @property {ManaBlockToken[]} tether
  * @property {import('#mana').ManaDirective[]} directives
+ * @property {ManaToken['type'][]} ignore
  * @property {boolean} parameterized
  * @property {boolean} labelled
  * @property {boolean} raw
- * @property {import('#mana').ManaDirective[]} [scope]
+ * @property {import('#mana').ManaDirective[][]} scope
  */
 
 /**
@@ -183,6 +185,7 @@
  * @property {boolean} [embedded]
  * @property {import('#mana').ManaDirective[]} [directives]
  * @property {ManaDecorator} [sanitizer]
+ * @property {ManaToken['type'][]} [ignore]
  * @property {boolean} [mute]
  * @property {boolean} [raw]
  */
@@ -219,7 +222,7 @@
  * @property {boolean} mute
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
- * @property {ManaSourceRange} maps.value
+ * @property {ManaSourceRange} maps.body
  */
 
 /**
@@ -237,25 +240,23 @@
  * @property {'EXTEND'} type
  * @property {string} source
  * @property {string} value
- * @property {string[]} args
  * @property {string} tab
  * @property {number} priority
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
- * @property {ManaSourceRange} maps.params
+ * @property {ManaSourceRange} maps.value
  */
 
 /**
  * @typedef ManaIncludeToken
  * @property {'INCLUDE'} type
  * @property {string} source
- * @property {string} value
- * @property {string[]} args
+ * @property {string[]} value
  * @property {string} tab
  * @property {number} priority
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
- * @property {ManaSourceRange} maps.params
+ * @property {ManaSourceRange[]} maps.params
  */
 
 /**
@@ -384,8 +385,9 @@
 
 /**
  * @typedef ManaTokenizerOptions
- * @property {import('#mana').ManaDirective[]} [scope]
- * @property {RegExp?} [breakpoint]
+ * @property {import('#mana').ManaDirective[][]} [scope]
+ * @property {ManaToken['type'][]} [ignore]
+ * @property {RegExp} [breakpoint]
  * @property {boolean} [bail]
  */
 

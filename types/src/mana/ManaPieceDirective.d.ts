@@ -21,11 +21,6 @@ export default class ManaPieceDirective extends ManaDirective {
      */
     readonly parameterized: boolean;
     /**
-     * @readonly
-     * @type {boolean}
-     */
-    readonly stripped: boolean;
-    /**
      * @private
      * @readonly
      * @type {RegExp}

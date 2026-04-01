@@ -12,7 +12,7 @@ export default class ManaTokenizer {
   _bail;
   /**
    * @private
-   * @type {RegExp?}
+   * @type {RegExp | undefined}
    */
   _breakpoint;
   /**
@@ -32,13 +32,19 @@ export default class ManaTokenizer {
   _done;
   /**
    * @private
+   * @readonly
+   * @type {ManaToken['type'][] | undefined}
+   */
+  _ignore;
+  /**
+   * @private
    * @type {number}
    */
   _index;
   /**
    * @private
    * @readonly
-   * @type {ManaDirective[] | undefined}
+   * @type {ManaDirective[][]}
    */
   _scope;
   /**
@@ -60,12 +66,13 @@ export default class ManaTokenizer {
    * @param {ManaTokenizerOptions} [options = {}]
    */
   constructor(template, start = 0, options = {}) {
-    let { scope, breakpoint = null, bail = false } = options;
+    let { scope = [], ignore, breakpoint, bail = false } = options;
 
     this._template = template;
     this._index = start;
-    this._breakpoint = breakpoint;
     this._scope = scope;
+    this._ignore = ignore;
+    this._breakpoint = breakpoint;
     this._bail = bail;
 
     this._tokens = [];
@@ -89,10 +96,10 @@ export default class ManaTokenizer {
           break;
         }
 
-        const token = this._template.sample(this._index, { scope: this._scope, breakpoint: this._breakpoint });
+        const token = this._template.sample(this._index, { scope: this._scope, ignore: this._ignore, breakpoint: this._breakpoint });
 
-        if (token) {
-          this._converge(token);
+        if (token && !this._ignore?.includes(token.type)) {
+          this._converge();
 
           if (token.type == 'BLOCK' && token.scoped && this._bail)
             break;
@@ -112,26 +119,14 @@ export default class ManaTokenizer {
   }
 
   /**
-   * @param {ManaToken} [next]
    * @returns {void}
    */
-  _converge(next = undefined) {
-    const prev = this._tokens.at(-1);
-    let value = this._buffer;
-
-    if (next?.type == 'BLOCK')
-      value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '$1');
-    else if (next?.type == 'EXPRESSION' && next.mute || next?.type?.match(/^PHRASE|SCRIPT$/))
-      value = this._buffer.replace(/(\n|\r|\r\n)[ \t]*$/g, '');
-
-    if (prev?.type == 'EXPRESSION' && prev.mute || prev?.type?.match(/^BLOCK|PHRASE|SCRIPT$/))
-      value = this._buffer.replace(/^[ \t]*(\n|\r|\r\n)/g, '$1');
-
-    if (value) {
+  _converge() {
+    if (this._buffer) {
       this._tokens.push({
         type: 'LITERAL',
         source: this._buffer,
-        value,
+        value: this._buffer,
         priority: 0,
       });
     }

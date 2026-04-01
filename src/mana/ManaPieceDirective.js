@@ -16,16 +16,14 @@ export default class ManaPieceDirective extends ManaDirective {
     /** @type {FiniteAutomatonTransition<ManaPieceContext, string>} */
     TAB: (context, char = '') => {
       if (!context.parameterized)
-        return 'BODY';
+        return 'END';
 
       context.index++;
 
+      if (/\s/.test(char))
+        return 'TAB_END';
+
       switch (char) {
-        case ' ':
-        case '\n':
-        case '\r':
-        case '\t':
-          return 'TAB_END';
         case '(':
           context.params = context.braces = char;
 
@@ -44,12 +42,10 @@ export default class ManaPieceDirective extends ManaDirective {
 
       context.index++;
 
+      if (/\s/.test(char))
+        return;
+
       switch (char) {
-        case ' ':
-        case '\n':
-        case '\r':
-        case '\t':
-          return;
         case '(':
           context.params = context.braces = char;
 
@@ -120,11 +116,6 @@ export default class ManaPieceDirective extends ManaDirective {
    * @type {boolean}
    */
   parameterized;
-  /**
-   * @readonly
-   * @type {boolean}
-   */
-  stripped;
 
   /**
    * @private
@@ -138,10 +129,10 @@ export default class ManaPieceDirective extends ManaDirective {
    * @param {Pick<ManaDirectiveOptions, 'priority' | 'format'>} [options = {}]
    */
   constructor(tab, options = {}) {
-    if (new.target == ManaDirective)
-      throw new TypeError('Cannot instantiate abstract class ManaDirective.');
+    if (new.target == ManaPieceDirective)
+      throw new TypeError('Cannot instantiate abstract class ManaPieceDirective.');
 
-    let { priority, format = '{h}{p}' } = options;
+    let { priority, format = '' } = options;
 
     if (!tab)
       throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
@@ -156,7 +147,6 @@ export default class ManaPieceDirective extends ManaDirective {
     this.format = format;
 
     this.parameterized = /p/.test(this.format);
-    this.stripped = /p[^}{]*\^/.test(this.format);
 
     // @ts-ignore
     this._regexp = new RegExp(`^${RegExp.escape(this.tab)}(?![A-Za-z_\d])`);
@@ -191,8 +181,7 @@ export default class ManaPieceDirective extends ManaDirective {
     if (!automaton.done)
       throw new ManaSyntaxError(template, automaton.context.start, this.tab.length, `Unexpected end of file while parsing ${this.tab}.`);
 
-    if (this.stripped)
-      automaton.context.params = automaton.context.params.replace(/(^\()|(\)$)/g, '').trim();
+    automaton.context.params = automaton.context.params.replace(/(^\(\s*)|(\s*\)$)/g, '');
 
     return this._assimulate(template, automaton);
   }
@@ -223,8 +212,9 @@ export default class ManaPieceDirective extends ManaDirective {
    * @throws {TypeError}
    */
   _validate(format) {
-    const regexp = /^(\{(h(:[A-Za-z_][A-Za-z_\d]*)?|p\^?)\})+$/;
-    const check = regexp.test(format)
+    const regexp = /^(\{(h(:[A-Za-z_][A-Za-z_\d]*)?|p)\})+$/;
+    const check = !format
+      || regexp.test(format)
       && format
         .replace(/(^\{)|(\}$)/g, '')
         .split('}{')

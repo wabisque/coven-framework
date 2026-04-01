@@ -27,21 +27,12 @@ export default class ManaExpressionDirective extends ManaDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {number} start
-     * @returns {ReturnType<typeof this._assimulate>?}
+     * @returns {ManaExpressionToken?}
      */
-    override engage(template: ManaTemplate, start: number): ReturnType<typeof this._assimulate> | null;
-    /**
-     * @abstract
-     * @param {ManaTemplate} template
-     * @param {FiniteAutomaton<ManaExpressionContext>} automaton
-     * @returns {ManaToken?}
-     */
-    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaExpressionContext>): ManaToken | null;
+    override engage(template: ManaTemplate, start: number): ManaExpressionToken | null;
 }
 import { ManaDirective } from '#mana';
 import type { ManaTemplate } from '#mana';
-import { FiniteAutomaton } from '#util';
-import type { ManaExpressionContext } from '#~';
-import type { ManaToken } from '#~';
+import type { ManaExpressionToken } from '#~';
 import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaExpressionDirective.d.ts.map

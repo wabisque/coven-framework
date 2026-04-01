@@ -7,9 +7,9 @@ export default class ManaChunkDirective extends ManaDirective {
     private static readonly _TRANSITIONS;
     /**
      * @param {string} tab
-     * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'raw' | 'embedded' | 'directives'>} [options = {}]
+     * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'raw' | 'embedded' | 'directives' | 'ignore'>} [options = {}]
      */
-    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "priority" | "format" | "raw" | "embedded" | "directives">);
+    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "priority" | "format" | "raw" | "embedded" | "directives" | "ignore">);
     /**
      * @private
      * @readonly
@@ -31,6 +31,12 @@ export default class ManaChunkDirective extends ManaDirective {
     /**
      * @private
      * @readonly
+     * @type {ManaToken['type'][]}
+     */
+    private readonly _ignore;
+    /**
+     * @private
+     * @readonly
      * @type {boolean}
      */
     private readonly _labelled;
@@ -49,12 +55,6 @@ export default class ManaChunkDirective extends ManaDirective {
     /**
      * @private
      * @readonly
-     * @type {boolean}
-     */
-    private readonly _stripped;
-    /**
-     * @private
-     * @readonly
      * @type {RegExp}
      */
     private readonly _tabRegexp;
@@ -63,10 +63,10 @@ export default class ManaChunkDirective extends ManaDirective {
      * @override
      * @param {ManaTemplate} template
      * @param {number} start
-     * @param {Pick<ManaTokenizerOptions, 'scope' | 'breakpoint'>} [options = {}]
+     * @param {Pick<ManaTokenizerOptions, 'scope' | 'ignore' | 'breakpoint'>} [options = {}]
      * @returns {ReturnType<typeof this._assimulate>}
      */
-    override engage(template: ManaTemplate, start: number, options?: Pick<ManaTokenizerOptions, "scope" | "breakpoint">): ReturnType<typeof this._assimulate>;
+    override engage(template: ManaTemplate, start: number, options?: Pick<ManaTokenizerOptions, "scope" | "ignore" | "breakpoint">): ReturnType<typeof this._assimulate>;
     /**
      * @abstract
      * @param {ManaTemplate} template

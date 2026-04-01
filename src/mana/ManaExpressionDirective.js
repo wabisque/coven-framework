@@ -1,9 +1,8 @@
 /**
- * @import { FiniteAutomatonTransition, ManaDecorator, ManaDirectiveOptions, ManaExpressionContext, ManaExpressionToken, ManaToken } from '#~';
+ * @import { FiniteAutomatonTransition, ManaDecorator, ManaDirectiveOptions, ManaExpressionContext, ManaExpressionToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
-import { stringify } from '#internal/mana.js';
 import { ManaDirective } from '#mana';
 import { FiniteAutomaton } from '#util';
 
@@ -118,7 +117,7 @@ export default class ManaExpressionDirective extends ManaDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {number} start
-   * @returns {ReturnType<typeof this._assimulate>?}
+   * @returns {ManaExpressionToken?}
    */
   engage(template, start) {
     if (!this.test(template, start))
@@ -142,14 +141,19 @@ export default class ManaExpressionDirective extends ManaDirective {
 
     automaton.run(template.source.slice(start + this.tab.length));
 
-    if (!this._mute && (!automaton.done || !automaton.context.body.trim()))
+    if (!this._mute && (!automaton.done || !automaton.context.body))
       return null;
+
+    automaton.context.body = automaton.context.body.trim();
+
+    const source = template.source.slice(start, automaton.context.index);
+    const offset = start + this.tab.length + source.slice(this.tab.length).indexOf(automaton.context.body);
 
     return {
       type: 'EXPRESSION',
-      source: template.source.slice(automaton.context.start, automaton.context.index),
+      source,
       value: {
-        code: automaton.context.body.trim(),
+        code: automaton.context.body,
         sanitizer: this._sanitizer,
       },
       tab: this.tab,
@@ -161,9 +165,9 @@ export default class ManaExpressionDirective extends ManaDirective {
           start: template.position(automaton.context.start),
           end: template.position(automaton.context.index - 1),
         },
-        value: {
-          start: template.position(automaton.context.start + this.tab.length + automaton.context.body.length - automaton.context.body.trimStart().length),
-          end: template.position(automaton.context.start + this.tab.length + automaton.context.body.trimEnd().length - 1),
+        body: {
+          start: template.position(offset),
+          end: template.position(offset + automaton.context.body.length - 1),
         },
       },
     };
@@ -177,15 +181,5 @@ export default class ManaExpressionDirective extends ManaDirective {
    */
   test(template, start) {
     return this.tab == template.source.slice(start, start + this.tab.length);
-  }
-
-  /**
-   * @abstract
-   * @param {ManaTemplate} template
-   * @param {FiniteAutomaton<ManaExpressionContext>} automaton
-   * @returns {ManaToken?}
-   */
-  _assimulate(template, automaton) {
-    throw new TypeError(`${this.constructor.name} must implement the _assimulate() method.`);
   }
 }

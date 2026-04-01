@@ -1,6 +1,6 @@
 /**
  * @import { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions } from '#~';
- * @import { ManaEngine } from '#mana';
+ * @import { ManaDirective, ManaEngine } from '#mana';
  */
 
 import { readFileSync } from 'node:fs';
@@ -137,10 +137,10 @@ export default class ManaTemplate {
   }
 
   /**
-   * @param {Record<string, *>} state
+   * @param {Record<string, *>} [state]
    * @returns {Record<string, *>}
    */
-  inject(state) {
+  inject(state = undefined) {
     return { ...this._engine.dependencies, ...state };
   }
 
@@ -169,16 +169,13 @@ export default class ManaTemplate {
 
   /**
    * @param {number} index
-   * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
+   * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'ignore'>} [options = {}]
    * @returns {ManaToken?}
    */
   sample(index, options = {}) {
-    let { scope } = options;
+    let { scope, breakpoint, ignore } = options;
 
-    if (scope)
-      return this._escavate(index, options) ?? this._escavate(index);
-
-    return this._escavate(index);
+    return this._escavate(index, { scope, breakpoint, ignore });
   }
 
   /**
@@ -190,34 +187,50 @@ export default class ManaTemplate {
   }
 
   /**
+   * @param {ManaDirective} directive
+   * @returns {boolean}
+   */
+  uses(directive) {
+    return this._engine.directives.includes(directive);
+  }
+
+  /**
    * @param {number} index
-   * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
+   * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ManaToken?}
    */
   _escavate(index, options = {}) {
-    let { breakpoint, scope } = options;
-    const scoped = !!scope;
-    const directives = scope ?? this._engine.directives;
+    let { breakpoint, scope, ignore, bail = !scope } = options;
+    const scoped = !bail && !!scope;
+    const stack = (bail ? null : scope) ?? [this._engine.directives];
     let result = /** @type {ManaToken?} */ (null);
 
-    for (const directive of directives) {
-      const priority = result?.priority ?? 0;
-      const specificity = result && 'tab' in result ? result.tab.length : 0;
-      const check = directive.test(this, index)
-        && ((priority >= 0 && (directive.priority > priority || directive.priority == -1))
-          || (directive.priority == priority && directive.tab.length > specificity));
+    for (const directives of stack) {
+      for (const directive of directives) {
+        const priority = result?.priority ?? 0;
+        const specificity = result && 'tab' in result ? result.tab.length : 0;
+        const check = directive.test(this, index)
+          && ((priority >= 0 && (directive.priority > priority || directive.priority == -1))
+            || (directive.priority == priority && directive.tab.length > specificity));
 
-      if (check) {
-        const token = directive.engage(this, index, { breakpoint: scoped ? breakpoint : null, scope });
+        if (check) {
+          const token = directive.engage(this, index, { breakpoint: scoped ? breakpoint : undefined, scope, ignore });
 
-        if (token) {
-          if (token.type == 'BLOCK')
-            token.scoped = scoped;
+          if (token) {
+            if (token.type == 'BLOCK')
+              token.scoped = scoped;
 
-          result = token;
+            result = token;
+          }
         }
       }
+
+      if (result)
+        break;
     }
+
+    if (!bail)
+      result ??= this._escavate(index, { breakpoint, scope, ignore, bail: true });
 
     return result;
   }

@@ -66,8 +66,8 @@ export type HttpStatusCode = 100 | 101 | 102 | 103 | 200 | 201 | 202 | 203 | 204
 export type ManaAssembly = {
     code: string;
     source: string;
-    state: Record<string, any>;
-    maps: ManaSourceMap[];
+    state?: Record<string, any> | undefined;
+    maps?: ManaSourceMap[] | undefined;
 };
 export type ManaAssemblyBlock = {
     code: string;
@@ -95,6 +95,7 @@ export type ManaBlockTokenValue = {
     tail: ManaCodeSegment[];
 };
 export type ManaChunkContext = {
+    origin: import("#mana").ManaChunkDirective;
     template: import("#mana").ManaTemplate;
     tab: string;
     cap: string;
@@ -110,10 +111,11 @@ export type ManaChunkContext = {
     tokens: ManaToken[];
     tether: ManaBlockToken[];
     directives: import("#mana").ManaDirective[];
+    ignore: ManaToken["type"][];
     parameterized: boolean;
     labelled: boolean;
     raw: boolean;
-    scope?: import("#mana").ManaDirective[] | undefined;
+    scope: import("#mana").ManaDirective[][];
 };
 export type ManaCodeSegment = [placeholder: "c" | "h" | "l" | "p" | "t", interpolation: string];
 export type ManaDecorator = (value: any) => string;
@@ -124,6 +126,7 @@ export type ManaDirectiveOptions = {
     embedded?: boolean | undefined;
     directives?: import("#mana").ManaDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
+    ignore?: ("ESCAPE" | "LITERAL" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "SCRIPT" | "SECTION")[] | undefined;
     mute?: boolean | undefined;
     raw?: boolean | undefined;
 };
@@ -154,7 +157,7 @@ export type ManaExpressionToken = {
     mute: boolean;
     maps: {
         overall: ManaSourceRange;
-        value: ManaSourceRange;
+        body: ManaSourceRange;
     };
 };
 export type ManaExpressionTokenValue = {
@@ -166,24 +169,22 @@ export type ManaExtendToken = {
     type: "EXTEND";
     source: string;
     value: string;
-    args: string[];
     tab: string;
     priority: number;
     maps: {
         overall: ManaSourceRange;
-        params: ManaSourceRange;
+        value: ManaSourceRange;
     };
 };
 export type ManaIncludeToken = {
     type: "INCLUDE";
     source: string;
-    value: string;
-    args: string[];
+    value: string[];
     tab: string;
     priority: number;
     maps: {
         overall: ManaSourceRange;
-        params: ManaSourceRange;
+        params: ManaSourceRange[];
     };
 };
 export type ManaLiteralToken = {
@@ -281,8 +282,9 @@ export type ManaTemplateOptions = {
 };
 export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken;
 export type ManaTokenizerOptions = {
-    scope?: import("#mana").ManaDirective[] | undefined;
-    breakpoint?: RegExp | null | undefined;
+    scope?: import("#mana").ManaDirective[][] | undefined;
+    ignore?: ("ESCAPE" | "LITERAL" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "SCRIPT" | "SECTION")[] | undefined;
+    breakpoint?: RegExp | undefined;
     bail?: boolean | undefined;
 };
 export type MiddlewareAction = PipelinePipeAction<import("#request").Request, import("#response").Response>;

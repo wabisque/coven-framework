@@ -38,4 +38,5 @@ const data = {
 const template = engine.template('test', { data });
 const view = template.render();
 
+console.log(view.assembly.code);
 console.log(view.output);

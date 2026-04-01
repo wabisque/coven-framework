@@ -117,10 +117,10 @@ export default class ManaTemplate {
      */
     include(source: string, options?: Pick<ManaTemplateOptions, "data" | "raw">): string;
     /**
-     * @param {Record<string, *>} state
+     * @param {Record<string, *>} [state]
      * @returns {Record<string, *>}
      */
-    inject(state: Record<string, any>): Record<string, any>;
+    inject(state?: Record<string, any>): Record<string, any>;
     /**
      * @param {number} number
      * @returns {string}
@@ -137,21 +137,26 @@ export default class ManaTemplate {
     render(): ManaView;
     /**
      * @param {number} index
-     * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
+     * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'ignore'>} [options = {}]
      * @returns {ManaToken?}
      */
-    sample(index: number, options?: Pick<ManaTokenizerOptions, "breakpoint" | "scope">): ManaToken | null;
+    sample(index: number, options?: Pick<ManaTokenizerOptions, "scope" | "breakpoint" | "ignore">): ManaToken | null;
     /**
      * @param {number} [start = 0]
      * @param {ManaTokenizerOptions} [options]
      */
     tokenize(start?: number, options?: ManaTokenizerOptions): ManaToken[];
     /**
+     * @param {ManaDirective} directive
+     * @returns {boolean}
+     */
+    uses(directive: ManaDirective): boolean;
+    /**
      * @param {number} index
-     * @param {Pick<ManaTokenizerOptions, 'breakpoint' | 'scope'>} [options = {}]
+     * @param {ManaTokenizerOptions} [options = {}]
      * @returns {ManaToken?}
      */
-    _escavate(index: number, options?: Pick<ManaTokenizerOptions, "breakpoint" | "scope">): ManaToken | null;
+    _escavate(index: number, options?: ManaTokenizerOptions): ManaToken | null;
     /**
      * @param {string} source
      * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
@@ -165,5 +170,6 @@ import type { ManaTemplateOptions } from '#~';
 import type { ManaPosition } from '#~';
 import { ManaView } from '#mana';
 import type { ManaTokenizerOptions } from '#~';
+import type { ManaDirective } from '#mana';
 import type { ManaEngine } from '#mana';
 //# sourceMappingURL=ManaTemplate.d.ts.map

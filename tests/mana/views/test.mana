@@ -1,8 +1,8 @@
-@extends('base')
+{{-- @extends('base') --}}
 
-@section('title', 'Test Mana Template')
+{{-- @section('title', 'Test Mana Template') --}}
 
-@section('content')
+{{-- @section('content') --}}
   {{-- This is a comment --}}
   <h1>{{ message }}</h1>
 
@@ -38,7 +38,7 @@
 
   @include('quote', { data: { code: 12345 } })
 
-  {{-- @include('test') --}}
+  @@include('test')
 
   @for:main(let i = 1; i <= 10; i++)
 
@@ -52,4 +52,4 @@
       @endif
     @endfor
   @endfor
-@endsection
+{{-- @endsection --}}
