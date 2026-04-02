@@ -35,6 +35,12 @@ export default class ManaTemplate {
     /**
      * @private
      * @readonly
+     * @type {Record<string, ManaSectionGenerator[]>}
+     */
+    private readonly _sections;
+    /**
+     * @private
+     * @readonly
      * @type {string[]}
      */
     private readonly _tracks;
@@ -108,9 +114,9 @@ export default class ManaTemplate {
     compile(start?: number | undefined): ManaRenderFunction;
     /**
      * @param {string} source
-     * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+     * @param {Pick<ManaTemplateOptions, 'sections' | 'raw'>} [options = {}]
      */
-    extend(source: string, options?: Pick<ManaTemplateOptions, "data" | "raw">): string;
+    extend(source: string, options?: Pick<ManaTemplateOptions, "sections" | "raw">): string;
     /**
      * @param {string} source
      * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
@@ -159,9 +165,9 @@ export default class ManaTemplate {
     _escavate(index: number, options?: ManaTokenizerOptions): ManaToken | null;
     /**
      * @param {string} source
-     * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+     * @param {Pick<ManaTemplateOptions, 'data' | 'sections' | 'raw'>} [options = {}]
      */
-    _join(source: string, options?: Pick<ManaTemplateOptions, "data" | "raw">): string;
+    _join(source: string, options?: Pick<ManaTemplateOptions, "data" | "sections" | "raw">): string;
 }
 import type { ManaToken } from '#~';
 import type { ManaAssembly } from '#~';

@@ -63,6 +63,9 @@ export type ErrorTraceEntrySource = {
 export type FiniteAutomatonTransition<TContext extends Object = any, TInput extends unknown = any> = (context: TContext, input: TInput | undefined, previousState: string | null) => string | null | undefined | void;
 export type HttpMethod = "ACL" | "BIND" | "CHECKOUT" | "CONNECT" | "COPY" | "DELETE" | "GET" | "HEAD" | "LINK" | "LOCK" | "M-SEARCH" | "MERGE" | "MKACTIVITY" | "MKCALENDAR" | "MKCOL" | "MOVE" | "NOTIFY" | "OPTIONS" | "PATCH" | "POST" | "PROPFIND" | "PROPPATCH" | "PURGE" | "PUT" | "QUERY" | "REBIND" | "REPORT" | "SEARCH" | "SOURCE" | "SUBSCRIBE" | "TRACE" | "UNBIND" | "UNLINK" | "UNLOCK" | "UNSUBSCRIBE";
 export type HttpStatusCode = 100 | 101 | 102 | 103 | 200 | 201 | 202 | 203 | 204 | 205 | 206 | 207 | 208 | 226 | 300 | 301 | 302 | 303 | 304 | 305 | 307 | 308 | 400 | 401 | 402 | 403 | 404 | 405 | 406 | 407 | 408 | 409 | 410 | 411 | 412 | 413 | 414 | 415 | 416 | 417 | 418 | 421 | 422 | 423 | 424 | 425 | 426 | 428 | 429 | 431 | 451 | 500 | 501 | 502 | 503 | 504 | 505 | 506 | 507 | 508 | 509 | 510 | 511;
+export type ManaAssemblerOptions = {
+    sections?: Record<string, ManaSectionGenerator[]> | undefined;
+};
 export type ManaAssembly = {
     code: string;
     source: string;
@@ -126,7 +129,7 @@ export type ManaDirectiveOptions = {
     embedded?: boolean | undefined;
     directives?: import("#mana").ManaDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
-    ignore?: ("ESCAPE" | "LITERAL" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "SCRIPT" | "SECTION")[] | undefined;
+    ignore?: ("BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "SCRIPT" | "SECTION" | "YIELD")[] | undefined;
     mute?: boolean | undefined;
     raw?: boolean | undefined;
 };
@@ -168,12 +171,12 @@ export type ManaLayoutToken = ManaExtendToken | ManaIncludeToken;
 export type ManaExtendToken = {
     type: "EXTEND";
     source: string;
-    value: string;
+    value: string[];
     tab: string;
     priority: number;
     maps: {
         overall: ManaSourceRange;
-        value: ManaSourceRange;
+        params: ManaSourceRange[];
     };
 };
 export type ManaIncludeToken = {
@@ -250,20 +253,20 @@ export type ManaScriptToken = {
         body: ManaSourceRange;
     };
 };
+export type ManaSectionGenerator = (parent?: ManaSectionGenerator | undefined) => string;
 export type ManaSectionToken = {
     type: "SECTION";
     source: string;
     value: ManaSectionTokenValue;
-    args: string[];
     tab: string;
     priority: number;
     maps: {
         overall: ManaSourceRange;
-        params: ManaSourceRange;
+        params: ManaSourceRange[];
     };
 };
 export type ManaSectionTokenValue = {
-    params: string;
+    params: string[];
     body?: ManaToken[] | undefined;
 };
 export type ManaSourceMap = {
@@ -278,14 +281,26 @@ export type ManaSourceRange = {
 export type ManaTemplateOptions = {
     data?: Record<string, any> | undefined;
     tracks?: string[] | undefined;
+    sections?: Record<string, ManaSectionGenerator[]> | undefined;
     raw?: boolean | undefined;
 };
-export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken;
+export type ManaToken = ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken | ManaYieldToken;
 export type ManaTokenizerOptions = {
     scope?: import("#mana").ManaDirective[][] | undefined;
-    ignore?: ("ESCAPE" | "LITERAL" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "SCRIPT" | "SECTION")[] | undefined;
+    ignore?: ("BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "SCRIPT" | "SECTION" | "YIELD")[] | undefined;
     breakpoint?: RegExp | undefined;
     bail?: boolean | undefined;
+};
+export type ManaYieldToken = {
+    type: "YIELD";
+    source: string;
+    value: string[];
+    tab: string;
+    priority: number;
+    maps: {
+        overall: ManaSourceRange;
+        params: ManaSourceRange[];
+    };
 };
 export type MiddlewareAction = PipelinePipeAction<import("#request").Request, import("#response").Response>;
 export type MiddlewareAssignable<TMiddleware extends import("#middleware").Middleware = any> = string | MiddlewareUsable<TMiddleware>;

@@ -119,4 +119,12 @@ export default class ManaEngine {
   template(source, options = undefined) {
     return new ManaTemplate(this, source, options);
   }
+
+  /**
+   * @param {ManaDirective} directive
+   * @returns {boolean}
+   */
+  uses(directive) {
+    return this._directives.includes(directive);
+  }
 }

@@ -20,6 +20,7 @@ export { default as ManaPhraseDirective } from "#mana/ManaPhraseDirective.js";
 export { default as ManaBreakPhraseDirective } from "#mana/ManaBreakPhraseDirective.js";
 export { default as ManaSectionPieceDirective } from "#mana/ManaSectionPieceDirective.js";
 export { default as ManaContinuePhraseDirective } from "#mana/ManaContinuePhraseDirective.js";
+export { default as ManaYieldDirective } from "#mana/ManaYieldDirective.js";
 export { default as ManaEscapeDirective } from "#mana/ManaEscapeDirective.js";
 export { default as ManaAssembler } from "#mana/ManaAssembler.js";
 export { default as ManaCompiler } from "#mana/ManaCompiler.js";

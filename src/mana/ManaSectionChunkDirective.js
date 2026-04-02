@@ -4,7 +4,7 @@
  * @import { FiniteAutomaton } from '#util';
  */
 
-import { ManaChunkDirective, ManaParentDirective } from '#mana';
+import { ManaChunkDirective, ManaParentDirective, ManaSyntaxError } from '#mana';
 import { splitCode } from '#internal/mana.js';
 
 export default class ManaSectionChunkDirective extends ManaChunkDirective {
@@ -19,7 +19,7 @@ export default class ManaSectionChunkDirective extends ManaChunkDirective {
       format: '{p}',
       embedded: true,
       directives: [new ManaParentDirective({ 'priority': -1 })],
-      ignore: ['EXTEND', 'SECTION', /* 'YIELD' */]
+      ignore: ['EXTEND', 'SECTION', 'YIELD']
     });
   }
 
@@ -31,17 +31,20 @@ export default class ManaSectionChunkDirective extends ManaChunkDirective {
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);
-    const offset = source.indexOf('(');
-    const index = offset + source.slice(offset).indexOf(automaton.context.params);
+    const [arg] = splitCode(automaton.context.params);
+
+    if (!arg)
+      throw new ManaSyntaxError(template, automaton.context.start, this.tab.length, `${this.tab} directive requires at least one argument.`);
+
+    const offset = automaton.context.start + this.tab.length + source.slice(this.tab.length).indexOf(arg);
 
     return {
       type: 'SECTION',
       source,
       value: {
-        params: automaton.context.params,
+        params: [arg],
         body: automaton.context.tokens,
       },
-      args: splitCode(automaton.context.params.replace(/(^\()|(\)$)/g, '').trim()),
       tab: this.tab,
       priority: this.priority,
       maps: {
@@ -49,10 +52,12 @@ export default class ManaSectionChunkDirective extends ManaChunkDirective {
           start: template.position(automaton.context.start),
           end: template.position(automaton.context.index - 1),
         },
-        params: {
-          start: template.position(automaton.context.start + index),
-          end: template.position(automaton.context.start + index + automaton.context.params.length - 1),
-        },
+        params: [
+          {
+            start: template.position(offset),
+            end: template.position(offset + arg.length - 1),
+          }
+        ],
       },
     };
   }

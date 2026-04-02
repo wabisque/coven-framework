@@ -6,7 +6,6 @@
 
 import { compileFunction, createContext } from 'node:vm';
 import { ManaRuntimeError } from '#mana';
-import { generateTrace } from '#util';
 
 export default class ManaCompiler {
   /**

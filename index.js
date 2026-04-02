@@ -105,6 +105,11 @@
  */
 
 /**
+ * @typedef ManaAssemblerOptions
+ * @property {Record<string, ManaSectionGenerator[]>} [sections]
+ */
+
+/**
  * @typedef ManaAssembly
  * @property {string} code
  * @property {string} source
@@ -239,12 +244,12 @@
  * @typedef ManaExtendToken
  * @property {'EXTEND'} type
  * @property {string} source
- * @property {string} value
+ * @property {string[]} value
  * @property {string} tab
  * @property {number} priority
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
- * @property {ManaSourceRange} maps.value
+ * @property {ManaSourceRange[]} maps.params
  */
 
 /**
@@ -341,21 +346,26 @@
  */
 
 /**
+ * @callback ManaSectionGenerator
+ * @param {ManaSectionGenerator} [parent]
+ * @returns {string}
+ */
+
+/**
  * @typedef ManaSectionToken
  * @property {'SECTION'} type
  * @property {string} source
  * @property {ManaSectionTokenValue} value
- * @property {string[]} args
  * @property {string} tab
  * @property {number} priority
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
- * @property {ManaSourceRange} maps.params
+ * @property {ManaSourceRange[]} maps.params
  */
 
 /**
  * @typedef ManaSectionTokenValue
- * @property {string} params
+ * @property {string[]} params
  * @property {ManaToken[]} [body]
  */
 
@@ -376,11 +386,12 @@
  * @typedef ManaTemplateOptions
  * @property {Record<string, *>} [data]
  * @property {string[]} [tracks]
+ * @property {Record<string, ManaSectionGenerator[]>} [sections]
  * @property {boolean} [raw]
  */
 
 /**
- * @typedef {ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken } ManaToken
+ * @typedef {ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken | ManaYieldToken } ManaToken
  */
 
 /**
@@ -389,6 +400,18 @@
  * @property {ManaToken['type'][]} [ignore]
  * @property {RegExp} [breakpoint]
  * @property {boolean} [bail]
+ */
+
+/**
+ * @typedef ManaYieldToken
+ * @property {'YIELD'} type
+ * @property {string} source
+ * @property {string[]} value
+ * @property {string} tab
+ * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange[]} maps.params
  */
 
 /**

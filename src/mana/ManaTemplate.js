@@ -1,5 +1,5 @@
 /**
- * @import { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions } from '#~';
+ * @import { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions, ManaSectionGenerator } from '#~';
  * @import { ManaDirective, ManaEngine } from '#mana';
  */
 
@@ -39,6 +39,12 @@ export default class ManaTemplate {
   /**
    * @private
    * @readonly
+   * @type {Record<string, ManaSectionGenerator[]>}
+   */
+  _sections;
+  /**
+   * @private
+   * @readonly
    * @type {string[]}
    */
   _tracks;
@@ -68,11 +74,12 @@ export default class ManaTemplate {
    * @param {ManaTemplateOptions} [options = {}]
    */
   constructor(engine, source, options = {}) {
-    let { data = {}, tracks = [], raw = false } = options;
+    let { data = {}, sections = {}, tracks = [], raw = false } = options;
 
     this._engine = engine;
     this.name = raw ? null : source;
     this._data = data;
+    this._sections = sections;
     this._tracks = tracks;
 
     if (this.name) {
@@ -97,7 +104,7 @@ export default class ManaTemplate {
    * @returns {ManaAssembly}
    */
   assemble(target = undefined) {
-    return new ManaAssembler(this, Array.isArray(target) ? target : this.tokenize(target)).assemble();
+    return new ManaAssembler(this, Array.isArray(target) ? target : this.tokenize(target), { sections: this._sections }).assemble();
   }
 
   /** 
@@ -118,12 +125,12 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+   * @param {Pick<ManaTemplateOptions, 'sections' | 'raw'>} [options = {}]
    */
   extend(source, options = {}) {
-    let { data, raw } = options;
+    let { sections, raw } = options;
 
-    return this._join(source, { data, raw });
+    return this._join(source, { sections, raw });
   }
 
   /**
@@ -191,7 +198,7 @@ export default class ManaTemplate {
    * @returns {boolean}
    */
   uses(directive) {
-    return this._engine.directives.includes(directive);
+    return this._engine.uses(directive);
   }
 
   /**
@@ -237,10 +244,10 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+   * @param {Pick<ManaTemplateOptions, 'data' | 'sections' | 'raw'>} [options = {}]
    */
   _join(source, options = {}) {
-    let { data = {}, raw } = options;
+    let { data = {}, sections = {}, raw } = options;
     let tracks = [...this._tracks];
 
     for (const key in this._data) {
@@ -254,6 +261,6 @@ export default class ManaTemplate {
     if (!raw && tracks.includes(source))
       throw new Error(`Circular template joint detected: ${tracks.join(' → ')} → ${source}`);
 
-    return this._engine.template(source, { data, tracks, raw }).render().output;
+    return this._engine.template(source, { data, sections, tracks, raw }).render().output;
   }
 }

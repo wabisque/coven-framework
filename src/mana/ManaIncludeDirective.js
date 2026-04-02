@@ -25,16 +25,16 @@ export default class ManaIncludeDirective extends ManaPieceDirective {
    */
   _assimulate(template, automaton) {
     const source = template.source.slice(automaton.context.start, automaton.context.index);
-    const args = splitCode(automaton.context.params).slice(0, 2);
+    const value = splitCode(automaton.context.params).slice(0, 2);
 
-    if (!args.length)
+    if (!value.length)
       throw new ManaSyntaxError(template, automaton.context.start, this.tab.length, `${this.tab} directive requires at least one argument.`);
 
     /** @type {ManaIncludeToken} */
     const token = {
       type: 'INCLUDE',
       source,
-      value: args,
+      value,
       tab: this.tab,
       priority: this.priority,
       maps: {
@@ -48,7 +48,7 @@ export default class ManaIncludeDirective extends ManaPieceDirective {
 
     let marker = this.tab.length;
 
-    for (const arg of args) {
+    for (const arg of value) {
       const offset = automaton.context.start + (marker += source.slice(marker).indexOf(arg));
 
       token.maps.params.push({

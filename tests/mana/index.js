@@ -1,7 +1,7 @@
 // @ts-check
 
 import { stringify } from '#internal/mana.js';
-import { ManaEscapeDirective, ManaEngine, ManaIncludeDirective, ManaScriptDirective, ManaExtendDirective, ManaCommentExpressionDirective, ManaSafeExpressionDirective, ManaUnsafeExpressionDirective, ManaBreakPhraseDirective, ManaContinuePhraseDirective, ManaIfBlockDirective, ManaSwitchBlockDirective, ManaForBlockDirective, ManaWhileBlockDirective, ManaDowhileBlockDirective, ManaSectionPieceDirective, ManaSectionChunkDirective } from '#mana';
+import { ManaEscapeDirective, ManaEngine, ManaIncludeDirective, ManaScriptDirective, ManaExtendDirective, ManaCommentExpressionDirective, ManaSafeExpressionDirective, ManaUnsafeExpressionDirective, ManaBreakPhraseDirective, ManaContinuePhraseDirective, ManaIfBlockDirective, ManaSwitchBlockDirective, ManaForBlockDirective, ManaWhileBlockDirective, ManaDowhileBlockDirective, ManaSectionPieceDirective, ManaSectionChunkDirective, ManaYieldDirective } from '#mana';
 import { encodeHtmlEntities } from '#util';
 
 const engine = new ManaEngine(new URL('views/', import.meta.url).href);
@@ -23,6 +23,7 @@ engine.extend(
   new ManaScriptDirective({ priority: -1 }),
   new ManaSectionPieceDirective({ priority: -1 }),
   new ManaSectionChunkDirective({ priority: -1 }),
+  new ManaYieldDirective({ priority: -1 }),
 );
 engine.provide({
   $convert: (/** @type {*} */ value) => stringify(value),
@@ -39,4 +40,5 @@ const template = engine.template('test', { data });
 const view = template.render();
 
 console.log(view.assembly.code);
+console.log('='.repeat(75));
 console.log(view.output);

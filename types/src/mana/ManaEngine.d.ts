@@ -75,6 +75,11 @@ export default class ManaEngine {
      * @returns {ManaTemplate}
      */
     template(source: string, options?: ManaTemplateOptions): ManaTemplate;
+    /**
+     * @param {ManaDirective} directive
+     * @returns {boolean}
+     */
+    uses(directive: ManaDirective): boolean;
 }
 import type { ManaDirective } from '#mana';
 import type { ManaTemplateOptions } from '#~';
