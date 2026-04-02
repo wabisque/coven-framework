@@ -56,7 +56,7 @@ export default class ManaSectionChunkDirective extends ManaChunkDirective {
           {
             start: template.position(offset),
             end: template.position(offset + arg.length - 1),
-          }
+          },
         ],
       },
     };

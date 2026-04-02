@@ -1,5 +1,5 @@
 /**
- * @import { ManaAssemblerOptions, ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaParentToken, ManaPhraseToken, ManaScriptToken, ManaSectionGenerator, ManaSectionToken, ManaToken, ManaYieldToken } from '#~';
+ * @import { ManaAssemblerGenerateOptions, ManaAssemblerOptions, ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaParentToken, ManaPhraseToken, ManaScriptToken, ManaSectionGenerator, ManaSectionToken, ManaToken, ManaYieldToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -192,36 +192,28 @@ export default class ManaAssembler {
       block.code += code;
     }
 
-    code = code ? ' {' : '{';
-
     // Assemble body
-    for (let index = 0; index < token.value.body.length; index++) {
-      const childToken = token.value.body[index];
+    {
+      code = code ? ' {' : '{';
 
-      if (childToken.type == 'EXTEND')
-        continue;
+      const assembly = this._generate(token.value.body, indent + 1, { mode: 'headless' });
 
-      const childBlock = this._convert(childToken, indent + 1);
+      code += assembly.code ? `\n${spaces}  ` : ' ';
 
-      if (childBlock) {
-        code += skipped ? '\n\n' : '\n';
-        skipped = true;
+      if (assembly.maps) {
+        const offset = block.code.length + code.length;
 
-        if (childBlock.maps) {
-          const offset = block.code.length + code.length;
-
-          for (const [start, end, range, precise] of childBlock.maps)
-            block.maps.push([start + offset, end + offset, range, precise]);
-        }
-
-        for (const key in childBlock.decorators)
-          (block.decorators ??= {})[key] = childBlock.decorators[key];
-
-        code += childBlock.code;
+        for (const map of assembly.maps)
+          (block.maps ??= []).push([offset + map.target.start.index, offset + map.target.end.index, map.template, map.precise || undefined]);
       }
-    }
 
-    block.code += code + (skipped ? `\n${spaces}}` : ' }');
+      if (assembly.state?.[this._decoratorPrefix])
+        block.decorators = assembly.state[this._decoratorPrefix];
+
+      code += `${assembly.code ? `${assembly.code}\n${spaces}` : ''}}`;
+
+      block.code += code;
+    }
 
     code = '';
     skipped = false;
@@ -504,9 +496,9 @@ export default class ManaAssembler {
     code += `${token.value.params[0]}] ??= []).unshift(`;
 
     if (token.value.body) {
-      code += `${this._parentPrefix} => {\n`;
+      code += `${this._parentPrefix} => {\n${spaces}  `;
 
-      const assembly = this._generate(token.value.body, indent + 1, true);
+      const assembly = this._generate(token.value.body, indent + 1, { mode: 'virtual' });
 
       if (assembly.maps) {
         const offset = block.code.length + code.length;
@@ -577,33 +569,43 @@ export default class ManaAssembler {
   /**
    * @param {ManaToken[]} [tokens = this._tokens]
    * @param {number} [indent = 0]
-   * @param {boolean} [virtual = false] 
+   * @param {ManaAssemblerGenerateOptions} [options = {}] 
    * @returns {ManaAssembly}
    */
-  _generate(tokens = this._tokens, indent = 0, virtual = false) {
+  _generate(tokens = this._tokens, indent = 0, options = {}) {
+    let { mode = 'actual' } = options;
     const spaces = '  '.repeat(indent);
     /** @type {ManaAssembly} */
     const assembly = {
-      code: `${spaces}let ${this._outputPrefix} = '';`,
+      code: '',
       source: this._template.source,
     };
 
-    if (!virtual)
-      assembly.code += `\n${spaces}let ${this._extensionPrefix};\n\n${spaces}function ${this._yieldPrefix} (name, fallback = '') {\n${spaces}  if (!Object.hasOwn(${this._sectionPrefix}, name))\n${spaces}    return ${this._helperPrefix}.stringify(fallback);\n\n${spaces}  return ${this._sectionPrefix}[name]?.reduce((carry, section) => () => section(carry), undefined)?.()\n${spaces}    ?? ${this._helperPrefix}.stringify(fallback);\n${spaces}}`;
+    if (mode != 'headless')
+      assembly.code += `${spaces}let ${this._outputPrefix} = '';`;
 
-    assembly.code += `\n\n${spaces}function $echo (value, decorator = undefined) {\n${spaces}  ${this._outputPrefix} += decorator\n${spaces}    ? decorator(${this._helperPrefix}.stringify(value))\n${spaces}    : ${this._helperPrefix}.stringify(value);\n${spaces}}`;
+    if (mode == 'actual')
+      assembly.code += `${assembly.code ? '\n' : ''}${spaces}let ${this._extensionPrefix};\n\n${spaces}function ${this._yieldPrefix} (name, fallback = '') {\n${spaces}  if (!Object.hasOwn(${this._sectionPrefix}, name))\n${spaces}    return ${this._helperPrefix}.stringify(fallback);\n\n${spaces}  return ${this._sectionPrefix}[name]?.reduce((carry, section) => () => section(carry), undefined)?.()\n${spaces}    ?? ${this._helperPrefix}.stringify(fallback);\n${spaces}}\n`;
+
+    if (mode != 'headless')
+      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}function $echo (value, decorator = undefined) {\n${spaces}  ${this._outputPrefix} += decorator\n${spaces}    ? decorator(${this._helperPrefix}.stringify(value))\n${spaces}    : ${this._helperPrefix}.stringify(value);\n${spaces}}`;
 
     assembly.state = {
       [this._templatePrefix]: this._template,
       [this._helperPrefix]: { stringify },
-      [this._sectionPrefix]: virtual ? {} : this._sections,
+      [this._sectionPrefix]: mode != 'actual' ? {} : this._sections,
     };
 
     for (let index = 0; index < tokens.length; index++) {
-      const block = this._convert(tokens[index], indent);
+      const token = tokens[index];
+      const block = this._convert(token, indent);
 
       if (block) {
-        assembly.code += `\n\n${block.code}`;
+        const island = /^BLOCK|SCRIPT|SECTION|YIELD$/.test(token.type);
+        if (assembly.code)
+          assembly.code += island || index == 0 && assembly.code ? '\n\n' : '\n';
+
+        assembly.code += block.code;
 
         if (block.maps) {
           const offset = assembly.code.length - block.code.length;
@@ -622,13 +624,18 @@ export default class ManaAssembler {
 
         for (const key in block.decorators)
           (assembly.state[this._decoratorPrefix] ??= {})[key] = block.decorators[key];
+
+        assembly.code += island ? '\n' : '';
       }
     }
 
-    if (!virtual)
-      assembly.code += `\n\n${spaces}if (${this._extensionPrefix}) {\n${spaces}  ${this._outputPrefix} = ${this._templatePrefix}.extend(\n${spaces}    ${this._extensionPrefix}[0],\n${spaces}    { ...${this._extensionPrefix}[1], sections: ${this._sectionPrefix} }\n${spaces}  );\n${spaces}}`;
+    if (mode == 'actual')
+      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}if (${this._extensionPrefix}) {\n${spaces}  ${this._outputPrefix} = ${this._templatePrefix}.extend(\n${spaces}    ${this._extensionPrefix}[0],\n${spaces}    { ...${this._extensionPrefix}[1], sections: ${this._sectionPrefix} }\n${spaces}  );\n${spaces}}`;
 
-    assembly.code += `\n\n${spaces}return ${this._outputPrefix};`;
+    if (mode != 'headless')
+      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}return ${this._outputPrefix};`;
+
+    assembly.code = assembly.code.trim();
 
     return assembly;
   }

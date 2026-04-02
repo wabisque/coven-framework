@@ -105,6 +105,23 @@
  */
 
 /**
+ * @typedef ManaAppendToken
+ * @property {'APPEND'} type
+ * @property {string} source
+ * @property {ManaLayoutContentTokenValue} value
+ * @property {string} tab
+ * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange[]} maps.params
+ */
+
+/**
+ * @typedef ManaAssemblerGenerateOptions
+ * @property {'actual' | 'headless' | 'virtual'} [mode]
+ */
+
+/**
  * @typedef ManaAssemblerOptions
  * @property {Record<string, ManaSectionGenerator[]>} [sections]
  */
@@ -237,10 +254,6 @@
  */
 
 /**
- * @typedef {ManaExtendToken | ManaIncludeToken} ManaLayoutToken
- */
-
-/**
  * @typedef ManaExtendToken
  * @property {'EXTEND'} type
  * @property {string} source
@@ -262,6 +275,12 @@
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
  * @property {ManaSourceRange[]} maps.params
+ */
+
+/**
+ * @typedef ManaLayoutContentTokenValue
+ * @property {string[]} params
+ * @property {ManaToken[]} [body]
  */
 
 /**
@@ -355,18 +374,12 @@
  * @typedef ManaSectionToken
  * @property {'SECTION'} type
  * @property {string} source
- * @property {ManaSectionTokenValue} value
+ * @property {ManaLayoutContentTokenValue} value
  * @property {string} tab
  * @property {number} priority
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
  * @property {ManaSourceRange[]} maps.params
- */
-
-/**
- * @typedef ManaSectionTokenValue
- * @property {string[]} params
- * @property {ManaToken[]} [body]
  */
 
 /**
@@ -383,6 +396,18 @@
  */
 
 /**
+ * @typedef ManaStackToken
+ * @property {'STACK'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {string} tab
+ * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange} maps.params
+ */
+
+/**
  * @typedef ManaTemplateOptions
  * @property {Record<string, *>} [data]
  * @property {string[]} [tracks]
@@ -391,7 +416,7 @@
  */
 
 /**
- * @typedef {ManaBlockToken | ManaExpressionToken | ManaLayoutToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken | ManaYieldToken } ManaToken
+ * @typedef {ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaYieldToken } ManaToken
  */
 
 /**
