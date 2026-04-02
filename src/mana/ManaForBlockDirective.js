@@ -11,6 +11,6 @@ export default class ManaForBlockDirective extends ManaBlockDirective {
   constructor(options = {}) {
     let { priority } = options;
 
-    super('for', { priority, format: '{l}{h}{p}', ignore: ['EXTEND', 'SECTION', 'YIELD'] });
+    super('for', { priority, format: '{l}{h}{p}', ignore: ['APPEND', 'EXTEND', 'PREPEND', 'SECTION', 'STACK', 'YIELD'] });
   }
 }

@@ -39,6 +39,12 @@ export default class ManaTemplate {
   /**
    * @private
    * @readonly
+   * @type {Record<string, string[][]>}
+   */
+  _inserts;
+  /**
+   * @private
+   * @readonly
    * @type {Record<string, ManaSectionGenerator[]>}
    */
   _sections;
@@ -74,12 +80,13 @@ export default class ManaTemplate {
    * @param {ManaTemplateOptions} [options = {}]
    */
   constructor(engine, source, options = {}) {
-    let { data = {}, sections = {}, tracks = [], raw = false } = options;
+    let { data = {}, sections = {}, inserts = {}, tracks = [], raw = false } = options;
 
     this._engine = engine;
     this.name = raw ? null : source;
     this._data = data;
     this._sections = sections;
+    this._inserts = inserts;
     this._tracks = tracks;
 
     if (this.name) {
@@ -104,7 +111,7 @@ export default class ManaTemplate {
    * @returns {ManaAssembly}
    */
   assemble(target = undefined) {
-    return new ManaAssembler(this, Array.isArray(target) ? target : this.tokenize(target), { sections: this._sections }).assemble();
+    return new ManaAssembler(this, Array.isArray(target) ? target : this.tokenize(target), { sections: this._sections, inserts: this._inserts }).assemble();
   }
 
   /** 
@@ -125,12 +132,12 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions, 'sections' | 'raw'>} [options = {}]
+   * @param {Pick<ManaTemplateOptions, 'sections' | 'inserts' | 'raw'>} [options = {}]
    */
   extend(source, options = {}) {
-    let { sections, raw } = options;
+    let { sections, inserts, raw } = options;
 
-    return this._join(source, { sections, raw });
+    return this._join(source, { sections, inserts, raw });
   }
 
   /**
@@ -244,10 +251,10 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions, 'data' | 'sections' | 'raw'>} [options = {}]
+   * @param {Pick<ManaTemplateOptions, 'data' | 'sections' | 'inserts' | 'raw'>} [options = {}]
    */
   _join(source, options = {}) {
-    let { data = {}, sections = {}, raw } = options;
+    let { data = {}, sections = {}, inserts = {}, raw } = options;
     let tracks = [...this._tracks];
 
     for (const key in this._data) {
@@ -261,6 +268,6 @@ export default class ManaTemplate {
     if (!raw && tracks.includes(source))
       throw new Error(`Circular template joint detected: ${tracks.join(' → ')} → ${source}`);
 
-    return this._engine.template(source, { data, sections, tracks, raw }).render().output;
+    return this._engine.template(source, { data, sections, inserts, tracks, raw }).render().output;
   }
 }

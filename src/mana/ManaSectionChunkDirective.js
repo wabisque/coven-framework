@@ -19,7 +19,7 @@ export default class ManaSectionChunkDirective extends ManaChunkDirective {
       format: '{p}',
       embedded: true,
       directives: [new ManaParentDirective({ 'priority': -1 })],
-      ignore: ['EXTEND', 'SECTION', 'YIELD']
+      ignore: ['APPEND', 'EXTEND', 'PREPEND', 'SECTION', 'STACK', 'YIELD'],
     });
   }
 

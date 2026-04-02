@@ -11,6 +11,6 @@ export default class ManaWhileBlockDirective extends ManaBlockDirective {
   constructor(options = {}) {
     let { priority } = options;
 
-    super('while', { priority, format: '{l}{h}{p}', ignore: ['EXTEND', 'SECTION', 'YIELD'] });
+    super('while', { priority, format: '{l}{h}{p}', ignore: ['APPEND', 'EXTEND', 'PREPEND', 'SECTION', 'STACK', 'YIELD'] });
   }
 }

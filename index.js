@@ -124,6 +124,7 @@
 /**
  * @typedef ManaAssemblerOptions
  * @property {Record<string, ManaSectionGenerator[]>} [sections]
+ * @property {Record<string, string[][]>} [inserts]
  */
 
 /**
@@ -336,6 +337,18 @@
  */
 
 /**
+ * @typedef ManaPrependToken
+ * @property {'PREPEND'} type
+ * @property {string} source
+ * @property {ManaLayoutContentTokenValue} value
+ * @property {string} tab
+ * @property {number} priority
+ * @property {Object} maps
+ * @property {ManaSourceRange} maps.overall
+ * @property {ManaSourceRange[]} maps.params
+ */
+
+/**
  * @callback ManaRenderFunction
  * @returns {string}
  */
@@ -412,11 +425,12 @@
  * @property {Record<string, *>} [data]
  * @property {string[]} [tracks]
  * @property {Record<string, ManaSectionGenerator[]>} [sections]
+ * @property {Record<string, string[][]>} [inserts]
  * @property {boolean} [raw]
  */
 
 /**
- * @typedef {ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaYieldToken } ManaToken
+ * @typedef {ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaYieldToken } ManaToken
  */
 
 /**

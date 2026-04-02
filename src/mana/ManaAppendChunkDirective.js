@@ -18,7 +18,7 @@ export default class ManaAppendChunkDirective extends ManaChunkDirective {
       priority,
       format: '{p}',
       embedded: true,
-      ignore: ['EXTEND', 'SECTION', 'YIELD']
+      ignore: ['APPEND', 'EXTEND', 'PREPEND', 'SECTION', 'STACK', 'YIELD'],
     });
   }
 

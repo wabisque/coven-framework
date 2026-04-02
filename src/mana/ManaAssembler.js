@@ -1,5 +1,5 @@
 /**
- * @import { ManaAssemblerGenerateOptions, ManaAssemblerOptions, ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaParentToken, ManaPhraseToken, ManaScriptToken, ManaSectionGenerator, ManaSectionToken, ManaToken, ManaYieldToken } from '#~';
+ * @import { ManaAppendToken, ManaAssemblerGenerateOptions, ManaAssemblerOptions, ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaParentToken, ManaPhraseToken, ManaPrependToken, ManaScriptToken, ManaSectionGenerator, ManaSectionToken, ManaStackToken, ManaToken, ManaYieldToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -16,6 +16,12 @@ export default class ManaAssembler {
    * @type {number}
    */
   _decorator;
+  /**
+   * @private
+   * @readonly
+   * @type {Record<string, string[][]>}
+   */
+  _inserts;
   /**
    * @private
    * @readonly
@@ -39,6 +45,14 @@ export default class ManaAssembler {
    * @private
    * @type {string}
    */
+  get _bufferPrefix() {
+    return `$buffer_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
   get _decoratorPrefix() {
     return `$decorators_${this._template.uid}`;
   }
@@ -57,6 +71,14 @@ export default class ManaAssembler {
    */
   get _helperPrefix() {
     return `$helpers_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
+  get _insertPrefix() {
+    return `$inserts_${this._template.uid}`;
   }
 
   /**
@@ -87,6 +109,30 @@ export default class ManaAssembler {
    * @private
    * @type {string}
    */
+  get _stackPrefix() {
+    return `$stack_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
+  get _subinsertPrefix() {
+    return `$subinserts_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
+  get _subsectionPrefix() {
+    return `$subsections_${this._template.uid}`;
+  }
+
+  /**
+   * @private
+   * @type {string}
+   */
   get _templatePrefix() {
     return `$template_${this._template.uid}`;
   }
@@ -105,11 +151,12 @@ export default class ManaAssembler {
    * @param {ManaAssemblerOptions} [options = {}]
    */
   constructor(template, tokens, options = {}) {
-    let { sections = {} } = options;
+    let { sections = {}, inserts = {} } = options;
 
     this._template = template;
     this._tokens = tokens;
     this._sections = sections;
+    this._inserts = inserts;
 
     this._decorator = 0;
     this._done = false;
@@ -130,6 +177,8 @@ export default class ManaAssembler {
    */
   _convert(token, indent = 0) {
     switch (token.type) {
+      case 'APPEND':
+        return this._convertAppend(token, indent);
       case 'BLOCK':
         return this._convertBlock(token, indent);
       case 'EXPRESSION':
@@ -142,15 +191,76 @@ export default class ManaAssembler {
         return this._convertParent(token, indent);
       case 'PHRASE':
         return this._convertPhrase(token, indent);
+      case 'PREPEND':
+        return this._convertPrepend(token, indent);
       case 'SCRIPT':
         return this._convertScript(token, indent);
       case 'SECTION':
         return this._convertSection(token, indent);
+      case 'STACK':
+        return this._convertStack(token, indent);
       case 'YIELD':
         return this._convertYield(token, indent);
       default:
         return this._convertOther(token, indent);
     }
+  }
+
+  /**
+   * @private
+   * @param {ManaAppendToken} token
+   * @param {number} indent
+   * @returns {ManaAssemblyBlock?}
+   */
+  _convertAppend(token, indent) {
+    const spaces = '  '.repeat(indent);
+    /** @type {ManaAssemblyBlock} */
+    const block = { code: spaces };
+    let code = `(${this._subinsertPrefix}[`;
+
+    block.maps = [];
+
+    {
+      const offset = block.code.length + code.length;
+
+      block.maps.push([offset, offset + token.value.params[0].length - 1, token.maps.params[0], true]);
+    }
+
+    code += `${token.value.params[0]}] ??= { appends: [], prepends: [] }).appends.push((() => `;
+
+    if (token.value.body) {
+      code += '{';
+
+      const assembly = this._generate(token.value.body, indent + 1);
+
+      code += assembly.code ? '\n' : ' ';
+
+      if (assembly.maps) {
+        const offset = block.code.length + code.length;
+
+        for (const map of assembly.maps)
+          (block.maps ??= []).push([offset + map.target.start.index, offset + map.target.end.index, map.template, map.precise || undefined]);
+      }
+
+      if (assembly.state?.[this._decoratorPrefix])
+        block.decorators = assembly.state[this._decoratorPrefix];
+
+      code += `${assembly.code}
+${spaces}})());`;
+    } else {
+      code += `${this._helperPrefix}.stringify(`;
+
+      const offset = block.code.length + code.length;
+
+      block.maps.push([offset, offset + token.value.params[1].length - 1, token.maps.params[1], true]);
+
+      code += `${token.value.params[1]}))());`;
+    }
+
+    block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
+    block.code += code;
+
+    return block;
   }
 
   /**
@@ -164,32 +274,32 @@ export default class ManaAssembler {
     /** @type {ManaAssemblyBlock} */
     const block = { code: spaces };
     let code = '';
-    let skipped = false;
-
-    block.maps = [];
 
     // Assemble head
-    for (let index = 0; index < token.value.head.length; index++) {
-      const [placeholder, interpolation] = token.value.head[index];
-      const start = ' '.repeat(Math.min(1, index)) + (placeholder == 'p' ? '(' : '');
-      const end = /** @type {Record<string, string>} */ ({
-        l: ' :',
-        p: ')',
-      })[placeholder] ?? '';
-      const offset = block.code.length + code.length + start.length;
+    {
+      block.maps = [];
 
-      if (placeholder == 'l' && token.maps.label)
-        block.maps.push([offset, offset + interpolation.length - 1, token.maps.label, true]);
-      else if (placeholder == 'p' && token.maps.params)
-        block.maps.push([offset, offset + interpolation.length - 1, token.maps.params, true]);
+      for (let index = 0; index < token.value.head.length; index++) {
+        const [placeholder, interpolation] = token.value.head[index];
+        const start = ' '.repeat(Math.min(1, index)) + (placeholder == 'p' ? '(' : '');
+        const end = /** @type {Record<string, string>} */ ({
+          l: ' :',
+          p: ')',
+        })[placeholder] ?? '';
+        const offset = block.code.length + code.length + start.length;
 
-      code += start + interpolation + end;
-    }
+        if (placeholder == 'l' && token.maps.label)
+          block.maps.push([offset, offset + interpolation.length - 1, token.maps.label, true]);
+        else if (placeholder == 'p' && token.maps.params)
+          block.maps.push([offset, offset + interpolation.length - 1, token.maps.params, true]);
 
-    // Set mappings for head
-    if (code) {
-      block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
-      block.code += code;
+        code += start + interpolation + end;
+      }
+
+      if (code) {
+        block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
+        block.code += code;
+      }
     }
 
     // Assemble body
@@ -198,7 +308,7 @@ export default class ManaAssembler {
 
       const assembly = this._generate(token.value.body, indent + 1, { mode: 'headless' });
 
-      code += assembly.code ? `\n${spaces}  ` : ' ';
+      code += assembly.code ? `\n` : ' ';
 
       if (assembly.maps) {
         const offset = block.code.length + code.length;
@@ -215,61 +325,66 @@ export default class ManaAssembler {
       block.code += code;
     }
 
-    code = '';
-    skipped = false;
-
     // Assemble tail
-    for (let index = 0; index < token.value.tail.length; index++) {
-      const [placeholder, interpolation] = token.value.tail[index];
-      const start = /** @type {Record<string, string>} */ ({
-        l: ' :',
-        p: '(',
-      })[placeholder] ?? ' ';
-      const end = placeholder == 'p' ? ')' : '';
-      const offset = block.code.length + code.length + start.length;
+    {
+      code = '';
 
-      if (placeholder == 'l' && token.maps.label)
-        block.maps.push([offset, offset + interpolation.length - 1, token.maps.label, true]);
-      else if (placeholder == 'p' && token.maps.params)
-        block.maps.push([offset, offset + interpolation.length - 1, token.maps.params, true]);
+      for (let index = 0; index < token.value.tail.length; index++) {
+        const [placeholder, interpolation] = token.value.tail[index];
+        const start = /** @type {Record<string, string>} */ ({
+          l: ' :',
+          p: '(',
+        })[placeholder] ?? ' ';
+        const end = placeholder == 'p' ? ')' : '';
+        const offset = block.code.length + code.length + start.length;
 
-      code += start + interpolation + end;
-    }
+        if (placeholder == 'l' && token.maps.label)
+          block.maps.push([offset, offset + interpolation.length - 1, token.maps.label, true]);
+        else if (placeholder == 'p' && token.maps.params)
+          block.maps.push([offset, offset + interpolation.length - 1, token.maps.params, true]);
 
-    // Set mappings for tail
-    if (code) {
-      code += ';';
+        code += start + interpolation + end;
+      }
 
-      block.maps.push([block.code.length + 1, block.code.length + code.length - 1, token.maps.overall]);
-      block.code += code;
-    }
+      if (code) {
+        code += ';';
 
-    code = '';
-
-    // Assemble tethers
-    if (token.tether) {
-      for (let index = 0; index < token.tether.length; index++) {
-        const tether = this._convert(token.tether[index], indent);
-
-        if (tether) {
-          code += (code && code.endsWith(';') || block.code.endsWith(';')) ? '\n' : ' ';
-
-          if (tether.maps) {
-            const offset = block.code.length + code.length;
-
-            for (const [start, end, range, precise] of tether.maps)
-              block.maps.push([start + offset, end + offset, range, precise]);
-          }
-
-          for (const key in tether.decorators)
-            (block.decorators ??= {})[key] = tether.decorators[key];
-
-          code += tether.code;
-        }
+        block.maps.push([block.code.length + 1, block.code.length + code.length - 1, token.maps.overall]);
+        block.code += code;
       }
     }
 
-    block.code += code;
+    // Assemble tethers
+    {
+      code = '';
+
+      if (token.tether) {
+        for (let index = 0; index < token.tether.length; index++) {
+          const tether = this._convert(token.tether[index], indent);
+
+          if (tether) {
+            code += ' ';
+
+            const trimmedCode = tether.code.trimStart();
+            const diff = tether.code.length - trimmedCode.length;
+
+            if (tether.maps) {
+              const offset = block.code.length + code.length - diff;
+
+              for (const [start, end, range, precise] of tether.maps)
+                block.maps.push([start + offset, end + offset, range, precise]);
+            }
+
+            for (const key in tether.decorators)
+              (block.decorators ??= {})[key] = tether.decorators[key];
+
+            code += trimmedCode;
+          }
+        }
+      }
+
+      block.code += code;
+    }
 
     return block;
   }
@@ -406,7 +521,7 @@ export default class ManaAssembler {
     const spaces = '  '.repeat(indent);
     /** @type {ManaAssemblyBlock} */
     const block = { code: spaces };
-    let code = `$echo(${this._parentPrefix}?.());`;
+    let code = `${this._bufferPrefix}.push({ __kind__: 'parent' });`;
 
     block.maps = [
       [block.code.length, block.code.length + code.length - 1, token.maps.overall],
@@ -451,6 +566,61 @@ export default class ManaAssembler {
 
   /**
    * @private
+   * @param {ManaPrependToken} token
+   * @param {number} indent
+   * @returns {ManaAssemblyBlock?}
+   */
+  _convertPrepend(token, indent) {
+    const spaces = '  '.repeat(indent);
+    /** @type {ManaAssemblyBlock} */
+    const block = { code: spaces };
+    let code = `(${this._subinsertPrefix}[`;
+
+    block.maps = [];
+
+    {
+      const offset = block.code.length + code.length;
+
+      block.maps.push([offset, offset + token.value.params[0].length - 1, token.maps.params[0], true]);
+    }
+
+    code += `${token.value.params[0]}] ??= { appends: [], prepends: [] }).prepends.unshift((() => `;
+
+    if (token.value.body) {
+      const assembly = this._generate(token.value.body, indent + 1);
+
+      code += assembly.code ? '{\n' : '{ ';
+
+      if (assembly.maps) {
+        const offset = block.code.length + code.length;
+
+        for (const map of assembly.maps)
+          (block.maps ??= []).push([offset + map.target.start.index, offset + map.target.end.index, map.template, map.precise || undefined]);
+      }
+
+      if (assembly.state?.[this._decoratorPrefix])
+        block.decorators = assembly.state[this._decoratorPrefix];
+
+      code += `${assembly.code}
+${spaces}})());`;
+    } else {
+      code += `${this._helperPrefix}.stringify(`;
+
+      const offset = block.code.length + code.length;
+
+      block.maps.push([offset, offset + token.value.params[1].length - 1, token.maps.params[1], true]);
+
+      code += `${token.value.params[1]}))());`;
+    }
+
+    block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
+    block.code += code;
+
+    return block;
+  }
+
+  /**
+   * @private
    * @param {ManaScriptToken} token
    * @param {number} indent
    * @returns {ManaAssemblyBlock?}
@@ -483,7 +653,7 @@ export default class ManaAssembler {
     const spaces = '  '.repeat(indent);
     /** @type {ManaAssemblyBlock} */
     const block = { code: spaces };
-    let code = `(${this._sectionPrefix}[`;
+    let code = `${this._subsectionPrefix}[`;
 
     block.maps = [];
 
@@ -493,12 +663,18 @@ export default class ManaAssembler {
       block.maps.push([offset, offset + token.value.params[0].length - 1, token.maps.params[0], true]);
     }
 
-    code += `${token.value.params[0]}] ??= []).unshift(`;
+    code += `${token.value.params[0]}] = (() => {
+`;
 
     if (token.value.body) {
-      code += `${this._parentPrefix} => {\n${spaces}  `;
+      code += `${spaces}  let ${this._bufferPrefix};
 
-      const assembly = this._generate(token.value.body, indent + 1, { mode: 'virtual' });
+${spaces}  return ${this._parentPrefix} => {
+${spaces}    ${this._bufferPrefix} ??= (() => {`;
+
+      const assembly = this._generate(token.value.body, indent + 3, { mode: 'virtual' });
+
+      code += assembly.code ? '\n' : ' ';
 
       if (assembly.maps) {
         const offset = block.code.length + code.length;
@@ -510,18 +686,61 @@ export default class ManaAssembler {
       if (assembly.state?.[this._decoratorPrefix])
         block.decorators = assembly.state[this._decoratorPrefix];
 
-      code += `${assembly.code}\n${spaces}}`;
+      code += `${assembly.code}
+${spaces}    })();
+
+${spaces}    let ${this._outputPrefix} = '';
+
+${spaces}    for (const segment of ${this._bufferPrefix}) {
+${spaces}      if (typeof segment == 'object' && segment) {
+${spaces}        if (segment.__kind__ == 'parent')
+${spaces}          ${this._outputPrefix} += ${this._parentPrefix}?.() ?? '';
+${spaces}      } else
+${spaces}        ${this._outputPrefix} += segment;
+${spaces}    }
+
+${spaces}    return ${this._outputPrefix};
+${spaces}  }
+${spaces}})();`;
     } else {
-      code += `() => ${this._helperPrefix}.stringify(`;
+      code += `${spaces}  let ${this._bufferPrefix};
+
+${spaces}  return () => (${this._bufferPrefix} ??= ${this._helperPrefix}.stringify(`;
 
       const offset = block.code.length + code.length;
 
       block.maps.push([offset, offset + token.value.params[1].length - 1, token.maps.params[1], true]);
 
-      code += `${token.value.params[1]})`;
+      code += `${token.value.params[1]}));
+${spaces}})();`;
     }
 
-    code += `);`;
+    block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
+    block.code += code;
+
+    return block;
+  }
+
+  /**
+   * @param {ManaStackToken} token
+   * @param {number} indent
+   * @returns {ManaAssemblyBlock}
+   */
+  _convertStack(token, indent) {
+    const spaces = '  '.repeat(indent);
+    /** @type {ManaAssemblyBlock} */
+    const block = { code: spaces };
+    let code = '';
+
+    block.maps = [];
+
+    code += `${this._bufferPrefix}.push({ __kind__: 'stack', args: [`;
+
+    const offset = block.code.length + code.length;
+
+    block.maps.push([offset, offset + token.value.length - 1, token.maps.params, true]);
+
+    code += `${token.value}] });`;
 
     block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
     block.code += code;
@@ -542,7 +761,7 @@ export default class ManaAssembler {
 
     block.maps = [];
 
-    code += `$echo(${this._yieldPrefix}(`;
+    code += `${this._bufferPrefix}.push({ __kind__: 'yield', args: [`;
 
     for (let index = 0; index < token.value.length; index++) {
       const arg = token.value[index];
@@ -558,7 +777,7 @@ export default class ManaAssembler {
       code += arg;
     }
 
-    code += '));';
+    code += '] });';
 
     block.maps.push([block.code.length, block.code.length + code.length - 1, token.maps.overall]);
     block.code += code;
@@ -582,18 +801,44 @@ export default class ManaAssembler {
     };
 
     if (mode != 'headless')
-      assembly.code += `${spaces}let ${this._outputPrefix} = '';`;
+      assembly.code += `${spaces}let ${this._bufferPrefix} = [];`;
 
-    if (mode == 'actual')
-      assembly.code += `${assembly.code ? '\n' : ''}${spaces}let ${this._extensionPrefix};\n\n${spaces}function ${this._yieldPrefix} (name, fallback = '') {\n${spaces}  if (!Object.hasOwn(${this._sectionPrefix}, name))\n${spaces}    return ${this._helperPrefix}.stringify(fallback);\n\n${spaces}  return ${this._sectionPrefix}[name]?.reduce((carry, section) => () => section(carry), undefined)?.()\n${spaces}    ?? ${this._helperPrefix}.stringify(fallback);\n${spaces}}\n`;
+    if (mode == 'actual') {
+      assembly.code += `${assembly.code ? '\n' : ''}${spaces}let ${this._extensionPrefix};
 
-    if (mode != 'headless')
-      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}function $echo (value, decorator = undefined) {\n${spaces}  ${this._outputPrefix} += decorator\n${spaces}    ? decorator(${this._helperPrefix}.stringify(value))\n${spaces}    : ${this._helperPrefix}.stringify(value);\n${spaces}}`;
+${spaces}function ${this._yieldPrefix} (name, fallback = '') {
+${spaces}  if (!Object.hasOwn(${this._sectionPrefix}, name))
+${spaces}    return ${this._helperPrefix}.stringify(fallback);
+
+${spaces}  return ${this._sectionPrefix}[name].reduce((carry, section) => () => section(carry), ${this._subsectionPrefix}[name])();
+${spaces}}
+
+${spaces}function ${this._stackPrefix} (name) {
+${spaces}  if(!Object.hasOwn(${this._insertPrefix}, name) && !Object.hasOwn(${this._subinsertPrefix}, name))
+${spaces}    return '';
+
+${spaces}  return (${this._insertPrefix}[name]?.prepends?.flat()?.join('') ?? '')
+${spaces}    + (${this._subinsertPrefix}[name]?.prepends?.join('') ?? '')
+${spaces}    + (${this._subinsertPrefix}[name]?.appends?.join('') ?? '')
+${spaces}    + (${this._insertPrefix}[name]?.appends?.flat()?.join('') ?? '');
+${spaces}}`;
+    }
+
+    if (mode != 'headless') {
+      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}function $echo (value, decorator = undefined) {
+${spaces}  ${this._bufferPrefix}.push(decorator
+${spaces}    ? decorator(${this._helperPrefix}.stringify(value))
+${spaces}    : ${this._helperPrefix}.stringify(value));
+${spaces}}`;
+    }
 
     assembly.state = {
       [this._templatePrefix]: this._template,
       [this._helperPrefix]: { stringify },
       [this._sectionPrefix]: mode != 'actual' ? {} : this._sections,
+      [this._insertPrefix]: mode != 'actual' ? {} : this._inserts,
+      [this._subsectionPrefix]: {},
+      [this._subinsertPrefix]: {},
     };
 
     for (let index = 0; index < tokens.length; index++) {
@@ -601,7 +846,8 @@ export default class ManaAssembler {
       const block = this._convert(token, indent);
 
       if (block) {
-        const island = /^BLOCK|SCRIPT|SECTION|YIELD$/.test(token.type);
+        const island = /^APPEND|BLOCK|PREPEND|SCRIPT|SECTION|STACK|YIELD$/.test(token.type);
+
         if (assembly.code)
           assembly.code += island || index == 0 && assembly.code ? '\n\n' : '\n';
 
@@ -629,13 +875,43 @@ export default class ManaAssembler {
       }
     }
 
-    if (mode == 'actual')
-      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}if (${this._extensionPrefix}) {\n${spaces}  ${this._outputPrefix} = ${this._templatePrefix}.extend(\n${spaces}    ${this._extensionPrefix}[0],\n${spaces}    { ...${this._extensionPrefix}[1], sections: ${this._sectionPrefix} }\n${spaces}  );\n${spaces}}`;
+    if (mode == 'actual') {
+      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}if (${this._extensionPrefix}) {
+${spaces}  const options = { sections: {}, inserts: {} };
+
+${spaces}  for (const name in ${this._sectionPrefix})
+${spaces}    options.sections[name] = [...${this._sectionPrefix}[name]];
+
+${spaces}  for (const name in ${this._subsectionPrefix})
+${spaces}    (options.sections[name] ??= []).unshift(${this._subsectionPrefix}[name]);
+
+${spaces}  for (const name in ${this._insertPrefix})
+${spaces}    options.inserts[name] = { appends: [...${this._insertPrefix}[name].appends], prepends: [...${this._insertPrefix}[name].prepends] };
+
+${spaces}  for (const name in ${this._subinsertPrefix}) {
+${spaces}    options.inserts[name] ??= { appends: [], prepends: [] };
+${spaces}    options.inserts[name].appends.push(...${this._subinsertPrefix}[name].appends);
+${spaces}    options.inserts[name].prepends.unshift(...${this._subinsertPrefix}[name].prepends);
+${spaces}  }
+
+${spaces}  ${this._bufferPrefix} = [${this._templatePrefix}.extend(${this._extensionPrefix}[0],  { ...${this._extensionPrefix}[1], ...options })];
+${spaces}}
+
+${spaces}let ${this._outputPrefix} = '';
+
+${spaces}for (const segment of ${this._bufferPrefix}) {
+${spaces}  if (typeof segment == 'object' && segment) {
+${spaces}    if (segment.__kind__ == 'yield')
+${spaces}      ${this._outputPrefix} += ${this._yieldPrefix}(...segment.args);
+${spaces}    else if (segment.__kind__ == 'stack')
+${spaces}      ${this._outputPrefix} += ${this._stackPrefix}(...segment.args);
+${spaces}  } else
+${spaces}    ${this._outputPrefix} += segment;
+${spaces}}`;
+    }
 
     if (mode != 'headless')
-      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}return ${this._outputPrefix};`;
-
-    assembly.code = assembly.code.trim();
+      assembly.code += `${assembly.code ? '\n\n' : ''}${spaces}return ${mode == 'actual' ? this._outputPrefix : this._bufferPrefix};`;
 
     return assembly;
   }

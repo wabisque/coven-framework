@@ -18,6 +18,12 @@ export default class ManaAssembler {
     /**
      * @private
      * @readonly
+     * @type {Record<string, string[][]>}
+     */
+    private readonly _inserts;
+    /**
+     * @private
+     * @readonly
      * @type {Record<string, ManaSectionGenerator[]>}
      */
     private readonly _sections;
@@ -37,6 +43,11 @@ export default class ManaAssembler {
      * @private
      * @type {string}
      */
+    private get _bufferPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
     private get _decoratorPrefix();
     /**
      * @private
@@ -52,6 +63,11 @@ export default class ManaAssembler {
      * @private
      * @type {string}
      */
+    private get _insertPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
     private get _outputPrefix();
     /**
      * @private
@@ -63,6 +79,21 @@ export default class ManaAssembler {
      * @type {string}
      */
     private get _sectionPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
+    private get _stackPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
+    private get _subinsertPrefix();
+    /**
+     * @private
+     * @type {string}
+     */
+    private get _subsectionPrefix();
     /**
      * @private
      * @type {string}
@@ -85,6 +116,13 @@ export default class ManaAssembler {
      * @returns {ManaAssemblyBlock?}
      */
     private _convert;
+    /**
+     * @private
+     * @param {ManaAppendToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock?}
+     */
+    private _convertAppend;
     /**
      * @private
      * @param {ManaBlockToken} token
@@ -134,6 +172,13 @@ export default class ManaAssembler {
     private _convertPhrase;
     /**
      * @private
+     * @param {ManaPrependToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock?}
+     */
+    private _convertPrepend;
+    /**
+     * @private
      * @param {ManaScriptToken} token
      * @param {number} indent
      * @returns {ManaAssemblyBlock?}
@@ -147,6 +192,12 @@ export default class ManaAssembler {
      */
     private _convertSection;
     /**
+     * @param {ManaStackToken} token
+     * @param {number} indent
+     * @returns {ManaAssemblyBlock}
+     */
+    _convertStack(token: ManaStackToken, indent: number): ManaAssemblyBlock;
+    /**
      * @param {ManaYieldToken} token
      * @param {number} indent
      * @returns {ManaAssemblyBlock}
@@ -155,17 +206,19 @@ export default class ManaAssembler {
     /**
      * @param {ManaToken[]} [tokens = this._tokens]
      * @param {number} [indent = 0]
-     * @param {boolean} [virtual = false]
+     * @param {ManaAssemblerGenerateOptions} [options = {}]
      * @returns {ManaAssembly}
      */
-    _generate(tokens?: ManaToken[], indent?: number, virtual?: boolean): ManaAssembly;
+    _generate(tokens?: ManaToken[], indent?: number, options?: ManaAssemblerGenerateOptions): ManaAssembly;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaExtendToken } from '#~';
 import type { ManaAssemblyBlock } from '#~';
 import type { ManaIncludeToken } from '#~';
+import type { ManaStackToken } from '#~';
 import type { ManaYieldToken } from '#~';
 import type { ManaToken } from '#~';
+import type { ManaAssemblerGenerateOptions } from '#~';
 import type { ManaTemplate } from '#mana';
 import type { ManaAssemblerOptions } from '#~';
 //# sourceMappingURL=ManaAssembler.d.ts.map

@@ -1,4 +1,4 @@
-import { ManaBreakPhraseDirective, ManaCommentExpressionDirective, ManaContinuePhraseDirective, ManaDowhileBlockDirective, ManaEngine, ManaEscapeDirective, ManaExtendDirective, ManaForBlockDirective, ManaIfBlockDirective, ManaIncludeDirective, ManaSafeExpressionDirective, ManaScriptDirective, ManaSectionChunkDirective, ManaSectionPieceDirective, ManaSwitchBlockDirective, ManaUnsafeExpressionDirective, ManaWhileBlockDirective, ManaYieldDirective } from '#mana';
+import { ManaAppendChunkDirective, ManaAppendPieceDirective, ManaBreakPhraseDirective, ManaCommentExpressionDirective, ManaContinuePhraseDirective, ManaDowhileBlockDirective, ManaEngine, ManaEscapeDirective, ManaExtendDirective, ManaForBlockDirective, ManaIfBlockDirective, ManaIncludeDirective, ManaPrependChunkDirective, ManaPrependPieceDirective, ManaSafeExpressionDirective, ManaScriptDirective, ManaSectionChunkDirective, ManaSectionPieceDirective, ManaStackDirective, ManaSwitchBlockDirective, ManaUnsafeExpressionDirective, ManaWhileBlockDirective, ManaYieldDirective } from '#mana';
 import { Provider } from '#provider';
 
 export default class ViewProvider extends Provider {
@@ -27,6 +27,11 @@ export default class ViewProvider extends Provider {
       new ManaSectionPieceDirective({ priority: -1 }),
       new ManaSectionChunkDirective({ priority: -1 }),
       new ManaYieldDirective({ priority: -1 }),
+      new ManaAppendPieceDirective({ priority: -1 }),
+      new ManaAppendChunkDirective({ priority: -1 }),
+      new ManaPrependPieceDirective({ priority: -1 }),
+      new ManaPrependChunkDirective({ priority: -1 }),
+      new ManaStackDirective({ priority: -1 }),
     );
   }
 
