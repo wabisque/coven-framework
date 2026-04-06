@@ -183,13 +183,13 @@ export default class ManaTemplate {
 
   /**
    * @param {number} index
-   * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'ignore'>} [options = {}]
+   * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'fallback' | 'ignore'>} [options = {}]
    * @returns {ManaToken?}
    */
   sample(index, options = {}) {
-    let { scope, breakpoint, ignore } = options;
+    let { scope, breakpoint, fallback = breakpoint, ignore } = options;
 
-    return this._escavate(index, { scope, breakpoint, ignore });
+    return this._escavate(index, { scope, breakpoint, fallback, ignore });
   }
 
   /**
@@ -214,7 +214,7 @@ export default class ManaTemplate {
    * @returns {ManaToken?}
    */
   _escavate(index, options = {}) {
-    let { breakpoint, scope, ignore, bail = !scope } = options;
+    let { breakpoint, fallback = breakpoint, scope, ignore, bail = !scope } = options;
     const scoped = !bail && !!scope;
     const stack = (bail ? null : scope) ?? [this._engine.directives];
     let result = /** @type {ManaToken?} */ (null);
@@ -228,7 +228,7 @@ export default class ManaTemplate {
             || (directive.priority == priority && directive.tab.length > specificity));
 
         if (check) {
-          const token = directive.engage(this, index, { breakpoint: scoped ? breakpoint : undefined, scope, ignore });
+          const token = directive.engage(this, index, { breakpoint: scoped ? breakpoint : undefined, fallback, scope, ignore });
 
           if (token) {
             if (token.type == 'BLOCK')

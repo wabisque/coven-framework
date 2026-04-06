@@ -144,7 +144,7 @@ export type ManaDirectiveOptions = {
     embedded?: boolean | undefined;
     directives?: import("#mana").ManaDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
-    ignore?: ("EXTEND" | "INCLUDE" | "STACK" | "YIELD" | "APPEND" | "BLOCK" | "EXPRESSION" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION")[] | undefined;
+    ignore?: ("ESCAPE" | "LITERAL" | "APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
     mute?: boolean | undefined;
     raw?: boolean | undefined;
 };
@@ -324,8 +324,9 @@ export type ManaTemplateOptions = {
 export type ManaToken = ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaYieldToken;
 export type ManaTokenizerOptions = {
     scope?: import("#mana").ManaDirective[][] | undefined;
-    ignore?: ("EXTEND" | "INCLUDE" | "STACK" | "YIELD" | "APPEND" | "BLOCK" | "EXPRESSION" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION")[] | undefined;
+    ignore?: ("ESCAPE" | "LITERAL" | "APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
     breakpoint?: RegExp | undefined;
+    fallback?: RegExp | undefined;
     bail?: boolean | undefined;
 };
 export type ManaYieldToken = {

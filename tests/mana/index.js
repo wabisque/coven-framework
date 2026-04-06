@@ -6,29 +6,29 @@ import { encodeHtmlEntities } from '#util';
 
 const engine = new ManaEngine(new URL('views/', import.meta.url).href);
 
-engine.extend(
+engine.use(
   new ManaEscapeDirective({ priority: -1 }),
   new ManaCommentExpressionDirective({ priority: -1 }),
   new ManaSafeExpressionDirective({ priority: -1 }),
   new ManaUnsafeExpressionDirective({ priority: -1 }),
   new ManaBreakPhraseDirective({ priority: -1 }),
   new ManaContinuePhraseDirective({ priority: -1 }),
-  new ManaIncludeDirective({ priority: -1 }),
   new ManaExtendDirective({ priority: -1 }),
+  new ManaIncludeDirective({ priority: -1 }),
   new ManaForBlockDirective({ priority: -1 }),
   new ManaIfBlockDirective({ priority: -1 }),
   new ManaSwitchBlockDirective({ priority: -1 }),
   new ManaWhileBlockDirective({ priority: -1 }),
   new ManaDowhileBlockDirective({ priority: -1 }),
   new ManaScriptDirective({ priority: -1 }),
+  new ManaYieldDirective({ priority: -1 }),
   new ManaSectionPieceDirective({ priority: -1 }),
   new ManaSectionChunkDirective({ priority: -1 }),
-  new ManaYieldDirective({ priority: -1 }),
+  new ManaStackDirective({ priority: -1 }),
   new ManaAppendPieceDirective({ priority: -1 }),
   new ManaAppendChunkDirective({ priority: -1 }),
   new ManaPrependPieceDirective({ priority: -1 }),
   new ManaPrependChunkDirective({ priority: -1 }),
-  new ManaStackDirective({ priority: -1 }),
 );
 engine.provide({
   $convert: (/** @type {*} */ value) => stringify(value),
@@ -42,9 +42,8 @@ const data = {
 };
 
 const template = engine.template('test', { data });
-// console.log(template.assemble().code);
 const view = template.render();
 
-console.log(view.assembly.code);
-console.log('='.repeat(75));
+// console.log(view.assembly.code);
+// console.log('='.repeat(75));
 console.log(view.output);

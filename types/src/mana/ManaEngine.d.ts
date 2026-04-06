@@ -32,11 +32,6 @@ export default class ManaEngine {
      */
     readonly get directives(): ManaDirective[];
     /**
-     * @param {ManaDirective[]} directives
-     * @returns {void}
-     */
-    extend(...directives: ManaDirective[]): void;
-    /**
      * @overload
      * @param {Record<string, *>} dependency
      * @returns {void}
@@ -75,6 +70,11 @@ export default class ManaEngine {
      * @returns {ManaTemplate}
      */
     template(source: string, options?: ManaTemplateOptions): ManaTemplate;
+    /**
+     * @param {ManaDirective[]} directives
+     * @returns {void}
+     */
+    use(...directives: ManaDirective[]): void;
     /**
      * @param {ManaDirective} directive
      * @returns {boolean}

@@ -2,17 +2,17 @@
 
 @append('styles')
   <style>
-  #append {
-    color: rebeccapurple;
-  }
+    #append {
+      color: rebeccapurple;
+    }
   </style>
 @endappend
 
 @prepend('styles')
   <style>
-  #prepend {
-    color: blanchedalmond;
-  }
+    #prepend {
+      color: blanchedalmond;
+    }
   </style>
 @endprepend
 
@@ -36,7 +36,7 @@
   <p>{!! '<img src="" onerror="console.log()">' !!}</p>
   @@
 
-  <p>@{!! $escape('<img src="" onerror="console.log()">') !!}</p>
+  <p>@@{!! $escape('<img src="" onerror="console.log()">') !!}</p>
 
   @if (a > 15)
     Hello world! If statement here!

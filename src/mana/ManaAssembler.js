@@ -817,10 +817,12 @@ ${spaces}function ${this._stackPrefix} (name) {
 ${spaces}  if(!Object.hasOwn(${this._insertPrefix}, name) && !Object.hasOwn(${this._subinsertPrefix}, name))
 ${spaces}    return '';
 
-${spaces}  return (${this._insertPrefix}[name]?.prepends?.flat()?.join('') ?? '')
-${spaces}    + (${this._subinsertPrefix}[name]?.prepends?.join('') ?? '')
-${spaces}    + (${this._subinsertPrefix}[name]?.appends?.join('') ?? '')
-${spaces}    + (${this._insertPrefix}[name]?.appends?.flat()?.join('') ?? '');
+${spaces}  return [
+${spaces}    ${this._insertPrefix}[name]?.prepends?.flat()?.join('\\n'),
+${spaces}    ${this._subinsertPrefix}[name]?.prepends?.join('\\n'),
+${spaces}    ${this._subinsertPrefix}[name]?.appends?.join('\\n'),
+${spaces}    ${this._insertPrefix}[name]?.appends?.flat()?.join('\\n'),
+${spaces}  ].filter(Boolean).join('\\n');
 ${spaces}}`;
     }
 

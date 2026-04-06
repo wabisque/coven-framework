@@ -54,20 +54,6 @@ export default class ManaEngine {
   }
 
   /**
-   * @param {ManaDirective[]} directives
-   * @returns {void}
-   */
-  extend(...directives) {
-    if (!directives.length)
-      throw new TypeError('extend() requires at least one directive.');
-
-    for (const directive of directives) {
-      if (!this._directives.includes(directive))
-        this._directives.push(directive);
-    }
-  }
-
-  /**
    * @overload
    * @param {Record<string, *>} dependency
    * @returns {void}
@@ -118,6 +104,20 @@ export default class ManaEngine {
    */
   template(source, options = undefined) {
     return new ManaTemplate(this, source, options);
+  }
+
+  /**
+   * @param {ManaDirective[]} directives
+   * @returns {void}
+   */
+  use(...directives) {
+    if (!directives.length)
+      throw new TypeError('extend() requires at least one directive.');
+
+    for (const directive of directives) {
+      if (!this._directives.includes(directive))
+        this._directives.push(directive);
+    }
   }
 
   /**

@@ -1,0 +1,65 @@
+@extends('layout.base')
+
+@@escaped
+
+@@extends('gbemi')
+
+{{-- Hello world --}}
+
+{{ 'Welcome home ' + `${person.name}!` }}
+
+{!! 'I\'m unsafe' !!}
+
+@for : main (let index = 0; index < 5; index++)
+  @if (index > 3)
+    @break (main)
+  @elseif (index < 2)
+    @continue
+  @endif
+@endfor
+
+@switch(type)
+  @case 'ripped':
+    <p> Jacked </p>
+    @break
+  @default 'thick':
+    <b> FAT!!! </b>
+@endswitch
+
+@script
+  let num = 0;
+@endscript
+
+@while (num++ <= 5)
+  I'm {{ num }}
+@endwhile
+
+@dowhile (num--)
+  Reverse Curse Tech — {{ num }}
+@enddowhile
+
+@yield ('content', 'Please provide some content', 'ssje')
+
+@section ('title', 'Here\'s a quick message!')
+
+@section ('content')
+  <div> Eat a grenade!!! </div>
+@endsection
+
+@stack('messages')
+
+@append('messages', 'This is first')
+
+@append('messages')
+  <i> I don't think so!!! </i>
+@endappend
+
+@prepend('messages', 'This should be last?')
+
+@prepend('messages')
+  <i> Sike!!! </i>
+@endprepend
+
+<div>
+  lorem doesn't work.
+</div>

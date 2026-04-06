@@ -9,7 +9,7 @@ export default class ViewProvider extends Provider {
   async boot() {
     const engine = this._app.make(ManaEngine);
 
-    engine.extend(
+    engine.use(
       new ManaEscapeDirective({ priority: -1 }),
       new ManaCommentExpressionDirective({ priority: -1 }),
       new ManaSafeExpressionDirective({ priority: -1 }),

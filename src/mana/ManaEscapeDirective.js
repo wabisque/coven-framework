@@ -1,5 +1,5 @@
 /**
- * @import { ManaDirectiveOptions, ManaPlainToken } from '#~';
+ * @import { ManaDirectiveOptions, ManaPlainToken, ManaTokenizerOptions } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -19,21 +19,25 @@ export default class ManaEscapeDirective extends ManaDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {number} start
+   * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ManaPlainToken?}
    */
-  engage(template, start) {
+  engage(template, start, options = {}) {
+    let { fallback } = options
+
     if (!this.test(template, start))
       return null;
 
-    const token = template.sample(start + this.tab.length);
+    const target = template.sample(start + this.tab.length)?.source
+      ?? template.source.slice(start + this.tab.length).match(fallback ?? '')?.[0];
 
-    if (!token)
+    if (!target)
       return null;
 
     return {
       type: 'ESCAPE',
-      source: this.tab + token.source,
-      value: token.source,
+      source: this.tab + target,
+      value: target,
       tab: this.tab,
       priority: this.priority,
     };

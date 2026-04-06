@@ -96,7 +96,7 @@ export default class ManaTokenizer {
           break;
         }
 
-        const token = this._template.sample(this._index, { scope: this._scope, ignore: this._ignore, breakpoint: this._breakpoint });
+        const token = this._template.sample(this._index, { scope: this._scope, ignore: this._ignore, breakpoint: this._breakpoint, fallback: this._breakpoint });
 
         if (token && !this._ignore?.includes(token.type)) {
           this._converge();
@@ -111,6 +111,32 @@ export default class ManaTokenizer {
 
         this._char = this._template.source[this._index + 1] ?? '';
       } while (this._index++ < this._template.source.length);
+
+      // Token formatting
+      for (let index = 0; index < this._tokens.length; index++) {
+        const token = this._tokens[index];
+        const next = this._tokens[index + 1];
+        const prev = this._tokens[index - 1];
+        const nextRegexp = /^[^\S\n\t]*(\n|\r|\r\n|$)/g;
+        const prevRegexp = /(^|\n|\r|\r\n)[^\S\n\t]*$/g;
+
+        if (token.type == 'LITERAL') {
+          if (next?.type == 'BLOCK')
+            token.value = token.value.replace(prevRegexp, '$1');
+          else if (/^APPEND|EXTEND|PHRASE|PREPEND|SCRIPT|SECTION$/.test(next?.type ?? ''))
+            token.value = token.value.replace(prevRegexp, '');
+        } else if (token.type == 'EXPRESSION') {
+          const check = token.mute
+            && prev?.type == 'LITERAL' && prevRegexp.test(prev.value)
+            && (!next || next.type == 'LITERAL' && nextRegexp.test(next.value));
+
+          if (check && prev)
+            prev.value = prev.value.replace(prevRegexp, '');
+
+          if (check && next)
+            next.value = next.value.replace(nextRegexp, '$1');
+        }
+      }
 
       this._done = true;
     }

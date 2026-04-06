@@ -243,8 +243,18 @@ export default class ManaChunkDirective extends ManaDirective {
 
       context.index += scoped ? 0 : context.cap.length;
 
-      if (scoped || context.template.source.slice(context.start, context.index).endsWith(context.cap))
+      if (scoped || context.template.source.slice(context.start, context.index).endsWith(context.cap)) {
+        const first = context.tokens[0];
+        const last = context.tokens.at(-1);
+
+        if (first?.type == 'LITERAL')
+          first.value = first.value.replace(/^[^\S\n\r]*(\n|\r|\r\n)?/g, '');
+
+        if (last?.type == 'LITERAL')
+          last.value = last.value.replace(/(\n|\r|\r\n)?[^\S\n\r]*$/g, '');
+
         return 'END';
+      }
     },
     /** @type {FiniteAutomatonTransition<ManaChunkContext, string>} */
     CAP: (context, char = '') => {

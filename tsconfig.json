@@ -10,6 +10,8 @@
     "strict": true,
     "module": "nodenext",
     "moduleResolution": "nodenext",
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "rootDir": ".",
     "target": "esnext",
     "types": [

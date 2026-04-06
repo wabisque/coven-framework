@@ -438,6 +438,7 @@
  * @property {import('#mana').ManaDirective[][]} [scope]
  * @property {ManaToken['type'][]} [ignore]
  * @property {RegExp} [breakpoint]
+ * @property {RegExp} [fallback]
  * @property {boolean} [bail]
  */
 

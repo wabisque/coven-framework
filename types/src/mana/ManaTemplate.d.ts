@@ -149,10 +149,10 @@ export default class ManaTemplate {
     render(): ManaView;
     /**
      * @param {number} index
-     * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'ignore'>} [options = {}]
+     * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'fallback' | 'ignore'>} [options = {}]
      * @returns {ManaToken?}
      */
-    sample(index: number, options?: Pick<ManaTokenizerOptions, "scope" | "breakpoint" | "ignore">): ManaToken | null;
+    sample(index: number, options?: Pick<ManaTokenizerOptions, "scope" | "breakpoint" | "fallback" | "ignore">): ManaToken | null;
     /**
      * @param {number} [start = 0]
      * @param {ManaTokenizerOptions} [options]
