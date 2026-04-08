@@ -2,31 +2,13 @@ export default class ManaAssembler {
     /**
      * @param {ManaTemplate} template
      * @param {ManaToken[]} tokens
-     * @param {ManaAssemblerOptions} [options = {}]
      */
-    constructor(template: ManaTemplate, tokens: ManaToken[], options?: ManaAssemblerOptions);
+    constructor(template: ManaTemplate, tokens: ManaToken[]);
     /**
      * @private
      * @type {ManaAssembly | undefined}
      */
     private _assembly;
-    /**
-     * @private
-     * @type {number}
-     */
-    private _decorator;
-    /**
-     * @private
-     * @readonly
-     * @type {Record<string, string[][]>}
-     */
-    private readonly _inserts;
-    /**
-     * @private
-     * @readonly
-     * @type {Record<string, ManaSectionGenerator[]>}
-     */
-    private readonly _sections;
     /**
      * @private
      * @readonly
@@ -39,71 +21,7 @@ export default class ManaAssembler {
      * @type {ManaToken[]}
      */
     private readonly _tokens;
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _bufferPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _decoratorPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _extensionPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _helperPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _insertPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _outputPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _parentPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _sectionPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _stackPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _subinsertPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _subsectionPrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _templatePrefix();
-    /**
-     * @private
-     * @type {string}
-     */
-    private get _yieldPrefix();
+    _decorator: number;
     _done: boolean;
     /**
      * @returns {ManaAssembly}
@@ -127,7 +45,7 @@ export default class ManaAssembler {
      * @private
      * @param {ManaBlockToken} token
      * @param {number} indent
-     * @returns {ManaAssemblyBlock}
+     * @returns {ManaAssemblyBlock?}
      */
     private _convertBlock;
     /**
@@ -220,5 +138,4 @@ import type { ManaYieldToken } from '#~';
 import type { ManaToken } from '#~';
 import type { ManaAssemblerGenerateOptions } from '#~';
 import type { ManaTemplate } from '#mana';
-import type { ManaAssemblerOptions } from '#~';
 //# sourceMappingURL=ManaAssembler.d.ts.map

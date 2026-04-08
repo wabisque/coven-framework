@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaDecorator, ManaDirectiveOptions, ManaExpressionContext, ManaExpressionToken } from '#~';
+ * @import { FiniteAutomatonTransition, ManaDirectiveOptions, ManaExpressionContext, ManaExpressionToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -53,14 +53,14 @@ export default class ManaExpressionDirective extends ManaDirective {
       }
     },
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-    ESCAPE: (context, char = '', state = null) => {
+    ESCAPE: (context, char = '') => {
       context.index++;
       context.body += char;
 
       return 'BODY';
     },
     /** @type {FiniteAutomatonTransition<ManaExpressionContext, string>} */
-    INTERPOLATION: (context, char = '', state = null) => {
+    INTERPOLATION: (context, char = '') => {
       context.index++;
       context.body += char;
       context.braces += char == '{' ? char : '';
@@ -92,24 +92,24 @@ export default class ManaExpressionDirective extends ManaDirective {
   /**
    * @private
    * @readonly
-   * @type {ManaDecorator | undefined}
+   * @type {boolean}
    */
-  _sanitizer;
+  _safe;
 
   /**
    * @param {`{${string}`} tab
    * @param {`${string}}`} cap
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'sanitizer' | 'mute'>} [options = {}]
+   * @param {Pick<ManaDirectiveOptions, 'priority' | 'safe' | 'mute'>} [options = {}]
    */
   constructor(tab, cap, options = {}) {
-    let { priority, sanitizer, mute = false } = options;
+    let { priority, safe = false, mute = false } = options;
 
     if (!cap)
       throw new TypeError('Cap cannot be an empty string.');
 
     super(tab, { cap, priority });
 
-    this._sanitizer = sanitizer;
+    this._safe = safe;
     this._mute = mute;
   }
 
@@ -152,13 +152,11 @@ export default class ManaExpressionDirective extends ManaDirective {
     return {
       type: 'EXPRESSION',
       source,
-      value: {
-        code: automaton.context.body,
-        sanitizer: this._sanitizer,
-      },
+      value: automaton.context.body,
       tab: this.tab,
       cap: this.cap,
       priority: this.priority,
+      safe: this._safe,
       mute: this._mute,
       maps: {
         overall: {

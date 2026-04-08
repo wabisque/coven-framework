@@ -69,11 +69,11 @@ export default class ManaChunkDirective extends ManaDirective {
     override engage(template: ManaTemplate, start: number, options?: Pick<ManaTokenizerOptions, "scope" | "ignore" | "breakpoint">): ReturnType<typeof this._assimulate>;
     /**
      * @abstract
-     * @param {ManaTemplate} template
-     * @param {FiniteAutomaton<ManaChunkContext>} automaton
+     * @param {ManaTemplate} _
+     * @param {FiniteAutomaton<ManaChunkContext>} __
      * @returns {ManaToken?}
      */
-    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaChunkContext>): ManaToken | null;
+    _assimulate(_: ManaTemplate, __: FiniteAutomaton<ManaChunkContext>): ManaToken | null;
     /**
      * @param {string} format
      * @returns {void}

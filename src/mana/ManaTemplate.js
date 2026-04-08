@@ -1,35 +1,34 @@
 /**
- * @import { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions, ManaSectionGenerator } from '#~';
- * @import { ManaDirective, ManaEngine } from '#mana';
+ * @import { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions, ManaSectionPlaceholder } from '#~';
+ * @import { ManaCache, ManaDirective, ManaEngine } from '#mana';
  */
 
-import { readFileSync } from 'node:fs';
-import { generateUid, getLine, getPosition } from '#internal/mana.js';
-import { ManaAssembler, ManaCompiler, ManaTokenizer, ManaView } from '#mana';
+import { getLine, getPosition } from '#internal/mana.js';
+import { ManaView } from '#mana';
 
 export default class ManaTemplate {
   /**
    * @readonly
-   * @type {string?}
+   * @type {Record<string, *>}
    */
-  name;
+  data;
   /**
    * @readonly
-   * @type {string}
+   * @type {Record<string, string[][]>}
    */
-  source;
+  inserts;
   /**
    * @readonly
-   * @type {string}
+   * @type {Record<string, (string | ManaSectionPlaceholder)[][]>}
    */
-  uid;
+  sections;
 
   /**
    * @private
    * @readonly
-   * @type {Record<string, *>}
+   * @type {ManaCache}
    */
-  _data;
+  _cache;
   /**
    * @private
    * @readonly
@@ -39,27 +38,9 @@ export default class ManaTemplate {
   /**
    * @private
    * @readonly
-   * @type {Record<string, string[][]>}
-   */
-  _inserts;
-  /**
-   * @private
-   * @readonly
-   * @type {Record<string, ManaSectionGenerator[]>}
-   */
-  _sections;
-  /**
-   * @private
-   * @readonly
    * @type {string[]}
    */
   _tracks;
-  /**
-   * @private
-   * @readonly
-   * @type {URL | undefined}
-   */
-  _url;
   /**
    * @private
    * @type {ManaView | undefined}
@@ -70,32 +51,49 @@ export default class ManaTemplate {
    * @readonly
    * @type {string}
    */
+  get hash() {
+    return this._cache.hash;
+  }
+
+  /**
+   * @readonly
+   * @type {string?}
+   */
+  get name() {
+    return this._cache.name;
+  }
+
+  /**
+   * @readonly
+   * @type {string}
+   */
   get path() {
-    return this._url?.href ?? `mana:${this.uid}`;
+    return this._cache.path;
+  }
+
+  /**
+   * @readonly
+   * @type {string}
+   */
+  get source() {
+    return this._cache.source;
   }
 
   /**
    * @param {ManaEngine} engine
-   * @param {string} source
+   * @param {ManaCache} cache
    * @param {ManaTemplateOptions} [options = {}]
    */
-  constructor(engine, source, options = {}) {
-    let { data = {}, sections = {}, inserts = {}, tracks = [], raw = false } = options;
+  constructor(engine, cache, options = {}) {
+    let { data = {}, sections = {}, inserts = {}, tracks = [] } = options;
 
     this._engine = engine;
-    this.name = raw ? null : source;
-    this._data = data;
-    this._sections = sections;
-    this._inserts = inserts;
+    this._cache = cache;
+
+    this.data = data;
+    this.sections = sections;
+    this.inserts = inserts;
     this._tracks = tracks;
-
-    if (this.name) {
-      this._url = this._engine.resolve(this.name);
-      this.source = readFileSync(this._url, 'utf-8');
-    } else
-      this.source = source;
-
-    this.uid = generateUid();
   }
 
   /** 
@@ -111,7 +109,7 @@ export default class ManaTemplate {
    * @returns {ManaAssembly}
    */
   assemble(target = undefined) {
-    return new ManaAssembler(this, Array.isArray(target) ? target : this.tokenize(target), { sections: this._sections, inserts: this._inserts }).assemble();
+    return this._cache.assemble(.../** @type {Parameters<ManaCache['assemble']>} */ ([this, target]));
   }
 
   /** 
@@ -127,7 +125,7 @@ export default class ManaTemplate {
    * @returns {ManaRenderFunction}
    */
   compile(target = undefined) {
-    return new ManaCompiler(this, typeof target == 'object' && target ? target : this.assemble(target), this._data).compile();
+    return this._cache.compile(.../** @type {Parameters<ManaCache['compile']>} */ ([this, target]));
   }
 
   /**
@@ -197,7 +195,7 @@ export default class ManaTemplate {
    * @param {ManaTokenizerOptions} [options]
    */
   tokenize(start = 0, options = undefined) {
-    return new ManaTokenizer(this, start, options).tokenize();
+    return this._cache.tokenize(this, start, options);
   }
 
   /**
@@ -257,9 +255,9 @@ export default class ManaTemplate {
     let { data = {}, sections = {}, inserts = {}, raw } = options;
     let tracks = [...this._tracks];
 
-    for (const key in this._data) {
+    for (const key in this.data) {
       if (!Object.hasOwn(data, key))
-        data[key] = this._data[key];
+        data[key] = this.data[key];
     }
 
     if (this.name)

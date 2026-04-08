@@ -112,7 +112,7 @@ export default class Request {
    * @type {BufferEncoding}
    */
   get encoding() {
-    return /** @type {BufferEncoding} */ (this.headers['content-encoding']) || 'utf-8';
+    return /** @type {BufferEncoding} */ (this.headers['content-encoding']) || 'utf8';
   }
 
   /**

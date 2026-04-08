@@ -39,19 +39,19 @@ export default class ManaDirective {
     readonly tab: string;
     /**
      * @abstract
-     * @param {ManaTemplate} template
-     * @param {number} start
-     * @param {ManaTokenizerOptions} [options]
+     * @param {ManaTemplate} _
+     * @param {number} __
+     * @param {ManaTokenizerOptions} [___]
      * @returns {ManaToken?}
      */
-    engage(template: ManaTemplate, start: number, options?: ManaTokenizerOptions): ManaToken | null;
+    engage(_: ManaTemplate, __: number, ___?: ManaTokenizerOptions): ManaToken | null;
     /**
      * @abstract
-     * @param {ManaTemplate} template
-     * @param {number} start
+     * @param {ManaTemplate} _
+     * @param {number} __
      * @returns {boolean}
      */
-    test(template: ManaTemplate, start: number): boolean;
+    test(_: ManaTemplate, __: number): boolean;
 }
 import type { ManaTemplate } from '#mana';
 import type { ManaTokenizerOptions } from '#~';

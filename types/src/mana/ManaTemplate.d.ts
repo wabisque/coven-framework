@@ -1,31 +1,31 @@
 export default class ManaTemplate {
     /**
      * @param {ManaEngine} engine
-     * @param {string} source
+     * @param {ManaCache} cache
      * @param {ManaTemplateOptions} [options = {}]
      */
-    constructor(engine: ManaEngine, source: string, options?: ManaTemplateOptions);
+    constructor(engine: ManaEngine, cache: ManaCache, options?: ManaTemplateOptions);
     /**
-     * @readonly
-     * @type {string?}
-     */
-    readonly name: string | null;
-    /**
-     * @readonly
-     * @type {string}
-     */
-    readonly source: string;
-    /**
-     * @readonly
-     * @type {string}
-     */
-    readonly uid: string;
-    /**
-     * @private
      * @readonly
      * @type {Record<string, *>}
      */
-    private readonly _data;
+    readonly data: Record<string, any>;
+    /**
+     * @readonly
+     * @type {Record<string, string[][]>}
+     */
+    readonly inserts: Record<string, string[][]>;
+    /**
+     * @readonly
+     * @type {Record<string, (string | ManaSectionPlaceholder)[][]>}
+     */
+    readonly sections: Record<string, (string | ManaSectionPlaceholder)[][]>;
+    /**
+     * @private
+     * @readonly
+     * @type {ManaCache}
+     */
+    private readonly _cache;
     /**
      * @private
      * @readonly
@@ -35,27 +35,9 @@ export default class ManaTemplate {
     /**
      * @private
      * @readonly
-     * @type {Record<string, string[][]>}
-     */
-    private readonly _inserts;
-    /**
-     * @private
-     * @readonly
-     * @type {Record<string, ManaSectionGenerator[]>}
-     */
-    private readonly _sections;
-    /**
-     * @private
-     * @readonly
      * @type {string[]}
      */
     private readonly _tracks;
-    /**
-     * @private
-     * @readonly
-     * @type {URL | undefined}
-     */
-    private readonly _url;
     /**
      * @private
      * @type {ManaView | undefined}
@@ -65,7 +47,22 @@ export default class ManaTemplate {
      * @readonly
      * @type {string}
      */
+    readonly get hash(): string;
+    /**
+     * @readonly
+     * @type {string?}
+     */
+    readonly get name(): string | null;
+    /**
+     * @readonly
+     * @type {string}
+     */
     readonly get path(): string;
+    /**
+     * @readonly
+     * @type {string}
+     */
+    readonly get source(): string;
     /**
      * @overload
      * @param {ManaToken[]} tokens
@@ -175,6 +172,7 @@ export default class ManaTemplate {
      */
     _join(source: string, options?: Pick<ManaTemplateOptions, "data" | "sections" | "inserts" | "raw">): string;
 }
+import type { ManaSectionPlaceholder } from '#~';
 import type { ManaToken } from '#~';
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
@@ -184,4 +182,5 @@ import { ManaView } from '#mana';
 import type { ManaTokenizerOptions } from '#~';
 import type { ManaDirective } from '#mana';
 import type { ManaEngine } from '#mana';
+import type { ManaCache } from '#mana';
 //# sourceMappingURL=ManaTemplate.d.ts.map

@@ -1,6 +1,5 @@
 /**
- * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { ErrorTraceEntry, HttpStatusCode, ManaTemplateOptions, ResponseOptions } from '#~';
+ * @import { ErrorTraceEntry, ManaTemplateOptions, ResponseOptions } from '#~';
  * @import { Configuration } from '#config';
  * @import { Application } from '#core';
  * @import { Environment } from '#env';

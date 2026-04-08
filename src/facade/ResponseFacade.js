@@ -1,6 +1,5 @@
 /**
- * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { HttpStatusCode, ManaTemplateOptions, ResponseOptions } from '#~';
+ * @import { ManaTemplateOptions, ResponseOptions } from '#~';
  */
 
 import { getApp } from '#internal/app.js';

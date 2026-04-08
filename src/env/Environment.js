@@ -80,7 +80,7 @@ export default class Environment {
     if (this._loaded)
       throw new Error('Environment has already been loaded. load() can only be called once.');
 
-    const source = readFileSync(new URL(this._app.envPath), 'utf-8');
+    const source = readFileSync(new URL(this._app.envPath), 'utf8');
     const record = new EnvironmentParser(source).parse();
 
     for (const key in record)

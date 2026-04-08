@@ -9,11 +9,11 @@
 export default class Middleware {
     /**
      * @abstract
-     * @param {Request} request
-     * @param {PipelineAdvance<Response>} next
+     * @param {Request} _
+     * @param {PipelineAdvance<Response>} __
      * @returns {Promise<Response>}
      */
-    handle(request: Request, next: PipelineAdvance<Response>): Promise<Response>;
+    handle(_: Request, __: PipelineAdvance<Response>): Promise<Response>;
 }
 import type { Request } from '#request';
 import type { Response } from '#response';

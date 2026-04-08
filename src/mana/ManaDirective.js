@@ -58,22 +58,22 @@ export default class ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaTemplate} template
-   * @param {number} start
-   * @param {ManaTokenizerOptions} [options]
+   * @param {ManaTemplate} _
+   * @param {number} __
+   * @param {ManaTokenizerOptions} [___]
    * @returns {ManaToken?}
    */
-  engage(template, start, options = undefined) {
+  engage(_, __, ___ = undefined) {
     throw new TypeError(`${this.constructor.name} must implement the engage() method.`);
   }
 
   /**
    * @abstract
-   * @param {ManaTemplate} template
-   * @param {number} start
+   * @param {ManaTemplate} _
+   * @param {number} __
    * @returns {boolean}
    */
-  test(template, start) {
+  test(_, __) {
     throw new TypeError(`${this.constructor.name} must implement the test() method.`);
   }
 }

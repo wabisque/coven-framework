@@ -35,11 +35,11 @@ export default class ManaPieceDirective extends ManaDirective {
     override engage(template: ManaTemplate, start: number): ReturnType<typeof this._assimulate> | null;
     /**
      * @abstract
-     * @param {ManaTemplate} template
-     * @param {FiniteAutomaton<ManaPieceContext>} automaton
+     * @param {ManaTemplate} _
+     * @param {FiniteAutomaton<ManaPieceContext>} __
      * @returns {ManaToken?}
      */
-    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaToken | null;
+    _assimulate(_: ManaTemplate, __: FiniteAutomaton<ManaPieceContext>): ManaToken | null;
     /**
      * @param {string} format
      * @returns {void}

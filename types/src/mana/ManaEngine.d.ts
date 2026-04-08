@@ -1,8 +1,8 @@
 export default class ManaEngine {
     /**
-     * @param {string} path
+     * @param {ManaEngineOptions} options
      */
-    constructor(path: string);
+    constructor(options: ManaEngineOptions);
     /**
      * @private
      * @readonly
@@ -21,6 +21,12 @@ export default class ManaEngine {
      * @type {string}
      */
     private readonly _path;
+    /**
+     * @private
+     * @readonly
+     * @type {ManaCacheManager}
+     */
+    private readonly _registry;
     /**
      * @readonly
      * @type {Record<string, *>}
@@ -61,12 +67,12 @@ export default class ManaEngine {
     provide(name: string, value: any): void;
     /**
      * @param {string} name
-     * @returns {URL}
+     * @returns {string}
      */
-    resolve(name: string): URL;
+    resolve(name: string): string;
     /**
      * @param {string} source
-     * @param {ManaTemplateOptions} [options]
+     * @param {ManaTemplateOptions} [options = {}]
      * @returns {ManaTemplate}
      */
     template(source: string, options?: ManaTemplateOptions): ManaTemplate;
@@ -84,4 +90,5 @@ export default class ManaEngine {
 import type { ManaDirective } from '#mana';
 import type { ManaTemplateOptions } from '#~';
 import { ManaTemplate } from '#mana';
+import type { ManaEngineOptions } from '#~';
 //# sourceMappingURL=ManaEngine.d.ts.map

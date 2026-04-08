@@ -8,6 +8,8 @@
   </style>
 @endappend
 
+@append('styles', '/* END PETA */')
+
 @prepend('styles')
   <style>
     #prepend {
@@ -15,6 +17,8 @@
     }
   </style>
 @endprepend
+
+@prepend('styles', '/* BEGIN PETA */')
 
 @section('title', 'Test Mana Template')
 

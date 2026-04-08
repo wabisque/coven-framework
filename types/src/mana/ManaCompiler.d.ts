@@ -1,6 +1,11 @@
 export default class ManaCompiler {
     /**
      * @private
+     * @constant
+     */
+    private static _HELPERS;
+    /**
+     * @private
      * @readonly
      * @type {CreateContextOptions}
      */
@@ -9,21 +14,14 @@ export default class ManaCompiler {
      *
      * @param {ManaTemplate} template
      * @param {ManaAssembly} assembly
-     * @param {Record<string, *>} data
      */
-    constructor(template: ManaTemplate, assembly: ManaAssembly, data: Record<string, any>);
+    constructor(template: ManaTemplate, assembly: ManaAssembly);
     /**
      * @private
      * @readonly
      * @type {ManaAssembly}
      */
     private readonly _assembly;
-    /**
-     * @private
-     * @readonly
-     * @type {Record<string, *>}
-     */
-    private readonly _data;
     /**
      * @private
      * @type {ManaRenderFunction | undefined}
@@ -35,7 +33,9 @@ export default class ManaCompiler {
      * @type {ManaTemplate}
      */
     private readonly _template;
-    _done: boolean;
+    /**
+     * @returns {ManaRenderFunction}
+     */
     compile(): ManaRenderFunction;
 }
 import type { ManaRenderFunction } from '#~';

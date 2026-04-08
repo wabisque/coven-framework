@@ -77,11 +77,9 @@ export default class Configuration {
     if (this._loaded)
       throw new Error('Configuration has already been loaded. load() can only be called once.');
 
-    const url = new URL(this._app.configPath);
-
-    await Promise.all(readdirSync(url)
+    await Promise.all(readdirSync(new URL(this._app.configPath))
       .filter(name => /(^[^.]).*\.js$/.test(name))
-      .map(name => ({ name: name.slice(0, -3), path: new URL(name, url) }))
+      .map(name => ({ name: name.slice(0, -3), path: new URL(name, this._app.configPath) }))
       .filter(descriptor => lstatSync(descriptor.path).isFile())
       .map(async (descriptor) => this._bag.set(descriptor.name, (await import(descriptor.path.href)).default)));
 

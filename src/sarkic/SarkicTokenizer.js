@@ -62,7 +62,7 @@ export default class SarkicTokenizer {
       context.index++;
     },
     /** @type {FiniteAutomatonTransition<SarkicContext, string>} */
-    ESCAPE: (context, char = '', state = null) => {
+    ESCAPE: (context, char = '') => {
       context.type = 'ESCAPE';
 
       if (context.value)

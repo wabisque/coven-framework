@@ -4,10 +4,20 @@
  * @import { ManaTemplate } from '#mana';
  */
 
-import { compileFunction, createContext } from 'node:vm';
+import { createContext, Script } from 'node:vm';
+import { stringify } from '#internal/mana.js';
 import { ManaRuntimeError } from '#mana';
+import { encodeHtmlEntities } from '#util';
 
 export default class ManaCompiler {
+  /**
+   * @private
+   * @constant
+   */
+  static _HELPERS = {
+    stringify,
+    encodeHtmlEntities,
+  };
   /**
    * @private
    * @readonly
@@ -26,12 +36,6 @@ export default class ManaCompiler {
   _assembly;
   /**
    * @private
-   * @readonly
-   * @type {Record<string, *>}
-   */
-  _data;
-  /**
-   * @private
    * @type {ManaRenderFunction | undefined}
    */
   _function;
@@ -46,58 +50,48 @@ export default class ManaCompiler {
    *
    * @param {ManaTemplate} template
    * @param {ManaAssembly} assembly
-   * @param {Record<string, *>} data
    */
-  constructor(template, assembly, data) {
-    for (const key in data) {
-      if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(key))
-        throw new TypeError(`Invalid data key "${key}". Data keys must be valid JavaScript identifiers.`);
-    }
-
+  constructor(template, assembly) {
     this._template = template;
     this._assembly = assembly;
-    this._data = data;
-
-    this._done = false;
   }
 
+  /**
+   * @returns {ManaRenderFunction}
+   */
   compile() {
-    if (!this._function) {
-      const dependencies = this._template.inject(this._assembly.state);
+    return this._function ??= (() => {
+      /** @type {Script} */
+      let script;
 
-      try {
-        const func = /** @type {() => string} */ (compileFunction(this._assembly.code, undefined, {
-          filename: this._template.path,
-          parsingContext: createContext(this._data, /** @type {typeof ManaCompiler} */(this.constructor)._CONTEXT_OPTIONS),
-          contextExtensions: [createContext(dependencies, /** @type {typeof ManaCompiler} */(this.constructor)._CONTEXT_OPTIONS)],
-        }));
+      return (options = {}) => {
+        let { data = {}, sections = {}, inserts = {} } = options;
 
-        this._function = (() => {
-          /** @type {string} */
-          let _html;
-          /** @type {*} */
-          let _error;
+        for (const key in data) {
+          if (!/^[A-Za-z_$][A-Za-z\d_$]*$/.test(key))
+            throw new TypeError(`Invalid data key "${key}". Data keys must be valid JavaScript identifiers.`);
+        }
 
-          return () => {
-            if (_error)
-              throw _error;
+        try {
+          script ??= new Script(this._assembly.code, this._template.path);
 
-            try {
-              return _html ??= func();
-            } catch (/** @type {*} */ error) {
-              throw _error = Error.isError(error)
-                ? new ManaRuntimeError(this._template, this._assembly, error)
-                : error;
-            }
+          let state = {
+            ...data,
+            [`$template_${this._template.hash}`]: this._template,
+            [`$helpers_${this._template.hash}`]: /** @type {typeof ManaCompiler} */(this.constructor)._HELPERS,
+            [`$subsections_${this._template.hash}`]: {},
+            [`$subinserts_${this._template.hash}`]: {},
+            [`$sections_${this._template.hash}`]: sections,
+            [`$inserts_${this._template.hash}`]: inserts,
           };
-        })();
-      } catch (/** @type {*} */ error) {
-        throw Error.isError(error)
-          ? new ManaRuntimeError(this._template, this._assembly, error)
-          : error;
-      }
-    }
 
-    return this._function;
+          return script.runInContext(createContext(state, /** @type {typeof ManaCompiler} */(this.constructor)._CONTEXT_OPTIONS));
+        } catch (/** @type {*} */ error) {
+          throw Error.isError(error)
+            ? new ManaRuntimeError(this._template, this._assembly, error)
+            : error;
+        }
+      }
+    })();
   }
 }

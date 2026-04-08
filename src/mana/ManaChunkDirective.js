@@ -421,11 +421,11 @@ export default class ManaChunkDirective extends ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaTemplate} template
-   * @param {FiniteAutomaton<ManaChunkContext>} automaton
+   * @param {ManaTemplate} _
+   * @param {FiniteAutomaton<ManaChunkContext>} __
    * @returns {ManaToken?}
    */
-  _assimulate(template, automaton) {
+  _assimulate(_, __) {
     throw new TypeError(`${this.constructor.name} must implement the _assimulate() method.`);
   }
 

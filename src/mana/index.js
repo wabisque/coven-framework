@@ -28,6 +28,8 @@ export { default as ManaStackDirective } from '#mana/ManaStackDirective.js';
 export { default as ManaYieldDirective } from '#mana/ManaYieldDirective.js';
 export { default as ManaEscapeDirective } from '#mana/ManaEscapeDirective.js';
 export { default as ManaAssembler } from '#mana/ManaAssembler.js';
+export { default as ManaCache } from '#~/src/mana/ManaCache.js';
+export { default as ManaCacheManager } from '#~/src/mana/ManaCacheManager.js';
 export { default as ManaCompiler } from '#mana/ManaCompiler.js';
 export { default as ManaEngine } from '#mana/ManaEngine.js';
 export { default as ManaRuntimeError } from '#mana/ManaRuntimeError.js';

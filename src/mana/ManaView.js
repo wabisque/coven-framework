@@ -35,13 +35,13 @@ export default class ManaView {
   constructor(template) {
     this.template = template;
 
-    const tokens = this.template.tokenize();
-    const assembly = this.template.assemble(tokens);
-    const func = this.template.compile(assembly);
-
-    this.tokens = tokens;
-    this.assembly = assembly;
-    this.function = func;
-    this.output = func();
+    this.tokens = this.template.tokenize();
+    this.assembly = this.template.assemble();
+    this.function = this.template.compile();
+    this.output = this.function({
+      data: this.template.data,
+      sections: this.template.sections,
+      inserts: this.template.inserts
+    });
   }
 }

@@ -40,6 +40,9 @@ export default class ViewProvider extends Provider {
    * @returns {void}
    */
   register() {
-    this._app.singleton(ManaEngine, (app) => new ManaEngine(new URL('views/', app.resourcePath).href));
+    this._app.singleton(ManaEngine, (app) => new ManaEngine({
+      viewPath: new URL('views/', app.resourcePath).href,
+      cachePath: new URL('framework/view/', app.storagePath).href,
+    }));
   }
 }

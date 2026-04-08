@@ -24,6 +24,11 @@ export default class Application extends Container {
      */
     readonly resourcePath: string;
     /**
+     * @readonly
+     * @type {string}
+     */
+    readonly storagePath: string;
+    /**
      * @private
      * @type {boolean}
      */

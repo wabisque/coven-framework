@@ -3,7 +3,6 @@
  */
 
 import { ManaExpressionDirective } from '#mana';
-import { encodeHtmlEntities } from '#util';
 
 export default class ManaSafeExpressionDirective extends ManaExpressionDirective {
   /**
@@ -12,6 +11,6 @@ export default class ManaSafeExpressionDirective extends ManaExpressionDirective
   constructor(options = {}) {
     let { priority } = options;
 
-    super('{{', '}}', { priority, sanitizer: encodeHtmlEntities });
+    super('{{', '}}', { priority, safe: true });
   }
 }

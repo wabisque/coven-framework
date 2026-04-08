@@ -4,7 +4,11 @@
  * @returns {string}
  */
 export function getLine(source: string, number: number): string;
-export function generateUid(): string;
+/**
+ * @param {string} source
+ * @returns {string}
+ */
+export function generateHash(source: string): string;
 /**
  * @param {string} source
  * @param {number} index

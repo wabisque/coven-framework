@@ -1,5 +1,5 @@
 /**
- * @import { ManaAppendToken, ManaDirectiveOptions, ManaPieceContext, ManaSectionToken } from '#~';
+ * @import { ManaAppendToken, ManaDirectiveOptions, ManaPieceContext } from '#~';
  * @import { ManaTemplate } from '#mana';
  * @import { FiniteAutomaton } from '#util';
  */

@@ -122,23 +122,14 @@
  */
 
 /**
- * @typedef ManaAssemblerOptions
- * @property {Record<string, ManaSectionGenerator[]>} [sections]
- * @property {Record<string, string[][]>} [inserts]
- */
-
-/**
  * @typedef ManaAssembly
  * @property {string} code
- * @property {string} source
- * @property {Record<string, *>} [state]
  * @property {ManaSourceMap[]} [maps]
  */
 
 /**
  * @typedef ManaAssemblyBlock
  * @property {string} code
- * @property {Record<string, ManaDecorator>} [decorators]
  * @property {[start: number, end: number, range: ManaSourceRange, precise?: true][]} [maps]
  */
 
@@ -209,8 +200,15 @@
  * @property {import('#mana').ManaDirective[]} [directives]
  * @property {ManaDecorator} [sanitizer]
  * @property {ManaToken['type'][]} [ignore]
+ * @property {boolean} [safe]
  * @property {boolean} [mute]
  * @property {boolean} [raw]
+ */
+
+/**
+ * @typedef ManaEngineOptions
+ * @property {string} viewPath
+ * @property {string} cachePath
  */
 
 /**
@@ -238,20 +236,15 @@
  * @typedef ManaExpressionToken
  * @property {'EXPRESSION'} type
  * @property {string} source
- * @property {ManaExpressionTokenValue} value
+ * @property {string} value
  * @property {string} tab
  * @property {string} cap
  * @property {number} priority
+ * @property {boolean} safe
  * @property {boolean} mute
  * @property {Object} maps
  * @property {ManaSourceRange} maps.overall
  * @property {ManaSourceRange} maps.body
- */
-
-/**
- * @typedef ManaExpressionTokenValue
- * @property {string} code
- * @property {ManaDecorator} [sanitizer]
  */
 
 /**
@@ -350,7 +343,15 @@
 
 /**
  * @callback ManaRenderFunction
+ * @param {ManaRenderOptions} [options]
  * @returns {string}
+ */
+
+/**
+ * @typedef ManaRenderOptions
+ * @property {Record<string, *>} [data]
+ * @property {Record<string, (string | ManaSectionPlaceholder)[][]>} [sections]
+ * @property {Record<string, string[][]>} [inserts]
  */
 
 /**
@@ -378,9 +379,8 @@
  */
 
 /**
- * @callback ManaSectionGenerator
- * @param {ManaSectionGenerator} [parent]
- * @returns {string}
+ * @typedef ManaSectionPlaceholder
+ * @property {'parent'} __kind__
  */
 
 /**
@@ -424,7 +424,7 @@
  * @typedef ManaTemplateOptions
  * @property {Record<string, *>} [data]
  * @property {string[]} [tracks]
- * @property {Record<string, ManaSectionGenerator[]>} [sections]
+ * @property {Record<string, (string | ManaSectionPlaceholder)[][]>} [sections]
  * @property {Record<string, string[][]>} [inserts]
  * @property {boolean} [raw]
  */

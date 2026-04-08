@@ -77,19 +77,12 @@ export type ManaAppendToken = {
 export type ManaAssemblerGenerateOptions = {
     mode?: "actual" | "headless" | "virtual" | undefined;
 };
-export type ManaAssemblerOptions = {
-    sections?: Record<string, ManaSectionGenerator[]> | undefined;
-    inserts?: Record<string, string[][]> | undefined;
-};
 export type ManaAssembly = {
     code: string;
-    source: string;
-    state?: Record<string, any> | undefined;
     maps?: ManaSourceMap[] | undefined;
 };
 export type ManaAssemblyBlock = {
     code: string;
-    decorators?: Record<string, ManaDecorator> | undefined;
     maps?: [start: number, end: number, range: ManaSourceRange, precise?: true | undefined][] | undefined;
 };
 export type ManaBlockToken = {
@@ -144,9 +137,14 @@ export type ManaDirectiveOptions = {
     embedded?: boolean | undefined;
     directives?: import("#mana").ManaDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
-    ignore?: ("ESCAPE" | "LITERAL" | "APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
+    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
+    safe?: boolean | undefined;
     mute?: boolean | undefined;
     raw?: boolean | undefined;
+};
+export type ManaEngineOptions = {
+    viewPath: string;
+    cachePath: string;
 };
 export type ManaEscapeToken = {
     type: "ESCAPE";
@@ -168,19 +166,16 @@ export type ManaExpressionContext = {
 export type ManaExpressionToken = {
     type: "EXPRESSION";
     source: string;
-    value: ManaExpressionTokenValue;
+    value: string;
     tab: string;
     cap: string;
     priority: number;
+    safe: boolean;
     mute: boolean;
     maps: {
         overall: ManaSourceRange;
         body: ManaSourceRange;
     };
-};
-export type ManaExpressionTokenValue = {
-    code: string;
-    sanitizer?: ManaDecorator | undefined;
 };
 export type ManaExtendToken = {
     type: "EXTEND";
@@ -260,7 +255,12 @@ export type ManaPrependToken = {
         params: ManaSourceRange[];
     };
 };
-export type ManaRenderFunction = () => string;
+export type ManaRenderFunction = (options?: ManaRenderOptions | undefined) => string;
+export type ManaRenderOptions = {
+    data?: Record<string, any> | undefined;
+    sections?: Record<string, (string | ManaSectionPlaceholder)[][]> | undefined;
+    inserts?: Record<string, string[][]> | undefined;
+};
 export type ManaScriptContext = {
     tab: string;
     cap: string;
@@ -282,7 +282,9 @@ export type ManaScriptToken = {
         body: ManaSourceRange;
     };
 };
-export type ManaSectionGenerator = (parent?: ManaSectionGenerator | undefined) => string;
+export type ManaSectionPlaceholder = {
+    __kind__: "parent";
+};
 export type ManaSectionToken = {
     type: "SECTION";
     source: string;
@@ -317,14 +319,14 @@ export type ManaStackToken = {
 export type ManaTemplateOptions = {
     data?: Record<string, any> | undefined;
     tracks?: string[] | undefined;
-    sections?: Record<string, ManaSectionGenerator[]> | undefined;
+    sections?: Record<string, (string | ManaSectionPlaceholder)[][]> | undefined;
     inserts?: Record<string, string[][]> | undefined;
     raw?: boolean | undefined;
 };
 export type ManaToken = ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaYieldToken;
 export type ManaTokenizerOptions = {
     scope?: import("#mana").ManaDirective[][] | undefined;
-    ignore?: ("ESCAPE" | "LITERAL" | "APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
+    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
     breakpoint?: RegExp | undefined;
     fallback?: RegExp | undefined;
     bail?: boolean | undefined;

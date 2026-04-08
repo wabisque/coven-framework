@@ -8,9 +8,9 @@ export default class ManaExpressionDirective extends ManaDirective {
     /**
      * @param {`{${string}`} tab
      * @param {`${string}}`} cap
-     * @param {Pick<ManaDirectiveOptions, 'priority' | 'sanitizer' | 'mute'>} [options = {}]
+     * @param {Pick<ManaDirectiveOptions, 'priority' | 'safe' | 'mute'>} [options = {}]
      */
-    constructor(tab: `{${string}`, cap: `${string}}`, options?: Pick<ManaDirectiveOptions, "priority" | "sanitizer" | "mute">);
+    constructor(tab: `{${string}`, cap: `${string}}`, options?: Pick<ManaDirectiveOptions, "priority" | "safe" | "mute">);
     /**
      * @private
      * @readonly
@@ -20,9 +20,9 @@ export default class ManaExpressionDirective extends ManaDirective {
     /**
      * @private
      * @readonly
-     * @type {ManaDecorator | undefined}
+     * @type {boolean}
      */
-    private readonly _sanitizer;
+    private readonly _safe;
     /**
      * @override
      * @param {ManaTemplate} template

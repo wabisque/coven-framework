@@ -1,11 +1,11 @@
 /**
- * @import { ManaTemplateOptions } from '#~';
+ * @import { ManaEngineOptions, ManaTemplateOptions } from '#~';
  * @import { ManaDirective } from '#mana';
  */
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { ManaTemplate } from '#mana';
+import { ManaCacheManager, ManaTemplate } from '#mana';
 
 export default class ManaEngine {
   /**
@@ -26,6 +26,12 @@ export default class ManaEngine {
    * @type {string}
    */
   _path;
+  /**
+   * @private
+   * @readonly
+   * @type {ManaCacheManager}
+   */
+  _registry;
 
   /**
    * @readonly
@@ -44,10 +50,13 @@ export default class ManaEngine {
   }
 
   /**
-   * @param {string} path
+   * @param {ManaEngineOptions} options
    */
-  constructor(path) {
-    this._path = path;
+  constructor(options) {
+    let { viewPath, cachePath } = options;
+
+    this._path = viewPath;
+    this._registry = new ManaCacheManager(this, cachePath);
 
     this._directives = [];
     this._dependencies = {};
@@ -83,27 +92,29 @@ export default class ManaEngine {
 
   /**
    * @param {string} name
-   * @returns {URL}
+   * @returns {string}
    */
   resolve(name) {
     if (!/^[A-Za-z-_$\d\s]+(\.[A-Za-z-_$\d\s]+)*$/.test(name))
       throw new TypeError(`Invalid view path "${name}". View paths must contain only letters, numbers, dots, hyphens, and underscores.`);
 
-    const url = new URL(join(this._path, name.split('.').join('/') + '.mana'));
+    const url = new URL(join(name.split('.').join('/') + '.mana'), this._path);
 
     if (!existsSync(url))
       throw new Error(`View "${name}" not found. Expected file at: ${url.pathname}`);
 
-    return url;
+    return url.href;
   }
 
   /**
    * @param {string} source
-   * @param {ManaTemplateOptions} [options]
+   * @param {ManaTemplateOptions} [options = {}]
    * @returns {ManaTemplate}
    */
-  template(source, options = undefined) {
-    return new ManaTemplate(this, source, options);
+  template(source, options = {}) {
+    let { raw = false } = options;
+
+    return new ManaTemplate(this, this._registry.pull(source, { raw }), { ...options, raw });
   }
 
   /**

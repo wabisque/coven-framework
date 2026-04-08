@@ -198,11 +198,11 @@ export default class ManaPieceDirective extends ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaTemplate} template
-   * @param {FiniteAutomaton<ManaPieceContext>} automaton
+   * @param {ManaTemplate} _
+   * @param {FiniteAutomaton<ManaPieceContext>} __
    * @returns {ManaToken?}
    */
-  _assimulate(template, automaton) {
+  _assimulate(_, __) {
     throw new TypeError(`${this.constructor.name} must implement the _assimulate() method.`);
   }
 

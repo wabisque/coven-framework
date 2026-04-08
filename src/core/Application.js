@@ -30,6 +30,11 @@ export default class Application extends Container {
    * @type {string}
    */
   resourcePath;
+  /**
+   * @readonly
+   * @type {string}
+   */
+  storagePath;
 
   /**
    * @private
@@ -54,6 +59,7 @@ export default class Application extends Container {
     this.configPath = new URL('config/', this.basePath).href;
     this.envPath = new URL('.env', this.basePath).href;
     this.resourcePath = new URL('resources/', this.basePath).href;
+    this.storagePath = new URL('storage/', this.basePath).href;
 
     this._providers = [];
 

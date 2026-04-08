@@ -20,20 +20,20 @@ export default class RouteFallbackBuilder extends RouteBuilder {
   /**
    * @deprecated
    * @override
-   * @param {string} name
+   * @param {string} _
    * @returns {this}
    */
-  name(name) {
+  name(_) {
     throw new TypeError('Fallback routes cannot be named.');
   }
 
   /**
    * @deprecated
    * @override
-   * @param {number} priority
+   * @param {number} _
    * @returns {this}
    */
-  priority(priority) {
+  priority(_) {
     throw new TypeError('Fallback routes cannot be prioritized.');
   }
 }

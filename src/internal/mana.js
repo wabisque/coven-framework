@@ -2,7 +2,7 @@
  * @import { ManaPosition } from '#~';
  */
 
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { toLines } from '#util';
 
 /**
@@ -19,8 +19,12 @@ export function getLine(source, number) {
   return lines[(number | 0) - 1];
 }
 
-export function generateUid() {
-  return randomUUID().replace(/-/g, '') + randomBytes(16).toString('hex');
+/**
+ * @param {string} source
+ * @returns {string}
+ */
+export function generateHash(source) {
+  return createHash('sha256').update(source).digest('hex');
 }
 
 /**
@@ -117,7 +121,7 @@ export function splitCode(code, separator = ',') {
 
   split = split.trim();
 
-  if(split)
+  if (split)
     result.push(split);
 
   return result;

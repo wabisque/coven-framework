@@ -10,17 +10,17 @@ export default class RouteFallbackBuilder<TController extends new (...args: any[
     /**
      * @deprecated
      * @override
-     * @param {string} name
+     * @param {string} _
      * @returns {this}
      */
-    override name(name: string): this;
+    override name(_: string): this;
     /**
      * @deprecated
      * @override
-     * @param {number} priority
+     * @param {number} _
      * @returns {this}
      */
-    override priority(priority: number): this;
+    override priority(_: number): this;
 }
 import { RouteBuilder } from '#routing';
 import type { RouteAction } from '#~';

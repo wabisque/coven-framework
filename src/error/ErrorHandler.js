@@ -14,7 +14,7 @@ export default class ErrorHandler {
    * @readonly
    * @type {Application}
    */
-  _app;
+  // _app;
   /**
    * @private
    * @readonly
