@@ -1,11 +1,5 @@
 export default class ResponseFacade {
     /**
-     * @private
-     * @readonly
-     * @type {ManaEngine}
-     */
-    private static readonly get _view();
-    /**
      * @param {*} data
      * @param {ResponseOptions} [options]
      * @returns {GenericResponse}
@@ -25,11 +19,10 @@ export default class ResponseFacade {
     static raw(data: (string | Buffer) | null, options?: ResponseOptions): Response;
     /**
      * @param {string} source
-     * @param {Pick<ManaTemplateOptions & ResponseOptions, 'data' |
-     *  'raw' | 'status' | 'headers'>} [options = {}]
+     * @param {ManaTemplateOptions & ResponseOptions} [options = undefined]
      * @returns {ViewResponse}
      */
-    static view(source: string, options?: Pick<ManaTemplateOptions & ResponseOptions, "data" | "raw" | "status" | "headers">): ViewResponse;
+    static view(source: string, options?: ManaTemplateOptions & ResponseOptions): ViewResponse;
 }
 import type { ResponseOptions } from '#~';
 import { GenericResponse } from '#response';

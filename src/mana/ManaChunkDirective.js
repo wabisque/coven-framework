@@ -1,5 +1,5 @@
 /**
- * @import { FiniteAutomatonTransition, ManaChunkContext, ManaDirectiveOptions, ManaTokenizerOptions, ManaToken } from '#~';
+ * @import { FiniteAutomatonTransition, ManaChunkContext, ManaDirectiveOptions, ManaTokenizerOptions, ManaToken, ManaBlockToken } from '#~';
  * @import { ManaTemplate } from '#mana';
  */
 
@@ -235,23 +235,42 @@ export default class ManaChunkDirective extends ManaDirective {
       for (const token of tokens) {
         context.index += token.source.length;
 
-        if (!context.embedded && token.type == 'BLOCK' && token.scoped)
+        if (context.mode == 'chain' && token.type == 'BLOCK' && token.scoped)
           context.tether.push(token);
-        else
+        else if (/^chain|wrap$/.test(context.mode) || token.type == 'BLOCK' && token.scoped)
           context.tokens.push(token);
       }
 
       context.index += scoped ? 0 : context.cap.length;
 
       if (scoped || context.template.source.slice(context.start, context.index).endsWith(context.cap)) {
-        const first = context.tokens[0];
-        const last = context.tokens.at(-1);
+        const firstRegexp = /^[^\S\n\r]*(\n|\r|\r\n)?/g;
+        const lastRegexp = /(\n|\r|\r\n)?[^\S\n\r]*$/g;
+        let first;
+        let last;
 
-        if (first?.type == 'LITERAL')
-          first.value = first.value.replace(/^[^\S\n\r]*(\n|\r|\r\n)?/g, '');
+        if (context.mode == 'embed') {
+          first = /** @type {ManaBlockToken} */ (context.tokens[0]).value.body[0];
 
-        if (last?.type == 'LITERAL')
-          last.value = last.value.replace(/(\n|\r|\r\n)?[^\S\n\r]*$/g, '');
+          if (first?.type == 'LITERAL')
+            first.value = first.value.replace(firstRegexp, '');
+        } else {
+          first = context.tokens[0];
+          last = context.tokens.at(-1);
+
+          if (first?.type == 'LITERAL')
+            first.value = first.value.replace(firstRegexp, scoped ? '$1' : '');
+
+          if (last?.type == 'LITERAL')
+            last.value = last.value.replace(lastRegexp, '');
+
+          for (const tether of context.tether) {
+            first = tether.value.body[0];
+
+            if (first?.type == 'LITERAL')
+              first.value = first.value.replace(firstRegexp, '');
+          }
+        }
 
         return 'END';
       }
@@ -287,9 +306,9 @@ export default class ManaChunkDirective extends ManaDirective {
   /**
    * @private
    * @readonly
-   * @type {boolean}
+   * @type {'chain' | 'embed' | 'wrap'}
    */
-  _embedded;
+  _mode;
   /**
    * @private
    * @readonly
@@ -323,13 +342,13 @@ export default class ManaChunkDirective extends ManaDirective {
 
   /**
    * @param {string} tab
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'raw' | 'embedded' | 'directives' | 'ignore'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(tab, options = {}) {
     if (new.target == ManaDirective)
       throw new TypeError('Cannot instantiate abstract class ManaDirective.');
 
-    let { priority, format = '', raw = false, embedded = false, directives = [], ignore = [] } = options;
+    let { priority, format = '', raw = false, mode = 'wrap', directives = [], ignore = [] } = options;
 
     if (!tab)
       throw new TypeError(`Invalid tab "${tab}". Tab cannot be empty.`);
@@ -343,7 +362,7 @@ export default class ManaChunkDirective extends ManaDirective {
 
     this._format = format;
     this._raw = raw;
-    this._embedded = embedded;
+    this._mode = mode;
     this._directives = directives;
     this._ignore = [...new Set(ignore)];
 
@@ -360,7 +379,7 @@ export default class ManaChunkDirective extends ManaDirective {
    * @override
    * @param {ManaTemplate} template
    * @param {number} start
-   * @param {Pick<ManaTokenizerOptions, 'scope' | 'ignore' | 'breakpoint'>} [options = {}]
+   * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ReturnType<typeof this._assimulate>}
    */
   engage(template, start, options = {}) {
@@ -375,7 +394,7 @@ export default class ManaChunkDirective extends ManaDirective {
         template,
         tab: this.tab,
         cap: this.cap,
-        embedded: this._embedded,
+        mode: this._mode,
         breakpoint: breakpoint ?? this._capRegexp,
         start,
         index: start + this.tab.length,
@@ -421,11 +440,12 @@ export default class ManaChunkDirective extends ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaTemplate} _
-   * @param {FiniteAutomaton<ManaChunkContext>} __
+   * @param {ManaTemplate} template
+   * @param {FiniteAutomaton<ManaChunkContext>} automaton
    * @returns {ManaToken?}
    */
-  _assimulate(_, __) {
+  // @ts-ignore
+  _assimulate(template, automaton) {
     throw new TypeError(`${this.constructor.name} must implement the _assimulate() method.`);
   }
 

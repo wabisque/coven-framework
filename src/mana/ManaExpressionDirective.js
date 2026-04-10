@@ -99,7 +99,7 @@ export default class ManaExpressionDirective extends ManaDirective {
   /**
    * @param {`{${string}`} tab
    * @param {`${string}}`} cap
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'safe' | 'mute'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(tab, cap, options = {}) {
     let { priority, safe = false, mute = false } = options;

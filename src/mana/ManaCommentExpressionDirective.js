@@ -6,7 +6,7 @@ import { ManaExpressionDirective } from '#mana';
 
 export default class ManaCommentExpressionDirective extends ManaExpressionDirective {
   /**
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}] 
+   * @param {ManaDirectiveOptions} [options = {}] 
    */
   constructor(options = {}) {
     let { priority } = options;

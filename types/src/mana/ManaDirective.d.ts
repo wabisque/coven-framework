@@ -19,9 +19,9 @@ export default class ManaDirective {
     /**
      * @abstract
      * @param {string} tab
-     * @param {Pick<ManaDirectiveOptions, 'cap' | 'priority'>} [options = {}]
+     * @param {ManaDirectiveOptions} [options = {}]
      */
-    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "cap" | "priority">);
+    constructor(tab: string, options?: ManaDirectiveOptions);
     /**
      * @readonly
      * @type {string}
@@ -39,19 +39,19 @@ export default class ManaDirective {
     readonly tab: string;
     /**
      * @abstract
-     * @param {ManaTemplate} _
-     * @param {number} __
-     * @param {ManaTokenizerOptions} [___]
+     * @param {ManaTemplate} template
+     * @param {number} start
+     * @param {ManaTokenizerOptions} [options]
      * @returns {ManaToken?}
      */
-    engage(_: ManaTemplate, __: number, ___?: ManaTokenizerOptions): ManaToken | null;
+    engage(template: ManaTemplate, start: number, options?: ManaTokenizerOptions): ManaToken | null;
     /**
      * @abstract
-     * @param {ManaTemplate} _
-     * @param {number} __
+     * @param {ManaTemplate} template
+     * @param {number} start
      * @returns {boolean}
      */
-    test(_: ManaTemplate, __: number): boolean;
+    test(template: ManaTemplate, start: number): boolean;
 }
 import type { ManaTemplate } from '#mana';
 import type { ManaTokenizerOptions } from '#~';

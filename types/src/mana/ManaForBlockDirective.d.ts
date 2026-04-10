@@ -1,8 +1,8 @@
 export default class ManaForBlockDirective extends ManaBlockDirective {
     /**
-     * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+     * @param {ManaDirectiveOptions} [options = {}]
      */
-    constructor(options?: Pick<ManaDirectiveOptions, "priority">);
+    constructor(options?: ManaDirectiveOptions);
 }
 import { ManaBlockDirective } from '#mana';
 import type { ManaDirectiveOptions } from '#~';

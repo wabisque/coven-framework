@@ -66,6 +66,12 @@ export default class ManaEngine {
      */
     provide(name: string, value: any): void;
     /**
+     * @param {string} source
+     * @param {ManaTemplateOptions} [options = {}]
+     * @returns {ManaView}
+     */
+    render(source: string, options?: ManaTemplateOptions): ManaView;
+    /**
      * @param {string} name
      * @returns {string}
      */
@@ -89,6 +95,7 @@ export default class ManaEngine {
 }
 import type { ManaDirective } from '#mana';
 import type { ManaTemplateOptions } from '#~';
+import type { ManaView } from '#mana';
 import { ManaTemplate } from '#mana';
 import type { ManaEngineOptions } from '#~';
 //# sourceMappingURL=ManaEngine.d.ts.map

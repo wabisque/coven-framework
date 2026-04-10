@@ -18,11 +18,12 @@ export default class Middleware {
 
   /**
    * @abstract
-   * @param {Request} _
-   * @param {PipelineAdvance<Response>} __
+   * @param {Request} request
+   * @param {PipelineAdvance<Response>} next
    * @returns {Promise<Response>}
    */
-  async handle(_, __) {
+  // @ts-ignore
+  async handle(request, next) {
     throw new TypeError(`${this.constructor.name}() must implement the handle() method.`);
   }
 }

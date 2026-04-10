@@ -51,6 +51,8 @@ export default class ManaPieceDirective extends ManaDirective {
 
           return 'PARAMETER';
         default:
+          context.index = context.start + context.tab.length;
+
           return 'END';
       }
     },
@@ -126,7 +128,7 @@ export default class ManaPieceDirective extends ManaDirective {
 
   /**
    * @param {string} tab
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(tab, options = {}) {
     if (new.target == ManaPieceDirective)
@@ -198,11 +200,12 @@ export default class ManaPieceDirective extends ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaTemplate} _
-   * @param {FiniteAutomaton<ManaPieceContext>} __
+   * @param {ManaTemplate} template
+   * @param {FiniteAutomaton<ManaPieceContext>} automaton
    * @returns {ManaToken?}
    */
-  _assimulate(_, __) {
+  // @ts-ignore
+  _assimulate(template, automaton) {
     throw new TypeError(`${this.constructor.name} must implement the _assimulate() method.`);
   }
 

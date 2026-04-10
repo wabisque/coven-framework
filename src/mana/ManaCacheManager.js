@@ -18,20 +18,12 @@ export default class ManaCacheManager {
    * @type {ManaCache[]}
    */
   _caches;
-  /**
-   * @private
-   * @readonly
-   * @type {string}
-   */
-  _path;
 
   /**
    * @param {ManaEngine} engine
-   * @param {string} path
    */
-  constructor(engine, path) {
-    this.engine = engine
-    this._path = path;
+  constructor(engine) {
+    this.engine = engine;
 
     this._caches = [];
   }
@@ -53,13 +45,5 @@ export default class ManaCacheManager {
     this._caches.push(cache = new ManaCache(this, source, options));
 
     return cache;
-  }
-
-  /**
-   * @param {string} handle
-   * @returns {string}
-   */
-  resolve(handle) {
-    return new URL(`${handle}.json`, this._path).href;
   }
 }

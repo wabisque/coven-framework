@@ -44,4 +44,11 @@ export default class ManaView {
       inserts: this.template.inserts
     });
   }
+
+  /**
+   * @returns {string}
+   */
+  toString() {
+    return this.output;
+  }
 }

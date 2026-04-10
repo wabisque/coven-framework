@@ -8,7 +8,7 @@ import { FiniteAutomaton } from '#util';
 export default class ManaPhraseDirective extends ManaPieceDirective {
   /**
    * @param {string} tab
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(tab, options = {}) {
     let { priority, format = `{h}{p}` } = options;

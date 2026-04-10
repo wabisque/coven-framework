@@ -5,10 +5,7 @@ import { generateHash, stringify } from '#internal/mana.js';
 import { ManaEscapeDirective, ManaEngine, ManaIncludeDirective, ManaScriptDirective, ManaExtendDirective, ManaCommentExpressionDirective, ManaSafeExpressionDirective, ManaUnsafeExpressionDirective, ManaBreakPhraseDirective, ManaContinuePhraseDirective, ManaIfBlockDirective, ManaSwitchBlockDirective, ManaForBlockDirective, ManaWhileBlockDirective, ManaDowhileBlockDirective, ManaSectionPieceDirective, ManaSectionChunkDirective, ManaYieldDirective, ManaAppendPieceDirective, ManaAppendChunkDirective, ManaStackDirective, ManaPrependPieceDirective, ManaPrependChunkDirective } from '#mana';
 import { encodeHtmlEntities } from '#util';
 
-const engine = new ManaEngine({
-  viewPath: new URL('views/', import.meta.url).href,
-  cachePath: new URL('cache/', import.meta.url).href,
-});
+const engine = new ManaEngine({ path: new URL('views/', import.meta.url).href });
 
 engine.use(
   new ManaEscapeDirective({ priority: -1 }),
@@ -46,10 +43,10 @@ const data = {
 };
 
 const template = engine.template('test', { data });
-// console.log(template.assemble().code);
+console.log(template.assemble().code);
 const view = template.render();
 
-console.log(view.assembly.code);
+// console.log(view.assembly.code);
 console.log('='.repeat(75));
 console.log(view.output);
 

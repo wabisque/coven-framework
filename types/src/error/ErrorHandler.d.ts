@@ -1,6 +1,11 @@
 export default class ErrorHandler {
     /**
      * @param {Error} error
+     * @returns {ViewResponse}
+     */
+    static renderAsHtml(error: Error): ViewResponse;
+    /**
+     * @param {Error} error
      * @returns {JsonResponse}
      */
     static renderAsJson(error: Error): JsonResponse;
@@ -13,13 +18,13 @@ export default class ErrorHandler {
      * @readonly
      * @type {Application}
      */
+    private readonly _app;
     /**
      * @private
      * @readonly
      * @type {Map<new (...args: *[]) => Error, ErrorRenderable>}
      */
     private readonly _renderables;
-    _app: Application;
     /**
      * @param {Request} request
      * @param {*} error
@@ -41,8 +46,9 @@ export default class ErrorHandler {
      */
     private _resolve;
 }
-import type { Application } from '#core';
 import type { Request } from '#request';
 import { Response } from '#response';
+import { ViewResponse } from '#response';
 import { JsonResponse } from '#response';
+import type { Application } from '#core';
 //# sourceMappingURL=ErrorHandler.d.ts.map

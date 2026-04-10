@@ -5,8 +5,9 @@
  */
 
 import { HttpError } from '#error';
-import { GenericResponse, JsonResponse, Response } from '#response';
-import { config, generateTrace } from '#util';
+import { GenericResponse, JsonResponse, Response, ViewResponse } from '#response';
+import { config, generateTrace, toLines } from '#util';
+import { readFileSync } from 'node:fs';
 
 export default class ErrorHandler {
   /**
@@ -14,7 +15,8 @@ export default class ErrorHandler {
    * @readonly
    * @type {Application}
    */
-  // _app;
+  // @ts-ignore
+  _app;
   /**
    * @private
    * @readonly
@@ -29,6 +31,28 @@ export default class ErrorHandler {
     this._app = app;
 
     this._renderables = new Map;
+  }
+
+  /**
+   * @param {Error} error
+   * @returns {ViewResponse}
+   */
+  static renderAsHtml(error) {
+    if (config('app.debug')) {
+      const trace = generateTrace(error)
+        .filter(entry => !entry.file.startsWith('node:'))
+        .map(entry => {
+          const start = Math.max(entry.line - 3, 1);
+          const lines = toLines(readFileSync(new URL(entry.file), { encoding: 'utf8' }))
+            .slice(start - 1, entry.line + 3);
+
+          return { ...entry, content: { start, lines } };
+        });
+
+      return new ViewResponse('errors.error', { data: { error, trace } });
+    }
+
+    return new ViewResponse('errors.500');
   }
 
   /**
@@ -92,8 +116,12 @@ export default class ErrorHandler {
 
     const abstract = this._resolve(cast, ...this._renderables.keys());
     const renderable = abstract ? (this._renderables.get(abstract) ?? null) : null;
+    const ctor = /** @type {typeof ErrorHandler} */ (this.constructor);
 
-    return renderable ? renderable(request, cast) : ErrorHandler.renderAsJson(cast);
+    if (renderable)
+      return renderable(request, cast);
+
+    return request.isAjax ? ctor.renderAsJson(cast) : ctor.renderAsHtml(error);
   }
 
   /**

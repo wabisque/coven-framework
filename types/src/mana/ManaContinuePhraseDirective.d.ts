@@ -1,9 +1,9 @@
 export default class ManaContinuePhraseDirective extends ManaPhraseDirective {
     /**
      *
-     * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+     * @param {ManaDirectiveOptions} [options = {}]
      */
-    constructor(options?: Pick<ManaDirectiveOptions, "priority">);
+    constructor(options?: ManaDirectiveOptions);
 }
 import { ManaPhraseDirective } from '#mana';
 import type { ManaDirectiveOptions } from '#~';

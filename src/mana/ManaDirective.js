@@ -37,7 +37,7 @@ export default class ManaDirective {
   /**
    * @abstract
    * @param {string} tab
-   * @param {Pick<ManaDirectiveOptions, 'cap' | 'priority'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(tab, options = {}) {
     if (new.target == ManaDirective)
@@ -58,22 +58,24 @@ export default class ManaDirective {
 
   /**
    * @abstract
-   * @param {ManaTemplate} _
-   * @param {number} __
-   * @param {ManaTokenizerOptions} [___]
+   * @param {ManaTemplate} template
+   * @param {number} start
+   * @param {ManaTokenizerOptions} [options]
    * @returns {ManaToken?}
    */
-  engage(_, __, ___ = undefined) {
+  // @ts-ignore
+  engage(template, start, options = undefined) {
     throw new TypeError(`${this.constructor.name} must implement the engage() method.`);
   }
 
   /**
    * @abstract
-   * @param {ManaTemplate} _
-   * @param {number} __
+   * @param {ManaTemplate} template
+   * @param {number} start
    * @returns {boolean}
    */
-  test(_, __) {
+  // @ts-ignore
+  test(template, start) {
     throw new TypeError(`${this.constructor.name} must implement the test() method.`);
   }
 }

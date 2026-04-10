@@ -7,7 +7,7 @@ import { ManaDirective } from '#mana';
 
 export default class ManaEscapeDirective extends ManaDirective {
   /**
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(options = {}) {
     let { priority } = options;
@@ -28,7 +28,7 @@ export default class ManaEscapeDirective extends ManaDirective {
     if (!this.test(template, start))
       return null;
 
-    const target = template.sample(start + this.tab.length)?.source
+    const target = template.sample(start + this.tab.length, { safe: true })?.source
       ?? template.source.slice(start + this.tab.length).match(fallback ?? '')?.[0];
 
     if (!target)

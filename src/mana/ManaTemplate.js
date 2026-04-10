@@ -97,40 +97,22 @@ export default class ManaTemplate {
   }
 
   /** 
-   * @overload
-   * @param {ManaToken[]} tokens
-   * @returns {ManaAssembly}
-   * 
-   * @overload
-   * @param {number} [start]
-   * @returns {ManaAssembly}
-   * 
-   * @param {number | ManaToken[]} [target]
    * @returns {ManaAssembly}
    */
-  assemble(target = undefined) {
-    return this._cache.assemble(.../** @type {Parameters<ManaCache['assemble']>} */ ([this, target]));
+  assemble() {
+    return this._cache.assemble(this);
   }
 
   /** 
-   * @overload
-   * @param {ManaAssembly} assembly
-   * @returns {ManaRenderFunction}
-   * 
-   * @overload
-   * @param {number} [start]
-   * @returns {ManaRenderFunction}
-   * 
-   * @param {number | ManaAssembly} [target]
    * @returns {ManaRenderFunction}
    */
-  compile(target = undefined) {
-    return this._cache.compile(.../** @type {Parameters<ManaCache['compile']>} */ ([this, target]));
+  compile() {
+    return this._cache.compile(this);
   }
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions, 'sections' | 'inserts' | 'raw'>} [options = {}]
+   * @param {ManaTemplateOptions} [options = {}]
    */
   extend(source, options = {}) {
     let { sections, inserts, raw } = options;
@@ -140,7 +122,7 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+   * @param {ManaTemplateOptions} [options = {}]
    */
   include(source, options = {}) {
     let { data, raw } = options;
@@ -181,13 +163,13 @@ export default class ManaTemplate {
 
   /**
    * @param {number} index
-   * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'fallback' | 'ignore'>} [options = {}]
+   * @param {ManaTokenizerOptions} [options = {}]
    * @returns {ManaToken?}
    */
   sample(index, options = {}) {
-    let { scope, breakpoint, fallback = breakpoint, ignore } = options;
+    let { scope, breakpoint, fallback = breakpoint, ignore, safe } = options;
 
-    return this._escavate(index, { scope, breakpoint, fallback, ignore });
+    return this._escavate(index, { scope, breakpoint, fallback, ignore, safe });
   }
 
   /**
@@ -212,7 +194,7 @@ export default class ManaTemplate {
    * @returns {ManaToken?}
    */
   _escavate(index, options = {}) {
-    let { breakpoint, fallback = breakpoint, scope, ignore, bail = !scope } = options;
+    let { breakpoint, fallback = breakpoint, scope, ignore, bail = !scope, safe = false } = options;
     const scoped = !bail && !!scope;
     const stack = (bail ? null : scope) ?? [this._engine.directives];
     let result = /** @type {ManaToken?} */ (null);
@@ -226,13 +208,25 @@ export default class ManaTemplate {
             || (directive.priority == priority && directive.tab.length > specificity));
 
         if (check) {
-          const token = directive.engage(this, index, { breakpoint: scoped ? breakpoint : undefined, fallback, scope, ignore });
+          try {
+            const token = directive.engage(this, index, { breakpoint: scoped ? breakpoint : undefined, fallback, scope, ignore });
 
-          if (token) {
-            if (token.type == 'BLOCK')
-              token.scoped = scoped;
+            if (token) {
+              if (token.type == 'BLOCK')
+                token.scoped = scoped;
 
-            result = token;
+              result = token;
+            }
+          } catch (error) {
+            if (!safe)
+              throw error;
+
+            result = {
+              type: 'VOID',
+              source: directive.cap,
+              value: directive.cap,
+              priority: 0,
+            };
           }
         }
       }
@@ -249,7 +243,7 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions, 'data' | 'sections' | 'inserts' | 'raw'>} [options = {}]
+   * @param {ManaTemplateOptions} [options = {}]
    */
   _join(source, options = {}) {
     let { data = {}, sections = {}, inserts = {}, raw } = options;
@@ -266,6 +260,6 @@ export default class ManaTemplate {
     if (!raw && tracks.includes(source))
       throw new Error(`Circular template joint detected: ${tracks.join(' → ')} → ${source}`);
 
-    return this._engine.template(source, { data, sections, inserts, tracks, raw }).render().output;
+    return this._engine.render(source, { data, sections, inserts, tracks, raw }).output;
   }
 }

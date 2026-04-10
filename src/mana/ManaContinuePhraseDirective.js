@@ -7,7 +7,7 @@ import { ManaPhraseDirective } from '#mana';
 export default class ManaContinuePhraseDirective extends ManaPhraseDirective {
   /**
    * 
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(options = {}) {
     let { priority } = options;

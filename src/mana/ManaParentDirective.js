@@ -8,7 +8,7 @@ import { ManaPieceDirective } from '#mana';
 
 export default class ManaParentDirective extends ManaPieceDirective {
   /**
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(options = {}) {
     let { priority } = options;

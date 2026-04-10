@@ -2,20 +2,9 @@
  * @import { ManaTemplateOptions, ResponseOptions } from '#~';
  */
 
-import { getApp } from '#internal/app.js';
-import { ManaEngine } from '#mana';
 import { GenericResponse, JsonResponse, Response, ViewResponse } from '#response';
 
 export default class ResponseFacade {
-  /**
-   * @private
-   * @readonly
-   * @type {ManaEngine}
-   */
-  static get _view() {
-    return getApp().make(ManaEngine);
-  }
-
   /**
    * @param {*} data
    * @param {ResponseOptions} [options]
@@ -45,16 +34,11 @@ export default class ResponseFacade {
 
   /**
    * @param {string} source
-   * @param {Pick<ManaTemplateOptions & ResponseOptions, 'data' |
-   *  'raw' | 'status' | 'headers'>} [options = {}]
+   * @param {ManaTemplateOptions & ResponseOptions} [options = undefined]
    * @returns {ViewResponse}
    */
-  static view(source, options = {}) {
-    let { data = {}, raw, status, headers } = options;
+  static view(source, options = undefined) {
 
-    return new ViewResponse(
-      this._view.template(source, { data, raw }).render(),
-      { status, headers },
-    );
+    return new ViewResponse(source, options);
   }
 }

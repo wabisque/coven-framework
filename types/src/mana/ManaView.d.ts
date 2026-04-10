@@ -31,6 +31,10 @@ export default class ManaView {
      * @type {ManaToken[]}
      */
     readonly tokens: ManaToken[];
+    /**
+     * @returns {string}
+     */
+    toString(): string;
 }
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';

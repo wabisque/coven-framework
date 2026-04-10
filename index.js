@@ -162,7 +162,7 @@
  * @property {import('#mana').ManaTemplate} template
  * @property {string} tab
  * @property {string} cap
- * @property {boolean} embedded
+ * @property {'chain' | 'embed' | 'wrap'} mode
  * @property {RegExp} breakpoint
  * @property {number} start
  * @property {number} index
@@ -196,7 +196,7 @@
  * @property {string} [cap]
  * @property {number} [priority]
  * @property {string} [format]
- * @property {boolean} [embedded]
+ * @property {'chain' | 'embed' | 'wrap'} [mode]
  * @property {import('#mana').ManaDirective[]} [directives]
  * @property {ManaDecorator} [sanitizer]
  * @property {ManaToken['type'][]} [ignore]
@@ -207,8 +207,7 @@
 
 /**
  * @typedef ManaEngineOptions
- * @property {string} viewPath
- * @property {string} cachePath
+ * @property {string} path
  */
 
 /**
@@ -430,7 +429,7 @@
  */
 
 /**
- * @typedef {ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaYieldToken } ManaToken
+ * @typedef {ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaVoidToken | ManaYieldToken } ManaToken
  */
 
 /**
@@ -440,6 +439,15 @@
  * @property {RegExp} [breakpoint]
  * @property {RegExp} [fallback]
  * @property {boolean} [bail]
+ * @property {boolean} [safe]
+ */
+
+/**
+ * @typedef ManaVoidToken
+ * @property {'VOID'} type
+ * @property {string} source
+ * @property {string} value
+ * @property {number} priority
  */
 
 /**

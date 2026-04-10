@@ -22,6 +22,6 @@ export default class ViewFacade {
    * @returns {ManaView}
    */
   static render(source, options = undefined) {
-    return this._view.template(source, options).render();
+    return this._view.render(source, options);
   }
 }

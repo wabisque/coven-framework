@@ -9,15 +9,15 @@ import { FiniteAutomaton } from '#util';
 export default class ManaBlockDirective extends ManaChunkDirective {
   /**
    * @param {string} tab
-   * @param {Pick<ManaDirectiveOptions, 'priority' | 'format' | 'embedded' | 'directives' | 'ignore'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(tab, options = {}) {
-    let { priority, format = '{h}{p}', embedded = false, directives = [], ignore } = options;
+    let { priority, format = '{h}{p}', mode, directives = [], ignore } = options;
 
     if (!format.replace(/|/g, '').trim())
       throw new TypeError(`Invalid format "${format}".`);
 
-    super(tab, { priority, format, embedded, directives, ignore });
+    super(tab, { priority, format, mode, directives, ignore });
   }
 
   /**

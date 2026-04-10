@@ -1,17 +1,20 @@
 /**
- * @import { ResponseOptions } from '#~';
- * @import { ManaView } from '#mana';
+ * @import { ManaTemplateOptions, ResponseOptions } from '#~';
  */
 
+import { ManaEngine } from '#mana';
 import { Response } from '#response';
+import { getApp } from '#internal/app.js';
 
 export default class ViewResponse extends Response {
   /**
-   * @param {ManaView} view
-   * @param {ResponseOptions} [options = {}]
+   * @param {string} source
+   * @param {ManaTemplateOptions & ResponseOptions} [options = {}]
    */
-  constructor(view, options = {}) {
-    let { status = 200, headers = {} } = options;
+  constructor(source, options = {}) {
+    let { data, raw, status = 200, headers = {} } = options;
+
+    const view = getApp().make(ManaEngine).render(source, { data, raw });
 
     headers['content-type'] = 'text/html';
 

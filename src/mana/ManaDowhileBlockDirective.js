@@ -6,7 +6,7 @@ import { ManaBlockDirective } from '#mana';
 
 export default class ManaDowhileBlockDirective extends ManaBlockDirective {
   /**
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}] 
+   * @param {ManaDirectiveOptions} [options = {}] 
    */
   constructor(options = {}) {
     let { priority } = options;

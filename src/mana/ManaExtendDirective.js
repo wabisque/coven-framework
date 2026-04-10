@@ -7,7 +7,7 @@ import { splitCode } from '#internal/mana.js';
 
 export default class ManaExtendDirective extends ManaPieceDirective {
   /**
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(options = {}) {
     let { priority } = options;

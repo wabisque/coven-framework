@@ -111,7 +111,7 @@ export default class Application extends Container {
   async run(request) {
     try {
       if (!request.route)
-        throw new NotFoundHttpError(`Route "${request.method}|${request.path}" not found.`);
+        throw new NotFoundHttpError(`Route "${request.method} ${request.path}" not found.`);
 
       return await request.route.execute(request);
     } catch (/** @type {*} */ error) {

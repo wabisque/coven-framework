@@ -1,8 +1,8 @@
 export default class ManaCommentExpressionDirective extends ManaExpressionDirective {
     /**
-     * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+     * @param {ManaDirectiveOptions} [options = {}]
      */
-    constructor(options?: Pick<ManaDirectiveOptions, "priority">);
+    constructor(options?: ManaDirectiveOptions);
 }
 import { ManaExpressionDirective } from '#mana';
 import type { ManaDirectiveOptions } from '#~';

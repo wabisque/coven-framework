@@ -6,16 +6,17 @@ import { ManaBlockDirective } from '#mana';
 
 export default class ManaIfBlockDirective extends ManaBlockDirective {
   /**
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}] 
+   * @param {ManaDirectiveOptions} [options = {}] 
    */
   constructor(options = {}) {
     let { priority } = options;
 
     super('if', {
       priority,
+      mode: 'chain',
       directives: [
-        new ManaBlockDirective('elseif', { format: '{h:else if}{p}' }),
-        new ManaBlockDirective('else', { format: '{h}' }),
+        new ManaBlockDirective('elseif', { priority: -1, format: '{h:else if}{p}' }),
+        new ManaBlockDirective('else', { priority: -1, format: '{h}' }),
       ],
     });
   }

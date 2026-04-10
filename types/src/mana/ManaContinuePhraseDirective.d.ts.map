@@ -1,1 +1,1 @@
-{"version":3,"file":"ManaContinuePhraseDirective.d.ts","sourceRoot":"","sources":["../../../src/mana/ManaContinuePhraseDirective.js"],"names":[],"mappings":"AAMA;IACE;;;OAGG;IACH,sBAFW,IAAI,CAAC,oBAAoB,EAAE,UAAU,CAAC,EAMhD;CACF;oCAZmC,OAAO;0CAHF,IAAI"}
+{"version":3,"file":"ManaContinuePhraseDirective.d.ts","sourceRoot":"","sources":["../../../src/mana/ManaContinuePhraseDirective.js"],"names":[],"mappings":"AAMA;IACE;;;OAGG;IACH,sBAFW,oBAAoB,EAM9B;CACF;oCAZmC,OAAO;0CAHF,IAAI"}

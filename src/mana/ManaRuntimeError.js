@@ -65,7 +65,7 @@ export default class ManaRuntimeError extends Error {
       stack += entry.preview ? '\n' : '';
     }
 
-    console.log(cause.stack);
+    // console.log(cause.stack);
 
     this.stack = stack;
   }

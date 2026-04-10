@@ -6,11 +6,6 @@ export default class ManaPieceDirective extends ManaDirective {
      */
     private static readonly _TRANSITIONS;
     /**
-     * @param {string} tab
-     * @param {Pick<ManaDirectiveOptions, 'priority' | 'format'>} [options = {}]
-     */
-    constructor(tab: string, options?: Pick<ManaDirectiveOptions, "priority" | "format">);
-    /**
      * @readonly
      * @type {string}
      */
@@ -35,11 +30,11 @@ export default class ManaPieceDirective extends ManaDirective {
     override engage(template: ManaTemplate, start: number): ReturnType<typeof this._assimulate> | null;
     /**
      * @abstract
-     * @param {ManaTemplate} _
-     * @param {FiniteAutomaton<ManaPieceContext>} __
+     * @param {ManaTemplate} template
+     * @param {FiniteAutomaton<ManaPieceContext>} automaton
      * @returns {ManaToken?}
      */
-    _assimulate(_: ManaTemplate, __: FiniteAutomaton<ManaPieceContext>): ManaToken | null;
+    _assimulate(template: ManaTemplate, automaton: FiniteAutomaton<ManaPieceContext>): ManaToken | null;
     /**
      * @param {string} format
      * @returns {void}
@@ -52,5 +47,4 @@ import type { ManaTemplate } from '#mana';
 import { FiniteAutomaton } from '#util';
 import type { ManaPieceContext } from '#~';
 import type { ManaToken } from '#~';
-import type { ManaDirectiveOptions } from '#~';
 //# sourceMappingURL=ManaPieceDirective.d.ts.map

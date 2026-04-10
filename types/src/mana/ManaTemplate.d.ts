@@ -64,67 +64,23 @@ export default class ManaTemplate {
      */
     readonly get source(): string;
     /**
-     * @overload
-     * @param {ManaToken[]} tokens
-     * @returns {ManaAssembly}
-     *
-     * @overload
-     * @param {number} [start]
-     * @returns {ManaAssembly}
-     *
-     * @param {number | ManaToken[]} [target]
      * @returns {ManaAssembly}
      */
-    assemble(tokens: ManaToken[]): ManaAssembly;
+    assemble(): ManaAssembly;
     /**
-     * @overload
-     * @param {ManaToken[]} tokens
-     * @returns {ManaAssembly}
-     *
-     * @overload
-     * @param {number} [start]
-     * @returns {ManaAssembly}
-     *
-     * @param {number | ManaToken[]} [target]
-     * @returns {ManaAssembly}
-     */
-    assemble(start?: number | undefined): ManaAssembly;
-    /**
-     * @overload
-     * @param {ManaAssembly} assembly
-     * @returns {ManaRenderFunction}
-     *
-     * @overload
-     * @param {number} [start]
-     * @returns {ManaRenderFunction}
-     *
-     * @param {number | ManaAssembly} [target]
      * @returns {ManaRenderFunction}
      */
-    compile(assembly: ManaAssembly): ManaRenderFunction;
-    /**
-     * @overload
-     * @param {ManaAssembly} assembly
-     * @returns {ManaRenderFunction}
-     *
-     * @overload
-     * @param {number} [start]
-     * @returns {ManaRenderFunction}
-     *
-     * @param {number | ManaAssembly} [target]
-     * @returns {ManaRenderFunction}
-     */
-    compile(start?: number | undefined): ManaRenderFunction;
+    compile(): ManaRenderFunction;
     /**
      * @param {string} source
-     * @param {Pick<ManaTemplateOptions, 'sections' | 'inserts' | 'raw'>} [options = {}]
+     * @param {ManaTemplateOptions} [options = {}]
      */
-    extend(source: string, options?: Pick<ManaTemplateOptions, "sections" | "inserts" | "raw">): string;
+    extend(source: string, options?: ManaTemplateOptions): string;
     /**
      * @param {string} source
-     * @param {Pick<ManaTemplateOptions, 'data' | 'raw'>} [options = {}]
+     * @param {ManaTemplateOptions} [options = {}]
      */
-    include(source: string, options?: Pick<ManaTemplateOptions, "data" | "raw">): string;
+    include(source: string, options?: ManaTemplateOptions): string;
     /**
      * @param {Record<string, *>} [state]
      * @returns {Record<string, *>}
@@ -146,10 +102,10 @@ export default class ManaTemplate {
     render(): ManaView;
     /**
      * @param {number} index
-     * @param {Pick<ManaTokenizerOptions,  'scope' | 'breakpoint' | 'fallback' | 'ignore'>} [options = {}]
+     * @param {ManaTokenizerOptions} [options = {}]
      * @returns {ManaToken?}
      */
-    sample(index: number, options?: Pick<ManaTokenizerOptions, "scope" | "breakpoint" | "fallback" | "ignore">): ManaToken | null;
+    sample(index: number, options?: ManaTokenizerOptions): ManaToken | null;
     /**
      * @param {number} [start = 0]
      * @param {ManaTokenizerOptions} [options]
@@ -168,18 +124,18 @@ export default class ManaTemplate {
     _escavate(index: number, options?: ManaTokenizerOptions): ManaToken | null;
     /**
      * @param {string} source
-     * @param {Pick<ManaTemplateOptions, 'data' | 'sections' | 'inserts' | 'raw'>} [options = {}]
+     * @param {ManaTemplateOptions} [options = {}]
      */
-    _join(source: string, options?: Pick<ManaTemplateOptions, "data" | "sections" | "inserts" | "raw">): string;
+    _join(source: string, options?: ManaTemplateOptions): string;
 }
 import type { ManaSectionPlaceholder } from '#~';
-import type { ManaToken } from '#~';
 import type { ManaAssembly } from '#~';
 import type { ManaRenderFunction } from '#~';
 import type { ManaTemplateOptions } from '#~';
 import type { ManaPosition } from '#~';
 import { ManaView } from '#mana';
 import type { ManaTokenizerOptions } from '#~';
+import type { ManaToken } from '#~';
 import type { ManaDirective } from '#mana';
 import type { ManaEngine } from '#mana';
 import type { ManaCache } from '#mana';

@@ -1,6 +1,6 @@
 /**
  * @import { ManaEngineOptions, ManaTemplateOptions } from '#~';
- * @import { ManaDirective } from '#mana';
+ * @import { ManaDirective, ManaView } from '#mana';
  */
 
 import { existsSync } from 'node:fs';
@@ -53,10 +53,10 @@ export default class ManaEngine {
    * @param {ManaEngineOptions} options
    */
   constructor(options) {
-    let { viewPath, cachePath } = options;
+    let { path } = options;
 
-    this._path = viewPath;
-    this._registry = new ManaCacheManager(this, cachePath);
+    this._path = path;
+    this._registry = new ManaCacheManager(this);
 
     this._directives = [];
     this._dependencies = {};
@@ -88,6 +88,15 @@ export default class ManaEngine {
       }
     } else
       this._dependencies[args[0]] = args[1];
+  }
+
+  /**
+   * @param {string} source
+   * @param {ManaTemplateOptions} [options = {}]
+   * @returns {ManaView}
+   */
+  render(source, options) {
+    return this.template(source, options).render();
   }
 
   /**

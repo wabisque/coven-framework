@@ -1,8 +1,8 @@
 export default class ManaParentDirective extends ManaPieceDirective {
     /**
-     * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+     * @param {ManaDirectiveOptions} [options = {}]
      */
-    constructor(options?: Pick<ManaDirectiveOptions, "priority">);
+    constructor(options?: ManaDirectiveOptions);
     /**
      * @override
      * @param {ManaTemplate} template

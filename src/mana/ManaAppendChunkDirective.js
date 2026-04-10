@@ -9,7 +9,7 @@ import { splitCode } from '#internal/mana.js';
 
 export default class ManaAppendChunkDirective extends ManaChunkDirective {
   /**
-   * @param {Pick<ManaDirectiveOptions, 'priority'>} [options = {}]
+   * @param {ManaDirectiveOptions} [options = {}]
    */
   constructor(options = {}) {
     let { priority } = options;
@@ -17,7 +17,6 @@ export default class ManaAppendChunkDirective extends ManaChunkDirective {
     super('append', {
       priority,
       format: '{p}',
-      embedded: true,
       ignore: ['APPEND', 'EXTEND', 'PREPEND', 'SECTION', 'STACK', 'YIELD'],
     });
   }

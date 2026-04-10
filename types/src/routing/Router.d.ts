@@ -42,10 +42,10 @@ export default class Router {
      *
      * @overload
      * @param {RouteAction<TController>} action
-     * @param {Pick<RouteOptions, 'middleware'>} [options = {}]
+     * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {[target: RouteFallbackBuilder | RouteAction, options?: Pick<RouteOptions, 'middleware'>]} args
+     * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
      * @returns {void}
      */
     fallback<TController extends Object = any>(builder: RouteFallbackBuilder<TController>): void;
@@ -58,13 +58,13 @@ export default class Router {
      *
      * @overload
      * @param {RouteAction<TController>} action
-     * @param {Pick<RouteOptions, 'middleware'>} [options = {}]
+     * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {[target: RouteFallbackBuilder | RouteAction, options?: Pick<RouteOptions, 'middleware'>]} args
+     * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
      * @returns {void}
      */
-    fallback<TController extends Object = any>(action: RouteAction<TController>, options?: Pick<RouteOptions, "middleware"> | undefined): void;
+    fallback<TController extends Object = any>(action: RouteAction<TController>, options?: RouteOptions | undefined): void;
     /**
      * @param {RouteGroup} group
      * @param {RouteGroupCallback} callback

@@ -110,7 +110,7 @@ export type ManaChunkContext = {
     template: import("#mana").ManaTemplate;
     tab: string;
     cap: string;
-    embedded: boolean;
+    mode: "chain" | "embed" | "wrap";
     breakpoint: RegExp;
     start: number;
     index: number;
@@ -134,17 +134,16 @@ export type ManaDirectiveOptions = {
     cap?: string | undefined;
     priority?: number | undefined;
     format?: string | undefined;
-    embedded?: boolean | undefined;
+    mode?: "chain" | "embed" | "wrap" | undefined;
     directives?: import("#mana").ManaDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
-    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
+    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "VOID" | "YIELD")[] | undefined;
     safe?: boolean | undefined;
     mute?: boolean | undefined;
     raw?: boolean | undefined;
 };
 export type ManaEngineOptions = {
-    viewPath: string;
-    cachePath: string;
+    path: string;
 };
 export type ManaEscapeToken = {
     type: "ESCAPE";
@@ -323,13 +322,20 @@ export type ManaTemplateOptions = {
     inserts?: Record<string, string[][]> | undefined;
     raw?: boolean | undefined;
 };
-export type ManaToken = ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaYieldToken;
+export type ManaToken = ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaVoidToken | ManaYieldToken;
 export type ManaTokenizerOptions = {
     scope?: import("#mana").ManaDirective[][] | undefined;
-    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "YIELD")[] | undefined;
+    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "VOID" | "YIELD")[] | undefined;
     breakpoint?: RegExp | undefined;
     fallback?: RegExp | undefined;
     bail?: boolean | undefined;
+    safe?: boolean | undefined;
+};
+export type ManaVoidToken = {
+    type: "VOID";
+    source: string;
+    value: string;
+    priority: number;
 };
 export type ManaYieldToken = {
     type: "YIELD";
