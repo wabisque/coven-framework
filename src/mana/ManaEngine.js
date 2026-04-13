@@ -72,7 +72,7 @@ export default class ManaEngine {
    * @param {*} value
    * @returns {void}
    * 
-   * @param {*[]} args
+   * @param {[Record<string, *> | string, _?: *]} args
    * @returns {void}
    */
   provide(...args) {

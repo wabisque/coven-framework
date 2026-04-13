@@ -137,7 +137,7 @@ export type ManaDirectiveOptions = {
     mode?: "chain" | "embed" | "wrap" | undefined;
     directives?: import("#mana").ManaDirective[] | undefined;
     sanitizer?: ManaDecorator | undefined;
-    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "VOID" | "YIELD")[] | undefined;
+    ignore?: ("ESCAPE" | "LITERAL" | "APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "VOID" | "YIELD")[] | undefined;
     safe?: boolean | undefined;
     mute?: boolean | undefined;
     raw?: boolean | undefined;
@@ -325,7 +325,7 @@ export type ManaTemplateOptions = {
 export type ManaToken = ManaAppendToken | ManaBlockToken | ManaExpressionToken | ManaExtendToken | ManaIncludeToken | ManaParentToken | ManaPlainToken | ManaPhraseToken | ManaPrependToken | ManaScriptToken | ManaSectionToken | ManaStackToken | ManaVoidToken | ManaYieldToken;
 export type ManaTokenizerOptions = {
     scope?: import("#mana").ManaDirective[][] | undefined;
-    ignore?: ("APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "ESCAPE" | "LITERAL" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "VOID" | "YIELD")[] | undefined;
+    ignore?: ("ESCAPE" | "LITERAL" | "APPEND" | "BLOCK" | "EXPRESSION" | "EXTEND" | "INCLUDE" | "PARENT" | "PHRASE" | "PREPEND" | "SCRIPT" | "SECTION" | "STACK" | "VOID" | "YIELD")[] | undefined;
     breakpoint?: RegExp | undefined;
     fallback?: RegExp | undefined;
     bail?: boolean | undefined;
@@ -380,16 +380,21 @@ export type RouteAction<TController extends new (...args: any[]) => any = any> =
 export type RouteActionFunction = PipelinePump<import("#request").Request>;
 export type RouteActionTuple<TController extends new (...args: any[]) => any = any> = [controller: TController, action: keyof { [K in keyof InstanceType<TController>]: InstanceType<TController>[K] extends RouteActionFunction ? K : never; }];
 export type RouteGroup = {
-    prefix: string | null;
-    middleware: MiddlewareAssignable[] | null;
-    name: string | null;
-    priority: number | null;
+    prefix: string;
+    middleware: MiddlewareAssignable[];
+    name: string;
+    priority?: number | undefined;
 };
 export type RouteGroupCallback = () => void;
 export type RouteOptions = {
     priority?: number | undefined;
     middleware?: MiddlewareAssignable<any>[] | undefined;
     name?: string | null | undefined;
+};
+export type SanitizeHttpPathOptions = {
+    trim?: boolean | undefined;
+    decode?: boolean | undefined;
+    absolute?: boolean | undefined;
 };
 export type SarkicContext = {
     type: SarkicParameterToken["type"] | SarkicPlainToken["type"];
@@ -402,7 +407,7 @@ export type SarkicContext = {
     optional: boolean;
 };
 export type SarkicParseResult = {
-    regexp: RegExp;
+    pattern: string;
     signature: string;
     specificity: number;
 };

@@ -11,7 +11,7 @@ export function app(): Application;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {*}
  */
 export function config(): Configuration;
@@ -24,7 +24,7 @@ export function config(): Configuration;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {*}
  */
 export function config(key: string, fallback?: any): any;
@@ -37,7 +37,7 @@ export function config(key: string, fallback?: any): any;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {*}
  */
 export function env(): Environment;
@@ -50,7 +50,7 @@ export function env(): Environment;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {*}
  */
 export function env(key: string, fallback?: any): any;
@@ -63,7 +63,7 @@ export function env(key: string, fallback?: any): any;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {Request}
  */
 export function request(): Request;
@@ -76,7 +76,7 @@ export function request(): Request;
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {Request}
  */
 export function request(key: string, fallback?: any): any;
@@ -85,11 +85,15 @@ export function request(key: string, fallback?: any): any;
  * @returns {typeof ResponseFacade}
  *
  * @overload
+ * @param {ResponseOptions} options
+ * @returns {Response}
+ *
+ * @overload
  * @param {string | Buffer} [body]
  * @param {ResponseOptions} [options]
  * @returns {Response}
  *
- * @param {[data?: string | Buffer, options?: ResponseOptions]} args
+ * @param {[_?: string | Buffer | ResponseOptions, __?: ResponseOptions]} args
  * @returns {Response | typeof ResponseFacade}
  */
 export function response(): typeof ResponseFacade;
@@ -98,11 +102,32 @@ export function response(): typeof ResponseFacade;
  * @returns {typeof ResponseFacade}
  *
  * @overload
+ * @param {ResponseOptions} options
+ * @returns {Response}
+ *
+ * @overload
  * @param {string | Buffer} [body]
  * @param {ResponseOptions} [options]
  * @returns {Response}
  *
- * @param {[data?: string | Buffer, options?: ResponseOptions]} args
+ * @param {[_?: string | Buffer | ResponseOptions, __?: ResponseOptions]} args
+ * @returns {Response | typeof ResponseFacade}
+ */
+export function response(options: ResponseOptions): Response;
+/**
+ * @overload
+ * @returns {typeof ResponseFacade}
+ *
+ * @overload
+ * @param {ResponseOptions} options
+ * @returns {Response}
+ *
+ * @overload
+ * @param {string | Buffer} [body]
+ * @param {ResponseOptions} [options]
+ * @returns {Response}
+ *
+ * @param {[_?: string | Buffer | ResponseOptions, __?: ResponseOptions]} args
  * @returns {Response | typeof ResponseFacade}
  */
 export function response(body?: string | Buffer<ArrayBufferLike> | undefined, options?: ResponseOptions | undefined): Response;
@@ -115,7 +140,7 @@ export function response(body?: string | Buffer<ArrayBufferLike> | undefined, op
  * @param {ManaTemplateOptions} [options]
  * @returns {ManaView}
  *
- * @param {[target?: string, options?: ManaTemplateOptions]} args
+ * @param {[_?: string, __?: ManaTemplateOptions]} args
  * @returns {ManaView | typeof ViewFacade}
  */
 export function view(): typeof ViewFacade;
@@ -128,7 +153,7 @@ export function view(): typeof ViewFacade;
  * @param {ManaTemplateOptions} [options]
  * @returns {ManaView}
  *
- * @param {[target?: string, options?: ManaTemplateOptions]} args
+ * @param {[_?: string, __?: ManaTemplateOptions]} args
  * @returns {ManaView | typeof ViewFacade}
  */
 export function view(target: string, options?: ManaTemplateOptions | undefined): ManaView;
@@ -150,15 +175,16 @@ export function encodeHtmlEntities(value: string): string;
  */
 export function generateTrace(error: Error): ErrorTraceEntry[];
 /**
+ * @param {string} path
+ * @param {SanitizeHttpPathOptions} [options = {}]
+ * @returns {string}
+ */
+export function sanitizeHttpPath(path: string, options?: SanitizeHttpPathOptions): string;
+/**
  * @param {string} string
  * @returns {string[]}
  */
 export function toLines(string: string): string[];
-/**
- * @param {string} path
- * @returns {string}
- */
-export function trimHttpPath(path: string): string;
 import type { Application } from '#core';
 import type { Configuration } from '#config';
 import type { Environment } from '#env';
@@ -170,4 +196,5 @@ import { ViewFacade } from '#facade';
 import type { ManaTemplateOptions } from '#~';
 import type { ManaView } from '#mana';
 import type { ErrorTraceEntry } from '#~';
+import type { SanitizeHttpPathOptions } from '#~';
 //# sourceMappingURL=helpers.d.ts.map

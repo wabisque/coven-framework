@@ -54,10 +54,10 @@ export default class RouteGroupBuilder {
       throw new Error('Route group has already been created. group() can only be called once per builder.');
 
     this._router.group({
-      middleware: this._middleware ?? null,
-      name: this._name ?? null,
-      prefix: this._prefix ?? null,
-      priority: this._priority ?? null,
+      middleware: this._middleware ?? [],
+      name: this._name ?? '',
+      prefix: this._prefix ?? '',
+      priority: this._priority,
     }, callback);
 
     this._done = true;

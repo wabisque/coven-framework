@@ -94,13 +94,12 @@ export default class FiniteAutomaton {
    * @returns {boolean}
    */
   run(sequence) {
-    for (const input of sequence)
-      this.next(input);
+    for (const input of sequence) {
+      if (this.next(input))
+        return true;
+    }
 
-    if (!this._done)
-      this.next();
-
-    return this._done;
+    return this._done || this.next();
   }
 
   /**

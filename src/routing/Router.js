@@ -3,7 +3,6 @@
  */
 
 import { Route, RouteBuilder, RouteFallbackBuilder, RouteMatch, RouterContext } from '#routing';
-import { trimHttpPath } from '#util';
 
 export default class Router {
   /**
@@ -60,7 +59,7 @@ export default class Router {
    * @param {RouteOptions} [options = {}]
    * @returns {void}
    *
-   * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
+   * @param {[RouteFallbackBuilder | RouteAction, _?: RouteOptions]} args
    * @returns {void}
    */
   fallback(...args) {
@@ -73,7 +72,7 @@ export default class Router {
       let [action, options = {}] = args;
       let { middleware } = options;
 
-      this._fallback = new Route('*', '', action, { priority: -1, middleware: this._sanitizeMiddleware(middleware) });
+      this._fallback = new Route('*', '', action, { middleware: this._sanitizeMiddleware(middleware) });
     }
   }
 
@@ -137,7 +136,7 @@ export default class Router {
    * @param {RouteOptions} [options = {}]
    * @returns {void}
    *
-   * @param {[target: RouteBuilder | '*' | HttpMethod[], signature?: string, action?: RouteAction, options?: RouteOptions]} args
+   * @param {[RouteBuilder | '*' | HttpMethod[], _?: string, action?: RouteAction, __?: RouteOptions]} args
    * @returns {void}
    */
   register(...args) {
@@ -197,15 +196,13 @@ export default class Router {
   /**
    * @private
    * @param {MiddlewareAssignable[]} [middleware]
-   * @returns {MiddlewareAssignable[] | undefined}
+   * @returns {MiddlewareAssignable[]}
    */
-  _sanitizeMiddleware(middleware = undefined) {
-    const result = [...this._context.middleware];
-
-    if (middleware)
-      result.push(...middleware);
-
-    return result;
+  _sanitizeMiddleware(middleware = []) {
+    return [
+      ...this._context.middleware,
+      ...middleware,
+    ];
   }
 
   /**
@@ -214,10 +211,7 @@ export default class Router {
    * @return {string | null}
    */
   _sanitizeName(name = undefined) {
-    if (name == null)
-      return null;
-
-    return this._context.name + name;
+    return name != null ? this._context.name + name : null;
   }
 
   /**
@@ -226,6 +220,6 @@ export default class Router {
    * @return {string}
    */
   _sanitizeSignature(signature) {
-    return this._context.prefix + trimHttpPath(signature);
+    return `${this._context.prefix}/${signature}`;
   }
 }

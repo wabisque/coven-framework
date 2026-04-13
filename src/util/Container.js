@@ -44,7 +44,7 @@ export default class Container {
    * @returns {void}
    *
    * @param {TAbstract} abstract
-   * @param  {[concrete?: boolean | ContainerBindingFactory<this, TValue> | TAbstract, shared?: boolean]} args
+   * @param  {[_?: boolean | ContainerBindingFactory<this, TValue> | TAbstract, __?: boolean]} args
    * @returns {void}
    */
   bind(abstract, ...args) {

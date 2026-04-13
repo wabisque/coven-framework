@@ -5,7 +5,7 @@
  * @import { RouteMatch } from '#routing';
  */
 
-import { DataBag } from '#util';
+import { DataBag, sanitizeHttpPath } from '#util';
 
 export default class Request {
   /**
@@ -146,7 +146,7 @@ export default class Request {
 
     const url = new URL(message.url, 'file://');
 
-    this.path = url.pathname;
+    this.path = sanitizeHttpPath(url.pathname, { decode: true, absolute: true });
     this.search = url.search;
     this.url = this.path + this.search;
 

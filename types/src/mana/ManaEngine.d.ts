@@ -47,7 +47,7 @@ export default class ManaEngine {
      * @param {*} value
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[Record<string, *> | string, _?: *]} args
      * @returns {void}
      */
     provide(dependency: Record<string, any>): void;
@@ -61,7 +61,7 @@ export default class ManaEngine {
      * @param {*} value
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[Record<string, *> | string, _?: *]} args
      * @returns {void}
      */
     provide(name: string, value: any): void;

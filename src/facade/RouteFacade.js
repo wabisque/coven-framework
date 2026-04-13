@@ -91,23 +91,22 @@ export default class RouteFacade {
    * @param {RouteGroupCallback} callback
    * @returns {void}
    * 
-   * @param {*[]} args
+   * @param {[RouteGroupCallback | Partial<RouteGroup>, _?: RouteGroupCallback]} args
    * @returns {void}
    */
   static group(...args) {
     /** @type {Partial<RouteGroup> | undefined} */
     const group = typeof args[0] == 'function' ? undefined : args[0];
-    /** @type {RouteGroupCallback} */
-    const callback = typeof args[0] == 'function' ? args[0] : args[1];
+    const callback = /** @type {RouteGroupCallback} */ (typeof args[0] == 'function' ? args[0] : args[1]);
 
     if (group && !Object.keys(group).length)
       throw new TypeError('At least one RouteGroup property must be specified.');
 
     this._router.group({
-      middleware: group?.middleware ?? null,
-      name: group?.name ?? null,
-      prefix: group?.prefix ?? null,
-      priority: group?.priority ?? null,
+      middleware: group?.middleware ?? [],
+      name: group?.name ?? '',
+      prefix: group?.prefix ?? '',
+      priority: group?.priority,
     }, callback);
   }
 

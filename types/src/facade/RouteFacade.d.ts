@@ -55,7 +55,7 @@ export default class RouteFacade {
      * @param {RouteGroupCallback} callback
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[RouteGroupCallback | Partial<RouteGroup>, _?: RouteGroupCallback]} args
      * @returns {void}
      */
     static group(callback: RouteGroupCallback): void;
@@ -69,7 +69,7 @@ export default class RouteFacade {
      * @param {RouteGroupCallback} callback
      * @returns {void}
      *
-     * @param {*[]} args
+     * @param {[RouteGroupCallback | Partial<RouteGroup>, _?: RouteGroupCallback]} args
      * @returns {void}
      */
     static group(group: Partial<RouteGroup>, callback: RouteGroupCallback): void;

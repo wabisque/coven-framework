@@ -45,7 +45,7 @@ export default class Router {
      * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
+     * @param {[RouteFallbackBuilder | RouteAction, _?: RouteOptions]} args
      * @returns {void}
      */
     fallback<TController extends Object = any>(builder: RouteFallbackBuilder<TController>): void;
@@ -61,7 +61,7 @@ export default class Router {
      * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {[target: RouteFallbackBuilder | RouteAction, options?: RouteOptions]} args
+     * @param {[RouteFallbackBuilder | RouteAction, _?: RouteOptions]} args
      * @returns {void}
      */
     fallback<TController extends Object = any>(action: RouteAction<TController>, options?: RouteOptions | undefined): void;
@@ -91,7 +91,7 @@ export default class Router {
      * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {[target: RouteBuilder | '*' | HttpMethod[], signature?: string, action?: RouteAction, options?: RouteOptions]} args
+     * @param {[RouteBuilder | '*' | HttpMethod[], _?: string, action?: RouteAction, __?: RouteOptions]} args
      * @returns {void}
      */
     register<TController extends Object = any>(builder: RouteBuilder<TController>): void;
@@ -109,7 +109,7 @@ export default class Router {
      * @param {RouteOptions} [options = {}]
      * @returns {void}
      *
-     * @param {[target: RouteBuilder | '*' | HttpMethod[], signature?: string, action?: RouteAction, options?: RouteOptions]} args
+     * @param {[RouteBuilder | '*' | HttpMethod[], _?: string, action?: RouteAction, __?: RouteOptions]} args
      * @returns {void}
      */
     register<TController extends Object = any>(methods: "*" | HttpMethod[], signature: string, action: RouteAction<TController>, options?: RouteOptions | undefined): void;
@@ -117,7 +117,7 @@ export default class Router {
     /**
      * @private
      * @param {MiddlewareAssignable[]} [middleware]
-     * @returns {MiddlewareAssignable[] | undefined}
+     * @returns {MiddlewareAssignable[]}
      */
     private _sanitizeMiddleware;
     /**

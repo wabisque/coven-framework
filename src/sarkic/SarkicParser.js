@@ -7,13 +7,7 @@ import { SarkicTokenizer } from '#sarkic';
 export default class SarkicParser {
   /**
    * @private
-   * @type {boolean}
-   */
-  _done;
-  /**
-   * @private
-   * @readonly
-   * @type {SarkicParseResult}
+   * @type {SarkicParseResult | undefined}
    */
   _result;
   /**
@@ -28,18 +22,17 @@ export default class SarkicParser {
    */
   constructor(signature) {
     this._tokenizer = new SarkicTokenizer(signature);
-
-    this._result = { regexp: /(?:)/, signature: '', specificity: 0 };
-    this._done = false;
   }
 
   /**
    * @returns {SarkicParseResult}
    */
   parse() {
-    if (!this._done) {
+    if (!this._result) {
       const tokens = this._tokenizer.tokenize();
-      let pattern = '';
+      let pattern = '^/?';
+      let signature = '';
+      let specificity = 0;
 
       for (let index = 0; index < tokens.length; index++) {
         const token = tokens[index];
@@ -49,7 +42,7 @@ export default class SarkicParser {
             if (index < tokens.length - 1 && tokens[index + 1].type != 'PARAMETER')
               pattern += token.value;
 
-            this._result.signature += token.value;
+            signature += token.value;
 
             break;
           case 'PARAMETER': {
@@ -59,23 +52,23 @@ export default class SarkicParser {
             const regexp = token.regexp ? token.regexp.slice(1, -1) : `[^${RegExp.escape(next?.value[0] ?? '/')}]+`;
 
             pattern += `(${previous?.type == 'SEPARATOR' ? previous.value : ''}(?<${token.value}>${regexp}))${token.optional ? '?' : ''}`;
-            this._result.signature += `{${token.value}${token.regexp ? `:${token.regexp}` : ''}${token.optional ? '?' : ''}}`;
-            this._result.specificity += 1;
+            signature += `{${token.value}${token.regexp ? `:${token.regexp}` : ''}${token.optional ? '?' : ''}}`;
+            specificity += 1;
 
             break;
           }
           case 'LITERAL':
-            this._result.specificity += tokens[index + 1]?.type != 'ESCAPE' ? 2 : 0;
+            specificity += tokens[index + 1]?.type != 'ESCAPE' ? 2 : 0;
           default:
             // @ts-ignore
             pattern += RegExp.escape(token.value);
-            this._result.signature += token.value;
+            signature += token.value;
         }
       }
 
-      this._result.regexp = new RegExp(`^${pattern}$`);
+      pattern += '/?$';
 
-      this._done = true;
+      this._result = { pattern, signature, specificity };
     }
 
     return this._result;

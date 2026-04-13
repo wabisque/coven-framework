@@ -24,7 +24,7 @@ export default class Response {
      *
      * @param {[Buffer | Readable | ResponseOptions | undefined, _?: ResponseOptions ]} args
      */
-    constructor(body?: Buffer<ArrayBufferLike> | Readable | undefined, options?: ResponseOptions | undefined);
+    constructor(body?: Readable | Buffer<ArrayBufferLike> | undefined, options?: ResponseOptions | undefined);
     /**
      * @readonly
      * @type {Buffer | Readable}

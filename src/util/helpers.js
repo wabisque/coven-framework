@@ -1,5 +1,5 @@
 /**
- * @import { ErrorTraceEntry, ManaTemplateOptions, ResponseOptions } from '#~';
+ * @import { ErrorTraceEntry, ManaTemplateOptions, ResponseOptions, SanitizeHttpPathOptions } from '#~';
  * @import { Configuration } from '#config';
  * @import { Application } from '#core';
  * @import { Environment } from '#env';
@@ -30,7 +30,7 @@ export function app() {
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {*}
  */
 export function config(...args) {
@@ -53,7 +53,7 @@ export function config(...args) {
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {*}
  */
 export function env(...args) {
@@ -76,7 +76,7 @@ export function env(...args) {
  * @param {*} [fallback]
  * @returns {*}
  *
- * @param {[key?: string, fallback?: *]} args
+ * @param {[_?: string, __?: *]} args
  * @returns {Request}
  */
 export function request(...args) {
@@ -95,11 +95,15 @@ export function request(...args) {
  * @returns {typeof ResponseFacade}
  * 
  * @overload
+ * @param {ResponseOptions} options
+ * @returns {Response}
+ * 
+ * @overload
  * @param {string | Buffer} [body]
  * @param {ResponseOptions} [options]
  * @returns {Response}
  *
- * @param {[data?: string | Buffer, options?: ResponseOptions]} args
+ * @param {[_?: string | Buffer | ResponseOptions, __?: ResponseOptions]} args
  * @returns {Response | typeof ResponseFacade}
  */
 export function response(...args) {
@@ -120,7 +124,7 @@ export function response(...args) {
  * @param {ManaTemplateOptions} [options]
  * @returns {ManaView}
  *
- * @param {[target?: string, options?: ManaTemplateOptions]} args
+ * @param {[_?: string, __?: ManaTemplateOptions]} args
  * @returns {ManaView | typeof ViewFacade}
  */
 export function view(...args) {
@@ -233,17 +237,26 @@ export function generateTrace(error) {
 }
 
 /**
+ * @param {string} path
+ * @param {SanitizeHttpPathOptions} [options = {}]
+ * @returns {string}
+ */
+export function sanitizeHttpPath(path, options = {}) {
+  let { trim = false, decode = false, absolute = false } = options;
+
+  if (trim)
+    path = new URL(path, 'file://').pathname;
+
+  if (decode)
+    path = decodeURIComponent(path);
+
+  return path.replace(/^[\\/]*/g, absolute ? '/' : '').replace(/[\\/]+/g, '/');
+}
+
+/**
  * @param {string} string
  * @returns {string[]}
  */
 export function toLines(string) {
   return string.split(/\n|\r|\r\n/);
-}
-
-/**
- * @param {string} path
- * @returns {string}
- */
-export function trimHttpPath(path) {
-  return path.replace(/(^[\\/]*)|[\\/]+/g, '/').replace(/[\\/]+$/g, '');
 }

@@ -590,10 +590,10 @@
 
 /**
  * @typedef RouteGroup
- * @property {string?} prefix
- * @property {MiddlewareAssignable[]?} middleware
- * @property {string?} name
- * @property {number?} priority
+ * @property {string} prefix
+ * @property {MiddlewareAssignable[]} middleware
+ * @property {string} name
+ * @property {number} [priority]
  */
 
 /**
@@ -606,6 +606,13 @@
  * @property {number} [priority]
  * @property {MiddlewareAssignable[]} [middleware]
  * @property {string?} [name]
+ */
+
+/**
+ * @typedef SanitizeHttpPathOptions
+ * @property {boolean} [trim]
+ * @property {boolean} [decode]
+ * @property {boolean} [absolute]
  */
 
 /**
@@ -622,7 +629,7 @@
 
 /**
  * @typedef SarkicParseResult
- * @property {RegExp} regexp
+ * @property {string} pattern
  * @property {string} signature
  * @property {number} specificity
  */

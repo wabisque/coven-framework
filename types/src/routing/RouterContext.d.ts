@@ -1,3 +1,6 @@
+/**
+ * @import { MiddlewareAssignable, RouteGroup } from '#~';
+ */
 export default class RouterContext {
     /**
      * @private
@@ -20,7 +23,11 @@ export default class RouterContext {
      * @type {string}
      */
     readonly get prefix(): string;
-    get priority(): number;
+    /**
+     * @readonly
+     * @returns {number}
+     */
+    readonly get priority(): number;
     /**
      * @returns {void}
      */

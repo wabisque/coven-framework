@@ -2,7 +2,7 @@
  * @import { FiniteAutomatonTransition, SarkicContext, SarkicToken } from '#~';
  */
 
-import { FiniteAutomaton } from '#util';
+import { FiniteAutomaton, sanitizeHttpPath } from '#util';
 
 export default class SarkicTokenizer {
   /**
@@ -288,7 +288,7 @@ export default class SarkicTokenizer {
    * @param {string} signature
    */
   constructor(signature) {
-    this._signature = signature;
+    this._signature = sanitizeHttpPath(signature).replace(/\/$/g, '');
 
     this._automaton = new FiniteAutomaton(
       {
@@ -311,19 +311,8 @@ export default class SarkicTokenizer {
    * @returns {SarkicToken[]}
    */
   tokenize() {
-    if (!this._automaton.done) {
-      if (!this._automaton.run(this._signature))
-        throw new SyntaxError('Unexpected end of route signature. Missing "}" to close parameter.');
-
-      if (this._automaton.context.tokens.length) {
-        const token = this._automaton.context.tokens.length > 1 && this._automaton.context.tokens.at(-1)?.type == 'SEPARATOR'
-          ? this._automaton.context.tokens.pop()
-          : undefined;
-
-        if (this._automaton.context.tokens[0].type != 'SEPARATOR')
-          this._automaton.context.tokens.unshift(token ?? { type: 'SEPARATOR', source: '/', value: '/' });
-      }
-    }
+    if (!this._automaton.run(this._signature))
+      throw new SyntaxError('Unexpected end of route signature. Missing "}" to close parameter.');
 
     return this._automaton.context.tokens;
   }

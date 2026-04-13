@@ -3,7 +3,7 @@
  */
 
 import { SarkicParser } from '#sarkic';
-import { trimHttpPath } from '#util';
+import { sanitizeHttpPath } from '#util';
 
 /**
  * @template {new (...args: *[]) => *} [TController = *]
@@ -84,7 +84,7 @@ export default class Route {
     this.name = name;
     this.priority = priority | 0;
 
-    this._regexp = parseResult.regexp;
+    this._regexp = new RegExp(parseResult.pattern);
     this.specificity = parseResult.specificity;
   }
 
@@ -95,13 +95,13 @@ export default class Route {
    */
   matches(method, url) {
     if (this.methods == '*' || this.methods.includes(method)) {
-      const match = this._regexp.exec(trimHttpPath(new URL(url, 'file://').pathname));
+      const match = this._regexp.exec(sanitizeHttpPath(url, { trim: true }));
 
       if (match) {
-        const params = match.groups ?? {};
+        const params = { ...match.groups };
 
         for (const key in params) {
-          if (params[key] == null)
+          if (!params[key])
             delete params[key];
           else
             params[key] = decodeURIComponent(params[key]);

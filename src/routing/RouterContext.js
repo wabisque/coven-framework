@@ -2,8 +2,6 @@
  * @import { MiddlewareAssignable, RouteGroup } from '#~';
  */
 
-import { trimHttpPath } from '#util';
-
 export default class RouterContext {
   /**
    * @private
@@ -21,14 +19,7 @@ export default class RouterContext {
    * @type {MiddlewareAssignable[]}
    */
   get middleware() {
-    let result = /** @type {MiddlewareAssignable[]} */([]);
-
-    for (const group of this._stack) {
-      if (group.middleware)
-        result.push(...group.middleware);
-    }
-
-    return result;
+    return this._stack.flatMap(group => group.middleware);
   }
 
   /**
@@ -36,12 +27,7 @@ export default class RouterContext {
    * @type {string}
    */
   get name() {
-    let result = '';
-
-    for (const group of this._stack)
-      result += group.name ?? '';
-
-    return result;
+    return this._stack.map(group => group.name).join('');
   }
 
   /**
@@ -49,14 +35,13 @@ export default class RouterContext {
    * @type {string}
    */
   get prefix() {
-    let result = '';
-
-    for (const group of this._stack)
-      result += group.prefix != null ? trimHttpPath(group.prefix) : '';
-
-    return result;
+    return this._stack.map(group => group.prefix).join('/');
   }
 
+  /**
+   * @readonly
+   * @returns {number}
+   */
   get priority() {
     return this._stack.at(-1)?.priority ?? 0;
   }

@@ -40,7 +40,7 @@ export default class HandlesStaticFilesMiddleware extends Middleware {
    * @returns {Promise<Response>}
    */
   async handle(request, next) {
-    const url = new URL(request.path.replace(/^[\\/]/g, ''), request.app.publicPath);
+    const url = new URL('.' + request.path, request.app.publicPath);
     const path = url.href;
 
     if (path.startsWith(request.app.publicPath) && existsSync(url)) {

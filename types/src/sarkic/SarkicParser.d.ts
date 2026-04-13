@@ -5,15 +5,9 @@ export default class SarkicParser {
     constructor(signature: string);
     /**
      * @private
-     * @type {boolean}
+     * @type {SarkicParseResult | undefined}
      */
-    private _done;
-    /**
-     * @private
-     * @readonly
-     * @type {SarkicParseResult}
-     */
-    private readonly _result;
+    private _result;
     /**
      * @private
      * @readonly
