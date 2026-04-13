@@ -50,7 +50,7 @@ export default class Request {
   query;
   /**
    * @readonly
-   * @type {RouteMatch | null}
+   * @type {RouteMatch}
    */
   route;
   /**
@@ -135,9 +135,9 @@ export default class Request {
    *
    * @param {Application} app
    * @param {ServerMessage} message
-   * @param {RouteMatch?} [route = null]
+   * @param {RouteMatch} route
    */
-  constructor(app, message, route = null) {
+  constructor(app, message, route) {
     this.app = app;
     this.method = message.method;
     this.headers = message.headers;

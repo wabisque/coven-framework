@@ -92,10 +92,10 @@ export default class ManaEngine {
 
   /**
    * @param {string} source
-   * @param {ManaTemplateOptions} [options = {}]
+   * @param {ManaTemplateOptions} [options]
    * @returns {ManaView}
    */
-  render(source, options) {
+  render(source, options = undefined) {
     return this.template(source, options).render();
   }
 
@@ -123,7 +123,7 @@ export default class ManaEngine {
   template(source, options = {}) {
     let { raw = false } = options;
 
-    return new ManaTemplate(this, this._registry.pull(source, { raw }), { ...options, raw });
+    return new ManaTemplate(this, this._registry.pull(source, { raw }), { ...options });
   }
 
   /**

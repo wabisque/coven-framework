@@ -1,5 +1,6 @@
 import { ManaAppendChunkDirective, ManaAppendPieceDirective, ManaBreakPhraseDirective, ManaCommentExpressionDirective, ManaContinuePhraseDirective, ManaDowhileBlockDirective, ManaEngine, ManaEscapeDirective, ManaExtendDirective, ManaForBlockDirective, ManaIfBlockDirective, ManaIncludeDirective, ManaPrependChunkDirective, ManaPrependPieceDirective, ManaSafeExpressionDirective, ManaScriptDirective, ManaSectionChunkDirective, ManaSectionPieceDirective, ManaStackDirective, ManaSwitchBlockDirective, ManaUnsafeExpressionDirective, ManaWhileBlockDirective, ManaYieldDirective } from '#mana';
 import { Provider } from '#provider';
+import { config, env } from '#util/helpers.js';
 
 export default class ViewProvider extends Provider {
   /**
@@ -33,6 +34,11 @@ export default class ViewProvider extends Provider {
       new ManaPrependChunkDirective({ priority: -1 }),
       new ManaStackDirective({ priority: -1 }),
     );
+
+    engine.provide({
+      config,
+      env,
+    })
   }
 
   /**

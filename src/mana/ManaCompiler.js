@@ -76,6 +76,7 @@ export default class ManaCompiler {
           script ??= new Script(this._assembly.code, this._template.path);
 
           let state = {
+            ...this._template.dependencies,
             ...data,
             [`$template_${this._template.hash}`]: this._template,
             [`$helpers_${this._template.hash}`]: /** @type {typeof ManaCompiler} */(this.constructor)._HELPERS,

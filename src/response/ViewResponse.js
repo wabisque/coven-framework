@@ -12,7 +12,7 @@ export default class ViewResponse extends Response {
    * @param {ManaTemplateOptions & ResponseOptions} [options = {}]
    */
   constructor(source, options = {}) {
-    let { data, raw, status = 200, headers = {} } = options;
+    let { data, raw, status, headers = {} } = options;
 
     const view = getApp().make(ManaEngine).render(source, { data, raw });
 

@@ -5,6 +5,7 @@
  * @import { Route } from '#routing';
  */
 
+import { ErrorHandler, NotFoundHttpError } from '#error';
 import { Middleware, MiddlewareHandler } from '#middleware';
 import { GenericResponse, Response } from '#response';
 import { Pipeline } from '#util';
@@ -12,7 +13,7 @@ import { Pipeline } from '#util';
 export default class RouteMatch {
   /**
    * @readonly
-   * @type {Record<string, string>}
+   * @type {Record<string, string> | undefined}
    */
   params;
 
@@ -24,7 +25,7 @@ export default class RouteMatch {
   /**
    * @private
    * @readonly
-   * @type {Route}
+   * @type {Route | undefined}
    */
   _route;
 
@@ -33,7 +34,7 @@ export default class RouteMatch {
    * @type {'*' | HttpMethod[]}
    */
   get methods() {
-    return this._route.methods;
+    return this._route?.methods ?? '*';
   }
 
   /**
@@ -41,7 +42,7 @@ export default class RouteMatch {
    * @type {string?}
    */
   get name() {
-    return this._route.name;
+    return this._route?.name ?? null;
   }
 
   /**
@@ -49,14 +50,14 @@ export default class RouteMatch {
    * @type {string}
    */
   get signature() {
-    return this._route.signature;
+    return this._route?.signature ?? '';
   }
 
   /**
-   * @param {Route} route
-   * @param {Record<string, string>} params
+   * @param {Route} [route]
+   * @param {Record<string, string>} [params]
    */
-  constructor(route, params) {
+  constructor(route = undefined, params = undefined) {
     this._route = route;
     this.params = params;
   }
@@ -67,11 +68,18 @@ export default class RouteMatch {
    */
   async execute(request) {
     this._pipeline ??= new Pipeline(request, async (request) => {
-      const response = await (Array.isArray(this._route.action)
-        ? request.app.make(this._route.action[0])[this._route.action[1]](request)
-        : this._route.action(request));
+      try {
+        if (!this._route)
+          throw new NotFoundHttpError(`Route "${request.method} ${request.path}" not found.`);
 
-      return response instanceof Response ? response : new GenericResponse(response);
+        const response = await (Array.isArray(this._route.action)
+          ? request.app.make(this._route.action[0])[this._route.action[1]](request)
+          : this._route.action(request));
+
+        return response instanceof Response ? response : new GenericResponse(response);
+      } catch (/** @type {*} */ error) {
+        return request.app.make(ErrorHandler).handle(request, error);
+      }
     }, this._fetchMiddlewarePipes(request.app));
 
     return await this._pipeline.run();
@@ -87,11 +95,13 @@ export default class RouteMatch {
     /** @type {PipelinePipe<Request, Response>[]} */
     const pipes = [];
 
-    for (const assignable of this._route.middleware) {
-      if (typeof assignable == 'string')
-        usables.push(...middlewareHandler.resolve(assignable));
-      else
-        usables.push(assignable);
+    if (this._route) {
+      for (const assignable of this._route.middleware) {
+        if (typeof assignable == 'string')
+          usables.push(...middlewareHandler.resolve(assignable));
+        else
+          usables.push(assignable);
+      }
     }
 
     for (const usable of usables) {

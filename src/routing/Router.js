@@ -97,15 +97,16 @@ export default class Router {
   /**
    * @param {HttpMethod} method
    * @param {string} url
+   * @returns {RouteMatch}
    */
   match(method, url) {
     this._resolve();
 
-    let match = /** @type {[Route, Record<string, string>]?} */ (null);
+    let match = /** @type {[route?: Route, params?: Record<string, string>]?} */ (null);
 
     for (const route of this._routes) {
-      const priority = match?.[0].priority ?? 0;
-      const specificity = match?.[0].specificity ?? 0;
+      const priority = match?.[0]?.priority ?? 0;
+      const specificity = match?.[0]?.specificity ?? 0;
       const check = (priority >= 0 && (route.priority > priority || route.priority < 0))
         || (route.priority == priority && route.specificity > specificity);
 
@@ -117,13 +118,9 @@ export default class Router {
       }
     }
 
-    if (match)
-      return new RouteMatch(...match);
+    match ??= this._fallback ? [this._fallback] : [];
 
-    if (this._fallback)
-      return new RouteMatch(this._fallback, {});
-
-    return null;
+    return new RouteMatch(...match);
   }
 
   /**

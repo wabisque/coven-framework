@@ -67,7 +67,7 @@ export default class ManaEngine {
     provide(name: string, value: any): void;
     /**
      * @param {string} source
-     * @param {ManaTemplateOptions} [options = {}]
+     * @param {ManaTemplateOptions} [options]
      * @returns {ManaView}
      */
     render(source: string, options?: ManaTemplateOptions): ManaView;

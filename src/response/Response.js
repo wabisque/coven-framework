@@ -30,7 +30,6 @@ export default class Response {
     this.body = body;
     this.status = status;
     this.headers = headers;
-
     this.headers['content-length'] ??= this.body.byteLength;
   }
 }

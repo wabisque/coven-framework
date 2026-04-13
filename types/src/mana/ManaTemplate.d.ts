@@ -45,6 +45,11 @@ export default class ManaTemplate {
     private _view;
     /**
      * @readonly
+     * @type {Record<string, *>}
+     */
+    readonly get dependencies(): Record<string, any>;
+    /**
+     * @readonly
      * @type {string}
      */
     readonly get hash(): string;
@@ -73,7 +78,7 @@ export default class ManaTemplate {
     compile(): ManaRenderFunction;
     /**
      * @param {string} source
-     * @param {ManaTemplateOptions} [options = {}]
+     * @param {ManaTemplateOptions} [options]
      */
     extend(source: string, options?: ManaTemplateOptions): string;
     /**

@@ -5,7 +5,6 @@
  */
 
 import { pathToFileURL } from 'node:url';
-import { ErrorHandler, NotFoundHttpError } from '#error';
 import { setApp } from '#internal/app.js';
 import { Container } from '#util';
 
@@ -25,6 +24,11 @@ export default class Application extends Container {
    * @type {string}
    */
   envPath;
+  /**
+   * @readonly
+   * @type {string}
+   */
+  publicPath;
   /**
    * @readonly
    * @type {string}
@@ -58,6 +62,7 @@ export default class Application extends Container {
 
     this.configPath = new URL('config/', this.basePath).href;
     this.envPath = new URL('.env', this.basePath).href;
+    this.publicPath = new URL('public/', this.basePath).href;
     this.resourcePath = new URL('resources/', this.basePath).href;
     this.storagePath = new URL('storage/', this.basePath).href;
 
@@ -109,13 +114,6 @@ export default class Application extends Container {
    * @returns {Promise<Response>}
    */
   async run(request) {
-    try {
-      if (!request.route)
-        throw new NotFoundHttpError(`Route "${request.method} ${request.path}" not found.`);
-
-      return await request.route.execute(request);
-    } catch (/** @type {*} */ error) {
-      return this.make(ErrorHandler).handle(request, error);
-    }
+    return await request.route.execute(request);
   }
 }

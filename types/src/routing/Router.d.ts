@@ -74,8 +74,9 @@ export default class Router {
     /**
      * @param {HttpMethod} method
      * @param {string} url
+     * @returns {RouteMatch}
      */
-    match(method: HttpMethod, url: string): RouteMatch | null;
+    match(method: HttpMethod, url: string): RouteMatch;
     /**
      * @template {Object} [TController = *]
      *

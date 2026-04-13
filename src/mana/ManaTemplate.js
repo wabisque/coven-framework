@@ -49,6 +49,14 @@ export default class ManaTemplate {
 
   /**
    * @readonly
+   * @type {Record<string, *>}
+   */
+  get dependencies() {
+    return this._engine.dependencies;
+  }
+
+  /**
+   * @readonly
    * @type {string}
    */
   get hash() {
@@ -112,7 +120,7 @@ export default class ManaTemplate {
 
   /**
    * @param {string} source
-   * @param {ManaTemplateOptions} [options = {}]
+   * @param {ManaTemplateOptions} [options]
    */
   extend(source, options = {}) {
     let { sections, inserts, raw } = options;
@@ -167,7 +175,7 @@ export default class ManaTemplate {
    * @returns {ManaToken?}
    */
   sample(index, options = {}) {
-    let { scope, breakpoint, fallback = breakpoint, ignore, safe } = options;
+    let { scope, breakpoint, fallback, ignore, safe } = options;
 
     return this._escavate(index, { scope, breakpoint, fallback, ignore, safe });
   }
@@ -194,7 +202,7 @@ export default class ManaTemplate {
    * @returns {ManaToken?}
    */
   _escavate(index, options = {}) {
-    let { breakpoint, fallback = breakpoint, scope, ignore, bail = !scope, safe = false } = options;
+    let { scope, breakpoint, fallback = breakpoint, ignore, bail = !scope, safe = false } = options;
     const scoped = !bail && !!scope;
     const stack = (bail ? null : scope) ?? [this._engine.directives];
     let result = /** @type {ManaToken?} */ (null);

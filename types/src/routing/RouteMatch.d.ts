@@ -1,14 +1,14 @@
 export default class RouteMatch {
     /**
-     * @param {Route} route
-     * @param {Record<string, string>} params
+     * @param {Route} [route]
+     * @param {Record<string, string>} [params]
      */
-    constructor(route: Route, params: Record<string, string>);
+    constructor(route?: Route, params?: Record<string, string>);
     /**
      * @readonly
-     * @type {Record<string, string>}
+     * @type {Record<string, string> | undefined}
      */
-    readonly params: Record<string, string>;
+    readonly params: Record<string, string> | undefined;
     /**
      * @private
      * @type {Pipeline | undefined}
@@ -17,7 +17,7 @@ export default class RouteMatch {
     /**
      * @private
      * @readonly
-     * @type {Route}
+     * @type {Route | undefined}
      */
     private readonly _route;
     /**

@@ -3,9 +3,9 @@ export default class Request {
      *
      * @param {Application} app
      * @param {ServerMessage} message
-     * @param {RouteMatch?} [route = null]
+     * @param {RouteMatch} route
      */
-    constructor(app: Application, message: ServerMessage, route?: RouteMatch | null);
+    constructor(app: Application, message: ServerMessage, route: RouteMatch);
     /**
      * @readonly
      * @type {Application}
@@ -48,9 +48,9 @@ export default class Request {
     readonly query: DataBag;
     /**
      * @readonly
-     * @type {RouteMatch | null}
+     * @type {RouteMatch}
      */
-    readonly route: RouteMatch | null;
+    readonly route: RouteMatch;
     /**
      * @readonly
      * @type {string}
