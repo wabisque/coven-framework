@@ -1,18 +1,35 @@
-/**
- * @import { OutgoingHttpHeaders } from 'node:http';
- * @import { HttpStatusCode, ResponseOptions } from '#~';
- */
 export default class Response {
     /**
-     * @param {Buffer} [body = Buffer.alloc(0)]
+     * @overload
+     * @param {ResponseOptions} options
+     * @returns {Response}
+     *
+     * @overload
+     * @param {Buffer | Readable} [body = Buffer.alloc(0)]
      * @param {ResponseOptions} [options = {}]
+     * @returns {Response}
+     *
+     * @param {[Buffer | Readable | ResponseOptions | undefined, _?: ResponseOptions ]} args
      */
-    constructor(body?: Buffer, options?: ResponseOptions);
+    constructor(options: ResponseOptions);
+    /**
+     * @overload
+     * @param {ResponseOptions} options
+     * @returns {Response}
+     *
+     * @overload
+     * @param {Buffer | Readable} [body = Buffer.alloc(0)]
+     * @param {ResponseOptions} [options = {}]
+     * @returns {Response}
+     *
+     * @param {[Buffer | Readable | ResponseOptions | undefined, _?: ResponseOptions ]} args
+     */
+    constructor(body?: Buffer<ArrayBufferLike> | Readable | undefined, options?: ResponseOptions | undefined);
     /**
      * @readonly
-     * @type {Buffer}
+     * @type {Buffer | Readable}
      */
-    readonly body: Buffer;
+    readonly body: Buffer | Readable;
     /**
      * @readonly
      * @type {OutgoingHttpHeaders}
@@ -24,6 +41,7 @@ export default class Response {
      */
     readonly status: HttpStatusCode;
 }
+import { Readable } from 'node:stream';
 import type { OutgoingHttpHeaders } from 'node:http';
 import type { HttpStatusCode } from '#~';
 import type { ResponseOptions } from '#~';

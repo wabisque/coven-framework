@@ -142,7 +142,7 @@ export function stringify(value) {
     try {
       return JSON.stringify(value);
     } catch {
-      return String(value);
+      return value?.toString() ?? String(value);
     }
   }
 

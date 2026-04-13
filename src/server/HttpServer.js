@@ -5,6 +5,7 @@
  */
 
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
 import { runInContext } from '#internal/context.js';
 import { Request } from '#request';
 import { Router } from '#routing';
@@ -34,6 +35,14 @@ export default class HttpServer {
       for await (const chunk of incoming)
         chunks.push(chunk);
 
+      let ended = false;
+      const onend = () => {
+        ended = true;
+        transport.off('end', onend);
+      };
+
+      transport.on('end', onend);
+
       /** @type {ServerMessage} */
       const message = {
         url: incoming.url ?? '',
@@ -46,8 +55,14 @@ export default class HttpServer {
       const context = { request, transport };
       const response = await runInContext(context, () => app.run(request));
 
-      transport.writeHead(response.status, response.headers);
-      transport.end(response.body);
+      if (!ended) {
+        transport.writeHead(response.status, response.headers);
+
+        if (response.body instanceof Readable)
+          response.body.pipe(transport);
+        else
+          transport.end(response.body);
+      }
     });
   }
 
