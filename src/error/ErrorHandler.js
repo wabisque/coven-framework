@@ -49,10 +49,10 @@ export default class ErrorHandler {
           return { ...entry, content: { start, lines } };
         });
 
-      return new ViewResponse('errors.error', { data: { error, trace } });
+      return new ViewResponse('errors.debug', { data: { error, trace } });
     }
 
-    return new ViewResponse('errors.500');
+    return new ViewResponse('errors.general');
   }
 
   /**
