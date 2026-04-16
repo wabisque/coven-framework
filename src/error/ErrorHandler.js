@@ -42,9 +42,9 @@ export default class ErrorHandler {
       const trace = generateTrace(error)
         .filter(entry => !entry.file.startsWith('node:'))
         .map(entry => {
-          const start = Math.max(entry.line - 3, 1);
+          const start = Math.max(entry.line - 7, 1);
           const lines = toLines(readFileSync(new URL(entry.file), { encoding: 'utf8' }))
-            .slice(start - 1, entry.line + 3);
+            .slice(start - 1, entry.line + 7);
 
           return { ...entry, content: { start, lines } };
         });

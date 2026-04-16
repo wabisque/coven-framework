@@ -564,6 +564,12 @@
  * @typedef RequestContext
  * @property {import('#request').Request} request
  * @property {import('node:http').ServerResponse} transport
+ * @property {RequestContextState} state
+ */
+
+/**
+ * @typedef RequestContextState
+ * @property {boolean} dumped
  */
 
 /**

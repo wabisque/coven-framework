@@ -52,11 +52,12 @@ export default class HttpServer {
       };
       const route = app.make(Router).match(message.method, message.url);
       const request = new Request(this._app, message, route);
-      const context = { request, transport };
+      const context = { request, transport, state: { dumped: false } };
       const response = await runInContext(context, () => app.run(request));
 
       if (!ended) {
-        transport.writeHead(response.status, response.headers);
+        if (!context.state.dumped)
+          transport.writeHead(response.status, response.headers);
 
         if (response.body instanceof Readable)
           response.body.pipe(transport);

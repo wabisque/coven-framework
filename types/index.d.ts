@@ -371,6 +371,10 @@ export type QiwiToken = {
 export type RequestContext = {
     request: import("#request").Request;
     transport: import("node:http").ServerResponse;
+    state: RequestContextState;
+};
+export type RequestContextState = {
+    dumped: boolean;
 };
 export type ResponseOptions = {
     status?: HttpStatusCode | undefined;
