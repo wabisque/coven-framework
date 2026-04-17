@@ -8,6 +8,7 @@ import { HttpError } from '#error';
 import { GenericResponse, JsonResponse, Response, ViewResponse } from '#response';
 import { config, generateTrace, toLines } from '#util';
 import { readFileSync } from 'node:fs';
+import { STATUS_CODES } from 'node:http';
 
 export default class ErrorHandler {
   /**
@@ -38,6 +39,8 @@ export default class ErrorHandler {
    * @returns {ViewResponse}
    */
   static renderAsHtml(error) {
+    const status = error instanceof HttpError ? error.status : 500;
+
     if (config('app.debug')) {
       const trace = generateTrace(error)
         .filter(entry => !entry.file.startsWith('node:'))
@@ -49,10 +52,18 @@ export default class ErrorHandler {
           return { ...entry, content: { start, lines } };
         });
 
-      return new ViewResponse('errors.debug', { data: { error, trace } });
+      return new ViewResponse('errors.debug', {
+        data: { error, trace },
+        status,
+      });
     }
 
-    return new ViewResponse('errors.general');
+    const label = STATUS_CODES[status] ?? 'Error';
+
+    return new ViewResponse('errors.general', {
+      data: { error, status, label },
+      status,
+    });
   }
 
   /**
@@ -89,21 +100,32 @@ export default class ErrorHandler {
   }
 
   /**
-   * @param {Request} request
    * @param {*} error
+   * @param {Request} request
    * @returns {Response}
    */
-  handle(request, error) {
-    return this._render(request, error);
+  handle(error, request) {
+    return this._render(error, request);
+  }
+
+  /**
+   * @template {new (...args: *[]) => Error} [TAbstract=*]
+   * @template {InstanceType<TAbstract>} [TError=InstanceType<TAbstract>]
+   * 
+   * @param {TAbstract} abstract 
+   * @param {ErrorRenderable<TError>} renderable 
+   */
+  renderable(abstract, renderable) {
+    this._renderables.set(abstract, renderable);
   }
 
   /**
    * @private
-   * @param {Request} request
    * @param {*} error
+   * @param {Request} request
    * @returns {Response}
    */
-  _render(request, error) {
+  _render(error, request) {
     const cast = Error.isError(error) ? error : new Error(String(error), { cause: error });
 
     if ('render' in cast && typeof cast.render == 'function') {
@@ -118,8 +140,12 @@ export default class ErrorHandler {
     const renderable = abstract ? (this._renderables.get(abstract) ?? null) : null;
     const ctor = /** @type {typeof ErrorHandler} */ (this.constructor);
 
-    if (renderable)
-      return renderable(request, cast);
+    if (renderable) {
+      const response = renderable(cast, request);
+
+      if (response)
+        return response;
+    }
 
     return request.isAjax ? ctor.renderAsJson(cast) : ctor.renderAsHtml(error);
   }

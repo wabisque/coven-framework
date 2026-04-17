@@ -100,10 +100,10 @@ export default class Container {
       const binding = this._bindings.get(abstract) ?? { concrete: abstract, shared: false };
       const instance = abstract != binding.concrete && !abstract.prototype.isPrototypeOf(binding.concrete.prototype)
         ? /** @type {ContainerBindingFactory<this, TValue>} */ (binding.concrete)(this, ...args)
-        : '__dependencies__' in binding.concrete && Array.isArray(binding.concrete['__dependencies__'])
-          ? new /** @type {TAbstract} */(binding.concrete)(...binding.concrete.__dependencies__.map((dependency, index) => args[index]
-            ?? (!dependency.prototype ? dependency() : this.make(dependency))))
-          : new /** @type {TAbstract} */(binding.concrete)(...args);
+        : ('__dependencies__' in binding.concrete && Array.isArray(binding.concrete['__dependencies__'])
+          ? (new /** @type {TAbstract} */(binding.concrete)(...binding.concrete.__dependencies__.map((dependency, index) => args[index]
+            ?? (!dependency.prototype ? dependency() : this.make(dependency)))))
+          : new /** @type {TAbstract} */(binding.concrete)(...args));
 
       if (binding.shared)
         this._instances.set(abstract, instance);

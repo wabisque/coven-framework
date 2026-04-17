@@ -78,7 +78,7 @@ export default class RouteMatch {
 
         return response instanceof Response ? response : new GenericResponse(response);
       } catch (/** @type {*} */ error) {
-        return request.app.make(ErrorHandler).handle(request, error);
+        return request.app.make(ErrorHandler).handle(error, request);
       }
     }, this._fetchMiddlewarePipes(request.app));
 

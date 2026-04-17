@@ -45,7 +45,7 @@ export type EnvironmentVariableToken = {
     direction: ("ALTERNATE" | "DEFAULT") | null;
     force: boolean;
 };
-export type ErrorRenderable<TError extends Error = any> = (request: import("#request").Request, error: TError) => import("#response").Response;
+export type ErrorRenderable<TError extends Error = any> = (error: TError, request: import("#request").Request) => import("#response").Response | null;
 export type ErrorTraceEntry = {
     source: ErrorTraceEntrySource;
     function: string;

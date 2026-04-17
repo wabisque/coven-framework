@@ -62,9 +62,9 @@
  * @template {Error} [TError = *]
  * 
  * @callback ErrorRenderable
- * @param {import('#request').Request} request
  * @param {TError} error
- * @returns {import('#response').Response}
+ * @param {import('#request').Request} request
+ * @returns {import('#response').Response | null}
  */
 
 /**

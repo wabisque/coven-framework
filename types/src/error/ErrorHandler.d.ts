@@ -26,15 +26,23 @@ export default class ErrorHandler {
      */
     private readonly _renderables;
     /**
-     * @param {Request} request
      * @param {*} error
+     * @param {Request} request
      * @returns {Response}
      */
-    handle(request: Request, error: any): Response;
+    handle(error: any, request: Request): Response;
+    /**
+     * @template {new (...args: *[]) => Error} [TAbstract=*]
+     * @template {InstanceType<TAbstract>} [TError=InstanceType<TAbstract>]
+     *
+     * @param {TAbstract} abstract
+     * @param {ErrorRenderable<TError>} renderable
+     */
+    renderable<TAbstract extends new (...args: any[]) => Error = any, TError extends InstanceType<TAbstract> = InstanceType<TAbstract>>(abstract: TAbstract, renderable: ErrorRenderable<TError>): void;
     /**
      * @private
-     * @param {Request} request
      * @param {*} error
+     * @param {Request} request
      * @returns {Response}
      */
     private _render;
@@ -48,6 +56,7 @@ export default class ErrorHandler {
 }
 import type { Request } from '#request';
 import { Response } from '#response';
+import type { ErrorRenderable } from '#~';
 import { ViewResponse } from '#response';
 import { JsonResponse } from '#response';
 import type { Application } from '#core';
