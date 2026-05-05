@@ -3,180 +3,175 @@
   "version": "0.0.0",
   "description": "A framework for creating web server applications with Node.js",
   "type": "module",
-  "main": "index.js",
+  "main": "build/index.js",
   "imports": {
-    "#~": "./index.js",
-    "#~/*": "./*",
-    "#config": "./src/config/index.js",
-    "#config/*": "./src/config/*",
-    "#core": "./src/core/index.js",
-    "#core/*": "./src/core/*",
-    "#env": "./src/env/index.js",
-    "#env/*": "./src/env/*",
-    "#error": "./src/error/index.js",
-    "#error/*": "./src/error/*",
-    "#facade": "./src/facade/index.js",
-    "#facade/*": "./src/facade/*",
-    "#internal": "./src/internal/index.js",
-    "#internal/*": "./src/internal/*",
-    "#mana": "./src/mana/index.js",
-    "#mana/*": "./src/mana/*",
-    "#middleware": "./src/middleware/index.js",
-    "#middleware/*": "./src/middleware/*",
-    "#provider": "./src/provider/index.js",
-    "#provider/*": "./src/provider/*",
-    "#qiwi": "./src/qiwi/index.js",
-    "#qiwi/*": "./src/qiwi/*",
-    "#request": "./src/request/index.js",
-    "#request/*": "./src/request/*",
-    "#response": "./src/response/index.js",
-    "#response/*": "./src/response/*",
-    "#routing": "./src/routing/index.js",
-    "#routing/*": "./src/routing/*",
-    "#sarkic": "./src/sarkic/index.js",
-    "#sarkic/*": "./src/sarkic/*",
-    "#server": "./src/server/index.js",
-    "#server/*": "./src/server/*",
-    "#util": "./src/util/index.js",
-    "#util/*": "./src/util/*"
+    "#~": "./build/index.js",
+    "#~/*": "./build/*",
+    "#config": "./build/config/index.js",
+    "#config/*": "./build/config/*",
+    "#core": "./build/core/index.js",
+    "#core/*": "./build/core/*",
+    "#env": "./build/env/index.js",
+    "#env/*": "./build/env/*",
+    "#error": "./build/error/index.js",
+    "#error/*": "./build/error/*",
+    "#facade": "./build/facade/index.js",
+    "#facade/*": "./build/facade/*",
+    "#internal": "./build/internal/index.js",
+    "#internal/*": "./build/internal/*",
+    "#mana": "./build/mana/index.js",
+    "#mana/*": "./build/mana/*",
+    "#middleware": "./build/middleware/index.js",
+    "#middleware/*": "./build/middleware/*",
+    "#provider": "./build/provider/index.js",
+    "#provider/*": "./build/provider/*",
+    "#qiwi": "./build/qiwi/index.js",
+    "#qiwi/*": "./build/qiwi/*",
+    "#request": "./build/request/index.js",
+    "#request/*": "./build/request/*",
+    "#response": "./build/response/index.js",
+    "#response/*": "./build/response/*",
+    "#routing": "./build/routing/index.js",
+    "#routing/*": "./build/routing/*",
+    "#sarkic": "./build/sarkic/index.js",
+    "#sarkic/*": "./build/sarkic/*",
+    "#server": "./build/server/index.js",
+    "#server/*": "./build/server/*",
+    "#util": "./build/util/index.js",
+    "#util/*": "./build/util/*"
   },
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
-      "default": "./index.js"
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
     },
     "./config": {
-      "types": "./types/config/index.d.ts",
-      "default": "./src/config/index.js"
+      "types": "./build/config/index.d.ts",
+      "default": "./build/config/index.js"
     },
     "./config/index.js": null,
     "./config/*": {
-      "types": "./types/config/*.d.ts",
-      "default": "./src/config/*.js"
+      "types": "./build/config/*.d.ts",
+      "default": "./build/config/*.js"
     },
     "./core": {
-      "types": "./types/core/index.d.ts",
-      "default": "./src/core/index.js"
+      "types": "./build/core/index.d.ts",
+      "default": "./build/core/index.js"
     },
     "./core/index.js": null,
     "./core/*": {
-      "types": "./types/core/*.d.ts",
-      "default": "./src/core/*.js"
+      "types": "./build/core/*.d.ts",
+      "default": "./build/core/*.js"
     },
     "./error": {
-      "types": "./types/error/index.d.ts",
-      "default": "./src/error/index.js"
+      "types": "./build/error/index.d.ts",
+      "default": "./build/error/index.js"
     },
     "./error/index.js": null,
     "./error/*": {
-      "types": "./types/error/*.d.ts",
-      "default": "./src/error/*.js"
+      "types": "./build/error/*.d.ts",
+      "default": "./build/error/*.js"
     },
     "./env": {
-      "types": "./types/env/index.d.ts",
-      "default": "./src/env/index.js"
+      "types": "./build/env/index.d.ts",
+      "default": "./build/env/index.js"
     },
     "./env/index.js": null,
     "./env/*": {
-      "types": "./types/env/*.d.ts",
-      "default": "./src/env/*.js"
+      "types": "./build/env/*.d.ts",
+      "default": "./build/env/*.js"
     },
     "./facade": {
-      "types": "./types/facade/index.d.ts",
-      "default": "./src/facade/index.js"
+      "types": "./build/facade/index.d.ts",
+      "default": "./build/facade/index.js"
     },
     "./facade/index.js": null,
     "./facade/*": {
-      "types": "./types/facade/*.d.ts",
-      "default": "./src/facade/*.js"
+      "types": "./build/facade/*.d.ts",
+      "default": "./build/facade/*.js"
     },
     "./mana": {
-      "types": "./types/mana/index.d.ts",
-      "default": "./src/mana/index.js"
+      "types": "./build/mana/index.d.ts",
+      "default": "./build/mana/index.js"
     },
     "./mana/index.js": null,
     "./mana/*": {
-      "types": "./types/mana/*.d.ts",
-      "default": "./src/mana/*.js"
+      "types": "./build/mana/*.d.ts",
+      "default": "./build/mana/*.js"
     },
     "./middleware": {
-      "types": "./types/middleware/index.d.ts",
-      "default": "./src/middleware/index.js"
+      "types": "./build/middleware/index.d.ts",
+      "default": "./build/middleware/index.js"
     },
     "./middleware/index.js": null,
     "./middleware/*": {
-      "types": "./types/middleware/*.d.ts",
-      "default": "./src/middleware/*.js"
+      "types": "./build/middleware/*.d.ts",
+      "default": "./build/middleware/*.js"
     },
     "./provider": {
-      "types": "./types/provider/index.d.ts",
-      "default": "./src/provider/index.js"
+      "types": "./build/provider/index.d.ts",
+      "default": "./build/provider/index.js"
     },
     "./provider/index.js": null,
     "./provider/*": {
-      "types": "./types/provider/*.d.ts",
-      "default": "./src/provider/*.js"
+      "types": "./build/provider/*.d.ts",
+      "default": "./build/provider/*.js"
     },
     "./qiwi": {
-      "types": "./types/qiwi/index.d.ts",
-      "default": "./src/qiwi/index.js"
+      "types": "./build/qiwi/index.d.ts",
+      "default": "./build/qiwi/index.js"
     },
     "./qiwi/index.js": null,
     "./qiwi/*": {
-      "types": "./types/qiwi/*.d.ts",
-      "default": "./src/qiwi/*.js"
+      "types": "./build/qiwi/*.d.ts",
+      "default": "./build/qiwi/*.js"
     },
     "./response": {
-      "types": "./types/response/index.d.ts",
-      "default": "./src/response/index.js"
+      "types": "./build/response/index.d.ts",
+      "default": "./build/response/index.js"
     },
     "./response/index.js": null,
     "./response/*": {
-      "types": "./types/response/*.d.ts",
-      "default": "./src/response/*.js"
+      "types": "./build/response/*.d.ts",
+      "default": "./build/response/*.js"
     },
     "./routing": {
-      "types": "./types/routing/index.d.ts",
-      "default": "./src/routing/index.js"
+      "types": "./build/routing/index.d.ts",
+      "default": "./build/routing/index.js"
     },
     "./routing/index.js": null,
     "./routing/*": {
-      "types": "./types/routing/*.d.ts",
-      "default": "./src/routing/*.js"
+      "types": "./build/routing/*.d.ts",
+      "default": "./build/routing/*.js"
     },
     "./sarkic": {
-      "types": "./types/sarkic/index.d.ts",
-      "default": "./src/sarkic/index.js"
+      "types": "./build/sarkic/index.d.ts",
+      "default": "./build/sarkic/index.js"
     },
     "./sarkic/index.js": null,
     "./sarkic/*": {
-      "types": "./types/sarkic/*.d.ts",
-      "default": "./src/sarkic/*.js"
+      "types": "./build/sarkic/*.d.ts",
+      "default": "./build/sarkic/*.js"
     },
     "./server": {
-      "types": "./types/server/index.d.ts",
-      "default": "./src/server/index.js"
+      "types": "./build/server/index.d.ts",
+      "default": "./build/server/index.js"
     },
     "./server/index.js": null,
     "./server/*": {
-      "types": "./types/server/*.d.ts",
-      "default": "./src/server/*.js"
+      "types": "./build/server/*.d.ts",
+      "default": "./build/server/*.js"
     },
     "./util": {
-      "types": "./types/util/index.d.ts",
-      "default": "./src/util/index.js"
+      "types": "./build/util/index.d.ts",
+      "default": "./build/util/index.js"
     },
     "./util/index.js": null,
     "./util/*": {
-      "types": "./types/util/*.d.ts",
-      "default": "./src/util/*.js"
+      "types": "./build/util/*.d.ts",
+      "default": "./build/util/*.js"
     }
   },
-  "files": [
-    "./index.js",
-    "./src/**/*",
-    "./types/**/*"
-  ],
   "scripts": {
     "build": "tsc",
     "watch": "tsc --watch"
@@ -205,6 +200,7 @@
   "homepage": "https://github.com/innova-ghx/hex-framework#readme",
   "devDependencies": {
     "@types/node": "^25.2.3",
+    "tsc": "^2.0.4",
     "typescript": "^5.9.3"
   }
 }

@@ -1,28 +1,25 @@
 {
   "compilerOptions": {
-    "allowJs": true,
+    "allowImportingTsExtensions": true,
     "checkJs": true,
     "declaration": true,
     "declarationMap": true,
-    "emitDeclarationOnly": true,
-    "outDir": "./types",
-    "skipLibCheck": true,
-    "strict": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "outDir": "./build",
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "rootDir": ".",
+    "resolvePackageJsonImports": true,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "./src",
+    "skipLibCheck": true,
+    "strict": true,
     "target": "esnext",
     "types": [
       "node"
     ]
   },
   "include": [
-    "./index.js",
-    "./src/**/*.js"
+    "./src/**/*"
   ],
-  "exclude": [
-    "node_modules"
-  ]
 }

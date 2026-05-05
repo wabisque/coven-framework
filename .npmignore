@@ -1,0 +1,7 @@
+node_modules
+.DS_Store
+.old
+
+/src
+/tests/mana/cache/*.js
+/tsconfig.json
