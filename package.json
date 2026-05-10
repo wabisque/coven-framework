@@ -10,6 +10,7 @@
     "#facade": "./build/facade/index.js",
     "#internal/*": "./build/internal/*.js",
     "#provider": "./build/provider/index.js",
+    "#request": "./build/request/index.js",
     "#routing": "./build/routing/index.js",
     "#util": "./build/util/index.js"
   },
@@ -21,6 +22,22 @@
     "./core": {
       "types": "./build/core/index.d.ts",
       "default": "./build/core/index.js"
+    },
+    "./facade": {
+      "types": "./build/facade/index.d.ts",
+      "default": "./build/facade/index.js"
+    },
+    "./provider": {
+      "types": "./build/provider/index.d.ts",
+      "default": "./build/provider/index.js"
+    },
+    "./request": {
+      "types": "./build/request/index.d.ts",
+      "default": "./build/request/index.js"
+    },
+    "./routing": {
+      "types": "./build/routing/index.d.ts",
+      "default": "./build/routing/index.js"
     },
     "./util": {
       "types": "./build/util/index.d.ts",
