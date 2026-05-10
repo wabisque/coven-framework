@@ -1,0 +1,41 @@
+{
+  "name": "@ighx/hex",
+  "version": "0.0.0",
+  "type": "module",
+  "types": "./build/index.d.ts",
+  "main": "./build/index.js",
+  "imports": {
+    "#!": "./build/index.js",
+    "#core": "./build/core/index.js",
+    "#facade": "./build/facade/index.js",
+    "#internal/*": "./build/internal/*.js",
+    "#provider": "./build/provider/index.js",
+    "#routing": "./build/routing/index.js",
+    "#util": "./build/util/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./core": {
+      "types": "./build/core/index.d.ts",
+      "default": "./build/core/index.js"
+    },
+    "./util": {
+      "types": "./build/util/index.d.ts",
+      "default": "./build/util/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "author": "Innova GHX",
+  "license": "UNLICENSED",
+  "description": "",
+  "devDependencies": {
+    "@types/node": "^25.6.2",
+    "typescript": "^6.0.3"
+  }
+}
