@@ -3,10 +3,12 @@ import type { ContainerBinding, ContainerBindingFactory } from "#!";
 export default class Container {
   private readonly bindings: Map<new (...args: any[]) => any, ContainerBinding<this, any>>;
   private readonly instances: Map<new (...args: any[]) => any, any>;
+  private readonly tracked: Set<new (...args: any[]) => any>;
 
   constructor() {
     this.bindings = new Map;
     this.instances = new Map;
+    this.tracked = new Set;
   }
 
   bind<TDependency extends Object, TAbstract extends new (...args: any[]) => TDependency = any>(abstract: TAbstract, concrete: ContainerBindingFactory<this, TDependency>, shared: boolean = false): void {
@@ -31,14 +33,25 @@ export default class Container {
     if (this.instances.has(abstract))
       return this.instances.get(abstract);
 
+    if (this.tracked.has(abstract))
+      throw new Error(`Circular dependency detected while resolving "${abstract.name}". Check your constructor dependencies for cycles.`);
+
     if (this.bindings.has(abstract)) {
-      const binding: ContainerBinding<this, TDependency> = this.bindings.get(abstract)!;
-      const instance = binding.concrete(this);
+      this.tracked.add(abstract);
 
-      if (binding.shared)
-        this.instances.set(abstract, instance);
+      try {
+        const binding: ContainerBinding<this, TDependency> = this.bindings.get(abstract)!;
+        const instance = binding.concrete(this);
 
-      return instance;
+        if (binding.shared)
+          this.instances.set(abstract, instance);
+
+        return instance;
+      } catch (error: any) {
+        throw error;
+      } finally {
+        this.tracked.delete(abstract);
+      }
     }
 
     throw new Error(`Cannot make "${abstract.name}". No binding or instance found.`);
