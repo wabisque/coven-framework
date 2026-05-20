@@ -3,7 +3,7 @@
  * @import { ManaTemplate } from '#mana';
  * @import { FiniteAutomaton } from '#util';
  */
-import type { ManaDirectiveOptions, ManaPieceContext, ManaPrependToken } from '#~';
+import type { ManaDirectiveOptions, ManaPieceContext, ManaPrependToken } from '#!';
 import { ManaPieceDirective, type ManaTemplate } from '#mana';
 import { splitCode } from '#internal/mana.js';
 import { type FiniteAutomaton } from '#util';

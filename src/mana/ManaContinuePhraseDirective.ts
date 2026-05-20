@@ -1,4 +1,4 @@
-import type { ManaDirectiveOptions } from '#~';
+import type { ManaDirectiveOptions } from '#!';
 import { ManaPhraseDirective } from '#mana';
 
 export default class ManaContinuePhraseDirective extends ManaPhraseDirective {

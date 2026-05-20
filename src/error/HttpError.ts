@@ -1,5 +1,5 @@
 import { STATUS_CODES } from 'node:http';
-import type { HttpStatusCode } from '#~';
+import type { HttpStatusCode } from '#!';
 
 export default class HttpError extends Error {
   readonly status: HttpStatusCode;

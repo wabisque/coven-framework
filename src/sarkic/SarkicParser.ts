@@ -1,4 +1,4 @@
-import type { SarkicParseResult } from '#~';
+import type { SarkicParseResult } from '#!';
 import { SarkicTokenizer } from '#sarkic';
 
 export default class SarkicParser {

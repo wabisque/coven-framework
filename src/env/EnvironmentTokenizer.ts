@@ -1,4 +1,4 @@
-import type { EnvironmentContext, EnvironmentToken, FiniteAutomatonTransition } from '#~';
+import type { EnvironmentContext, EnvironmentToken, FiniteAutomatonTransition } from '#!';
 import { FiniteAutomaton } from '#util';
 
 export default class EnviromentTokenizer {

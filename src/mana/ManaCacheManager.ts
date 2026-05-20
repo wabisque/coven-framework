@@ -1,4 +1,4 @@
-import type { ManaTemplateOptions } from '#~';
+import type { ManaTemplateOptions } from '#!';
 import { ManaCache, type ManaEngine } from '#mana';
 
 export default class ManaCacheManager {

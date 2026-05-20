@@ -1,4 +1,4 @@
-import type { ManaDirectiveOptions } from '#~';
+import type { ManaDirectiveOptions } from '#!';
 import { ManaBlockDirective } from '#mana';
 
 export default class ManaWhileBlockDirective extends ManaBlockDirective {

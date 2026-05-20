@@ -1,4 +1,4 @@
-import type { FiniteAutomatonTransition, SarkicContext, SarkicToken } from '#~';
+import type { FiniteAutomatonTransition, SarkicContext, SarkicToken } from '#!';
 import { FiniteAutomaton, sanitizeHttpPath } from '#util';
 
 export default class SarkicTokenizer {

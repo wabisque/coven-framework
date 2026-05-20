@@ -1,5 +1,5 @@
 import { createContext, type CreateContextOptions, Script } from 'node:vm';
-import type { ManaAssembly, ManaRenderFunction } from '#~';
+import type { ManaAssembly, ManaRenderFunction } from '#!';
 import { stringify } from '#internal/mana.js';
 import { ManaRuntimeError, type ManaTemplate } from '#mana';
 import { encodeHtmlEntities } from '#util';

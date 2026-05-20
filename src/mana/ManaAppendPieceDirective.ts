@@ -1,4 +1,4 @@
-import type { ManaAppendToken, ManaDirectiveOptions, ManaPieceContext } from '#~';
+import type { ManaAppendToken, ManaDirectiveOptions, ManaPieceContext } from '#!';
 import { ManaPieceDirective, type ManaTemplate } from '#mana';
 import { splitCode } from '#internal/mana.js';
 import { FiniteAutomaton } from '#util';

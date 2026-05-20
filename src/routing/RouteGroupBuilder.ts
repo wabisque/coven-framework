@@ -1,4 +1,4 @@
-import type { MiddlewareAssignable, RouteGroupCallback } from '#~';
+import type { MiddlewareAssignable, RouteGroupCallback } from '#!';
 import { type Router } from '#routing';
 
 export default class RouteGroupBuilder {

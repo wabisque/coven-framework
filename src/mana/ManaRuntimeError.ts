@@ -1,4 +1,4 @@
-import type { ErrorTraceEntry, ManaAssembly, ManaSourceMap } from '#~';
+import type { ErrorTraceEntry, ManaAssembly, ManaSourceMap } from '#!';
 import { type ManaTemplate } from '#mana';
 import { generateTrace } from '#util';
 

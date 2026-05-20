@@ -1,4 +1,4 @@
-import type { ResponseOptions } from '#~';
+import type { ResponseOptions } from '#!';
 import { Response } from '#response';
 
 export default class JsonResponse extends Response {

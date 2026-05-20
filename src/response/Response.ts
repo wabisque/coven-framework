@@ -1,6 +1,6 @@
 import { type OutgoingHttpHeaders } from 'node:http';
 import { Readable } from 'node:stream';
-import type { HttpStatusCode, ResponseOptions } from '#~';
+import type { HttpStatusCode, ResponseOptions } from '#!';
 
 export default class Response {
   readonly body: Buffer | Readable;

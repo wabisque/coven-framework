@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import type { ErrorTraceEntry, ManaTemplateOptions, ResponseOptions, SanitizeHttpPathOptions } from '#~';
+import type { ErrorTraceEntry, ManaTemplateOptions, ResponseOptions, SanitizeHttpPathOptions } from '#!';
 import { type Configuration } from '#config';
 import { type Application } from '#core';
 import { type Environment } from '#env';

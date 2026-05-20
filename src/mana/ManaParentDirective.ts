@@ -3,7 +3,7 @@
  * @import { ManaTemplate } from '#mana';
  * @import { FiniteAutomaton } from '#util';
  */
-import type { ManaDirectiveOptions, ManaParentToken, ManaPieceContext } from '#~';
+import type { ManaDirectiveOptions, ManaParentToken, ManaPieceContext } from '#!';
 import { ManaPieceDirective, type ManaTemplate } from '#mana';
 import { type FiniteAutomaton } from '#util';
 

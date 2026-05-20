@@ -1,4 +1,4 @@
-import type { RouteAction } from '#~';
+import type { RouteAction } from '#!';
 import { RouteBuilder } from '#routing';
 
 export default class RouteFallbackBuilder<TController extends new (...args: any[]) => any = any> extends RouteBuilder<TController> {

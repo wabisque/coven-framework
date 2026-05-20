@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { STATUS_CODES } from 'node:http';
-import type { ErrorRenderable } from '#~';
+import type { ErrorRenderable } from '#!';
 import { type Application } from '#core';
 import { HttpError } from '#error';
 import { type Request } from '#request';

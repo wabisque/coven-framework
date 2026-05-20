@@ -1,4 +1,4 @@
-import type { ManaTemplateOptions, ResponseOptions } from '#~';
+import type { ManaTemplateOptions, ResponseOptions } from '#!';
 import { getApp } from '#internal/app.js';
 import { ManaEngine } from '#mana';
 import { Response } from '#response';

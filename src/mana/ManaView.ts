@@ -1,4 +1,4 @@
-import type { ManaAssembly, ManaRenderFunction, ManaTemplate, ManaToken } from '#~';
+import type { ManaAssembly, ManaRenderFunction, ManaTemplate, ManaToken } from '#!';
 
 export default class ManaView {
   readonly assembly: ManaAssembly;

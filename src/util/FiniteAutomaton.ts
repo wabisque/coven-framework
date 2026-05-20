@@ -1,4 +1,4 @@
-import type { FiniteAutomatonTransition } from '#~';
+import type { FiniteAutomatonTransition } from '#!';
 
 export default class FiniteAutomaton<TContext extends Object = any, TInput = any, TTransitions extends Record<string, FiniteAutomatonTransition<TContext, TInput>> = Record<string, FiniteAutomatonTransition<TContext, TInput>>> {
   private readonly exits: string[];

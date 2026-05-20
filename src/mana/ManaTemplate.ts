@@ -1,4 +1,4 @@
-import type { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions, ManaSectionPlaceholder } from '#~';
+import type { ManaAssembly, ManaRenderFunction, ManaToken, ManaPosition, ManaTemplateOptions, ManaTokenizerOptions, ManaSectionPlaceholder } from '#!';
 import { getLine, getPosition } from '#internal/mana.js';
 import { type ManaCache, type ManaDirective, type ManaEngine, ManaView } from '#mana';
 

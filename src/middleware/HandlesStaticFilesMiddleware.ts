@@ -1,9 +1,9 @@
 import { createReadStream, existsSync, lstatSync } from 'node:fs';
 import { extname, relative } from 'node:path';
 import { createHash } from 'node:crypto';
-import type { PipelineAdvance } from '#~';
+import type { PipelineAdvance } from '#!';
 import { getConfig } from '#internal/config.js';
-import { Middleware } from '#~/middleware/index.js';
+import { Middleware } from '#!/middleware/index.js';
 import { type Request } from '#request';
 import { Response } from '#response';
 

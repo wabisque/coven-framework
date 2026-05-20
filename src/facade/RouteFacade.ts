@@ -1,4 +1,4 @@
-import type { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback, RouteOptions } from '#~';
+import type { HttpMethod, MiddlewareAssignable, RouteAction, RouteGroup, RouteGroupCallback, RouteOptions } from '#!';
 import { getApp } from '#internal/app.js';
 import { RouteBuilder, RouteFallbackBuilder, RouteGroupBuilder, Router } from '#routing';
 

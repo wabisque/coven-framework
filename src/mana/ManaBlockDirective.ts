@@ -1,4 +1,4 @@
-import type { ManaChunkContext, ManaBlockToken, ManaCodeSegment, ManaDirectiveOptions } from '#~';
+import type { ManaChunkContext, ManaBlockToken, ManaCodeSegment, ManaDirectiveOptions } from '#!';
 import { ManaChunkDirective, type ManaTemplate } from '#mana';
 import { FiniteAutomaton } from '#util';
 

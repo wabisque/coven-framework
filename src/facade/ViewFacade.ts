@@ -1,6 +1,6 @@
-import type { ManaTemplateOptions } from '#~';
+import type { ManaTemplateOptions } from '#!';
 import { getApp } from '#internal/app.js';
-import { ManaEngine, type ManaView } from '#~/mana/index.js';
+import { ManaEngine, type ManaView } from '#!/mana/index.js';
 
 export default class ViewFacade {
   private static get view(): ManaEngine {

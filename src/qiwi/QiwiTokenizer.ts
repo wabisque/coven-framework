@@ -1,4 +1,4 @@
-import type { QiwiToken } from '#~';
+import type { QiwiToken } from '#!';
 
 export default class QiwiTokenizer {
   private readonly query;

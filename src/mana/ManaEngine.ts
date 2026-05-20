@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ManaEngineOptions, ManaTemplateOptions } from '#~';
+import type { ManaEngineOptions, ManaTemplateOptions } from '#!';
 import { ManaCacheManager, type ManaDirective, ManaTemplate, type ManaView } from '#mana';
 
 export default class ManaEngine {

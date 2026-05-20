@@ -1,4 +1,4 @@
-import type { ManaDirectiveOptions, ManaToken, ManaTokenizerOptions } from '#~';
+import type { ManaDirectiveOptions, ManaToken, ManaTokenizerOptions } from '#!';
 import { type ManaTemplate } from '#mana';
 
 export default abstract class ManaDirective {

@@ -1,4 +1,4 @@
-import type { ContainerBinding, ContainerBindingFactory } from '#~';
+import type { ContainerBinding, ContainerBindingFactory } from '#!';
 
 export default class Container {
   private readonly bindings: Map<new (...args: any[]) => any, ContainerBinding<this, any>>;

@@ -1,4 +1,4 @@
-import type { MiddlewareAssignable, RouteGroup } from '#~';
+import type { MiddlewareAssignable, RouteGroup } from '#!';
 
 export default class RouterContext {
   private readonly stack: RouteGroup[];

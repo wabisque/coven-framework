@@ -1,4 +1,4 @@
-import type { MiddlewareUsable } from '#~';
+import type { MiddlewareUsable } from '#!';
 
 export default class MiddlewareHandler {
   private readonly globals: MiddlewareUsable[];

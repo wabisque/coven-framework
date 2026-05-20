@@ -3,9 +3,9 @@
  * @
  * @
  */
-import type { PipelineAdvance } from '#~';
+import type { PipelineAdvance } from '#!';
 import { Middleware } from '#middleware';
-import { QiwiParser } from '#~/qiwi/index.js';
+import { QiwiParser } from '#!/qiwi/index.js';
 import { type Request } from '#request';
 import { type Response } from '#response';
 

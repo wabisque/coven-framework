@@ -1,4 +1,4 @@
-import type { PipelineAdvance, PipelinePipe, PipelinePump } from '#~';
+import type { PipelineAdvance, PipelinePipe, PipelinePump } from '#!';
 
 export default class Pipeline<TInput = any, TOutput = any> {
   private done: boolean;

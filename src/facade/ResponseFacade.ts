@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream';
-import type { ManaTemplateOptions, ResponseOptions } from '#~';
+import type { ManaTemplateOptions, ResponseOptions } from '#!';
 import { GenericResponse, JsonResponse, Response, ViewResponse } from '#response';
 
 export default abstract class ResponseFacade {

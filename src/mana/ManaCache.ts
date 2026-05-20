@@ -1,4 +1,4 @@
-import type { ManaAssembly, ManaRenderFunction, ManaTemplateOptions, ManaToken, ManaTokenizerOptions } from '#~';
+import type { ManaAssembly, ManaRenderFunction, ManaTemplateOptions, ManaToken, ManaTokenizerOptions } from '#!';
 import { readFileSync, unwatchFile, watchFile } from 'node:fs';
 import { generateHash } from '#internal/mana.js';
 import { ManaAssembler, type ManaCacheManager, ManaCompiler, type ManaTemplate, ManaTokenizer } from '#mana';

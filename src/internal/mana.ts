@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { ManaPosition } from '#~';
+import type { ManaPosition } from '#!';
 import { toLines } from '#util';
 
 export function getLine(source: string, number: number): string {

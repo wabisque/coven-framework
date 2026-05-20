@@ -1,4 +1,4 @@
-import type { ManaAppendToken, ManaAssemblerGenerateOptions, ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaParentToken, ManaPhraseToken, ManaPrependToken, ManaScriptToken, ManaSectionToken, ManaStackToken, ManaToken, ManaYieldToken } from '#~';
+import type { ManaAppendToken, ManaAssemblerGenerateOptions, ManaAssembly, ManaAssemblyBlock, ManaBlockToken, ManaExpressionToken, ManaExtendToken, ManaIncludeToken, ManaParentToken, ManaPhraseToken, ManaPrependToken, ManaScriptToken, ManaSectionToken, ManaStackToken, ManaToken, ManaYieldToken } from '#!';
 import { getPosition } from '#internal/mana.js';
 import { type ManaTemplate } from '#mana';
 import { toLines } from '#util';

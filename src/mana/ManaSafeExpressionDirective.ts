@@ -1,4 +1,4 @@
-import type { ManaDirectiveOptions } from '#~';
+import type { ManaDirectiveOptions } from '#!';
 import { ManaExpressionDirective } from '#mana';
 
 export default class ManaSafeExpressionDirective extends ManaExpressionDirective {

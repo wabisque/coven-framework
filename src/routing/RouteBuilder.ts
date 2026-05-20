@@ -1,4 +1,4 @@
-import type { HttpMethod, MiddlewareAssignable, RouteAction } from '#~';
+import type { HttpMethod, MiddlewareAssignable, RouteAction } from '#!';
 import { Route } from '#routing';
 
 export default class RouteBuilder<TController extends new (...args: any[]) => any = any> {

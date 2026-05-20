@@ -1,4 +1,4 @@
-import type { ErrorTraceEntry } from '#~';
+import type { ErrorTraceEntry } from '#!';
 import { type ManaTemplate } from '#mana';
 import { generateTrace } from '#util';
 

@@ -1,4 +1,4 @@
-import type { ManaChunkContext, ManaDirectiveOptions, ManaSectionToken } from '#~';
+import type { ManaChunkContext, ManaDirectiveOptions, ManaSectionToken } from '#!';
 import { ManaChunkDirective, ManaParentDirective, ManaSyntaxError } from '#mana';
 import { splitCode } from '#internal/mana.js';
 import { type ManaTemplate } from '#mana';
