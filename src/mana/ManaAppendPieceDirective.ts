@@ -1,7 +1,7 @@
+import { FiniteAutomaton } from '@ighx/util';
 import type { ManaAppendToken, ManaDirectiveOptions, ManaPieceContext } from '#!';
 import { ManaPieceDirective, type ManaTemplate } from '#mana';
 import { splitCode } from '#internal/mana.js';
-import { FiniteAutomaton } from '#util';
 
 export default class ManaAppendPieceDirective extends ManaPieceDirective {
   constructor(options: ManaDirectiveOptions = {}) {

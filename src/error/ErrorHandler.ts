@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { STATUS_CODES } from 'node:http';
+import { generateTrace, toLines } from '@ighx/util';
 import type { ErrorRenderable } from '#!';
 import { type Application } from '#core';
 import { HttpError } from '#error';
 import { type Request } from '#request';
 import { GenericResponse, JsonResponse, Response, ViewResponse } from '#response';
-import { config, generateTrace, toLines } from '#util';
+import { config } from '#util';
 
 export default class ErrorHandler {
   private readonly app: Application;

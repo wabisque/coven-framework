@@ -1,5 +1,5 @@
-import type { FiniteAutomatonTransition, SarkicContext, SarkicToken } from '#!';
-import { FiniteAutomaton, sanitizeHttpPath } from '#util';
+import { FiniteAutomaton, type FiniteAutomatonTransition, sanitizeHttpPath } from '@ighx/util';
+import type { SarkicContext, SarkicToken } from '#!';
 
 export default class SarkicTokenizer {
   private static readonly BRACE_ENDS = {

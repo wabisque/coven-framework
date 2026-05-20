@@ -1,6 +1,6 @@
+import { FiniteAutomaton } from '@ighx/util';
 import type { ManaCodeSegment, ManaDirectiveOptions, ManaPieceContext, ManaPhraseToken, ManaTemplate } from '#!';
 import { ManaPieceDirective } from '#mana';
-import { FiniteAutomaton } from '#util';
 
 export default class ManaPhraseDirective extends ManaPieceDirective {
   constructor(tab: string, options: ManaDirectiveOptions = {}) {

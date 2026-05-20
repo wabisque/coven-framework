@@ -1,11 +1,6 @@
-/**
- * @
- * @import { ManaTemplate } from '#mana';
- * @import { FiniteAutomaton } from '#util';
- */
+import { type FiniteAutomaton } from '@ighx/util';
 import type { ManaDirectiveOptions, ManaParentToken, ManaPieceContext } from '#!';
 import { ManaPieceDirective, type ManaTemplate } from '#mana';
-import { type FiniteAutomaton } from '#util';
 
 export default class ManaParentDirective extends ManaPieceDirective {
   constructor(options: ManaDirectiveOptions = {}) {

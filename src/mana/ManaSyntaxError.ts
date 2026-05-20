@@ -1,6 +1,5 @@
-import type { ErrorTraceEntry } from '#!';
+import { type ErrorTraceEntry, generateTrace } from '@ighx/util';
 import { type ManaTemplate } from '#mana';
-import { generateTrace } from '#util';
 
 export default class ManaSyntaxError extends SyntaxError {
   get name(): string {

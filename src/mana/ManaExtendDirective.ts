@@ -1,4 +1,5 @@
-import type { FiniteAutomaton, ManaDirectiveOptions, ManaExtendToken, ManaPieceContext, ManaTemplate } from '#!';
+import { type FiniteAutomaton } from '@ighx/util';
+import type { ManaDirectiveOptions, ManaExtendToken, ManaPieceContext, ManaTemplate } from '#!';
 import { ManaPieceDirective, ManaSyntaxError } from '#mana';
 import { splitCode } from '#internal/mana.js';
 

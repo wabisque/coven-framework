@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
+import { toLines } from '@ighx/util';
 import type { ManaPosition } from '#!';
-import { toLines } from '#util';
 
 export function getLine(source: string, number: number): string {
   const lines = toLines(source);

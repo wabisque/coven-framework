@@ -1,6 +1,6 @@
-import type { FiniteAutomatonTransition, ManaChunkContext, ManaDirectiveOptions, ManaTokenizerOptions, ManaToken, ManaBlockToken } from '#!';
+import { FiniteAutomaton, type FiniteAutomatonTransition } from '@ighx/util';
+import type { ManaChunkContext, ManaDirectiveOptions, ManaTokenizerOptions, ManaToken, ManaBlockToken } from '#!';
 import { ManaDirective, ManaSyntaxError, type ManaTemplate } from '#mana';
-import { FiniteAutomaton } from '#util';
 
 export default abstract class ManaChunkDirective extends ManaDirective {
   private static readonly TRANSITIONS = {

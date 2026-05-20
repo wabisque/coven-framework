@@ -1,8 +1,8 @@
+import { type FiniteAutomaton } from '@ighx/util';
 import type { ManaChunkContext, ManaDirectiveOptions, ManaSectionToken } from '#!';
 import { ManaChunkDirective, ManaParentDirective, ManaSyntaxError } from '#mana';
 import { splitCode } from '#internal/mana.js';
 import { type ManaTemplate } from '#mana';
-import { type FiniteAutomaton } from '#util';
 
 export default class ManaSectionChunkDirective extends ManaChunkDirective {
   constructor(options: ManaDirectiveOptions = {}) {

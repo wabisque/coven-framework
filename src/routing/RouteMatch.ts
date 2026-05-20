@@ -1,11 +1,11 @@
-import type { HttpMethod, MiddlewareAction, PipelinePipe, PipelinePipeExecutableAction, PipelinePipeExecutableEntity } from '#!';
+import { Pipeline, type PipelinePipe, type PipelinePipeExecutableAction, type PipelinePipeExecutableEntity } from '@ighx/util';
+import type { HttpMethod, MiddlewareAction } from '#!';
 import { type Application } from '#core';
 import { ErrorHandler, NotFoundHttpError } from '#error';
 import { Middleware, MiddlewareHandler } from '#middleware';
 import { type Request } from '#request';
 import { GenericResponse, Response } from '#response';
 import { type Route } from '#routing';
-import { Pipeline } from '#util';
 
 export default class RouteMatch {
   readonly params: Record<string, string>;

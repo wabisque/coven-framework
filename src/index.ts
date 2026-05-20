@@ -1,16 +1,9 @@
 import type { IncomingHttpHeaders, OutgoingHttpHeaders, ServerResponse } from 'node:http';
+import type { PipelinePipeAction, PipelinePipeExecutableAction, PipelinePump } from '@ighx/util';
 import type { ManaChunkDirective, ManaDirective, ManaTemplate } from '#mana';
 import type { Middleware } from '#middleware';
 import type { Request } from '#request';
 import type { Response } from '#response';
-import type { Container } from '#util';
-
-export interface ContainerBinding<TContainer extends Container = any, TAbstract extends new (...args: any[]) => any = any> {
-  concrete: ContainerBindingFactory<TContainer, TAbstract> | TAbstract,
-  shared: boolean,
-}
-
-export type ContainerBindingFactory<TContainer extends Container = any, TAbstract extends new (...args: any[]) => any = any> = (container: TContainer, ...args: Partial<ConstructorParameters<TAbstract>>) => InstanceType<TAbstract>;
 
 export interface Dependable<TDependable extends new (...args: any[]) => any> {
   new: TDependable,
@@ -45,24 +38,6 @@ export interface EnvironmentVariableToken {
 }
 
 export type ErrorRenderable<TError extends Error = any> = (error: TError, request: Request) => Response | null;
-
-export interface ErrorTraceEntry {
-  source: ErrorTraceEntrySource,
-  function: string,
-  file: string,
-  line: number,
-  column: number,
-  span: number,
-  anonymous: boolean,
-  preview: boolean,
-}
-
-export interface ErrorTraceEntrySource {
-  index: number,
-  lines: string[],
-}
-
-export type FiniteAutomatonTransition<TContext extends Object = any, TInput = any> = (context: TContext, input: TInput | undefined, previousState: string | null) => string | null | undefined | void;
 
 export type HttpMethod = 'ACL' | 'BIND' | 'CHECKOUT' | 'CONNECT' | 'COPY' | 'DELETE' | 'GET' | 'HEAD' | 'LINK' | 'LOCK' | 'M-SEARCH' | 'MERGE' | 'MKACTIVITY' | 'MKCALENDAR' | 'MKCOL' | 'MOVE' | 'NOTIFY' | 'OPTIONS' | 'PATCH' | 'POST' | 'PROPFIND' | 'PROPPATCH' | 'PURGE' | 'PUT' | 'QUERY' | 'REBIND' | 'REPORT' | 'SEARCH' | 'SOURCE' | 'SUBSCRIBE' | 'TRACE' | 'UNBIND' | 'UNLINK' | 'UNLOCK' | 'UNSUBSCRIBE';
 
@@ -396,25 +371,7 @@ export type MiddlewareExecutableAbstract<TMiddleware extends Middleware = any> =
 
 export type MiddlewareExecutableAction = PipelinePipeExecutableAction<Request, Response, MiddlewareAction>;
 
-export type MiddlewareUsable<TMiddleware extends Middleware = any> = typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction
-
-export type PipelineAdvance<TOutput = any> = () => Promise<TOutput>;
-
-export type PipelinePipe<TInput = any, TOutput = any> = PipelinePipeAction<TInput, TOutput> | PipelinePipeEntity<TInput, TOutput> | PipelinePipeExecutable<TInput, TOutput>;
-
-export type PipelinePipeAction<TInput = any, TOutput = any> = ((input: TInput, next: PipelineAdvance<TOutput>, ...args: any[] | never) => TOutput) | ((input: TInput, next: PipelineAdvance<TOutput>, ...args: any[] | never) => Promise<TOutput>);
-
-export interface PipelinePipeEntity<TInput = any, TOutput = any> {
-  handle: PipelinePipeAction<TInput, TOutput>,
-}
-
-export type PipelinePipeExecutable<TInput = any, TOutput = any> = PipelinePipeExecutableAction<TInput, TOutput> | PipelinePipeExecutableEntity<TInput, TOutput>;
-
-export type PipelinePipeExecutableAction<TInput = any, TOutput = any, TAction extends PipelinePipeAction<TInput, TOutput> = PipelinePipeAction<TInput, TOutput>> = [pipe: TAction, ...args: Parameters<TAction> extends [any, any, ...infer IRest] ? IRest : never];
-
-export type PipelinePipeExecutableEntity<TInput = any, TOutput = any, TEntity extends PipelinePipeEntity<TInput, TOutput> = PipelinePipeEntity<TInput, TOutput>> = [pipe: TEntity, ...args: Parameters<TEntity['handle']> extends [any, any, ...infer IRest] ? IRest : never]
-
-export type PipelinePump<TInput = any, TOutput = any> = ((input: TInput) => TOutput) | ((input: TInput) => Promise<TOutput>);
+export type MiddlewareUsable<TMiddleware extends Middleware = any> = typeof Middleware | MiddlewareAction | MiddlewareExecutableAbstract<TMiddleware> | MiddlewareExecutableAction;
 
 export interface QiwiToken {
   source: string,
@@ -456,12 +413,6 @@ export interface RouteOptions {
   priority?: number,
   middleware?: MiddlewareAssignable[],
   name?: string | null,
-}
-
-export interface SanitizeHttpPathOptions {
-  trim?: boolean,
-  decode?: boolean,
-  absolute?: boolean,
 }
 
 export interface SarkicContext {

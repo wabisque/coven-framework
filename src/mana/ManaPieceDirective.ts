@@ -1,6 +1,6 @@
-import type { FiniteAutomatonTransition, ManaDirectiveOptions, ManaPieceContext, ManaToken } from '#!';
+import { FiniteAutomaton, type FiniteAutomatonTransition } from '@ighx/util';
+import type { ManaDirectiveOptions, ManaPieceContext, ManaToken } from '#!';
 import { ManaDirective, ManaSyntaxError, type ManaTemplate } from '#mana';
-import { FiniteAutomaton } from '#util';
 
 export default abstract class ManaPieceDirective extends ManaDirective {
   private static readonly TRANSITIONS = {

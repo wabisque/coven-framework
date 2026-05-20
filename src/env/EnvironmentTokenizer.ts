@@ -1,5 +1,5 @@
-import type { EnvironmentContext, EnvironmentToken, FiniteAutomatonTransition } from '#!';
-import { FiniteAutomaton } from '#util';
+import { FiniteAutomaton, type FiniteAutomatonTransition } from '@ighx/util';
+import type { EnvironmentContext, EnvironmentToken } from '#!';
 
 export default class EnviromentTokenizer {
   private static readonly BRACED_PATHS = {

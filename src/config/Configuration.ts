@@ -1,6 +1,6 @@
 import { lstatSync, readdirSync } from 'node:fs';
+import { DataBag } from '@ighx/util';
 import { type Application } from '#core';
-import { DataBag } from '#util';
 
 export default class Configuration {
   private readonly app: Application;

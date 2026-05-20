@@ -1,4 +1,4 @@
-import type { PipelineAdvance } from '#!';
+import { type PipelineAdvance } from '@ighx/util';
 import { Middleware } from '#middleware';
 import { type Request } from '#request';
 import { type Response } from '#response';

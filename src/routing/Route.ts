@@ -1,6 +1,6 @@
+import { sanitizeHttpPath } from '@ighx/util';
 import type { HttpMethod, MiddlewareAssignable, RouteAction, RouteOptions } from '#!';
-import { SarkicParser } from '#!/sarkic/index.js';
-import { sanitizeHttpPath } from '#util';
+import { SarkicParser } from '#sarkic';
 
 export default class Route<TController extends new (...args: any[]) => any = any> {
   readonly action: RouteAction<TController>;

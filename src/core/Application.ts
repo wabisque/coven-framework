@@ -1,9 +1,9 @@
 import { pathToFileURL } from 'node:url';
+import { Container } from '@ighx/util';
 import { setApp } from '#internal/app.js';
 import { type Provider } from '#provider';
 import { type Request } from '#request';
 import { type Response } from '#response';
-import { Container } from '#util';
 
 export default class Application extends Container {
   readonly basePath: string;

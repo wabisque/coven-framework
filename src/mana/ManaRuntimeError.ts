@@ -1,6 +1,6 @@
-import type { ErrorTraceEntry, ManaAssembly, ManaSourceMap } from '#!';
+import { type ErrorTraceEntry, generateTrace } from '@ighx/util';
+import type { ManaAssembly, ManaSourceMap } from '#!';
 import { type ManaTemplate } from '#mana';
-import { generateTrace } from '#util';
 
 export default class ManaRuntimeError extends Error {
   get name(): string {

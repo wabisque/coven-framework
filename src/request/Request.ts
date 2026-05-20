@@ -1,9 +1,9 @@
 import { type IncomingHttpHeaders } from 'node:http';
+import { DataBag, sanitizeHttpPath } from '@ighx/util';
 import type { HttpMethod, ServerMessage } from '#!';
 import { type Application } from '#core';
 import { type Response } from '#response';
 import { type RouteMatch } from '#routing';
-import { DataBag, sanitizeHttpPath } from '#util';
 
 export default class Request {
   readonly app: Application;
