@@ -1,0 +1,58 @@
+{
+  "name": "@hex-js/http",
+  "version": "0.1.0",
+  "description": "HTTP requests, responses, and serving for Hex applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "directory": "packages/http"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#http": "./build/http/index.js",
+    "#http/index": null,
+    "#http/*": "./build/http/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "hex",
+    "http",
+    "server"
+  ],
+  "author": "Innova GHX",
+  "license": "UNLICENSED",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "restricted"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/hex-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/http#readme",
+  "dependencies": {
+    "@hex-js/container": "0.1.0",
+    "@hex-js/foundation": "0.1.0"
+  },
+  "devDependencies": {
+    "@hex-js/testing": "0.0.0"
+  }
+}

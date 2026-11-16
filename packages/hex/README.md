@@ -2,7 +2,8 @@
 
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
-application; requests, routes, middleware, validation and the database come next.
+application, HTTP requests and responses, and a server; routes, middleware, validation and the database
+come next.
 
 ```sh
 npm install @hex-js/hex
@@ -56,3 +57,29 @@ app.make(Mailer); // a Mailer
 A service provider's `register()` only binds, since other providers may not have registered yet; its
 `boot()` runs once all have, in the order they were registered, and the app waits for it. `app.terminating()`
 asks for something to run when the app stops, and `app.terminate()` runs it all.
+
+## HTTP requests and responses
+
+Until routing is added, `serve()` takes the request handler directly. It boots the application before
+listening, gives each request its own container scope, and closes with the application:
+
+```ts
+import { Application, Response, serve } from "@hex-js/hex";
+
+const app = new Application();
+const server = await serve(app, {
+  port: 3000,
+  handler: request => Response.json({ path: request.path })
+});
+
+await server.close();
+```
+
+`Request` reads JSON and form-urlencoded bodies before the handler runs. `input()` is `unknown` until
+validated; `string()`, `integer()` and `boolean()` provide typed access, and repeated query or form keys
+are arrays. JSON is limited to 1 MB by default; `maxBodyBytes` changes the limit. Invalid JSON returns 400,
+oversized bodies 413, and unsupported non-empty body types 415. A handler can return a `Response`, JSON data,
+a string (`text/html`), or `null`/`undefined` (204). `HEAD` sends the response headers without a body.
+
+`serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
+`app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behavior is used.

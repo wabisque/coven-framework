@@ -12,4 +12,5 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   over another, keeping its own scoped values; `ContainerError` for what it can't make, a cycle named.
 - `@hex-js/foundation`: `Application`, a container filled by service providers (`ServiceProvider`'s
   `register()` and `boot()`), registered then booted in order, once; `terminating()` and `terminate()`.
-- `@hex-js/hex`, the package an app installs, with both.
+- `@hex-js/http`: `Request`, `Response`, `HttpKernel` and `serve()` for scoped HTTP handling over `node:http`.
+- `@hex-js/hex`, the package an app installs, with all four packages.
