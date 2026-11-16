@@ -4,7 +4,7 @@ _Last updated: 2026-11-16_
 
 How Hex's code is laid out today, piece by piece. Why each piece is the way it is lives in the [decision log](decisions.md); what's next is in the [roadmap](roadmap.md).
 
-Hex's earlier code was removed on 2026-06-07 and stays in the repository's history. What's here is the core's step 1: the container and the application (H1).
+Hex's earlier code was removed on 2026-06-07 and stays in the repository's history. What's here is the core's step 1: the container and the application (H1). Step 2, `@hex-js/http` (H2), is planned in the [decision log](decisions.md#h2--requests-and-responses), and is described here once it's built.
 
 ## The repository
 - **npm workspaces** (H0, as amended) — `packages/container`, `packages/foundation` and `packages/hex`, published under `@hex-js` at one version, and `testing/` (`@hex-js/testing`, never published), which gives the suites `check()`, as Mana's does. Each package has its own `package.json`, `src/`, `tests/` and composite `tsconfig.json`; the root's `tsconfig.json` references them all, and `tsc -b` builds each into its `build/`, after the packages it imports. `tsconfig.base.json` holds the options they share: strict, `noUncheckedIndexedAccess`, Node's module resolution and Node's types, no DOM.

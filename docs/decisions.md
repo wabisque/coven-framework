@@ -35,6 +35,40 @@ Mana was published (its N1–N9, 2026-11-15), and Wesley's order put a real back
 *Decided 2026-11-15, with Wesley:* Hex's own `Request` and `Response`, over `node:http`'s `IncomingMessage` and `ServerResponse`, with Laravel's conveniences — `input()`, `query()`, `route()` for parameters, `cookie()`, `header()`, `user()` — and a handler returning a response or a value (an object or array becoming JSON).
 *Weighed:* the app as `handle(Request) => Promise<Response>` over the web-standard objects Node 22 has, with a thin adapter onto `node:http` — tests could call it with no socket. As decided, tests run the app on a port (H8).
 
+**Step 2's plan, 2026-11-16, with Wesley, who builds it.** Each choice is proposed, the first option recommended; it's settled as it's built, and recorded here as built.
+- **The package:** `@hex-js/http`, a workspace depending on `container` and `foundation`, re-exported by `hex`. Routing (step 3) goes there too, or in a `routing` package of its own.
+- **The body, read before the handler:** the kernel awaits `request.load()`, so `input()` stays synchronous, as Laravel's. *Weighed:* reading it when asked, `await request.json()`, as the Fetch API does, which every handler would await.
+- **Input, typed as `unknown`:** `input(key)` gives `unknown`, as there are no casts; typed getters as Laravel has them — `string(key)`, `integer(key)`, `boolean(key)`, `has(key)` — and validation (H7) types the rest.
+- **Query strings, flat:** a key given twice is an array (`?tag=a&tag=b`). PHP's nesting (`a[b]=1`) waits until something needs it; Ledger's front end sends JSON bodies.
+- **What a handler gives back:** a `Response` as it is; an object or array as JSON, 200; a string as `text/html`, 200; `null` or `undefined` as 204, no content.
+- **Limits:** a body is 1 MB at most unless the kernel's options say otherwise; more is 413. JSON that doesn't parse is 400.
+- **Serving:** `const server = await serve(app, { port })` gives `{ port, close() }`; port 0 picks a free one, as H8's tests need. `close()` is registered with `app.terminating()`.
+- **Layout:** `src/http/Request.ts` (over `IncomingMessage`), `Response.ts` (status, headers and body; `send(outgoing)`), `HttpKernel.ts`, and `index.ts` for the types (`RequestHandler`, `ServeOptions`); `src/internal/http.ts` for `readBody()`, `parseCookies()`, `dataGet()` (dot keys) and `toResponse()`; `src/utilities/http.ts` for `serve()`.
+- **A request, through the kernel:** `const scope = app.scope()`; `const request = new Request(incoming)`, then `await request.load()`; `scope.instance(Request, request)`; `const result = await handler(request, scope)`, the router taking the handler's place in step 3; then `toResponse(result).send(outgoing)`. Anything thrown is a plain 500 in JSON for now, from one method, `renderError()`, which step 5's exception handler replaces.
+- **`Request`:** `method`, `path`, `url` (a `URL`); `header(name)`, `headers()`; `query(key?, fallback?)`; `input(key?, fallback?)` — the body over the query, as Laravel's, with dot keys (`input("lines.0.amount")`); `all()`, `only(...keys)`; `cookie(name)`; `route(name)`, a route's parameters, set by the router through an internal setter in step 3; `ip()`; `expectsJson()`, from `Accept`.
+- **`Response`:** `new Response(body, { status, headers })`, `.status()` and `.header()` to chain; `Response.json(data, status?)`, `Response.noContent()`, `Response.redirect(url, status = 302)`.
+- **To watch for:**
+  - `incoming.url` is only the path and query: the URL is made against a fixed base, `new URL(incoming.url ?? "/", "http://localhost")`, never `Host`.
+  - Header names arrive lowercased, and a value can be a `string[]` (`set-cookie`): `header()` says which it gives.
+  - `JSON.parse` gives `any`, which is assigned to `unknown`, not cast. Input is kept in objects made by `Object.create(null)`, or `__proto__` refused, so a body can't reach a prototype.
+  - Bytes are counted as chunks arrive, and reading stops at the limit; the body isn't buffered whole first.
+  - JSON's content type with an empty body is `{}`, not 400.
+  - `HEAD` gets the headers and `Content-Length`, no body.
+  - `Content-Length` and a charset are always set (`application/json; charset=utf-8`).
+  - Stopping is graceful: `server.close()`, then `server.closeIdleConnections()`.
+- **Its suites:** the server on port 0, asked with `fetch`:
+  - a JSON body, a form's, a repeated query key, input by dot keys;
+  - JSON that doesn't parse (400), a body too large (413);
+  - each kind of value a handler gives back, and `HEAD` with no body;
+  - headers whatever their case, and cookies;
+  - a scoped binding the same throughout one request and different between two at once;
+  - a thrown error as a 500 that doesn't say what it was;
+  - `close()` stopping the server;
+  - `tests/types.ts`: `input()` is `unknown`, `string()` a `string`.
+
+  On Node 22, 24 and 26.
+- **Afterwards:** what was settled recorded here as built; the roadmap's milestone, its Next moved to step 3; the architecture's section for `http`.
+
 ### H3 — Routes
 *Decided 2026-11-15, with Wesley:* a `Route` facade, as Laravel's `Route::get()` and the earlier Hex's: `Route.get("/invoices/{invoice}", [InvoiceController, "show"]).name("invoices.show").middleware("auth")`, groups (prefix, middleware, name, `where`), and the `{param}` and `{param?}` syntax Mana's router has. A handler is a function, or a controller class and the name of one of its methods, checked by TypeScript. A facade needs the app held at module level, as Laravel's `Facade::setFacadeApplication()` does; tests point it at a fresh app.
 *Weighed:* a router instance handed to the routes file (`export default (router) => …`), with no module-level state.

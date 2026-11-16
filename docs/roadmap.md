@@ -30,7 +30,7 @@ IDs stay fixed: **H** Hex.
 ## Where things stand
 
 ### Next
-Hex's core, step 2 of 8: requests and responses over `node:http` (H2), each request in a container scope of its own. The steps — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the exception handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request. Then the database, then sessions and auth, then Ledger's API module by module.
+Hex's core, step 2 of 8, which Wesley builds: requests and responses over `node:http` (H2), in `@hex-js/http`, each request in a container scope of its own — the body read before the handler, input as `unknown` with typed getters, a handler's value turned into a response, `serve(app, { port })`; the plan, its choices and its checks are in the [log](decisions.md#h2--requests-and-responses). The steps — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the exception handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request. Then the database, then sessions and auth, then Ledger's API module by module.
 
 ### Milestones
 Newest first.
@@ -56,7 +56,7 @@ Everything Ledger's API needs to answer one request end to end, before the datab
 | ID | Problem | Status | Decision |
 |---|---|---|---|
 | H1 | How do Hex's parts find each other — the database, the mailer, the config, a controller's dependencies? | Decided 2026-11-15; built 2026-11-16 | A typed service container with service providers (register, then boot), keyed by a class or a typed key, so `app.make(Mailer)` is typed without a cast; dependencies written out in factories; `make()` synchronous, and scopes (`scoped()`, `app.scope()`) for what's made once per request. [log](decisions.md#h1--the-container) |
-| H2 | What are a request and a response? | Decided 2026-11-15 | Hex's own `Request` and `Response` over `node:http`, with Laravel's conveniences. [log](decisions.md#h2--requests-and-responses) |
+| H2 | What are a request and a response? | Decided 2026-11-15; step 2 planned 2026-11-16 | Hex's own `Request` and `Response` over `node:http`, with Laravel's conveniences. [log](decisions.md#h2--requests-and-responses) |
 | H3 | How are routes declared? | Decided 2026-11-15 | A `Route` facade, as Laravel's: `Route.get("/invoices/{invoice}", [InvoiceController, "show"]).name("invoices.show")`, groups, `where`. [log](decisions.md#h3--routes) |
 | H4 | How does middleware work? | Decided 2026-11-15 | Laravel's onion: `handle(request, next)`; global, grouped and per route by alias with parameters; terminable. [log](decisions.md#h4--middleware) |
 | H5 | How do errors become responses? | Decided 2026-11-15 | An exception handler: HTTP exceptions, validation (422, `{ message, errors }`), not found, and 500s with details only in debug; apps report and render their own. [log](decisions.md#h5--errors) |
