@@ -1,5 +1,7 @@
 node_modules
 .DS_Store
+build/
+*.tsbuildinfo
 .old
-/build
-/tests/mana/cache/*.js
+graphify-out/
+*.tgz

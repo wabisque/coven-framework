@@ -1,0 +1,18 @@
+// @hex-js/foundation: built by `tsc -b` (from the repository's root, or here), after the container.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "./build",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "./tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "./src/**/*"
+  ],
+  "references": [
+    {
+      "path": "../container"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "@hex-js/foundation",
+  "version": "0.1.0",
+  "description": "Hex's application and service providers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "directory": "packages/foundation"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#foundation": "./build/foundation/index.js",
+    "#foundation/index": null,
+    "#foundation/*": "./build/foundation/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "hex",
+    "application",
+    "service providers"
+  ],
+  "author": "Innova GHX",
+  "license": "UNLICENSED",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "restricted"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/hex-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/foundation#readme",
+  "dependencies": {
+    "@hex-js/container": "0.1.0"
+  },
+  "devDependencies": {
+    "@hex-js/testing": "0.0.0"
+  }
+}

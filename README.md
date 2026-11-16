@@ -1,7 +1,40 @@
-# INNOVAGHX — Hex Framework
+# Hex
 
-## Notes — 2026-03-14
+Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel:
+a service container filled by service providers, and, as it's built, requests and responses, routes,
+middleware, validation and a database layer. This repository holds its packages and its documents.
+Ledger's API, `hex-project`, is its test bed.
 
-- [ ] Let's create an HTML entity subpackage for the framework and call it `scape`.
-- [ ] Work on error presentation and debugging tools for the framework.
-  - [ ] Decouple error error catching from the application class.
+**Using Hex?** Start with [`@hex-js/hex`](packages/hex/README.md), the package an app installs.
+
+## The packages
+
+Each is in `packages/`, published under `@hex-js`, and all of them are released together, at one version.
+
+| Package | What it holds | Depends on |
+| --- | --- | --- |
+| [`hex`](packages/hex) | All of Hex for an app: the packages below | all of them |
+| [`foundation`](packages/foundation) | The application and service providers | container |
+| [`container`](packages/container) | The service container | — |
+
+`testing/` (`@hex-js/testing`) holds the helpers the suites share, and is never published.
+
+## Working on Hex
+
+```sh
+npm install
+npm test
+```
+
+`npm test` builds every package, type-checks each package's `tests/types.ts`, then runs every package's
+suites with Node's test runner. `npm run build` only builds: each package's TypeScript into its `build/`
+with `tsc -b`, in the order they depend on each other. `npm run dev` rebuilds as files change. Hex runs on
+Node 22 or later; its suites are run on 22, 24 and 26.
+
+- A package's `src/` has a folder per area (`container`, `foundation`…), its helpers in `internal/`, and
+  what it exports besides its classes in `utilities/`. Its files import each other by the package's own
+  aliases (`#container`, `#internal/…`), and other packages by name.
+- TypeScript without casts, `as const` or `!`; options objects; a class file has only its class, as its
+  default export; plain-English comments. The same rules as Mana's.
+- `docs/roadmap.md`, `docs/decisions.md` and `docs/architecture.md` are for building Hex: what's planned,
+  what was decided and why, and how the code fits together.

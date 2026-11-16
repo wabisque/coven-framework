@@ -1,0 +1,58 @@
+{
+  "name": "@hex-js/container",
+  "version": "0.1.0",
+  "description": "Hex's service container",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "directory": "packages/container"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#container": "./build/container/index.js",
+    "#container/index": null,
+    "#container/*": "./build/container/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/*": {
+      "types": "./build/internal/*.d.ts",
+      "default": "./build/internal/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "hex",
+    "container",
+    "dependency injection"
+  ],
+  "author": "Innova GHX",
+  "license": "UNLICENSED",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "restricted"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/hex-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/container#readme",
+  "devDependencies": {
+    "@hex-js/testing": "0.0.0"
+  }
+}

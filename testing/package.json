@@ -1,0 +1,10 @@
+{
+  "name": "@hex-js/testing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The helpers Hex's own suites share. Never published.",
+  "type": "module",
+  "exports": {
+    "./check": "./check.mjs"
+  }
+}
