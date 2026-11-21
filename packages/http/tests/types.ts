@@ -1,7 +1,8 @@
 // What TypeScript makes of the HTTP API (H2): input stays unknown; typed getters and handlers are usable.
 import { Container } from "@hex-js/container";
 import { Application } from "@hex-js/foundation";
-import { Request, Response, type RequestHandler, serve } from "@hex-js/http";
+import type { HttpServer, RequestHandler } from "@hex-js/http";
+import { HttpException, Request, Response, serve } from "@hex-js/http";
 
 declare const request: Request;
 declare const app: Application;
@@ -23,9 +24,13 @@ export const handler: RequestHandler = async (current, scope) => {
     container: scoped instanceof Container
   });
 };
-export const serving = serve(app, { handler, port: 0 });
+export const serving: Promise<HttpServer> = serve(app, { handler, port: 0 });
+export const missing: HttpException = new HttpException(404);
+export const status: number = missing.status;
 
 // @ts-expect-error Request input is unknown until it is validated.
 export const notAString: string = request.input("amount");
 // @ts-expect-error Integer getters take a field name.
 request.integer(5);
+// @ts-expect-error Setting route parameters is the router's, not a request's.
+request.setRouteParameters({ invoice: "1" });

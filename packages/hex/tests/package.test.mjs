@@ -9,7 +9,7 @@ const foundation = await import("@hex-js/foundation");
 const http = await import("@hex-js/http");
 
 const names = Object.keys(hex).sort();
-check("its exports: every package's", names.join() == "Application,Container,ContainerError,HttpKernel,Request,Response,ServiceProvider,bindingKey,serve", names.join());
+check("its exports: every package's", names.join() == "Application,Container,ContainerError,HttpException,HttpKernel,Request,Response,ServiceProvider,bindingKey,serve", names.join());
 check("…the same values, not copies", hex.Container === container.Container && hex.Application === foundation.Application && hex.Request === http.Request);
 
 // The packages are released together, at one version, each depending on the others at it.

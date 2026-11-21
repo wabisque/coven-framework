@@ -1,6 +1,6 @@
 # Hex — Architecture
 
-_Last updated: 2026-11-16_
+_Last updated: 2026-11-21_
 
 How Hex's code is laid out today, piece by piece. Why each piece is the way it is lives in the [decision log](decisions.md); what's next is in the [roadmap](roadmap.md).
 
@@ -21,10 +21,11 @@ Hex's earlier code was removed on 2026-06-07 and stays in the repository's histo
 - **`ServiceProvider`** (`src/foundation/ServiceProvider.ts`) — abstract, holding the app as `this.app`; `register()` and `boot()` do nothing unless overridden.
 
 ## HTTP (`@hex-js/http`, H2)
-- **`Request`** (`src/http/Request.ts`) — wraps `IncomingMessage`; exposes method, path, URL, headers, query, cookies, route parameters, IP, JSON preference, and body input. The kernel loads JSON and form-urlencoded bodies before the handler; request input and query access stay synchronous. Input objects have null prototypes and ignore `__proto__`.
-- **`Response`** (`src/http/Response.ts`) — wraps a string, bytes or no body with a status and headers. It calculates content length by default, adds UTF-8 charset to text and JSON content types, and suppresses bodies for `HEAD` and no-body statuses. `json()`, `noContent()` and `redirect()` are convenience constructors.
-- **`HttpKernel`** — opens a container scope per request, loads its body with a bounded reader, binds `Request` into the scope, runs the configured handler, converts its result to a response, and renders body errors or an opaque 500 as JSON. The handler is passed to `serve()` until routing replaces it in H3.
-- **`serve()`** (`src/utilities/http.ts`) — awaits application boot, listens on `node:http`, returns the actual port and an idempotent `close()`, and registers closing with `app.terminate()`.
+- **`Request`** (`src/http/Request.ts`) — over `IncomingMessage`: method, path, a `URL` made against a fixed origin, headers, the query (flat, a repeated key an array), cookies, route parameters, IP, whether JSON is wanted. `load()` reads the body once, through `readBody()` (`src/internal/http.ts`), which refuses one over the limit by its Content-Length or as it arrives; JSON goes through `safeValue()` (no prototypes, no `__proto__`, frozen, at most 256 deep), a form through the query's own parsing. The query with the body over it is made once and frozen; `input()` and the typed getters read it by dot paths (`dataGet()`), and `only()` nests what it picks (`dataSet()`). Route parameters live in a `WeakMap` in `internal/http.ts`, which `setRouteParameters()` fills for the router.
+- **`Response`** (`src/http/Response.ts`) — a status, headers in a map by lowercased name, and a body (text, bytes or none). `send()` works out Content-Length, leaves the body out for 1xx, 204, 304 and `HEAD`; `json()`, `noContent()` and `redirect()` make the common ones.
+- **`HttpException`** (`src/http/HttpException.ts`) — an error that's a response: status, message (the status's own text unless given), headers.
+- **`HttpKernel`** (`src/http/HttpKernel.ts`) — per request: a container scope, the `Request` loaded and bound in it, the handler, `toResponse()` on what it gives back, then `send()`. `renderError()` answers an `HttpException` as itself and anything else, reported first (`report`, the console unless said), as an opaque 500; a response that can't be sent is a 500 too. H5 takes `renderError()` over; H3's router takes the handler's place.
+- **`serve()`** (`src/utilities/http.ts`) — validates the port, makes the kernel, awaits `app.boot()`, listens on `node:http`, and gives back an `HttpServer`: the port it listens on, and an idempotent `close()` (`server.close()`, then `closeIdleConnections()`), registered with `app.terminating()`.
 
 ## The package an app installs (`@hex-js/hex`)
 `src/index.ts` exports everything `@hex-js/container`, `@hex-js/foundation` and `@hex-js/http` do. Its suite checks the exports, and that every package is at one version, depending on the others at it, on Node 22 or later.

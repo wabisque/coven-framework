@@ -1,12 +1,9 @@
-import type { OutgoingHttpHeaders, ServerResponse } from "node:http";
+import type { ServerResponse } from "node:http";
+import type { HeaderValue, ResponseOptions } from "#http";
 
-type HeaderValue = string | number | readonly string[];
-
-export interface ResponseOptions {
-  headers?: OutgoingHttpHeaders;
-  status?: number;
-}
-
+// A response (H2): a status, headers and a body — text, bytes or none. A text body is HTML unless its headers
+// say otherwise, bytes are `application/octet-stream`, and text and JSON types get `charset=utf-8`.
+// Content-Length is worked out as it's sent.
 export default class Response {
   private readonly values = new Map<string, HeaderValue>();
   private statusCode: number;
@@ -27,6 +24,7 @@ export default class Response {
     this.addCharset();
   }
 
+  // The status, or, given one, sets it (200 to 599) and gives the response back, to chain.
   status(): number;
   status(status: number): this;
   status(status?: number): number | this {
@@ -39,6 +37,7 @@ export default class Response {
     return this;
   }
 
+  // A header, whatever the case of its name, or, given a value, sets it and gives the response back.
   header(name: string): HeaderValue | undefined;
   header(name: string, value: HeaderValue): this;
   header(name: string, value?: HeaderValue): HeaderValue | undefined | this {
@@ -55,6 +54,8 @@ export default class Response {
     return this;
   }
 
+  // Writes the response to node:http's. A 1xx, 204 or 304 has no body and no Content-Length; a HEAD request
+  // gets the Content-Length its GET would, and no body.
   send(outgoing: ServerResponse, requestMethod?: string): void {
     const content = this.body === null
       ? Buffer.alloc(0)
@@ -74,6 +75,7 @@ export default class Response {
     outgoing.end(requestMethod?.toUpperCase() == "HEAD" || noBody ? undefined : content);
   }
 
+  // A value as JSON; one JSON can't write (a function, undefined) is a TypeError.
   static json(value: unknown, status = 200): Response {
     const body = JSON.stringify(value);
 
@@ -86,14 +88,17 @@ export default class Response {
     });
   }
 
+  // 204, with no body.
   static noContent(): Response {
     return new Response(null, { status: 204 });
   }
 
+  // A redirect to `url`; a URL with a line break in it is refused by node:http when it's sent.
   static redirect(url: string, status = 302): Response {
     return new Response("", { status, headers: { location: url } });
   }
 
+  // Adds `charset=utf-8` to a text or JSON Content-Type without one.
   private addCharset(): void {
     const contentType = this.values.get("content-type");
 
@@ -107,6 +112,7 @@ export default class Response {
   }
 }
 
+// A status a handler can answer with: 200 to 599 (1xx are node:http's own).
 function validateStatus(status: number): void {
   if(!Number.isInteger(status) || status < 200 || status > 599)
     throw new RangeError("status must be an integer between 200 and 599.");

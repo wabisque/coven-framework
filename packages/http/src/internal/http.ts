@@ -1,88 +1,98 @@
 import type { IncomingMessage } from "node:http";
-import HttpError from "#http/HttpError";
+import HttpException from "#http/HttpException";
+import type Request from "#http/Request";
 import Response from "#http/Response";
 
-export async function readBody(incoming: IncomingMessage, limit: number): Promise<Buffer> {
+// A JSON body nested deeper than this is refused (400), so reading it can't overflow the stack.
+const MAX_DEPTH = 256;
+
+// A request's route parameters, which the router sets (H3) and Request.route() reads. They're kept here, not
+// on the request, so setting them isn't part of Request's API.
+const ROUTE_PARAMETERS = new WeakMap<Request, Readonly<Record<string, string>>>();
+
+export function routeParameters(request: Request): Readonly<Record<string, string>> {
+  return ROUTE_PARAMETERS.get(request) ?? {};
+}
+
+export function setRouteParameters(request: Request, parameters: Readonly<Record<string, string>>) {
+  const values = nullObject<string>();
+
+  for(const [key, value] of Object.entries(parameters))
+    if(key != "__proto__")
+      values[key] = value;
+
+  ROUTE_PARAMETERS.set(request, Object.freeze(values));
+}
+
+// An object with no prototype: a key from a request ("constructor", "toString") is only ever its own.
+export function nullObject<TValue = unknown>(): Record<string, TValue> {
+  return Object.create(null);
+}
+
+// Reads a request's body, up to `limit` bytes. A body its Content-Length says is too large is refused before
+// a byte is read, and one that grows past the limit as it arrives is refused there; either way the rest
+// isn't read, and the 413 closes the connection.
+export function readBody(incoming: IncomingMessage, limit: number): Promise<Buffer> {
+  const declared = Number(incoming.headers["content-length"]);
+
+  if(Number.isFinite(declared) && declared > limit)
+    return Promise.reject(tooLarge());
+
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
-    let settled = false;
-    let tooLarge = false;
 
-    const cleanup = () => {
+    const settle = (error: Error | null) => {
       incoming.removeListener("data", onData);
       incoming.removeListener("end", onEnd);
       incoming.removeListener("error", onError);
-      incoming.removeListener("aborted", onAborted);
-    };
+      incoming.removeListener("close", onClose);
 
-    const onData = (chunk: Buffer | string) => {
-      if(tooLarge)
-        return;
-
-      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-
-      if(size + bytes.length > limit) {
-        tooLarge = true;
+      if(error) {
         chunks.length = 0;
-        incoming.removeListener("data", onData);
-        settled = true;
-        reject(new HttpError(413, "Payload Too Large"));
-        incoming.resume();
-        return;
-      }
-
-      size += bytes.length;
-      chunks.push(bytes);
-    };
-
-    const onEnd = () => {
-      cleanup();
-
-      if(!settled) {
-        settled = true;
+        incoming.pause();
+        reject(error);
+      } else {
         resolve(Buffer.concat(chunks, size));
       }
     };
+    const onData = (chunk: Buffer) => {
+      size += chunk.length;
 
-    const onError = (error: Error) => {
-      cleanup();
-
-      if(!settled) {
-        settled = true;
-        reject(error);
-      }
+      if(size > limit)
+        settle(tooLarge());
+      else
+        chunks.push(chunk);
     };
-
-    const onAborted = () => {
-      cleanup();
-
-      if(!settled) {
-        settled = true;
-        reject(new Error("The request body was aborted."));
-      }
+    const onEnd = () => settle(null);
+    const onError = (error: Error) => settle(error);
+    // Closed before it ended: the client went away mid-body, and there's no one to answer or to report.
+    const onClose = () => {
+      if(!incoming.complete)
+        settle(new HttpException(400, "Bad Request"));
     };
 
     incoming.on("data", onData);
     incoming.once("end", onEnd);
     incoming.once("error", onError);
-    incoming.once("aborted", onAborted);
+    incoming.once("close", onClose);
   });
 }
 
-export function parseCookies(header: string | string[] | undefined): Record<string, string> {
-  const cookies: Record<string, string> = Object.create(null);
-  const value = Array.isArray(header) ? header.join("; ") : header;
+function tooLarge() {
+  return new HttpException(413, "Payload Too Large", { headers: { connection: "close" } });
+}
 
-  for(const part of value?.split(";") ?? []) {
+// The cookies a Cookie header gives, each decoded; the first of a name wins, as browsers send the most
+// specific first.
+export function parseCookies(header: string | undefined): Readonly<Record<string, string>> {
+  const cookies = nullObject<string>();
+
+  for(const part of header?.split(";") ?? []) {
     const separator = part.indexOf("=");
-
-    if(separator < 1)
-      continue;
-
     const name = part.slice(0, separator).trim();
 
-    if(!name || name == "__proto__" || Object.hasOwn(cookies, name))
+    if(separator < 1 || !name || name == "__proto__" || Object.hasOwn(cookies, name))
       continue;
 
     const raw = part.slice(separator + 1).trim();
@@ -90,21 +100,22 @@ export function parseCookies(header: string | string[] | undefined): Record<stri
     try {
       cookies[name] = decodeURIComponent(raw);
     } catch(error) {
-      if(error instanceof URIError)
-        cookies[name] = raw;
-      else
+      if(!(error instanceof URIError))
         throw error;
+
+      cookies[name] = raw;
     }
   }
 
   return cookies;
 }
 
+// What a dot path ("lines.0.amount") reaches in input: own keys only, so nothing on a prototype.
 export function dataGet(data: unknown, path: string): unknown {
   let value = data;
 
   for(const key of path.split(".")) {
-    if(key == "__proto__" || typeof value != "object" || value === null || !Object.hasOwn(value, key))
+    if(typeof value != "object" || value === null || !Object.hasOwn(value, key))
       return undefined;
 
     value = Reflect.get(value, key);
@@ -113,28 +124,68 @@ export function dataGet(data: unknown, path: string): unknown {
   return value;
 }
 
-export function safeValue(value: unknown): unknown {
+// Sets what a dot path reaches in `target`, making what's on the way: an array where the next key is an
+// index, an object otherwise. For only(), which gives input nested as it was, as Laravel's does.
+export function dataSet(target: Record<string, unknown>, path: string, value: unknown) {
+  const keys = path.split(".");
+  let current: object = target;
+
+  if(keys.includes("__proto__"))
+    return;
+
+  keys.forEach((key, index) => {
+    const next = keys[index + 1];
+
+    if(next === undefined) {
+      Reflect.set(current, key, value);
+      return;
+    }
+
+    const existing: unknown = Reflect.get(current, key);
+
+    if(typeof existing == "object" && existing !== null) {
+      current = existing;
+      return;
+    }
+
+    const made = /^\d+$/.test(next) ? [] : nullObject();
+
+    Reflect.set(current, key, made);
+    current = made;
+  });
+}
+
+// Parsed JSON made safe to hand out: objects without prototypes and without `__proto__` keys, and everything
+// frozen, so a handler reading input can't change it for the next.
+export function safeValue(value: unknown, depth = 0): unknown {
+  if(depth > MAX_DEPTH)
+    throw new HttpException(400, "Bad Request");
+
   if(Array.isArray(value))
-    return value.map(safeValue);
+    return Object.freeze(value.map(item => safeValue(item, depth + 1)));
 
   if(typeof value != "object" || value === null)
     return value;
 
-  const safe: Record<string, unknown> = Object.create(null);
+  const safe = nullObject();
 
   for(const [key, nested] of Object.entries(value))
     if(key != "__proto__")
-      safe[key] = safeValue(nested);
+      safe[key] = safeValue(nested, depth + 1);
 
-  return safe;
+  return Object.freeze(safe);
 }
 
+// What a handler gave back, as a response (H2): a Response as it is; bytes as themselves; a string as HTML;
+// null or undefined as 204; anything else as JSON.
 export function toResponse(value: unknown): Response {
   if(value instanceof Response)
     return value;
+
   if(value === null || value === undefined)
     return Response.noContent();
-  if(typeof value == "string")
+
+  if(typeof value == "string" || value instanceof Uint8Array)
     return new Response(value);
 
   return Response.json(value);

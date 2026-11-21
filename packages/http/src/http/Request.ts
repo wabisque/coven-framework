@@ -1,40 +1,36 @@
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
-import HttpError from "#http/HttpError";
-import { dataGet, parseCookies, readBody, safeValue } from "#internal/http";
+import type { QueryValue } from "#http";
+import HttpException from "#http/HttpException";
+import { dataGet, dataSet, nullObject, parseCookies, readBody, routeParameters, safeValue } from "#internal/http";
 
-type QueryValue = string | string[];
+// What boolean() reads as true and as false, in any case.
+const TRUE_TEXT = ["1", "true", "on", "yes"];
+const FALSE_TEXT = ["0", "false", "off", "no"];
 
-const emptyData = (): Record<string, unknown> => Object.create(null);
-
+// A request (H2), over node:http's IncomingMessage, with Laravel's conveniences. Its body is read before the
+// handler runs (load(), which the kernel awaits), so reading input is synchronous. Input is `unknown`: the
+// typed getters (string(), integer(), boolean()) read what they can, and validation (H7) types the rest.
 export default class Request {
-  readonly method;
-  readonly path;
-  readonly url;
-  private readonly incoming;
-  private readonly queryValues: Record<string, QueryValue> = Object.create(null);
-  private bodyValues: Record<string, unknown> = emptyData();
-  private routeValues: Record<string, string> = Object.create(null);
-  private loaded = false;
+  readonly method: string;
+  readonly path: string;
+  readonly url: URL;
+  private readonly incoming: IncomingMessage;
+  private readonly queryValues: Readonly<Record<string, QueryValue>>;
+  // The query with the body over it, made once the body is read: what input() and all() read.
+  private values: Readonly<Record<string, unknown>>;
   private loading: Promise<void> | null = null;
 
   constructor(incoming: IncomingMessage) {
     this.incoming = incoming;
     this.method = incoming.method ?? "GET";
+    // The URL against a fixed origin: `incoming.url` is only the path and query, and Host is the client's say.
     this.url = new URL(incoming.url ?? "/", "http://localhost");
     this.path = this.url.pathname;
-
-    for(const [key, value] of this.url.searchParams) {
-      const current = this.queryValues[key];
-
-      if(current === undefined)
-        this.queryValues[key] = value;
-      else if(typeof current == "string")
-        this.queryValues[key] = [current, value];
-      else
-        current.push(value);
-    }
+    this.queryValues = Object.freeze(gather(this.url.searchParams));
+    this.values = this.queryValues;
   }
 
+  // A header, whatever the case of its name; a header sent more than once (set-cookie) is an array.
   header(name: string): string | string[] | undefined {
     return this.incoming.headers[name.toLowerCase()];
   }
@@ -43,6 +39,7 @@ export default class Request {
     return this.incoming.headers;
   }
 
+  // The query string's values, flat: a key given more than once is an array (`?tag=a&tag=b`).
   query(): Readonly<Record<string, QueryValue>>;
   query(key: string): QueryValue | undefined;
   query<TFallback>(key: string, fallback: TFallback): QueryValue | TFallback;
@@ -53,199 +50,171 @@ export default class Request {
     return this.queryValues[key] ?? fallback;
   }
 
-  input(): Record<string, unknown>;
+  // Input — the body over the query, as Laravel's — by a dot path (`input("lines.0.amount")`), or all of it.
+  input(): Readonly<Record<string, unknown>>;
   input(key: string): unknown;
-  input<TFallback>(key: string, fallback: TFallback): unknown | TFallback;
+  input(key: string, fallback: unknown): unknown;
   input(key?: string, fallback?: unknown): unknown {
-    const values = this.all();
-
     if(key === undefined)
-      return values;
+      return this.values;
 
-    const value = dataGet(values, key);
+    const value = dataGet(this.values, key);
 
     return value === undefined ? fallback : value;
   }
 
+  // All the input, as a new object (its nested values are frozen).
   all(): Record<string, unknown> {
-    const values = emptyData();
-
-    for(const [key, value] of Object.entries(this.queryValues))
-      values[key] = value;
-
-    for(const [key, value] of Object.entries(this.bodyValues))
-      values[key] = value;
-
-    return values;
+    return Object.assign(nullObject(), this.values);
   }
 
+  // The input at those dot paths, nested as it was: `only("lines.0.amount")` is `{ lines: [{ amount }] }`.
   only(...keys: string[]): Record<string, unknown> {
-    const values = this.all();
-    const selected = emptyData();
+    const selected = nullObject();
 
     for(const key of keys) {
-      const value = dataGet(values, key);
+      const value = dataGet(this.values, key);
 
       if(value !== undefined)
-        selected[key] = value;
+        dataSet(selected, key, value);
     }
 
     return selected;
   }
 
+  // Input as a string: a string, or a number or boolean written as one; the fallback otherwise.
   string(key: string, fallback = ""): string {
     const value = this.input(key);
 
     if(typeof value == "string")
       return value;
+
     if(typeof value == "number" || typeof value == "boolean")
       return String(value);
 
     return fallback;
   }
 
+  // Input as a whole number: a safe integer, or a string of digits that makes one; the fallback otherwise.
   integer(key: string, fallback = 0): number {
     const value = this.input(key);
+    const number = typeof value == "string" && /^[-+]?\d+$/.test(value.trim()) ? Number(value) : value;
 
-    if(typeof value == "number")
-      return Number.isSafeInteger(value) ? value : fallback;
-    if(typeof value == "string" && /^[-+]?\d+$/.test(value.trim())) {
-      const parsed = Number(value);
-
-      return Number.isSafeInteger(parsed) ? parsed : fallback;
-    }
-
-    return fallback;
+    return typeof number == "number" && Number.isSafeInteger(number) ? number : fallback;
   }
 
+  // Input as a boolean, as a form sends one: true, 1, "1", "true", "on", "yes"; false, 0, "0", "false", "off",
+  // "no"; the fallback otherwise.
   boolean(key: string, fallback = false): boolean {
     const value = this.input(key);
+    const text = typeof value == "string" ? value.toLowerCase() : null;
 
-    if(typeof value == "boolean")
-      return value;
-    if(value === 1 || value === "1")
+    if(value === true || value === 1 || (text !== null && TRUE_TEXT.includes(text)))
       return true;
-    if(value === 0 || value === "0")
-      return false;
-    if(typeof value == "string") {
-      const normalized = value.toLowerCase();
 
-      if(["true", "on", "yes"].includes(normalized))
-        return true;
-      if(["false", "off", "no"].includes(normalized))
-        return false;
-    }
+    if(value === false || value === 0 || (text !== null && FALSE_TEXT.includes(text)))
+      return false;
 
     return fallback;
   }
 
+  // Whether the input has the dot path, null included, as Laravel's has().
   has(key: string): boolean {
     return this.input(key) !== undefined;
   }
 
   cookie(name: string): string | undefined {
-    return parseCookies(this.header("cookie"))[name];
+    const header = this.header("cookie");
+
+    return parseCookies(Array.isArray(header) ? header.join("; ") : header)[name];
   }
 
+  // A route parameter (`{invoice}`), once the router has matched the request (H3).
   route(name: string): string | undefined {
-    return this.routeValues[name];
+    return routeParameters(this)[name];
   }
 
   ip(): string | undefined {
     return this.incoming.socket.remoteAddress;
   }
 
+  // Whether the client asked for JSON (`Accept: application/json`, or a `+json` type).
   expectsJson(): boolean {
     const accept = this.header("accept");
 
     return typeof accept == "string" && /(?:application|text)\/(?:[^,;]+\+)?json\b/i.test(accept);
   }
 
-  async load(maxBodyBytes = 1_048_576): Promise<void> {
-    if(this.loaded)
-      return;
-    if(this.loading) {
-      await this.loading;
-      return;
-    }
-
+  // Reads the body, once, up to `maxBodyBytes`: JSON (`application/json`, or a `+json` type) or a form
+  // (`application/x-www-form-urlencoded`). Empty JSON is `{}`; a JSON array is its items by index
+  // (`input("0.amount")`), as Laravel's; JSON that doesn't parse, or isn't an object or array, is 400; any
+  // other type of body, 415; more than the limit, 413.
+  load(maxBodyBytes = 1_048_576): Promise<void> {
     if(!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 0)
       throw new RangeError("maxBodyBytes must be a non-negative safe integer.");
 
-    this.loading = this.loadBody(maxBodyBytes);
-    await this.loading;
+    this.loading ??= this.loadBody(maxBodyBytes);
+
+    return this.loading;
   }
 
-  setRouteParameters(parameters: Readonly<Record<string, string>>): void {
-    const values: Record<string, string> = Object.create(null);
-
-    for(const [key, value] of Object.entries(parameters))
-      if(key != "__proto__")
-        values[key] = value;
-
-    this.routeValues = values;
-  }
-
-  private async loadBody(maxBodyBytes: number): Promise<void> {
+  private async loadBody(maxBodyBytes: number) {
     const bytes = await readBody(this.incoming, maxBodyBytes);
     const header = this.header("content-type");
-    const contentType = typeof header == "string" ? header.split(";", 1)[0]?.trim().toLowerCase() : undefined;
+    const type = typeof header == "string" ? header.split(";", 1)[0]?.trim().toLowerCase() : undefined;
+    let body: Record<string, unknown>;
 
-    if(contentType == "application/json" || contentType?.endsWith("+json")) {
-      if(bytes.length == 0) {
-        this.bodyValues = emptyData();
-      } else {
-        let parsed: unknown;
+    if(type == "application/json" || type?.endsWith("+json"))
+      body = bytes.length == 0 ? nullObject() : jsonValues(bytes);
+    else if(type == "application/x-www-form-urlencoded")
+      body = gather(new URLSearchParams(bytes.toString("utf8")));
+    else if(bytes.length > 0)
+      throw new HttpException(415, "Unsupported Media Type");
+    else
+      body = nullObject();
 
-        try {
-          parsed = JSON.parse(bytes.toString("utf8"));
-        } catch(error) {
-          if(error instanceof SyntaxError)
-            throw new HttpError(400, "Bad Request");
-
-          throw error;
-        }
-
-        this.bodyValues = objectValues(safeValue(parsed));
-      }
-    } else if(contentType == "application/x-www-form-urlencoded") {
-      this.bodyValues = formValues(new URLSearchParams(bytes.toString("utf8")));
-    } else if(bytes.length > 0) {
-      throw new HttpError(415, "Unsupported Media Type");
-    }
-
-    this.loaded = true;
+    this.values = Object.freeze(Object.assign(nullObject(), this.queryValues, body));
   }
 }
 
-function objectValues(value: unknown): Record<string, unknown> {
-  if(typeof value != "object" || value === null || Array.isArray(value))
-    return emptyData();
-
-  const values = emptyData();
-
-  for(const [key, nested] of Object.entries(value))
-    values[key] = nested;
-
-  return values;
-}
-
-function formValues(parameters: URLSearchParams): Record<string, unknown> {
-  const values = emptyData();
+// A query string's or a form's values: a key given more than once is an array.
+function gather(parameters: URLSearchParams): Record<string, QueryValue> {
+  const values = nullObject<QueryValue>();
 
   for(const [key, value] of parameters) {
+    const current = values[key];
+
     if(key == "__proto__")
       continue;
-
-    const current = values[key];
 
     if(current === undefined)
       values[key] = value;
     else if(typeof current == "string")
       values[key] = [current, value];
-    else if(Array.isArray(current))
+    else
       current.push(value);
   }
 
   return values;
+}
+
+// A JSON body's values: an object's, or an array's by index; anything else isn't input.
+function jsonValues(bytes: Buffer): Record<string, unknown> {
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(bytes.toString("utf8"));
+  } catch(error) {
+    if(error instanceof SyntaxError)
+      throw new HttpException(400, "Bad Request");
+
+    throw error;
+  }
+
+  const safe = safeValue(parsed);
+
+  if(typeof safe != "object" || safe === null)
+    throw new HttpException(400, "Bad Request");
+
+  return Object.assign(nullObject(), safe);
 }

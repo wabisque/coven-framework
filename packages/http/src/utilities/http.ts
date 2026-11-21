@@ -1,9 +1,12 @@
 import { createServer } from "node:http";
 import type { Application } from "@hex-js/foundation";
+import type { HttpServer, ServeOptions } from "#http";
 import HttpKernel from "#http/HttpKernel";
-import type { ServeOptions } from "#http";
 
-export async function serve(app: Application, options: ServeOptions): Promise<{ port: number; close: () => Promise<void> }> {
+// Serves the app over node:http (H2): boots it, then listens, answering each request with an HttpKernel.
+// It gives back the port it listens on (the free one, for port 0) and close(), which the app runs when it
+// terminates too.
+export async function serve(app: Application, options: ServeOptions): Promise<HttpServer> {
   const port = options.port ?? 3000;
 
   if(!Number.isInteger(port) || port < 0 || port > 65_535)
@@ -13,41 +16,31 @@ export async function serve(app: Application, options: ServeOptions): Promise<{ 
 
   await app.boot();
 
+  // A response that couldn't be sent at all leaves the connection broken; it's closed.
   const server = createServer((incoming, outgoing) => {
-    void kernel.handle(incoming, outgoing).catch(error => {
-      outgoing.destroy(error instanceof Error ? error : new Error("The HTTP response could not be sent."));
+    kernel.handle(incoming, outgoing).catch(error => {
+      outgoing.destroy(error instanceof Error ? error : new Error("The response couldn't be sent."));
     });
   });
 
   await new Promise<void>((resolve, reject) => {
-    const onError = (error: Error) => {
-      server.removeListener("listening", onListening);
-      reject(error);
-    };
-    const onListening = () => {
-      server.removeListener("error", onError);
+    server.once("error", reject);
+    server.listen({ port, host: options.host }, () => {
+      server.removeListener("error", reject);
       resolve();
-    };
-
-    server.once("error", onError);
-    server.once("listening", onListening);
-
-    if(options.host)
-      server.listen(port, options.host);
-    else
-      server.listen(port);
+    });
   });
 
   const address = server.address();
 
   if(address === null || typeof address == "string") {
-    await new Promise<void>((resolve, reject) => {
-      server.close(error => error ? reject(error) : resolve());
-    });
-    throw new Error("The HTTP server did not bind to a TCP port.");
+    server.close();
+    throw new Error("The HTTP server didn't listen on a TCP port.");
   }
 
   let closing: Promise<void> | null = null;
+
+  // Stops listening, closes idle connections at once, and waits for the requests being answered.
   const close = () => {
     closing ??= new Promise<void>((resolve, reject) => {
       server.close(error => error ? reject(error) : resolve());

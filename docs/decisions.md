@@ -1,6 +1,6 @@
 # Hex & Ledger's API — Decision log
 
-_Last updated: 2026-11-16_
+_Last updated: 2026-11-21_
 
 Each settled problem: what was decided, what was weighed, and why. Its status is in the [roadmap](roadmap.md).
 
@@ -34,8 +34,6 @@ Mana was published (its N1–N9, 2026-11-15), and Wesley's order put a real back
 ### H2 — Requests and responses
 *Decided 2026-11-15, with Wesley:* Hex's own `Request` and `Response`, over `node:http`'s `IncomingMessage` and `ServerResponse`, with Laravel's conveniences — `input()`, `query()`, `route()` for parameters, `cookie()`, `header()`, `user()` — and a handler returning a response or a value (an object or array becoming JSON).
 *Weighed:* the app as `handle(Request) => Promise<Response>` over the web-standard objects Node 22 has, with a thin adapter onto `node:http` — tests could call it with no socket. As decided, tests run the app on a port (H8).
-
-`user()` remains a planned request convenience; authentication is not part of H2.
 
 **Step 2's plan, 2026-11-16, with Wesley, who builds it.** Each choice is proposed, the first option recommended; it's settled as it's built, and recorded here as built.
 - **The package:** `@hex-js/http`, a workspace depending on `container` and `foundation`, re-exported by `hex`. Routing (step 3) goes there too, or in a `routing` package of its own.
@@ -71,16 +69,18 @@ Mana was published (its N1–N9, 2026-11-15), and Wesley's order put a real back
   On Node 22, 24 and 26.
 - **Afterwards:** what was settled recorded here as built; the roadmap's milestone, its Next moved to step 3; the architecture's section for `http`.
 
-**Built 2026-11-16, with Wesley, as step 2 of 8.**
-- **The package:** `@hex-js/http`, a workspace depending on `container` and `foundation`, re-exported by `hex`.
-- **Serving before routing exists:** `serve(app, { handler, port, host, maxBodyBytes })` requires a temporary `RequestHandler`; H3 replaces it with the router. `port` defaults to 3000, accepts 0 for an ephemeral port, and the returned `{ port, close() }` uses the actual bound port. `serve()` awaits `app.boot()` before listening. `close()` is idempotent and registered with `app.terminating()`; closing calls `server.close()` and `server.closeIdleConnections()`.
-- **Request lifecycle:** the kernel makes a scope, creates a `Request` from `IncomingMessage`, awaits its bounded `load()`, binds it in the scope, awaits the handler, converts the result, and sends the response. A handler receives `(request, scope)`.
-- **Request input:** JSON (`application/json` and `+json`) and form-urlencoded bodies are parsed before the handler; an empty JSON body is `{}`. Unknown non-empty media types return 415, malformed JSON 400, and bodies over 1 MB (configurable) 413. Bytes are counted as chunks arrive; oversized content is not buffered.
-- **Safe input:** JSON and form values are typed as `unknown` and stored in null-prototype objects; `__proto__` keys are discarded recursively. Query strings are flat, repeated keys become arrays, and body values override query values. Dot paths such as `input("lines.0.amount")` work.
-- **`Request`:** exposes `method`, `path`, `url`, `header()`, `headers()`, `query()`, `input()`, `all()`, `only()`, `string()`, `integer()`, `boolean()`, `has()`, `cookie()`, `route()`, `ip()` and `expectsJson()`. `header()` is case-insensitive and preserves string-array values. `route()` has an internal setter for H3.
-- **`Response`:** supports string, byte and empty bodies; status and chainable headers; JSON, no-content and redirect helpers. Text and JSON content types get UTF-8 charset; content length is calculated by default except on no-body statuses. `HEAD` keeps the representation's content length but sends no body.
-- **Handler results and errors:** a `Response` passes through; strings become `text/html`; other JSON-serializable values become JSON; null/undefined become 204. Invalid body size/type and JSON parse failures have explicit HTTP statuses; other thrown errors become a generic JSON 500 with no details.
-- **Tests:** 24 HTTP runtime checks plus compile-time type assertions for `input()` remaining `unknown`, typed getters, and handler/container types; all 61 checks passed on supported Node 22 and 26.
+**Built 2026-11-16 by Wesley, as step 2 of 8; reviewed and amended with Claude 2026-11-21.**
+- **The package:** `@hex-js/http`, a workspace depending on `container` and `foundation`, re-exported by `hex`. It exports `./internal/*` for the router (H3).
+- **Serving before routing exists:** `serve(app, { handler, port, host, maxBodyBytes, report })` takes a `RequestHandler`, which H3 replaces with the router. `port` is 3000 unless said, 0 for a free one; `serve()` awaits `app.boot()` before listening and gives back an `HttpServer`, `{ port, close() }`, with the port it listens on. `close()` stops it once however often it's called, closes idle connections at once and waits for requests being answered; the app runs it when it terminates.
+- **A request, through the kernel:** a scope; a `Request` over `IncomingMessage`; its body read (`load()`, bounded); the request bound in the scope; the handler, given `(request, scope)`; what it gives back sent. A response node:http won't send (a header with a line break) becomes a 500.
+- **Bodies:** JSON (`application/json`, `+json`) and forms (`application/x-www-form-urlencoded`) are read before the handler. Empty JSON is `{}`; a JSON array is its items by index (`input("0.amount")`), as Laravel's; JSON that doesn't parse, that's neither an object nor an array, or that's nested more than 256 deep is 400. Any other non-empty type is 415. Over the limit (1 MB unless said) is 413 — refused by its Content-Length before a byte is read, or as it grows past the limit — with `Connection: close`, the rest left unread. A client that goes away mid-body ends the request quietly.
+- **Input:** the query with the body over it, made once, frozen, in objects without prototypes and without `__proto__` keys, so a handler can neither change it nor reach a prototype through it. Query strings are flat, a key given twice an array. `input()` is `unknown`, by dot paths; `only()` gives input nested as it was, as Laravel's (`{ lines: [{ amount }] }`); `string()`, `integer()`, `boolean()` and `has()` read what they can.
+- **`Request`:** `method`, `path`, `url`, `header()` (any case; a header sent twice is an array), `headers()`, `query()`, `input()`, `all()`, `only()`, `string()`, `integer()`, `boolean()`, `has()`, `cookie()`, `route()`, `ip()`, `expectsJson()`. Route parameters are set by `setRouteParameters(request, parameters)` in `internal/http.ts`, not on `Request`, so setting them isn't part of its API. `user()` waits for authentication.
+- **`Response`:** text, bytes or no body; `status()` and `header()` to chain; `json()`, `noContent()`, `redirect()`. Text and JSON types get `charset=utf-8`; Content-Length is worked out, except for 1xx, 204 and 304; `HEAD` gets its Content-Length and no body.
+- **What a handler gives back:** a `Response` as it is; bytes (`Uint8Array`, `Buffer`) as `application/octet-stream`; a string as HTML; `null` or `undefined` as 204; anything else as JSON.
+- **Errors, ahead of H5:** `HttpException(status, message?, { headers })` — the name H5 gives it — is answered with its status, `{ message }` (the status's own text unless given) and its headers, and isn't reported. Anything else is a 500 that says nothing of it, reported first, to the console unless `report` says otherwise. H5's exception handler takes over `renderError()` and `report`.
+- *Weighed in review:* `only()` flat (`{ "lines.0.amount": … }`), as first built; dropping a JSON array body; `setRouteParameters()` as a public method on `Request`; `HttpError`, unexported, until H5.
+- Verified with 34 checks of its own (71 in all) on Node 22, 24 and 26, and `tests/types.ts`.
 
 ### H3 — Routes
 *Decided 2026-11-15, with Wesley:* a `Route` facade, as Laravel's `Route::get()` and the earlier Hex's: `Route.get("/invoices/{invoice}", [InvoiceController, "show"]).name("invoices.show").middleware("auth")`, groups (prefix, middleware, name, `where`), and the `{param}` and `{param?}` syntax Mana's router has. A handler is a function, or a controller class and the name of one of its methods, checked by TypeScript. A facade needs the app held at module level, as Laravel's `Facade::setFacadeApplication()` does; tests point it at a fresh app.

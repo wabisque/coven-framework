@@ -76,10 +76,13 @@ await server.close();
 ```
 
 `Request` reads JSON and form-urlencoded bodies before the handler runs. `input()` is `unknown` until
-validated; `string()`, `integer()` and `boolean()` provide typed access, and repeated query or form keys
-are arrays. JSON is limited to 1 MB by default; `maxBodyBytes` changes the limit. Invalid JSON returns 400,
-oversized bodies 413, and unsupported non-empty body types 415. A handler can return a `Response`, JSON data,
-a string (`text/html`), or `null`/`undefined` (204). `HEAD` sends the response headers without a body.
+validated, by dot paths (`input("lines.0.amount")`); `string()`, `integer()` and `boolean()` provide typed
+access, `only()` gives input nested as it was, and repeated query or form keys are arrays. Bodies are limited
+to 1 MB by default (`maxBodyBytes`); JSON that doesn't parse, or isn't an object or array, returns 400,
+oversized bodies 413, and unsupported non-empty body types 415. A handler can return a `Response`, bytes,
+JSON data, a string (`text/html`), or `null`/`undefined` (204), or throw an `HttpException`
+(`throw new HttpException(404)`); any other error is a 500 that's reported, and says nothing to the client.
+`HEAD` sends the response headers without a body.
 
 `serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
 `app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behavior is used.
