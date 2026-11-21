@@ -12,9 +12,12 @@ import type {
   WriteResult,
 } from "#database";
 import QueryError from "#database/QueryError";
+import type { ScopeOf, Selectable, TableName, TableOf, TableRef } from "#query";
+import QueryBuilder from "#query/QueryBuilder";
 import type { TransactionFrame } from "#internal/database";
 import { causedByConcurrency } from "#internal/database";
 import { mysqlDriver } from "#internal/mysql";
+import { emptyState } from "#internal/query";
 
 // A database connection (H9), as Laravel's: raw SQL with `?` bindings, and transactions. It's a pool, made
 // when it's first queried. A transaction holds one of the pool's connections, and every query made inside its
@@ -32,6 +35,11 @@ export default class Connection {
     this.name = name;
     this.config = config;
     this.makeDriver = driver;
+  }
+
+  // A query builder for the table (H9): `table("invoices")`, or with an alias, `table("invoices as i")`.
+  table<TRef extends TableRef>(table: TRef): QueryBuilder<ScopeOf<TRef>, TableName<TRef>, Selectable<TableOf<TableName<TRef>>>> {
+    return new QueryBuilder(this, emptyState(table));
   }
 
   // The rows a query gives back: `select("select * from users where id = ?", [id])`.

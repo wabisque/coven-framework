@@ -17,6 +17,9 @@
     "#database": "./build/database/index.js",
     "#database/index": null,
     "#database/*": "./build/database/*.js",
+    "#query": "./build/query/index.js",
+    "#query/index": null,
+    "#query/*": "./build/query/*.js",
     "#internal/*": "./build/internal/*.js",
     "#utilities/*": "./build/utilities/*.js"
   },

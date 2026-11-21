@@ -3,8 +3,8 @@
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
-validation and the database's connections, raw queries and transactions, with HTTP tests in `@hex-js/testing`;
-the query builder, migrations and models come next.
+validation and the database's connections, raw queries, transactions and query builder, with HTTP tests in
+`@hex-js/testing`; migrations and models come next.
 
 ```sh
 npm install @hex-js/hex
@@ -370,6 +370,61 @@ await DB.transaction(async () => {
   rolled back to alone. Wait for each query inside: one that runs after the transaction has ended is an error.
 - `DB.connection("reporting")` is another configured connection; `DB.listen(({ sql, bindings, time }) => …)`
   hears each query. `DatabaseManager` and `Connection` are bound in the container.
+
+### The query builder
+
+`DB.table()` is Laravel's query builder, typed by the app's tables: a column it doesn't have, a value of
+another type, or a column a query didn't select is a type error.
+
+```ts
+const rows = await DB.table("invoices")
+  .join("contacts", "contacts.id", "invoices.contact_id")
+  .where("invoices.status", "sent")
+  .where("invoices.total", ">", 100_00)
+  .whereIn("invoices.contact_id", [4, 8])
+  .select("invoices.id", "contacts.name as customer")
+  .orderBy("invoices.sent_at", "desc")
+  .get();                                     // { id: number; customer: string }[]
+
+const invoice = await DB.table("invoices").find(4);
+const owed = await DB.table("invoices").where("status", "sent").sum("total");   // a number
+const id = await DB.table("invoices").insertGetId({ number: "INV-9", contact_id: 4, total: 125000 });
+await DB.table("invoices").where("id", id).update({ status: "paid", paid_at: DB.raw("utc_timestamp()") });
+```
+
+The types come from the database: after migrating, `tableTypes(connection)` gives a declaration file to write
+beside the app (`database/tables.d.ts`), which declares `HexTables`:
+
+```ts
+declare module "@hex-js/hex" {
+  interface HexTables {
+    invoices: {
+      id: Generated<number>;        // filled in by the database: left out of inserts, never updated
+      number: string;
+      status: Default<"draft" | "sent" | "paid">;   // has a default: may be left out of inserts
+      total: number;
+      paid_at: string | null;       // may be null: may be left out of inserts
+    };
+  }
+}
+```
+
+Until it's declared, any table and column will do, their values `unknown`.
+
+- The builder changes as it's built, as Laravel's does — `if(search) query.where("number", "like", search)` —
+  and `clone()` gives a copy to change apart. `select()`, `addSelect()`, `selectRaw()` and the joins change
+  what its rows are, so they give back the builder to go on with, and the one they were called on can't be used
+  again (it says so). Chain them, or `clone()` first to keep both.
+- `where()` takes a value, an operator and a value, an object of columns, or a group in brackets
+  (`where((query) => query.where(…).orWhere(…))`); there are `orWhere()`, `whereNot()`, `whereIn()`,
+  `whereNull()`, `whereBetween()`, `whereColumn()`, `whereRaw()`, `whereDate()`, `whereYear()`, `whereMonth()`.
+- `groupBy()`, `having()`, `orderBy()`, `latest()`, `limit()`, `offset()`, `forPage()`, `lockForUpdate()`,
+  `sharedLock()`, `distinct()`, `when()`, `toSql()`.
+- Reading: `get()`, `first()`, `sole()`, `find()`, `value()`, `pluck()`, `exists()`, `count()`, `min()`,
+  `max()`, `sum()` (a number for a column of numbers, a DECIMAL's sum its digits), `avg()`.
+- Writing: `insert()`, `insertGetId()`, `insertOrIgnore()`, `upsert()`, `update()`, `increment()`,
+  `decrement()`, `delete()`, `truncate()`. An object or array written to a column is written as JSON.
+- `selectRaw<{ owed: string }>("sum(total) as owed")` says its columns' types, as TypeScript can't read SQL.
 
 ## Tests
 

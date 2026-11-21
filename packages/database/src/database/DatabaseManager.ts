@@ -1,5 +1,7 @@
 import type { Binding, DatabaseConfig, DriverFactory, QueryListener, Row, TransactionCallback, WriteResult } from "#database";
 import Connection from "#database/Connection";
+import type { ScopeOf, Selectable, TableName, TableOf, TableRef } from "#query";
+import type QueryBuilder from "#query/QueryBuilder";
 import { databaseConfigOf, names } from "#internal/database";
 import { mysqlDriver } from "#internal/mysql";
 
@@ -45,6 +47,10 @@ export default class DatabaseManager {
     this.connections.set(name, connection);
 
     return connection;
+  }
+
+  table<TRef extends TableRef>(table: TRef): QueryBuilder<ScopeOf<TRef>, TableName<TRef>, Selectable<TableOf<TableName<TRef>>>> {
+    return this.connection().table(table);
   }
 
   select(sql: string, bindings?: readonly Binding[]): Promise<Row[]> {

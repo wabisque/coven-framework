@@ -1,6 +1,9 @@
 import type { Binding, QueryListener, Row, TransactionCallback, WriteResult } from "#database";
 import type Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
+import type { ScopeOf, Selectable, TableName, TableOf, TableRef } from "#query";
+import Expression from "#query/Expression";
+import type QueryBuilder from "#query/QueryBuilder";
 import { databaseApplication } from "#internal/database";
 
 // The DB facade (H9), as Laravel's: the database manager of the app that last registered
@@ -9,6 +12,16 @@ import { databaseApplication } from "#internal/database";
 export default class DB {
   static connection(name?: string): Connection {
     return manager().connection(name);
+  }
+
+  // A query builder for the table on the default connection: `DB.table("invoices").where(…).get()`.
+  static table<TRef extends TableRef>(table: TRef): QueryBuilder<ScopeOf<TRef>, TableName<TRef>, Selectable<TableOf<TableName<TRef>>>> {
+    return manager().table(table);
+  }
+
+  // SQL a query builder takes as it is: `update({ sent_at: DB.raw("now()") })`.
+  static raw(sql: string, bindings: readonly Binding[] = []): Expression {
+    return new Expression(sql, bindings);
   }
 
   static select(sql: string, bindings?: readonly Binding[]): Promise<Row[]> {

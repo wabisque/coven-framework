@@ -35,4 +35,8 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `insert()`, `update()`, `delete()` and `statement()` with `?` bindings; `QueryError`; `listen()`;
   `transaction()`, joined by every query inside through `AsyncLocalStorage`, savepoints inside, a deadlock run
   again. Sessions in UTC; a BIGINT a safe number, a DECIMAL a string.
+- `@hex-js/database`'s query builder: `DB.table()`, Laravel's names typed by the `HexTables` the database
+  declares — `tableTypes()` writes it — with `Generated<T>` and `Default<T>` for inserts; selects, joins, wheres,
+  groups, orders, locks, aggregates, inserts, upserts, updates and deletes; `clone()`, `toSql()`,
+  `DB.raw()`, `sole()`'s `RecordsNotFoundError` and `MultipleRecordsFoundError`.
 - `@hex-js/hex`, the package an app installs, with the rest but testing.
