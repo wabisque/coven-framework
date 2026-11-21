@@ -19,7 +19,10 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   fallbacks; `app.environment()`. The default error handler's `debug` is `app.debug`.
 - `@hex-js/http`'s `ErrorHandler`: every error reported and rendered as JSON, with Laravel's `reportable()`,
   `renderable()` and `dontReport()`, errors' own `report()` and `render()`, and details on 500s only with
-  `debug`; `ValidationError` (422, `{ message, errors }`) and `abort()`. It replaces `serve()`'s `report`.
+  `debug`; `abort()`. It replaces `serve()`'s `report`.
+- `@hex-js/validation`: Laravel's rules and messages, `validate()`, `Validator` and `request.validate()`, the
+  validated data typed from the rule strings; rule objects of an app's own; `ValidationError` (422,
+  `{ message, errors }`), which the error handler renders.
 - `@hex-js/routing`: `Router`, the `Route` facade, groups, names and `url()`, controllers made per request, and
   `RoutingServiceProvider`, which makes the router the app's HTTP handler (`HTTP_HANDLER`, `serve(app)`).
   Middleware, as Laravel's: global, groups and aliases with parameters on the `Router`, per route with

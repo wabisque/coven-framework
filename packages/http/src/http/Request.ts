@@ -1,4 +1,6 @@
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
+import type { Rules, Validated, ValidatorOptions } from "@hex-js/validation";
+import { validate } from "@hex-js/validation";
 import type { QueryValue } from "#http";
 import HttpError from "#http/HttpError";
 import { dataGet, dataSet, nullObject, parseCookies, readBody, routeParameters, safeValue } from "#internal/http";
@@ -121,6 +123,13 @@ export default class Request {
   // Whether the input has the dot path, null included, as Laravel's has().
   has(key: string): boolean {
     return this.input(key) !== undefined;
+  }
+
+  // Validates the input — the body over the query — against Laravel's rules (H7): the validated data, typed
+  // from the rules, or a ValidationError, answered with 422 and each failing field's messages.
+  // `const { email } = await request.validate({ email: "required|email|max:255" })`.
+  validate<const TRules extends Rules>(rules: TRules, options: ValidatorOptions = {}): Promise<Validated<TRules>> {
+    return validate(this.values, rules, options);
   }
 
   cookie(name: string): string | undefined {

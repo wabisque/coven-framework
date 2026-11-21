@@ -15,7 +15,8 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 | --- | --- | --- |
 | [`hex`](packages/hex) | All of Hex for an app: the packages below | all of them |
 | [`routing`](packages/routing) | The router, the `Route` facade, controllers and middleware | container, foundation, http |
-| [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation |
+| [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation, validation |
+| [`validation`](packages/validation) | Laravel's validation rules, the validated data typed from them | — |
 | [`foundation`](packages/foundation) | The application and service providers | config, container |
 | [`container`](packages/container) | The service container | — |
 | [`config`](packages/config) | The environment (`.env`, `env()`) and configuration (`config()`) | — |

@@ -1,0 +1,96 @@
+// Laravel's messages for the built-in rules, in English (H7). A size rule's depends on what kind of value it
+// measured.
+export const MESSAGES: Readonly<Record<string, string | Readonly<Record<"numeric" | "string" | "array", string>>>> = {
+  accepted: "The :attribute field must be accepted.",
+  after: "The :attribute field must be a date after :date.",
+  after_or_equal: "The :attribute field must be a date after or equal to :date.",
+  alpha: "The :attribute field must only contain letters.",
+  alpha_dash: "The :attribute field must only contain letters, numbers, dashes, and underscores.",
+  alpha_num: "The :attribute field must only contain letters and numbers.",
+  array: "The :attribute field must be an array.",
+  before: "The :attribute field must be a date before :date.",
+  before_or_equal: "The :attribute field must be a date before or equal to :date.",
+  between: {
+    numeric: "The :attribute field must be between :min and :max.",
+    string: "The :attribute field must be between :min and :max characters.",
+    array: "The :attribute field must have between :min and :max items.",
+  },
+  boolean: "The :attribute field must be true or false.",
+  confirmed: "The :attribute field confirmation does not match.",
+  date: "The :attribute field must be a valid date.",
+  date_format: "The :attribute field must match the format :format.",
+  decimal: "The :attribute field must have :decimal decimal places.",
+  declined: "The :attribute field must be declined.",
+  different: "The :attribute field and :other must be different.",
+  digits: "The :attribute field must be :digits digits.",
+  digits_between: "The :attribute field must be between :min and :max digits.",
+  distinct: "The :attribute field has a duplicate value.",
+  email: "The :attribute field must be a valid email address.",
+  ends_with: "The :attribute field must end with one of the following: :values.",
+  filled: "The :attribute field must have a value.",
+  gt: {
+    numeric: "The :attribute field must be greater than :value.",
+    string: "The :attribute field must be greater than :value characters.",
+    array: "The :attribute field must have more than :value items.",
+  },
+  gte: {
+    numeric: "The :attribute field must be greater than or equal to :value.",
+    string: "The :attribute field must be greater than or equal to :value characters.",
+    array: "The :attribute field must have :value items or more.",
+  },
+  in: "The selected :attribute is invalid.",
+  integer: "The :attribute field must be an integer.",
+  ip: "The :attribute field must be a valid IP address.",
+  json: "The :attribute field must be a valid JSON string.",
+  lowercase: "The :attribute field must be lowercase.",
+  lt: {
+    numeric: "The :attribute field must be less than :value.",
+    string: "The :attribute field must be less than :value characters.",
+    array: "The :attribute field must have less than :value items.",
+  },
+  lte: {
+    numeric: "The :attribute field must be less than or equal to :value.",
+    string: "The :attribute field must be less than or equal to :value characters.",
+    array: "The :attribute field must not have more than :value items.",
+  },
+  max: {
+    numeric: "The :attribute field must not be greater than :max.",
+    string: "The :attribute field must not be greater than :max characters.",
+    array: "The :attribute field must not have more than :max items.",
+  },
+  min: {
+    numeric: "The :attribute field must be at least :min.",
+    string: "The :attribute field must be at least :min characters.",
+    array: "The :attribute field must have at least :min items.",
+  },
+  not_in: "The selected :attribute is invalid.",
+  not_regex: "The :attribute field format is invalid.",
+  numeric: "The :attribute field must be a number.",
+  present: "The :attribute field must be present.",
+  prohibited: "The :attribute field is prohibited.",
+  regex: "The :attribute field format is invalid.",
+  required: "The :attribute field is required.",
+  required_if: "The :attribute field is required when :other is :value.",
+  required_unless: "The :attribute field is required unless :other is in :values.",
+  required_with: "The :attribute field is required when :values is present.",
+  required_with_all: "The :attribute field is required when :values are present.",
+  required_without: "The :attribute field is required when :values is not present.",
+  required_without_all: "The :attribute field is required when none of :values are present.",
+  same: "The :attribute field must match :other.",
+  size: {
+    numeric: "The :attribute field must be :size.",
+    string: "The :attribute field must be :size characters.",
+    array: "The :attribute field must contain :size items.",
+  },
+  starts_with: "The :attribute field must start with one of the following: :values.",
+  string: "The :attribute field must be a string.",
+  uppercase: "The :attribute field must be uppercase.",
+  url: "The :attribute field must be a valid URL.",
+  uuid: "The :attribute field must be a valid UUID.",
+};
+
+// The rules whose first parameter is another field, which messages call `:other`.
+export const OTHER_FIELD = new Set(["different", "required_if", "required_unless", "same"]);
+
+// The rules whose parameters are other fields, which messages list as `:values`.
+export const FIELD_LIST = new Set(["required_with", "required_with_all", "required_without", "required_without_all"]);

@@ -3,7 +3,8 @@
 import { Container } from "@hex-js/container";
 import { Application } from "@hex-js/foundation";
 import type { HttpServer, RequestHandler } from "@hex-js/http";
-import { abort, ErrorHandler, HttpError, Request, Response, serve, ValidationError } from "@hex-js/http";
+import { abort, ErrorHandler, HttpError, Request, Response, serve } from "@hex-js/http";
+import { ValidationError } from "@hex-js/validation";
 
 declare const request: Request;
 declare const app: Application;
@@ -52,3 +53,6 @@ export const never: () => never = () => abort(404);
 
 // @ts-expect-error A renderer's error is of its class.
 new ErrorHandler().renderable(InvoiceLocked, (error: { code: number }) => error.code);
+
+// ---------- Validation (H7) ----------
+export const validated: Promise<{ email: string; age?: number | null }> = request.validate({ email: "required|email", age: "nullable|integer" });

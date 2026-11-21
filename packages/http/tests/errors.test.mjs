@@ -3,7 +3,8 @@
 // as 500s that say nothing unless debug is on.
 import { check } from "@hex-js/testing/check";
 import { Application } from "@hex-js/foundation";
-import { abort, ErrorHandler, HttpError, Response, serve, ValidationError } from "@hex-js/http";
+import { abort, ErrorHandler, HttpError, Response, serve } from "@hex-js/http";
+import { ValidationError } from "@hex-js/validation";
 
 class InvoiceLocked extends Error {
   constructor(number) {
@@ -132,3 +133,13 @@ const [quietBody, debugBody] = await Promise.all([quietServer, debugServer].map(
 console.error = silence;
 await Promise.all([quietServer.close(), debugServer.close()]);
 check("without a handler bound, the default one shows a 500's details when the configuration's app.debug is true", quietBody.message == "Internal Server Error" && debugBody.message == "configured detail" && debugBody.error == "TypeError");
+
+// ---------- request.validate() (H7) ----------
+const validating = new Application({ config: {} });
+const validatingServer = await serve(validating, { port: 0, handler: async request => request.validate({ email: "required|email", age: "nullable|integer|min:18" }) });
+const post = body => fetch(`http://127.0.0.1:${validatingServer.port}/`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const invalid = await post({ email: "nobody", age: 12 });
+const valid = await post({ email: "ama@mensah.test", age: "30" });
+await validatingServer.close();
+check("request.validate(): a ValidationError answered with 422 and each field's messages", invalid.status == 422 && JSON.stringify(await invalid.json()) == '{"message":"The email field must be a valid email address. (and 1 more error)","errors":{"email":["The email field must be a valid email address."],"age":["The age field must be at least 18."]}}');
+check("…or the validated data, typed", JSON.stringify(await valid.json()) == '{"email":"ama@mensah.test","age":30}');

@@ -4,3 +4,4 @@ export * from "@hex-js/container";
 export * from "@hex-js/foundation";
 export * from "@hex-js/http";
 export * from "@hex-js/routing";
+export * from "@hex-js/validation";

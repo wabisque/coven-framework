@@ -6,7 +6,6 @@ export { default as HttpError } from "#http/HttpError";
 export { default as HttpKernel } from "#http/HttpKernel";
 export { default as Request } from "#http/Request";
 export { default as Response } from "#http/Response";
-export { default as ValidationError } from "#http/ValidationError";
 
 // What answers a request — the router (H3), or a function given to serve(): given the request and its
 // container scope, it gives back a Response or a value that becomes one (see toResponse()).
@@ -46,9 +45,6 @@ export type HeaderValue = string | number | readonly string[];
 
 // A query string's value: a key given more than once is an array.
 export type QueryValue = string | string[];
-
-// Each field's validation messages, as a ValidationError carries them.
-export type ValidationErrors = Readonly<Record<string, readonly string[]>>;
 
 export interface ErrorHandlerOptions {
   // Whether a 500 shows the error's message, class and stack; off unless said. The default handler sets it from

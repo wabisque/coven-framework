@@ -29,7 +29,7 @@ more than 256 deep is 400; any other non-empty body type 415.
 
 Handlers may return a `Response`, bytes, JSON data, a string, `null` or `undefined` (204). An error is the
 app's `ErrorHandler`'s to report and render, always as JSON: `throw new HttpError(404)` or
-`abort(404)` answers with its status and message, a `ValidationError` with 422 and `{ message, errors }`,
+`abort(404)` answers with its status and message, a `ValidationError` (from `@hex-js/validation`, which `request.validate()` throws) with 422 and `{ message, errors }`,
 and any other error with a 500 that says nothing of it (unless the handler's `debug` is on; the default handler's is the configuration's `app.debug`), reported. `serve()` awaits
 application boot, returns the bound port and an idempotent `close()`, and registers shutdown with
 `app.terminate()`.

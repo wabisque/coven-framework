@@ -1,8 +1,8 @@
+import { ValidationError } from "@hex-js/validation";
 import type { ErrorClass, ErrorHandlerOptions, ErrorRenderer, ErrorReporter } from "#http";
 import HttpError from "#http/HttpError";
 import type Request from "#http/Request";
 import Response from "#http/Response";
-import ValidationError from "#http/ValidationError";
 import { toResponse } from "#internal/http";
 
 // What every error is reported and rendered by (H5), as Laravel's error handler: an app binds one

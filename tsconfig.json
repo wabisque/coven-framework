@@ -12,6 +12,9 @@
       "path": "./packages/foundation"
     },
     {
+      "path": "./packages/validation"
+    },
+    {
       "path": "./packages/http"
     },
     {

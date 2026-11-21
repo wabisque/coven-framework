@@ -2,8 +2,8 @@
 
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
-application, configuration, HTTP requests and responses, a server, routing, middleware and the error
-handler; validation and the database come next.
+application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler
+and validation; the database comes next.
 
 ```sh
 npm install @hex-js/hex
@@ -132,6 +132,56 @@ see [Errors](#errors).
 
 `serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
 `app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behavior is used.
+
+## Validation
+
+`request.validate()` takes Laravel's rules and gives back the validated data, typed by TypeScript from the
+rule strings themselves, or answers 422 with each failing field's messages, in Laravel's shape.
+
+```ts
+Route.post("/invoices", async request => {
+  const invoice = await request.validate({
+    contact: "required|integer",
+    status: "required|in:draft,sent",
+    due: "nullable|date|after_or_equal:today",
+    lines: "required|array|min:1",
+    "lines.*.description": "required|string|max:255",
+    "lines.*.amount": "required|decimal:0,2|min:0",
+  });
+
+  invoice.status;             // "draft" | "sent"
+  invoice.due;                // string | null | undefined
+  invoice.lines[0]?.amount;   // number | undefined
+
+  return invoice;
+});
+```
+
+- **Types:** a field is there for sure with `required` (or `accepted`, `declined`, `present`); `nullable` adds
+  `null`. `integer`, `numeric` and `decimal` make a number, `boolean`, `accepted` and `declined` a boolean,
+  `array` an array, `in:a,b` the values listed, and `string`, `email`, `url`, `uuid`, `date` and the other text
+  rules a string; a field with none of these is `unknown`. Dot keys nest, and `*` stands for each item of an
+  array.
+- **The data:** only the fields with rules, nested as their keys say. Unlike Laravel's, a number rule's value
+  is a number and a boolean rule's a boolean, as their types say, even from a form or query string.
+- **The rules:** `accepted`, `after`, `after_or_equal`, `alpha`, `alpha_dash`, `alpha_num`, `array`, `bail`,
+  `before`, `before_or_equal`, `between`, `boolean`, `confirmed`, `date`, `date_format`, `decimal`, `declined`,
+  `different`, `digits`, `digits_between`, `distinct`, `email`, `ends_with`, `filled`, `gt`, `gte`, `in`,
+  `integer`, `ip`, `json`, `lowercase`, `lt`, `lte`, `max`, `min`, `not_in`, `not_regex`, `nullable`,
+  `numeric`, `present`, `prohibited`, `regex`, `required`, `required_if`, `required_unless`, `required_with`,
+  `required_with_all`, `required_without`, `required_without_all`, `same`, `size`, `sometimes`,
+  `starts_with`, `string`, `uppercase`, `url`, `uuid`. Dates are ISO 8601; `exists` and `unique` come with the
+  database.
+- **Running:** each field's rules in order; rules other than `required` and its kin skip a missing or blank
+  field, and a null one that's `nullable`; `bail` stops a field at its first failure; `sometimes` validates a
+  field only when it's there.
+- **Messages:** Laravel's; `request.validate(rules, { messages, attributes })` gives your own, by
+  `field.rule` (`lines.*.amount.numeric` too) or by rule, and names fields (`{ email: "email address" }`).
+- **Your own rules:** in an array, beside rule strings — `["required", new UniqueCode()]` — an object with
+  `validate(attribute, value, fail, data)`, which may be async; `implicit: true` runs it on a missing field.
+  A regex with `|` in it needs the array form too.
+- Validation is async, as a rule may look something up: `await request.validate(…)`. Outside a request,
+  `await validate(data, rules)`, or `new Validator(data, rules)` with `passes()`, `errors()` and `validate()`.
 
 ## Routes
 

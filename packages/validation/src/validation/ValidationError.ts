@@ -1,6 +1,6 @@
-import type { ValidationErrors } from "#http";
+import type { ValidationErrors } from "#validation";
 
-// Input that didn't pass validation (H5, for H7): each field's messages, rendered as a 422 in Laravel's shape,
+// Input that didn't pass validation (H5, H7): each field's messages, rendered as a 422 in Laravel's shape,
 // `{ message, errors: { email: ["The email field is required."] } }`, which Ledger's front end maps onto its
 // ApiError. Its message is the first error's, with how many more there are.
 export default class ValidationError extends Error {
