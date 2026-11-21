@@ -1,4 +1,4 @@
-import type { RouteGroupOptions } from "#routing";
+import type { MiddlewareEntry, RouteGroupOptions } from "#routing";
 import type Router from "#routing/Router";
 
 // A group said a piece at a time (H3), as Laravel's: `Route.prefix("/api").name("api.").middleware("auth")
@@ -23,8 +23,8 @@ export default class RouteGroup {
     return this;
   }
 
-  middleware(...names: string[]) {
-    this.options = { ...this.options, middleware: [...this.options.middleware ?? [], ...names] };
+  middleware(...entries: MiddlewareEntry[]) {
+    this.options = { ...this.options, middleware: [...this.options.middleware ?? [], ...entries] };
 
     return this;
   }

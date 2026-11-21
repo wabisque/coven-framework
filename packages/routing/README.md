@@ -1,6 +1,6 @@
 # @hex-js/routing
 
-Hex's router, the `Route` facade and controllers. Apps install [`@hex-js/hex`](../hex/README.md), which
+Hex's router, the `Route` facade, controllers and middleware. Apps install [`@hex-js/hex`](../hex/README.md), which
 includes this package.
 
 ```ts

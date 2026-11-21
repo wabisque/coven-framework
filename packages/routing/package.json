@@ -1,7 +1,7 @@
 {
   "name": "@hex-js/routing",
   "version": "0.1.0",
-  "description": "Hex's router, the Route facade and controllers",
+  "description": "Hex's router, the Route facade, controllers and middleware",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/innova-ghx/hex-framework.git",

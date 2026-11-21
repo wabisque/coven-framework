@@ -1,4 +1,4 @@
-import type { HttpMethod, RouteDefinitionOptions, RouteInvoker } from "#routing";
+import type { HttpMethod, MiddlewareEntry, RouteDefinitionOptions, RouteInvoker } from "#routing";
 import type { CompiledPath } from "#internal/routing";
 import { compilePath } from "#internal/routing";
 
@@ -11,7 +11,8 @@ export default class RouteDefinition {
   private readonly namePrefix: string;
   private readonly named: RouteDefinitionOptions["named"];
   private routeName: string | null = null;
-  private middlewareNames: readonly string[];
+  private middlewareEntries: readonly MiddlewareEntry[];
+  private excludedEntries: readonly MiddlewareEntry[] = [];
   private constraints: Readonly<Record<string, string>>;
   private compiled: CompiledPath;
 
@@ -21,7 +22,7 @@ export default class RouteDefinition {
     this.invoker = options.invoker;
     this.namePrefix = options.namePrefix;
     this.named = options.named;
-    this.middlewareNames = options.middleware;
+    this.middlewareEntries = options.middleware;
     this.constraints = options.where;
     this.compiled = compilePath(this.path, this.constraints);
   }
@@ -69,15 +70,29 @@ export default class RouteDefinition {
     return this.where(Object.fromEntries(names.map(name => [name, "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"])));
   }
 
-  // The middleware it runs through, after its group's, by name (`auth`, `role:admin,owner`); run from step 4
-  // (H4). Without names, the ones it has.
-  middleware(): readonly string[];
-  middleware(...names: string[]): this;
-  middleware(...names: string[]): readonly string[] | this {
-    if(!names.length)
-      return this.middlewareNames;
+  // The middleware it runs through, after its group's (H4): aliases or groups by name (`auth`,
+  // `role:admin,owner`), classes or functions. Without any, the ones it has.
+  middleware(): readonly MiddlewareEntry[];
+  middleware(...entries: MiddlewareEntry[]): this;
+  middleware(...entries: MiddlewareEntry[]): readonly MiddlewareEntry[] | this {
+    if(!entries.length)
+      return this.middlewareEntries;
 
-    this.middlewareNames = [...this.middlewareNames, ...names];
+    this.middlewareEntries = [...this.middlewareEntries, ...entries];
+
+    return this;
+  }
+
+  // Middleware it doesn't run through, though its group has it, as Laravel's withoutMiddleware(): by name
+  // (whatever parameters it was given), class or function; the global list isn't a route's to leave. Without
+  // any, those.
+  withoutMiddleware(): readonly MiddlewareEntry[];
+  withoutMiddleware(...entries: MiddlewareEntry[]): this;
+  withoutMiddleware(...entries: MiddlewareEntry[]): readonly MiddlewareEntry[] | this {
+    if(!entries.length)
+      return this.excludedEntries;
+
+    this.excludedEntries = [...this.excludedEntries, ...entries];
 
     return this;
   }

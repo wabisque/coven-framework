@@ -1,7 +1,7 @@
 // What TypeScript makes of routes (H3): params read from the path, typed, for functions and controllers'
 // methods alike, and the controller's method checked. Checked by `tsc -p packages/routing/tests`, never run.
-import type { Request } from "@hex-js/http";
-import type { RouteParams } from "@hex-js/routing";
+import type { Request, Response } from "@hex-js/http";
+import type { Middleware, Next, RouteParams } from "@hex-js/routing";
 import { Route, Router } from "@hex-js/routing";
 
 export const both: RouteParams<"/invoices/{invoice}/lines/{line?}"> = { invoice: "12" };
@@ -45,3 +45,30 @@ Route.get("/invoices", [InvoiceController, "destroy"]);
 Route.get("/invoices", [InvoiceController, "total"]);
 // @ts-expect-error A method that needs a param the path doesn't give.
 Route.get("/invoices", [InvoiceController, "show"]);
+
+// ---------- Middleware ----------
+
+class Authenticate implements Middleware {
+  async handle(request: Request, next: Next, ...guards: string[]) {
+    const response: Response = await next(request);
+
+    return guards.length ? response.header("x-guards", guards) : response;
+  }
+
+  terminate(_request: Request, response: Response) {
+    return response.status();
+  }
+}
+
+router.aliasMiddleware("auth", Authenticate).middlewareGroup("api", ["auth", Authenticate]);
+router.globalMiddleware((request, next) => next(request));
+Route.get("/me", () => null).middleware("auth:web", Authenticate).withoutMiddleware("throttle");
+
+class NotMiddleware {
+  run() {
+    return null;
+  }
+}
+
+// @ts-expect-error A middleware's class has handle().
+router.aliasMiddleware("nope", NotMiddleware);

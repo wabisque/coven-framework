@@ -24,6 +24,20 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
   ROUTE_PARAMETERS.set(request, Object.freeze(values));
 }
 
+// What's to run once a request's response has gone (H4's terminable middleware), in the order added.
+const TERMINATORS = new WeakMap<Request, (() => unknown)[]>();
+
+export function onTerminate(request: Request, terminator: () => unknown) {
+  const terminators = TERMINATORS.get(request) ?? [];
+
+  terminators.push(terminator);
+  TERMINATORS.set(request, terminators);
+}
+
+export function terminatorsOf(request: Request): readonly (() => unknown)[] {
+  return TERMINATORS.get(request) ?? [];
+}
+
 // An object with no prototype: a key from a request ("constructor", "toString") is only ever its own.
 export function nullObject<TValue = unknown>(): Record<string, TValue> {
   return Object.create(null);

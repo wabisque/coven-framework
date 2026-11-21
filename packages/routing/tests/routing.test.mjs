@@ -3,7 +3,7 @@
 import { check } from "@hex-js/testing/check";
 
 const { Application } = await import("@hex-js/foundation");
-const { Request, serve } = await import("@hex-js/http");
+const { Request, Response, serve } = await import("@hex-js/http");
 const { Route, RouteDefinition, Router, RoutingServiceProvider } = await import("@hex-js/routing");
 
 const failure = run => {
@@ -71,7 +71,10 @@ Route.prefix("/api").name("api.").middleware("auth").group(() => {
   });
 });
 
+// The middleware the groups below name, passing everything through (H4 has its own suite).
 const router = app.make(Router);
+router.aliasMiddleware("auth", (request, next) => next(request)).aliasMiddleware("throttle", (request, next) => next(request));
+
 const server = await serve(app, { port: 0 });
 const base = `http://127.0.0.1:${server.port}`;
 const get = (path, init) => fetch(base + path, init);
@@ -125,9 +128,9 @@ probe.get("/x/{id}", (request, params) => params.id);
 const probeApp = new Application();
 const scope = probeApp.scope();
 const fake = { method: "GET", path: "/x/9" };
-const result = probe.handle(Object.assign(Object.create(Request.prototype), fake), scope);
+const result = await probe.handle(Object.assign(Object.create(Request.prototype), fake), scope);
 const matched = scope.make(RouteDefinition);
-check("the matched route is bound in the request's scope", result == "9" && matched.path == "/x/{id}");
+check("the matched route is bound in the request's scope, and handle() gives back a Response", result instanceof Response && result.status() == 200 && matched.path == "/x/{id}");
 
 // ---------- A test's fresh app ----------
 const fresh = new Application({ providers: [RoutingServiceProvider] });

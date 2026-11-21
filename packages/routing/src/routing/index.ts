@@ -1,5 +1,5 @@
 import type { Container } from "@hex-js/container";
-import type { Request } from "@hex-js/http";
+import type { Request, Response } from "@hex-js/http";
 import type RouteDefinition from "#routing/RouteDefinition";
 
 export { default as Route } from "#routing/Route";
@@ -47,9 +47,32 @@ export type RouteInvoker = (request: Request, params: Readonly<Record<string, st
 export interface RouteGroupOptions {
   prefix?: string;
   name?: string;
-  middleware?: readonly string[];
+  middleware?: readonly MiddlewareEntry[];
   where?: Readonly<Record<string, string>>;
 }
+
+// The rest of the stack, from a middleware (H4): the routes' answer, or the next middleware's, always as a
+// Response, so a middleware can change it on its way back.
+export type Next = (request: Request) => Promise<Response>;
+
+// A middleware as a class, as Laravel's (H4): handle() gets the request, the rest of the stack and the
+// parameters its name gave (`role:admin,owner` gives "admin", "owner"), and gives back a Response or a value
+// that becomes one; it can act before calling next(), after, or instead of it. terminate(), if it has one,
+// runs once the response has gone, with the response sent.
+export interface Middleware {
+  handle(request: Request, next: Next, ...params: string[]): unknown;
+  terminate?(request: Request, response: Response): unknown;
+}
+
+// A middleware's class: made for each request, from the request's scope if it's bound, otherwise with `new`.
+export type MiddlewareClass = new (...args: never[]) => Middleware;
+
+// A middleware as a function, as Laravel's closures.
+export type MiddlewareFunction = (request: Request, next: Next, ...params: string[]) => unknown;
+
+// What a route, a group or the router's lists name a middleware by: an alias or a group's name (with
+// parameters after a colon, `throttle:60,1`), a class, or a function.
+export type MiddlewareEntry = string | MiddlewareClass | MiddlewareFunction;
 
 // What a route definition is made from: its methods and full path, its action, and what its group gave it.
 export interface RouteDefinitionOptions {
@@ -57,7 +80,7 @@ export interface RouteDefinitionOptions {
   path: string;
   invoker: RouteInvoker;
   namePrefix: string;
-  middleware: readonly string[];
+  middleware: readonly MiddlewareEntry[];
   where: Readonly<Record<string, string>>;
   // Called when the route is named, so the router can find it by its name.
   named: (route: RouteDefinition, name: string) => void;

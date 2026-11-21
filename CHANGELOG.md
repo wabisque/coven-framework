@@ -16,4 +16,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   over `node:http` in a container scope of its own.
 - `@hex-js/routing`: `Router`, the `Route` facade, groups, names and `url()`, controllers made per request, and
   `RoutingServiceProvider`, which makes the router the app's HTTP handler (`HTTP_HANDLER`, `serve(app)`).
+  Middleware, as Laravel's: global, groups and aliases with parameters on the `Router`, per route with
+  `middleware()` and `withoutMiddleware()`, classes or functions, `next()` giving a `Response`, and
+  terminable middleware run once the response has gone.
 - `@hex-js/hex`, the package an app installs, with all five packages.

@@ -1,4 +1,4 @@
-import type { HttpMethod, RouteAction, RouteGroupOptions, RouteParams } from "#routing";
+import type { HttpMethod, MiddlewareEntry, RouteAction, RouteGroupOptions, RouteParams } from "#routing";
 import Router from "#routing/Router";
 import { routeApplication } from "#internal/routing";
 
@@ -50,8 +50,8 @@ export default class Route {
     return router().name(prefix);
   }
 
-  static middleware(...names: string[]) {
-    return router().middleware(...names);
+  static middleware(...entries: MiddlewareEntry[]) {
+    return router().middleware(...entries);
   }
 
   static where(constraints: Readonly<Record<string, string>>) {

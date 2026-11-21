@@ -2,8 +2,8 @@
 
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
-application, HTTP requests and responses, a server, and routing; middleware, validation and the database
-come next.
+application, HTTP requests and responses, a server, routing and middleware; the exception handler,
+configuration, validation and the database come next.
 
 ```sh
 npm install @hex-js/hex
@@ -128,9 +128,68 @@ Route.url("api.invoices.show", { invoice: 12 }); // "/api/invoices/12"
   a path that doesn't fit doesn't match.
 - `.name()` names a route for `Route.url()`, which fills in its params; others go in the query string.
 - Groups: `Route.group({ prefix, name, middleware, where }, () => { … })`, or the same a piece at a time as
-  above. They nest. Middleware is recorded by name and runs from the next step.
+  above. They nest.
 - A controller is made for each request: from the request's scope if its class is bound
   (`app.scoped(InvoiceController, app => new InvoiceController(app.make(Mailer)))`), otherwise with `new`.
 - A path no route has is 404; one some route has, asked with another method, 405 with `Allow` (OPTIONS
   is answered with it, 204).
 - `Route` adds to the app that last registered `RoutingServiceProvider`, so a test's fresh app takes over.
+
+## Middleware
+
+A middleware wraps the rest of a request, as Laravel's: it can act before `next()`, after it, or instead of
+it. `next()` always gives a `Response`, whatever the route gave back.
+
+```ts
+import type { Middleware, Next, Request, Response } from "@hex-js/hex";
+import { HttpException, Route, Router, ServiceProvider } from "@hex-js/hex";
+
+class EnsureRole implements Middleware {
+  handle(request: Request, next: Next, ...roles: string[]) {
+    if(!roles.includes(request.header("x-role")?.toString() ?? ""))
+      throw new HttpException(403);
+
+    return next(request);
+  }
+}
+
+class Timing implements Middleware {
+  private started = 0;
+
+  async handle(request: Request, next: Next) {
+    this.started = performance.now();
+
+    const response = await next(request);
+
+    return response.header("server-timing", `app;dur=${performance.now() - this.started}`);
+  }
+
+  terminate(request: Request, response: Response) {
+    console.log(request.path, response.status());
+  }
+}
+
+// Registered after RoutingServiceProvider, which binds the Router.
+class MiddlewareProvider extends ServiceProvider {
+  override boot() {
+    this.app.make(Router)
+      .globalMiddleware(Timing)
+      .aliasMiddleware("role", EnsureRole)
+      .middlewareGroup("api", ["throttle:60,1"]);
+  }
+}
+
+Route.get("/settings", () => ({ ok: true })).middleware("role:owner,admin");
+```
+
+- **Global** middleware wraps every request, a 404 or 405 included; **groups** (`middlewareGroup()`) are a
+  list used by one name, and can name other groups; **aliases** (`aliasMiddleware()`) name a class or a
+  function, with parameters after a colon (`role:owner,admin` gives `"owner", "admin"`).
+- A route runs its groups' middleware, then its own (`.middleware()`), by name, class or function;
+  `.withoutMiddleware("throttle")` leaves out one its group has. The same middleware with the same
+  parameters runs once.
+- A middleware's class is made for each request: from the request's scope if it's bound, otherwise with
+  `new`. A function `(request, next, ...params) => …` works too.
+- A middleware with `terminate(request, response)` has it run once the response has gone, on the same
+  instance; an error there is reported.
+- A name that's neither an alias nor a group is an error when a request reaches it, saying how to give it.
