@@ -28,4 +28,6 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   Middleware, as Laravel's: global, groups and aliases with parameters on the `Router`, per route with
   `middleware()` and `withoutMiddleware()`, classes or functions, `next()` giving a `Response`, and
   terminable middleware run once the response has gone.
-- `@hex-js/hex`, the package an app installs, with all five packages.
+- `@hex-js/testing`: HTTP tests as Laravel's — `createTestClient(app)`, `get()`/`postJson()` and the rest, and
+  `TestResponse`'s assertions (`assertStatus()`, `assertJsonPath()`, `assertJsonValidationErrors()`…).
+- `@hex-js/hex`, the package an app installs, with the rest but testing.

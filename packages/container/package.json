@@ -53,6 +53,6 @@
   },
   "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/container#readme",
   "devDependencies": {
-    "@hex-js/testing": "0.0.0"
+    "@hex-js/suite": "0.0.0"
   }
 }

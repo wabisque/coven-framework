@@ -51,6 +51,6 @@
     "@hex-js/container": "0.1.0"
   },
   "devDependencies": {
-    "@hex-js/testing": "0.0.0"
+    "@hex-js/suite": "0.0.0"
   }
 }

@@ -1,6 +1,6 @@
 // The service container (H1): bindings by class or key, made each time, once, once per scope, or bound as
 // they are; scopes over a container; and what it says when it can't make something.
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 
 const { bindingKey, Container, ContainerError } = await import("@hex-js/container");
 

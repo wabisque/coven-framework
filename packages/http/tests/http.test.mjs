@@ -1,5 +1,5 @@
 // HTTP requests and responses (H2): a request-scoped handler served over node:http.
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 import { Application } from "@hex-js/foundation";
 import { request as rawRequest } from "node:http";
 import { ErrorHandler, HttpError, Request, Response, serve } from "@hex-js/http";

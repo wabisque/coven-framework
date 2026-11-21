@@ -1,7 +1,7 @@
 // The error handler (H5): what's reported and how, and every error rendered as JSON — HTTP errors as
 // themselves, validation's 422 in Laravel's shape, an app's own errors as it teaches the handler, and the rest
 // as 500s that say nothing unless debug is on.
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 import { Application } from "@hex-js/foundation";
 import { abort, ErrorHandler, HttpError, Response, serve } from "@hex-js/http";
 import { ValidationError } from "@hex-js/validation";

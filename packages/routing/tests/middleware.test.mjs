@@ -1,7 +1,7 @@
 // Middleware (H4): Laravel's onion — global, by group and per route, by alias with parameters, as classes or
 // functions — each getting the rest as a Response from next(), and terminable ones run once the response
 // has gone.
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 
 const { Application } = await import("@hex-js/foundation");
 const { ErrorHandler, HttpError, Response, serve } = await import("@hex-js/http");

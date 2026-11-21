@@ -3,7 +3,7 @@
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler
-and validation; the database comes next.
+and validation, with HTTP tests in `@hex-js/testing`; the database comes next.
 
 ```sh
 npm install @hex-js/hex
@@ -328,3 +328,39 @@ throw new ValidationError({ email: ["The email field is required."] }); // 422 {
   keeps it out of the log; an error with a `report()` method of its own reports itself.
 - Inside the router, an error is rendered where it's thrown, so the middleware around it get its response from
   `next()`, as in Laravel.
+
+## Tests
+
+`@hex-js/testing` (a dev dependency) gives HTTP tests as Laravel's, on Node's own test runner: each test file
+serves the app on a free port, makes requests of it, and asserts on the responses.
+
+```ts
+import { after, test } from "node:test";
+import { createTestClient } from "@hex-js/testing";
+import { createApp } from "../../bootstrap/app.ts";
+
+const client = await createTestClient(createApp());
+
+after(() => client.close());
+
+test("an email is required", async () => {
+  (await client.postJson("/api/forgot-password", {}))
+    .assertUnprocessable()
+    .assertJsonValidationErrors({ email: "required" });
+});
+```
+
+- Requests: `get()`, `head()`, `post()`, `put()`, `patch()`, `delete()` send a form's fields;
+  `getJson()`, `postJson()`, `putJson()`, `patchJson()`, `deleteJson()` send JSON and ask for it.
+  `withHeaders()` adds headers to every request after; each also takes `{ headers }`. Redirects aren't
+  followed.
+- Assertions, each giving the response back: `assertStatus()`, `assertOk()`, `assertCreated()`,
+  `assertAccepted()`, `assertNoContent()`, `assertBadRequest()`, `assertUnauthorized()`, `assertForbidden()`,
+  `assertNotFound()`, `assertMethodNotAllowed()`, `assertConflict()`, `assertUnprocessable()`,
+  `assertSuccessful()`, `assertServerError()`; `assertHeader()`, `assertHeaderMissing()`, `assertRedirect()`;
+  `assertSee()`, `assertDontSee()`; `assertJson()` (what's expected among what's there), `assertExactJson()`,
+  `assertJsonPath()` (a value or a check), `assertJsonMissingPath()`, `assertJsonCount()`,
+  `assertJsonStructure()`, `assertJsonValidationErrors()`, `assertJsonMissingValidationErrors()`. A failure is
+  node:assert's `AssertionError`, showing the response.
+- `response.json("errors.email.0")`, `response.text()`, `status` and `headers` read it; `client.app` is the
+  app, to swap a binding for a test: `client.app.instance(Mailer, fakeMailer)`.

@@ -13,7 +13,8 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 
 | Package | What it holds | Depends on |
 | --- | --- | --- |
-| [`hex`](packages/hex) | All of Hex for an app: the packages below | all of them |
+| [`hex`](packages/hex) | All of Hex for an app: the packages below, but testing | all of them |
+| [`testing`](packages/testing) | HTTP tests for an app, Laravel's way, on Node's test runner | foundation, http |
 | [`routing`](packages/routing) | The router, the `Route` facade, controllers and middleware | container, foundation, http |
 | [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation, validation |
 | [`validation`](packages/validation) | Laravel's validation rules, the validated data typed from them | — |
@@ -21,7 +22,7 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 | [`container`](packages/container) | The service container | — |
 | [`config`](packages/config) | The environment (`.env`, `env()`) and configuration (`config()`) | — |
 
-`testing/` (`@hex-js/testing`) holds the helpers the suites share, and is never published.
+`suite/` (`@hex-js/suite`) holds the helpers Hex's own suites share, and is never published.
 
 ## Working on Hex
 

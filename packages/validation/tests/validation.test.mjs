@@ -1,6 +1,6 @@
 // Validation (H7): Laravel's rules and their messages, how a field's rules run, wildcards, the app's messages,
 // names and rules, and the validated data — only the fields with rules, typed as their rules say.
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 
 const { validate, ValidationError, Validator } = await import("@hex-js/validation");
 

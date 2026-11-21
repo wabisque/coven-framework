@@ -1,7 +1,7 @@
 // @hex-js/hex: all of Hex an app needs, gathered from the packages it's made of.
 import { readFileSync } from "node:fs";
 
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 
 const hex = await import("@hex-js/hex");
 const container = await import("@hex-js/container");

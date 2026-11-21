@@ -21,6 +21,9 @@
       "path": "./packages/routing"
     },
     {
+      "path": "./packages/testing"
+    },
+    {
       "path": "./packages/hex"
     }
   ]

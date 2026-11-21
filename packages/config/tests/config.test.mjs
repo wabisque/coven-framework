@@ -2,7 +2,7 @@
 // loading `.env` and every file in config/ as it boots, which config() then reads.
 import { fileURLToPath } from "node:url";
 
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 
 const { Config, config, env } = await import("@hex-js/config");
 const { Application } = await import("@hex-js/foundation");

@@ -1,6 +1,6 @@
 // The router (H3): routes by method and path through the Route facade, params from the path, groups, names
 // and URLs, controllers, and what's answered when nothing fits.
-import { check } from "@hex-js/testing/check";
+import { check } from "@hex-js/suite/check";
 
 const { Application } = await import("@hex-js/foundation");
 const { Request, Response, serve } = await import("@hex-js/http");
