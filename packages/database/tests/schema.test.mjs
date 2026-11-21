@@ -1,0 +1,214 @@
+// The schema builder and migrations (H12), step 3: the SQL a blueprint compiles to, then — when there's MySQL
+// at DB_HOST, as database.test.mjs says, skipped otherwise — tables made, changed and asked about, and the
+// database's commands through the console kernel: migrate, its status, rolling back, resetting, refreshing,
+// fresh, seeding, making migrations and seeders, and the tables' types written.
+import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { test } from "node:test";
+import { check } from "@hex-js/suite/check";
+
+const { Application } = await import("@hex-js/foundation");
+const { ConsoleKernel } = await import("@hex-js/console");
+const { DatabaseManager, DatabaseServiceProvider, Expression, Schema } = await import("@hex-js/database");
+
+const rejection = promise => promise.then(() => null, error => error);
+const settings = { driver: "mysql", host: "127.0.0.1", port: 3306, database: "ledger", username: "root", password: "" };
+
+// ---------- What a blueprint compiles to ----------
+const statements = [];
+const fake = () => ({
+  async query(sql) {
+    statements.push(sql);
+    return sql.startsWith("select") ? { rows: [] } : { write: { affectedRows: 0, insertId: 0 } };
+  },
+  async acquire() { return { query: this.query, release() {} }; },
+  async close() {},
+});
+const schema = new DatabaseManager({ default: "x", connections: { x: settings } }, { driver: fake }).connection().schema();
+const compiled = async run => {
+  statements.length = 0;
+  await run();
+  return [...statements];
+};
+
+const created = await compiled(() => schema.create("invoices", table => {
+  table.id();
+  table.string("number", 20).unique();
+  table.foreignId("contact_id").constrained().cascadeOnDelete();
+  table.foreignId("category_id").nullable().constrained().nullOnDelete();
+  table.enum("status", ["draft", "it's sent"]).default("draft");
+  table.bigInteger("total").default(0);
+  table.decimal("rate", 8, 4).nullable();
+  table.boolean("archived").default(false);
+  table.json("meta").nullable();
+  table.uuid().default(new Expression("(uuid())"));
+  table.text("notes").nullable().comment("Said 'as is'");
+  table.timestamp("issued_at", 3).useCurrent().useCurrentOnUpdate();
+  table.timestamps();
+  table.index(["status", "issued_at"]);
+  table.engine = "InnoDB";
+}));
+check("create(): the table and its columns, then its indexes and keys", JSON.stringify(created) == JSON.stringify([
+  "create table `invoices` (`id` bigint unsigned not null auto_increment primary key, `number` varchar(20) not null, `contact_id` bigint unsigned not null, `category_id` bigint unsigned null, `status` enum('draft', 'it''s sent') not null default 'draft', `total` bigint not null default 0, `rate` decimal(8, 4) null, `archived` tinyint(1) not null default 0, `meta` json null, `uuid` char(36) not null default (uuid()), `notes` text null comment 'Said ''as is''', `issued_at` timestamp(3) not null default current_timestamp(3) on update current_timestamp(3), `created_at` timestamp null, `updated_at` timestamp null) engine = InnoDB",
+  "alter table `invoices` add unique `invoices_number_unique`(`number`)",
+  "alter table `invoices` add index `invoices_status_issued_at_index`(`status`, `issued_at`)",
+  "alter table `invoices` add constraint `invoices_contact_id_foreign` foreign key (`contact_id`) references `contacts` (`id`) on delete cascade",
+  "alter table `invoices` add constraint `invoices_category_id_foreign` foreign key (`category_id`) references `categories` (`id`) on delete set null",
+]), created.join("\n"));
+
+const changed = await compiled(() => schema.table("invoices", table => {
+  table.date("due_on").nullable().after("total");
+  table.string("number", 30).change();
+  table.dropColumn("rate", "meta");
+  table.renameColumn("notes", "memo");
+  table.dropUnique(["number"]);
+  table.dropForeign("invoices_contact_id_foreign");
+  table.dropConstrainedForeignId("category_id");
+  table.foreign("account_id").references("code").on("accounts").restrictOnDelete().cascadeOnUpdate();
+  table.primary(["id", "number"]);
+  table.rename("bills");
+}));
+check("table(): columns added, changed, dropped and renamed, indexes and keys, and the table renamed, in order", JSON.stringify(changed) == JSON.stringify([
+  "alter table `invoices` add `due_on` date null after `total`",
+  "alter table `invoices` modify `number` varchar(30) not null",
+  "alter table `invoices` drop `rate`, drop `meta`",
+  "alter table `invoices` rename column `notes` to `memo`",
+  "alter table `invoices` drop index `invoices_number_unique`",
+  "alter table `invoices` drop foreign key `invoices_contact_id_foreign`",
+  "alter table `invoices` drop foreign key `invoices_category_id_foreign`",
+  "alter table `invoices` drop `category_id`",
+  "alter table `invoices` add primary key (`id`, `number`)",
+  "rename table `invoices` to `bills`",
+  "alter table `invoices` add constraint `invoices_account_id_foreign` foreign key (`account_id`) references `accounts` (`code`) on delete restrict on update cascade",
+]), changed.join("\n"));
+
+check("drops and renames", JSON.stringify(await compiled(async () => {
+  await schema.drop("a");
+  await schema.dropIfExists("b");
+  await schema.rename("c", "d");
+})) == '["drop table `a`","drop table if exists `b`","rename table `c` to `d`"]');
+check("a foreignId() table's name made plural as Laravel's: `category_id` → categories, `box_id` → boxes", (await compiled(() => schema.create("t", table => {
+  table.foreignId("box_id").constrained();
+}))).at(-1).includes("references `boxes` (`id`)"));
+check("create() with no columns, and a foreign key with no table: errors", (await rejection(schema.create("t", () => {})))?.message == 'Schema.create("t") was given no columns.' && (await rejection(schema.table("t", table => table.foreign("x_id"))))?.message == 'The foreign key t_x_id_foreign doesn\'t say the table it references: add .on("table").');
+
+// ---------- MySQL ----------
+const connection = {
+  ...settings,
+  host: process.env.DB_HOST ?? "127.0.0.1",
+  port: process.env.DB_PORT ?? "3306",
+  database: process.env.DB_DATABASE ?? "hex_test",
+  username: process.env.DB_USERNAME ?? "root",
+  password: process.env.DB_PASSWORD ?? "",
+};
+const probe = new DatabaseManager({ default: "mysql", connections: { mysql: connection } });
+const reachable = await probe.select("select 1").then(() => true, error => error);
+await probe.disconnect();
+
+if(reachable !== true) {
+  test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
+} else {
+  // An app in a copy of the fixture, with the database configured, in the environment given.
+  const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
+  const base = await mkdtemp(join(fixtures, "tmp-"));
+  await cp(join(fixtures, "app"), base, { recursive: true });
+
+  const sink = () => {
+    const stream = { text: "", write(text) { stream.text += text; } };
+    return stream;
+  };
+  const hex = async (argv, env = "local") => {
+    const stdout = sink();
+    const stderr = sink();
+    const app = new Application({ basePath: base, providers: [DatabaseServiceProvider], config: { app: { env }, database: { default: "mysql", connections: { mysql: connection, other: connection } } } });
+    const code = await new ConsoleKernel(app, { stdout, stderr }).handle(argv);
+    return { code, out: stdout.text, err: stderr.text };
+  };
+
+  try {
+    const db = () => {
+      const app = new Application({ providers: [DatabaseServiceProvider], config: { database: { default: "mysql", connections: { mysql: connection } } } });
+      return app.make(DatabaseManager);
+    };
+    const live = db();
+    const builder = live.connection().schema();
+
+    await builder.dropAllTables();
+
+    const migrated = await hex(["migrate"]);
+    check("MySQL: migrate runs each migration, one line each, and writes the tables' types", migrated.code == 0 && /\n?  2026_11_01_000000_create_hex_m_contacts_table \.+ [\d.]+ms DONE\n/.test(migrated.out) && migrated.out.includes("2026_11_03_000000_add_due_on_to_hex_m_invoices_table") && migrated.out.includes("Wrote the tables' types to database/tables.d.ts."), migrated.out + migrated.err);
+
+    check("MySQL: the tables are there, as the migrations made them", await builder.hasTable("hex_m_invoices") && await builder.hasColumns("hex_m_invoices", ["due_on", "contact_id"]) && (await builder.getColumnListing("hex_m_invoices")).join() == "id,number,contact_id,status,total,due_on,rate,meta,issued_at");
+    check("MySQL: in one batch, in the migrations table", JSON.stringify((await live.table("migrations").orderBy("id").get()).map(row => row.batch)) == "[1,1,1]");
+
+    const types = await readFile(join(base, "database", "tables.d.ts"), "utf8");
+    check("MySQL: the types written, without the migrations table", types.includes('    hex_m_invoices: {\n      id: Generated<number>;\n      number: string;\n      contact_id: number;\n      status: Default<"draft" | "sent" | "paid">;') && types.includes("issued_at: Default<string>;") && !types.includes("    migrations: {"), types);
+
+    check("MySQL: a foreign key from foreignId()->constrained(), cascading", await live.table("hex_m_contacts").insertGetId({ name: "Ama" }) > 0 && await live.table("hex_m_invoices").insert({ number: "INV-1", contact_id: 1, total: 100 }) === undefined && await live.table("hex_m_contacts").delete(1) === 1 && await live.table("hex_m_invoices").count() === 0);
+
+    check("MySQL: migrate again: nothing to migrate", (await hex(["migrate"])).out == "Nothing to migrate.\n");
+
+    const status = await hex(["migrate:status"]);
+    check("MySQL: migrate:status", /\| 2026_11_02_000000_create_hex_m_invoices_table +\| 1 +\|/.test(status.out), status.out);
+
+    const rolled = await hex(["migrate:rollback", "--step=1"]);
+    check("MySQL: migrate:rollback --step=1 rolls back the last migration alone", rolled.code == 0 && rolled.out.includes("2026_11_03_000000_add_due_on_to_hex_m_invoices_table") && !rolled.out.includes("create_hex_m_invoices") && !await builder.hasColumn("hex_m_invoices", "due_on"));
+    check("MySQL: …and its status is pending", /\| 2026_11_03_000000_add_due_on_to_hex_m_invoices_table +\| Pending +\|/.test((await hex(["migrate:status"])).out));
+
+    await hex(["migrate", "--step"]);
+    check("MySQL: migrate --step: a batch for each", JSON.stringify((await live.table("migrations").orderBy("id").pluck("batch"))) == "[1,1,2]");
+
+    const rollback = await hex(["migrate:rollback"]);
+    check("MySQL: migrate:rollback rolls back the last batch", rollback.out.split("DONE").length == 2 && (await live.table("migrations").count()) == 2);
+
+    const seeded = await hex(["migrate", "--seed"]);
+    check("MySQL: migrate --seed seeds after: each seeder done, called ones first", seeded.code == 0 && /ContactSeeder \.+ [\d.]+ms DONE\n  DatabaseSeeder/.test(seeded.out) && await live.table("hex_m_contacts").count() == 2, seeded.out + seeded.err);
+
+    const refreshed = await hex(["migrate:refresh"]);
+    check("MySQL: migrate:refresh rolls everything back and runs it again", refreshed.code == 0 && refreshed.out.split("DONE").length == 7 && await live.table("hex_m_contacts").count() == 0);
+
+    check("MySQL: db:seed --class", (await hex(["db:seed", "--class=ContactSeeder"])).code == 0 && await live.table("hex_m_contacts").count() == 2);
+    check("MySQL: a seeder there isn't", (await hex(["db:seed", "--class=Nope"])).err == "There's no seeder Nope in database/seeders.\n");
+
+    await live.statement("create table hex_m_stray (id int)");
+    const fresh = await hex(["migrate:fresh", "--seed"]);
+    check("MySQL: migrate:fresh drops every table, a stray one too, and migrates and seeds", fresh.code == 0 && fresh.out.startsWith("Dropped every table.\n") && !await builder.hasTable("hex_m_stray") && await live.table("hex_m_contacts").count() == 2, fresh.out + fresh.err);
+
+    const production = await hex(["migrate:fresh"], "production");
+    check("MySQL: in production, without --force: refused", production.code == 1 && production.err == "The app is running in production; run the command again with --force to go ahead.\n" && await live.table("hex_m_contacts").count() == 2);
+    check("MySQL: …with it, run", (await hex(["migrate", "--force"], "production")).code == 0);
+
+    check("MySQL: --database names the connection", (await hex(["migrate:status", "--database=other"])).code == 0 && (await hex(["migrate:status", "--database=nope"])).err.startsWith('Error: There\'s no database connection named "nope"'));
+
+    const reset = await hex(["migrate:reset"]);
+    check("MySQL: migrate:reset rolls back everything", reset.code == 0 && (await builder.getTables()).join() == "migrations");
+
+    const made = await hex(["make:migration", "create_hex_m_items_table"]);
+    const madeFile = (await readdir(join(base, "database", "migrations"))).find(name => name.endsWith("_create_hex_m_items_table.ts"));
+    const stub = await readFile(join(base, "database", "migrations", madeFile), "utf8");
+    check("MySQL: make:migration writes a migration creating the table its name says", made.code == 0 && /^Made database\/migrations\/\d{4}_\d\d_\d\d_\d{6}_create_hex_m_items_table\.ts\.\n$/.test(made.out) && stub.includes('await Schema.create("hex_m_items", (table) => {') && stub.includes('await Schema.dropIfExists("hex_m_items");'));
+    const changing = await hex(["make:migration", "add_notes_to_hex_m_items_table"]);
+    const changingFile = (await readdir(join(base, "database", "migrations"))).find(name => name.endsWith("_add_notes_to_hex_m_items_table.ts"));
+    check("MySQL: …changing the table its name says", changing.code == 0 && (await readFile(join(base, "database", "migrations", changingFile), "utf8")).includes('await Schema.table("hex_m_items", (table) => {'));
+    check("MySQL: …and refuses a name it has, or one that isn't snake case", (await hex(["make:migration", "create_hex_m_items_table"])).err == "There's a migration named create_hex_m_items_table already.\n" && (await hex(["make:migration", "CreateItems"])).code == 1);
+    await rm(join(base, "database", "migrations", madeFile));
+    await rm(join(base, "database", "migrations", changingFile));
+
+    const seeder = await hex(["make:seeder", "ItemSeeder"]);
+    check("MySQL: make:seeder", seeder.code == 0 && (await readFile(join(base, "database", "seeders", "ItemSeeder.ts"), "utf8")).includes("export default class ItemSeeder extends Seeder {") && (await hex(["make:seeder", "ItemSeeder"])).code == 1);
+
+    await hex(["migrate"]);
+    await rm(join(base, "database", "tables.d.ts"));
+    check("MySQL: db:types writes the types on its own", (await hex(["db:types"])).out == "Wrote the tables' types to database/tables.d.ts.\n" && (await readFile(join(base, "database", "tables.d.ts"), "utf8")).includes("hex_m_contacts: {"));
+
+    const facade = db();
+    check("MySQL: Schema, the facade, on the app that registered the database", await Schema.hasTable("hex_m_contacts") && !await Schema.hasTable("nope"));
+    await facade.disconnect();
+
+    await builder.dropAllTables();
+    await live.disconnect();
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
+}

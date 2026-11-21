@@ -3,8 +3,8 @@
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
-validation and the database's connections, raw queries, transactions and query builder, with HTTP tests in
-`@hex-js/testing`; migrations and models come next.
+validation, the database's connections, raw queries, transactions, query builder, schema builder and
+migrations, and the `hex` command line, with HTTP tests in `@hex-js/testing`; models come next.
 
 ```sh
 npm install @hex-js/hex
@@ -425,6 +425,100 @@ Until it's declared, any table and column will do, their values `unknown`.
 - Writing: `insert()`, `insertGetId()`, `insertOrIgnore()`, `upsert()`, `update()`, `increment()`,
   `decrement()`, `delete()`, `truncate()`. An object or array written to a column is written as JSON.
 - `selectRaw<{ owed: string }>("sum(total) as owed")` says its columns' types, as TypeScript can't read SQL.
+
+### Migrations
+
+A migration is a file in `database/migrations/`, named by when it was made, whose default export extends
+`Migration`; `npm run hex make:migration create_invoices_table` makes one.
+
+```ts
+// database/migrations/2026_11_21_120000_create_invoices_table.ts
+import { Migration, Schema } from "@hex-js/hex";
+
+export default class extends Migration {
+  async up() {
+    await Schema.create("invoices", (table) => {
+      table.id();
+      table.string("number", 20).unique();
+      table.foreignId("contact_id").constrained().cascadeOnDelete();   // references contacts.id
+      table.enum("status", ["draft", "sent", "paid"]).default("draft");
+      table.bigInteger("total");
+      table.decimal("rate", 8, 4).nullable();
+      table.timestamps();
+    });
+  }
+
+  async down() {
+    await Schema.dropIfExists("invoices");
+  }
+}
+```
+
+- `Schema.table("invoices", (table) => { … })` changes a table: columns added (`.after("total")`), changed
+  (`.change()`), renamed (`renameColumn()`) or dropped (`dropColumn()`), indexes and keys added or dropped.
+- Laravel's columns: `id()`, `foreignId()`, the integers, `boolean()`, `decimal()`, `string()`, the texts,
+  `enum()`, `json()`, `uuid()`, `date()`, `dateTime()`, `timestamp()`, `timestamps()`, `softDeletes()` and the
+  rest; modifiers `nullable()`, `default()`, `unsigned()`, `useCurrent()`, `unique()`, `index()`, `comment()`.
+- MySQL commits each change to a table as it's made, so a migration isn't run in a transaction.
+- A seeder is a file in `database/seeders/` whose default export extends `Seeder`, with `run()`;
+  `DatabaseSeeder` calls the rest (`await this.call(ContactSeeder)`).
+
+## The command line
+
+`hex.ts` is the app's `artisan`: it makes the app as `server.ts` does and hands the command line to the console
+kernel.
+
+```ts
+// hex.ts — `npm run hex migrate`, with "hex": "node hex.ts" in package.json
+import { ConsoleKernel } from "@hex-js/hex";
+import { createApp } from "#bootstrap/app";
+
+process.exitCode = await new ConsoleKernel(createApp(), { name: "npm run hex" }).handle(process.argv.slice(2));
+```
+
+```sh
+npm run hex                            # the commands there are
+npm run hex migrate                    # run the migrations that haven't run; write database/tables.d.ts
+npm run hex migrate:rollback           # roll back the last batch (--step=2: the last two)
+npm run hex migrate:fresh -- --seed    # drop every table, migrate, seed
+npm run hex migrate:status
+npm run hex make:migration add_due_on_to_invoices_table
+npm run hex db:seed                    # DatabaseSeeder, or --class=ContactSeeder
+npm run hex db:types                   # write the tables' types on their own
+```
+
+Those that change the database refuse in production without `--force`; each takes `--database=` for another
+connection.
+
+An app's own commands are in `app/Console/Commands/`, each file's default export a command. Its signature is
+Laravel's, and TypeScript reads it, so its arguments and options are typed:
+
+```ts
+// app/Console/Commands/SendReminders.ts
+import { Command } from "@hex-js/hex";
+
+export default class SendReminders extends Command.signature(`invoices:remind
+  {organisation : The organisation's id}
+  {--days=7 : How many days overdue}
+  {--dry-run : Say what would be sent}`) {
+  override readonly description = "Email reminders for overdue invoices";
+
+  async handle() {
+    const organisation = this.argument("organisation");   // string
+    const days = Number(this.option("days"));              // the option is a string
+
+    if(this.option("dry-run"))
+      this.comment("Nothing will be sent.");
+
+    this.info(`Reminding ${organisation} of invoices ${days} days overdue.`);
+  }
+}
+```
+
+- `{name?}` is optional (null when not given), `{name=default}` has a default, `{name*}` is a list;
+  `{--flag}` is a boolean, `{--name=}` text or null, `{--name=*}` a list, `{--X|name}` has a shortcut.
+- `line()`, `info()`, `comment()`, `warn()`, `error()`, `table()`; `call("other", [args])` runs another.
+- `handle()` gives back the exit code, 0 unless it says otherwise; throw a `CommandError` to fail with a message.
 
 ## Tests
 

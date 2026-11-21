@@ -1,12 +1,24 @@
 import { Config } from "@hex-js/config";
+import { registerCommands } from "@hex-js/console";
 import { ServiceProvider } from "@hex-js/foundation";
+import MakeMigrationCommand from "#commands/MakeMigrationCommand";
+import MakeSeederCommand from "#commands/MakeSeederCommand";
+import MigrateCommand from "#commands/MigrateCommand";
+import MigrateFreshCommand from "#commands/MigrateFreshCommand";
+import MigrateRefreshCommand from "#commands/MigrateRefreshCommand";
+import MigrateResetCommand from "#commands/MigrateResetCommand";
+import MigrateRollbackCommand from "#commands/MigrateRollbackCommand";
+import MigrateStatusCommand from "#commands/MigrateStatusCommand";
+import SeedCommand from "#commands/SeedCommand";
+import TypesCommand from "#commands/TypesCommand";
 import Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
 import { databaseConfigOf, setDatabaseApplication } from "#internal/database";
 
 // The database for an app (H9): its DatabaseManager, made once from `config("database")` when it's first
 // asked for, and its default connection bound to Connection; the DB facade pointed at it; and its connections
-// closed when the app stops, so the process can end.
+// closed when the app stops, so the process can end; and the database's commands registered with the console
+// (`migrate` and the rest, H12).
 export default class DatabaseServiceProvider extends ServiceProvider {
   override register() {
     const app = this.app;
@@ -22,5 +34,17 @@ export default class DatabaseServiceProvider extends ServiceProvider {
       await made?.disconnect();
     });
     setDatabaseApplication(app);
+    registerCommands(app, [
+      MigrateCommand,
+      MigrateRollbackCommand,
+      MigrateResetCommand,
+      MigrateRefreshCommand,
+      MigrateFreshCommand,
+      MigrateStatusCommand,
+      MakeMigrationCommand,
+      MakeSeederCommand,
+      SeedCommand,
+      TypesCommand,
+    ]);
   }
 }

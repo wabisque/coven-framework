@@ -1,0 +1,169 @@
+import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { basename, dirname, extname, join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
+import { Config } from "@hex-js/config";
+import { CommandError } from "@hex-js/console";
+import type { Application } from "@hex-js/foundation";
+import type Connection from "#database/Connection";
+import DatabaseManager from "#database/DatabaseManager";
+import type { MigrationReporter } from "#migrations";
+import Migration from "#migrations/Migration";
+import Migrator from "#migrations/Migrator";
+import type Seeder from "#migrations/Seeder";
+import { tableTypes } from "#utilities/tables";
+
+export type SeederClass = new () => Seeder;
+export type MigrationClass = new () => Migration;
+
+// What a seeder says as each seeder it calls is done (db:seed's lines), passed on to those it calls.
+const reporters = new WeakMap<Seeder, MigrationReporter>();
+
+export function setSeedingReporter(seeder: Seeder, report: MigrationReporter) {
+  reporters.set(seeder, report);
+}
+
+export function seedingReporter(seeder: Seeder) {
+  return reporters.get(seeder) ?? null;
+}
+
+// The migration files in the folders, by name (the file's name without its extension), in the order they're
+// run: by name, which starts with when each was made.
+export async function migrationFiles(paths: readonly string[]) {
+  const files = new Map<string, string>();
+
+  for(const path of paths) {
+    const names = await readdir(path).catch(() => []);
+
+    for(const name of names.filter(isScriptFile))
+      files.set(basename(name, extname(name)), join(path, name));
+  }
+
+  return new Map([...files].sort(([a], [b]) => a.localeCompare(b)));
+}
+
+function isScriptFile(name: string) {
+  return /\.(ts|mts|js|mjs)$/.test(name) && !/\.d\.m?ts$/.test(name);
+}
+
+// A file's default export, made, when it's a class extending the one given.
+export async function loadDefault<TInstance extends object>(path: string, base: abstract new () => TInstance, kind: string): Promise<TInstance> {
+  const module: unknown = await import(pathToFileURL(path).href);
+  const exported = typeof module == "object" && module !== null && "default" in module ? module.default : undefined;
+
+  if(!isClassOf(exported, base))
+    throw new Error(`${path}'s default export isn't a ${kind}: export a class extending ${base.name}.`);
+
+  return new exported();
+}
+
+function isClassOf<TInstance extends object>(value: unknown, base: abstract new () => TInstance): value is new () => TInstance {
+  return typeof value == "function" && value.prototype instanceof base;
+}
+
+export function loadMigration(path: string) {
+  return loadDefault(path, Migration, "migration");
+}
+
+// The app's migrations table, `migrations` unless `database.migrations` says.
+export function migrationsTable(app: Application) {
+  const table = app.make(Config).get("database.migrations");
+
+  return typeof table == "string" && table ? table : "migrations";
+}
+
+// The connection a database command works on: the one `--database` names, made the default for the
+// migrations' and seeders' Schema and DB, or the default.
+export function commandConnection(app: Application, name: string | null): Connection {
+  const manager = app.make(DatabaseManager);
+
+  if(name !== null)
+    manager.setDefaultConnection(name);
+
+  return manager.connection();
+}
+
+export function migratorFor(app: Application, name: string | null) {
+  return new Migrator(commandConnection(app, name), { paths: [join(app.basePath, "database", "migrations")], table: migrationsTable(app) });
+}
+
+// A command that changes the database refuses to in production, unless it's given --force.
+export function guardProduction(app: Application, force: boolean) {
+  if(app.environment("production") && !force)
+    throw new CommandError("The app is running in production; run the command again with --force to go ahead.");
+}
+
+// A line saying a migration or seeder is done: its name, dots, the time.
+export function doneLine(name: string, time: number) {
+  const timing = `${time.toFixed(2)}ms DONE`;
+
+  return `  ${name} ${".".repeat(Math.max(3, 76 - name.length - timing.length))} ${timing}`;
+}
+
+// Writes the tables' types where `database.types` says (`database/tables.d.ts` unless it says otherwise, and
+// not at all when it's false), giving back where, from the app's base path; null when it's off.
+export async function writeTableTypes(app: Application, connection: Connection): Promise<string | null> {
+  const setting = app.make(Config).get("database.types");
+
+  if(setting === false)
+    return null;
+
+  const path = join(app.basePath, typeof setting == "string" && setting ? setting : join("database", "tables.d.ts"));
+
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, await tableTypes(connection, { exclude: [migrationsTable(app)] }));
+
+  return relative(app.basePath, path);
+}
+
+// What `make:migration` writes: a table created when the name or --create says so, changed when the name or
+// --table does, else up() and down() to fill in.
+export function migrationStub(name: string, create: string | null, table: string | null) {
+  const creating = create ?? /^create_(\w+?)_table$/.exec(name)?.[1] ?? null;
+  const changing = creating ? null : table ?? /_(?:to|from|in)_(\w+?)_table$/.exec(name)?.[1] ?? null;
+  const head = 'import { Migration, Schema } from "@hex-js/hex";\n\nexport default class extends Migration {\n';
+
+  if(creating)
+    return `${head}  async up() {\n    await Schema.create(${JSON.stringify(creating)}, (table) => {\n      table.id();\n      table.timestamps();\n    });\n  }\n\n  async down() {\n    await Schema.dropIfExists(${JSON.stringify(creating)});\n  }\n}\n`;
+
+  if(changing)
+    return `${head}  async up() {\n    await Schema.table(${JSON.stringify(changing)}, (table) => {\n      //\n    });\n  }\n\n  async down() {\n    await Schema.table(${JSON.stringify(changing)}, (table) => {\n      //\n    });\n  }\n}\n`;
+
+  return `${head}  async up() {\n    //\n  }\n\n  async down() {\n    //\n  }\n}\n`;
+}
+
+export function seederStub(name: string) {
+  return `import { DB, Seeder } from "@hex-js/hex";\n\nexport default class ${name} extends Seeder {\n  async run() {\n    //\n  }\n}\n`;
+}
+
+// When a migration was made, as its name starts: `2026_11_21_120000` — a second after the last migration's,
+// if that's later, so two made in one second still run in the order they were made.
+export function migrationStamp(date: Date, last?: string) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const format = (at: Date) => `${at.getFullYear()}_${pad(at.getMonth() + 1)}_${pad(at.getDate())}_${pad(at.getHours())}${pad(at.getMinutes())}${pad(at.getSeconds())}`;
+  const parts = /^(\d{4})_(\d\d)_(\d\d)_(\d\d)(\d\d)(\d\d)_/.exec(last ?? "")?.slice(1).map(Number);
+
+  if(parts?.length == 6) {
+    const [year = 0, month = 1, day = 1, hours = 0, minutes = 0, seconds = 0] = parts;
+    const next = new Date(year, month - 1, day, hours, minutes, seconds + 1);
+
+    if(format(next) > format(date))
+      return format(next);
+  }
+
+  return format(date);
+}
+
+// A file the make: commands write, unless there's one there.
+export async function writeNewFile(path: string, contents: string) {
+  await mkdir(dirname(path), { recursive: true });
+
+  try {
+    await writeFile(path, contents, { flag: "wx" });
+  } catch(error) {
+    if(error instanceof Error && "code" in error && error.code == "EEXIST")
+      throw new CommandError(`${path} is there already.`);
+
+    throw error;
+  }
+}
+

@@ -16,9 +16,10 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 | [`hex`](packages/hex) | All of Hex for an app: the packages below, but testing | all of them |
 | [`testing`](packages/testing) | HTTP tests for an app, Laravel's way, on Node's test runner | foundation, http |
 | [`routing`](packages/routing) | The router, the `Route` facade, controllers and middleware | container, foundation, http |
-| [`database`](packages/database) | Connections to MySQL, raw queries, transactions and the typed query builder; migrations and models to come | config, foundation, `mysql2` |
+| [`database`](packages/database) | Connections to MySQL, raw queries, transactions, the typed query builder, the schema builder, migrations and their commands; models to come | config, console, foundation, `mysql2` |
 | [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation, validation |
 | [`validation`](packages/validation) | Laravel's validation rules, the validated data typed from them | — |
+| [`console`](packages/console) | The command line: commands with Laravel's signatures, typed, and the kernel an app's `hex.ts` runs | foundation |
 | [`foundation`](packages/foundation) | The application and service providers | config, container |
 | [`container`](packages/container) | The service container | — |
 | [`config`](packages/config) | The environment (`.env`, `env()`) and configuration (`config()`) | — |

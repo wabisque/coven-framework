@@ -13,21 +13,32 @@ export default class DatabaseManager {
   private readonly makeDriver: DriverFactory;
   private readonly connections = new Map<string, Connection>();
   private readonly listeners = new Set<QueryListener>();
+  private defaultName: string;
 
   // Takes the configuration as config/database.ts gives it, checking it, and how a connection's driver is
   // made: mysql2's, unless it's given another.
   constructor(config: DatabaseConfig, options: { driver?: DriverFactory } = {}) {
     this.config = databaseConfigOf(config);
     this.makeDriver = options.driver ?? mysqlDriver;
+    this.defaultName = this.config.default;
   }
 
-  // The connection used when none is named.
+  // The connection used when none is named: the configuration's default, unless another has been set.
   get defaultConnection(): string {
-    return this.config.default;
+    return this.defaultName;
+  }
+
+  // Makes another connection the one used when none is named, as `migrate --database=…` does for its
+  // migrations' Schema and DB.
+  setDefaultConnection(name: string) {
+    if(!(name in this.config.connections))
+      throw new Error(`There's no database connection named "${name}"; there's ${names(this.config)}.`);
+
+    this.defaultName = name;
   }
 
   // The connection of that name, the default one unless one is named.
-  connection(name: string = this.config.default): Connection {
+  connection(name: string = this.defaultName): Connection {
     const made = this.connections.get(name);
 
     if(made)

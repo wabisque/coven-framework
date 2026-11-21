@@ -1,5 +1,6 @@
 // @hex-js/hex: all of Hex an app needs, from the packages it's made of.
 export * from "@hex-js/config";
+export * from "@hex-js/console";
 export * from "@hex-js/container";
 export * from "@hex-js/database";
 export * from "@hex-js/foundation";

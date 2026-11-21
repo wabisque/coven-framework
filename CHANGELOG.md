@@ -39,4 +39,11 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   declares — `tableTypes()` writes it — with `Generated<T>` and `Default<T>` for inserts; selects, joins, wheres,
   groups, orders, locks, aggregates, inserts, upserts, updates and deletes; `clone()`, `toSql()`,
   `DB.raw()`, `sole()`'s `RecordsNotFoundError` and `MultipleRecordsFoundError`.
+- `@hex-js/console`: `Command` with Laravel's signatures, typed (`Command.signature("…")`), `CommandError`,
+  `ConsoleKernel` — what an app's `hex.ts` hands the command line to, as Laravel's artisan — and
+  `registerCommands()`; commands found in `app/Console/Commands/`, `list` and `--help`.
+- `@hex-js/database`'s schema builder (`Schema`, `Blueprint`, Laravel's columns, modifiers, indexes and foreign
+  keys), `Migration`, `Migrator` and `Seeder`, and the commands `migrate`, `migrate:rollback`, `migrate:reset`,
+  `migrate:refresh`, `migrate:fresh`, `migrate:status`, `make:migration`, `make:seeder`, `db:seed` and
+  `db:types`, the tables' types written after each migrate.
 - `@hex-js/hex`, the package an app installs, with the rest but testing.

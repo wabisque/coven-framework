@@ -21,6 +21,9 @@
       "path": "../container"
     },
     {
+      "path": "../console"
+    },
+    {
       "path": "../foundation"
     },
     {

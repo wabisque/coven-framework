@@ -14,6 +14,7 @@ import type {
 import QueryError from "#database/QueryError";
 import type { ScopeOf, Selectable, TableName, TableOf, TableRef } from "#query";
 import QueryBuilder from "#query/QueryBuilder";
+import SchemaBuilder from "#schema/SchemaBuilder";
 import type { TransactionFrame } from "#internal/database";
 import { causedByConcurrency } from "#internal/database";
 import { mysqlDriver } from "#internal/mysql";
@@ -40,6 +41,11 @@ export default class Connection {
   // A query builder for the table (H9): `table("invoices")`, or with an alias, `table("invoices as i")`.
   table<TRef extends TableRef>(table: TRef): QueryBuilder<ScopeOf<TRef>, TableName<TRef>, Selectable<TableOf<TableName<TRef>>>> {
     return new QueryBuilder(this, emptyState(table));
+  }
+
+  // The schema builder for the connection (H12).
+  schema(): SchemaBuilder {
+    return new SchemaBuilder(this);
   }
 
   // The rows a query gives back: `select("select * from users where id = ?", [id])`.

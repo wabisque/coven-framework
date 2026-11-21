@@ -1,7 +1,7 @@
 {
   "name": "@hex-js/database",
   "version": "0.1.0",
-  "description": "Hex's database: connections, the query builder, migrations and models",
+  "description": "Hex's database: connections, the query builder, the schema builder, migrations and models",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/innova-ghx/hex-framework.git",
@@ -20,6 +20,13 @@
     "#query": "./build/query/index.js",
     "#query/index": null,
     "#query/*": "./build/query/*.js",
+    "#schema": "./build/schema/index.js",
+    "#schema/index": null,
+    "#schema/*": "./build/schema/*.js",
+    "#migrations": "./build/migrations/index.js",
+    "#migrations/index": null,
+    "#migrations/*": "./build/migrations/*.js",
+    "#commands/*": "./build/commands/*.js",
     "#internal/*": "./build/internal/*.js",
     "#utilities/*": "./build/utilities/*.js"
   },
@@ -63,6 +70,7 @@
   },
   "dependencies": {
     "@hex-js/config": "0.1.0",
+    "@hex-js/console": "0.1.0",
     "@hex-js/foundation": "0.1.0",
     "mysql2": "3.24.6"
   }

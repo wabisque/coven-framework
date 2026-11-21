@@ -12,6 +12,9 @@
   ],
   "references": [
     {
+      "path": "../console"
+    },
+    {
       "path": "../foundation"
     },
     {
