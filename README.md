@@ -16,6 +16,7 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 | [`hex`](packages/hex) | All of Hex for an app: the packages below, but testing | all of them |
 | [`testing`](packages/testing) | HTTP tests for an app, Laravel's way, on Node's test runner | foundation, http |
 | [`routing`](packages/routing) | The router, the `Route` facade, controllers and middleware | container, foundation, http |
+| [`database`](packages/database) | Connections to MySQL, raw queries and transactions; the query builder, migrations and models to come | config, foundation, `mysql2` |
 | [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation, validation |
 | [`validation`](packages/validation) | Laravel's validation rules, the validated data typed from them | — |
 | [`foundation`](packages/foundation) | The application and service providers | config, container |
@@ -34,7 +35,8 @@ npm test
 `npm test` builds every package, type-checks each package's `tests/types.ts`, then runs every package's
 suites with Node's test runner. `npm run build` only builds: each package's TypeScript into its `build/`
 with `tsc -b`, in the order they depend on each other. `npm run dev` rebuilds as files change. Hex runs on
-Node 22 or later; its suites are run on 22, 24 and 26.
+Node 22 or later; its suites are run on 22, 24 and 26. The database's MySQL checks run when MySQL answers at
+`DB_HOST` (see [`@hex-js/database`](packages/database/README.md)), and are skipped otherwise.
 
 - A package's `src/` has a folder per area (`container`, `foundation`…), its helpers in `internal/`, and
   what it exports besides its classes in `utilities/`. Its files import each other by the package's own

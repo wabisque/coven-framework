@@ -2,8 +2,9 @@
 
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
-application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler
-and validation, with HTTP tests in `@hex-js/testing`; the database comes next.
+application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
+validation and the database's connections, raw queries and transactions, with HTTP tests in `@hex-js/testing`;
+the query builder, migrations and models come next.
 
 ```sh
 npm install @hex-js/hex
@@ -70,7 +71,14 @@ import { env } from "@hex-js/hex";
 export default {
   default: env("DB_CONNECTION", "mysql"),
   connections: {
-    mysql: { host: env("DB_HOST", "127.0.0.1"), port: env("DB_PORT", 3306), password: env("DB_PASSWORD") },
+    mysql: {
+      driver: "mysql",
+      host: env("DB_HOST", "127.0.0.1"),
+      port: env("DB_PORT", 3306),
+      database: env("DB_DATABASE", "ledger"),
+      username: env("DB_USERNAME", "root"),
+      password: env("DB_PASSWORD", ""),
+    },
   },
 };
 ```
@@ -328,6 +336,40 @@ throw new ValidationError({ email: ["The email field is required."] }); // 422 {
   keeps it out of the log; an error with a `report()` method of its own reports itself.
 - Inside the router, an error is rendered where it's thrown, so the middleware around it get its response from
   `next()`, as in Laravel.
+
+## The database
+
+`DatabaseServiceProvider` connects the app to the database `config/database.ts` describes (see above): MySQL
+for now, over a pool made when it's first queried and closed as the app stops. `DB` is its facade, as
+Laravel's; raw SQL takes `?` bindings.
+
+```ts
+import { DB, DatabaseServiceProvider } from "@hex-js/hex";
+
+const rows = await DB.select("select * from invoices where status = ? and id in (?)", ["sent", [4, 8]]);
+const invoice = await DB.selectOne("select * from invoices where id = ?", [4]);  // a row, or null
+const count = await DB.scalar("select count(*) from invoices");
+const { insertId } = await DB.insert("insert into invoices (number, total) values (?, ?)", ["INV-9", 125000]);
+const changed = await DB.update("update invoices set status = ? where id = ?", ["paid", insertId]);
+await DB.statement("drop table if exists imports");
+
+await DB.transaction(async () => {
+  await DB.update("update accounts set balance = balance - ? where id = ?", [5000, 1]);
+  await credit(2, 5000);                       // its queries join the transaction too
+}, 3);                                         // run again after a deadlock, up to 3 times in all
+```
+
+- A row's columns are `unknown` until the query builder types them. A BIGINT is a number — amounts are kept in
+  minor units — and a query fails rather than give one past `Number.MAX_SAFE_INTEGER`; a DECIMAL is a string;
+  a DATETIME is the string the database holds. Sessions run in UTC, as a `Date` bound is written.
+- A binding is a string, number, bigint, boolean, null, `Date` or `Uint8Array`; an array is a list.
+- A query that fails throws a `QueryError`: the database's message and the SQL, its `code` (`ER_DUP_ENTRY`)
+  and `errno`, and the `bindings` apart from the message.
+- Every query made inside `DB.transaction()`'s callback, however deep, runs in the transaction, which commits
+  when the callback's promise resolves and rolls back when it rejects. A transaction inside one is a savepoint,
+  rolled back to alone. Wait for each query inside: one that runs after the transaction has ended is an error.
+- `DB.connection("reporting")` is another configured connection; `DB.listen(({ sql, bindings, time }) => …)`
+  hears each query. `DatabaseManager` and `Connection` are bound in the container.
 
 ## Tests
 

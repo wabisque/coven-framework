@@ -34,6 +34,10 @@ check("…set() makes what's on the way; has()", repository.get("database.connec
 check("…keys of a prototype aren't configuration", repository.get("app.constructor") === undefined && repository.get("toString") === undefined);
 
 // ---------- Loading as the app boots ----------
+// The fixture reads these; the shell running the suite may have set them, for the database's checks.
+for(const name of ["DB_CONNECTION", "DB_PORT", "DB_DATABASE", "DB_USERNAME", "DB_PASSWORD"])
+  delete process.env[name];
+
 process.env.APP_ENV = "testing";
 process.env.DB_HOST = "from-the-shell";
 const app = new Application({ basePath: fixture("app") });

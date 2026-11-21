@@ -30,4 +30,9 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   terminable middleware run once the response has gone.
 - `@hex-js/testing`: HTTP tests as Laravel's — `createTestClient(app)`, `get()`/`postJson()` and the rest, and
   `TestResponse`'s assertions (`assertStatus()`, `assertJsonPath()`, `assertJsonValidationErrors()`…).
+- `@hex-js/database`: connections to MySQL over a `mysql2` pool, from `config/database.ts`, by
+  `DatabaseManager`, `DatabaseServiceProvider` and the `DB` facade; `select()`, `selectOne()`, `scalar()`,
+  `insert()`, `update()`, `delete()` and `statement()` with `?` bindings; `QueryError`; `listen()`;
+  `transaction()`, joined by every query inside through `AsyncLocalStorage`, savepoints inside, a deadlock run
+  again. Sessions in UTC; a BIGINT a safe number, a DECIMAL a string.
 - `@hex-js/hex`, the package an app installs, with the rest but testing.
