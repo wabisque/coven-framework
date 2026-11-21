@@ -30,11 +30,12 @@ IDs stay fixed: **H** Hex.
 ## Where things stand
 
 ### Next
-Hex's core, step 6 of 8: environment and configuration (H6) — `.env` by Node's `process.loadEnvFile()`, config files reading it with `env()`, and `config("database.default")`, typed; the error handler's `debug` from `app.debug`. The steps — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the error handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request. Then the database, then sessions and auth, then Ledger's API module by module.
+Hex's core, step 7 of 8: validation (H7) — Laravel's string rules, `request.validate({ email: "required|email|max:255" })`, its messages and 422 shape (`ValidationError`), the validated data typed from the rules by TypeScript, which is to be proven first. The steps — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the error handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request. Then the database, then sessions and auth, then Ledger's API module by module.
 
 ### Milestones
 Newest first.
 
+- 2026-11-21 · Progress — Hex's core, step 6 (H6, with Wesley): `@hex-js/config` — `.env` files loaded by Node as the app boots (`.env.{APP_ENV}`, then `.env`, the real environment winning), then every file in `config/` discovered as Laravel's, read with `config("database.connections.mysql.port")` or `Config`, typed by the `HexConfig` an app declares from its files' exports; `env()` with fallbacks that type it; `app.environment()`; the default error handler's `debug` from `app.debug`. 147 checks on Node 22, 24 and 26.
 - 2026-11-21 · Progress — Hex's errors renamed, with Wesley: Error, not Exception, as JavaScript names them — `HttpError`, `ValidationError`, `ErrorHandler` (`errorHandlerOf()`), and `error` for the class in a debug 500's JSON.
 - 2026-11-21 · Progress — Hex's core, step 5 (H5, with Wesley): the `ErrorHandler`, as Laravel's — errors reported (`reportable()`, `dontReport()`, an error's own `report()`) and rendered, always as JSON (`renderable()`, an error's own `render()`): `HttpError` and `abort()` as their status, `ValidationError` as 422 with `{ message, errors }`, anything else a 500 with details only with `debug`; rendered inside the middleware stack, so middleware see the response. It replaces `serve()`'s `report`. 126 checks on Node 22, 24 and 26.
 - 2026-11-21 · Progress — Hex's core, step 4 (H4, with Wesley): middleware, as Laravel's — global, groups and aliases with parameters (`role:admin,owner`) on the `Router`, per route with `middleware()` and `withoutMiddleware()`, classes made per request (from the container when bound) or functions, `next()` always giving a `Response`, and terminable middleware run once the response has gone. 113 checks on Node 22, 24 and 26.
@@ -57,7 +58,7 @@ Newest first.
 ### The core (H1–H8)
 Everything Ledger's API needs to answer one request end to end, before the database.
 
-**Status:** Decided (2026-11-15), with Wesley; built in eight steps (see [Next](#next)): steps 1 and 2 done 2026-11-16, step 2 reviewed and steps 3 to 5 done 2026-11-21.
+**Status:** Decided (2026-11-15), with Wesley; built in eight steps (see [Next](#next)): steps 1 and 2 done 2026-11-16, step 2 reviewed and steps 3 to 6 done 2026-11-21.
 
 | ID | Problem | Status | Decision |
 |---|---|---|---|
@@ -66,7 +67,7 @@ Everything Ledger's API needs to answer one request end to end, before the datab
 | H3 | How are routes declared? | Decided 2026-11-15; built 2026-11-21 | A `Route` facade, as Laravel's: `Route.get("/invoices/{invoice}", [InvoiceController, "show"]).name("invoices.show")`, groups, `where`; a handler given `(request, params)` typed from the path; controllers made per request, from the container when bound; in `@hex-js/routing`. [log](decisions.md#h3--routes) |
 | H4 | How does middleware work? | Decided 2026-11-15; built 2026-11-21 | Laravel's onion: `handle(request, next)`; global, grouped and per route by alias with parameters; terminable; registered on the `Router`, classes or functions, `next()` giving a `Response`. [log](decisions.md#h4--middleware) |
 | H5 | How do errors become responses? | Decided 2026-11-15; built 2026-11-21 | An error handler, as Laravel's exception handler: HTTP errors, validation (422, `{ message, errors }`), not found, and 500s with details only in debug; apps report and render their own; always JSON, rendered inside the middleware stack, `debug` a handler option until H6. [log](decisions.md#h5--errors) |
-| H6 | How are environment variables and configuration read? | Decided 2026-11-15 | `.env` by Node's `process.loadEnvFile()`; config files read it with `env()`; the app reads them with `config("database.default")`, typed. [log](decisions.md#h6--environment-and-configuration) |
+| H6 | How are environment variables and configuration read? | Decided 2026-11-15; built 2026-11-21 | `.env` by Node's `process.loadEnvFile()`; config files read it with `env()`; the app reads them with `config("database.default")`, typed by the `HexConfig` an app declares; config files discovered in `config/` at boot, in `@hex-js/config`. [log](decisions.md#h6--environment-and-configuration) |
 | H7 | How is a request's input validated? | Decided 2026-11-15 | Laravel's string rules, `{ email: "required|email|max:255" }`, with its messages and 422 shape, the validated data typed from the rules by TypeScript. [log](decisions.md#h7--validation) |
 | H8 | How are apps, and Hex, tested? | Decided 2026-11-15 | Laravel-style HTTP tests on Node's test runner: `test.postJson(…)` then `assertStatus()`, `assertJsonPath()`; the app on a free port. [log](decisions.md#h8--testing) |
 

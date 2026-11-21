@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+import { Config } from "@hex-js/config";
 import type { Container } from "@hex-js/container";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
@@ -26,16 +27,20 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
   ROUTE_PARAMETERS.set(request, Object.freeze(values));
 }
 
-// The error handler a container has bound, or a default one, which logs to the console (H5).
-let defaultHandler: ErrorHandler | null = null;
+// The error handler a container has bound, or a default one, which logs to the console and shows a 500's
+// details when the configuration's `app.debug` is true (H5, H6) — one for each configuration.
+const DEFAULT_HANDLERS = new WeakMap<Config, ErrorHandler>();
 
 export function errorHandlerOf(container: Container): ErrorHandler {
   if(container.has(ErrorHandler))
     return container.make(ErrorHandler);
 
-  defaultHandler ??= new ErrorHandler();
+  const config = container.has(Config) ? container.make(Config) : new Config();
+  const handler = DEFAULT_HANDLERS.get(config) ?? new ErrorHandler({ debug: config.get("app.debug") === true });
 
-  return defaultHandler;
+  DEFAULT_HANDLERS.set(config, handler);
+
+  return handler;
 }
 
 // What's to run once a request's response has gone (H4's terminable middleware), in the order added.

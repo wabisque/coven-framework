@@ -119,3 +119,16 @@ const broken = await get("/plain");
 check("a renderer that fails: a plain 500, and both errors reported", broken.status == 500 && (await broken.json()).message == "Internal Server Error" && logged.some(error => error.message == "the renderer broke"));
 
 await server.close();
+
+// ---------- The default handler, and the configuration's app.debug (H6) ----------
+const quiet = new Application({ config: { app: { debug: false } } });
+const debugging = new Application({ config: { app: { debug: true } } });
+const [quietServer, debugServer] = await Promise.all([quiet, debugging].map(each => serve(each, { port: 0, handler: () => {
+  throw new TypeError("configured detail");
+} })));
+const silence = console.error;
+console.error = () => {};
+const [quietBody, debugBody] = await Promise.all([quietServer, debugServer].map(each => fetch(`http://127.0.0.1:${each.port}/`).then(response => response.json())));
+console.error = silence;
+await Promise.all([quietServer.close(), debugServer.close()]);
+check("without a handler bound, the default one shows a 500's details when the configuration's app.debug is true", quietBody.message == "Internal Server Error" && debugBody.message == "configured detail" && debugBody.error == "TypeError");

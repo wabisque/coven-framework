@@ -51,8 +51,8 @@ export type QueryValue = string | string[];
 export type ValidationErrors = Readonly<Record<string, readonly string[]>>;
 
 export interface ErrorHandlerOptions {
-  // Whether a 500 shows the error's message, class and stack; off unless said. Configuration (H6) sets it from
-  // `app.debug`.
+  // Whether a 500 shows the error's message, class and stack; off unless said. The default handler sets it from
+  // the configuration's `app.debug` (H6); a handler an app binds says so itself: `debug: config("app.debug")`.
   debug?: boolean;
   // Where reported errors go; the console unless said, until Hex has logging.
   log?: (error: unknown) => void;

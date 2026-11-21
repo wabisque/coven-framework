@@ -14,6 +14,9 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `register()` and `boot()`), registered then booted in order, once; `terminating()` and `terminate()`.
 - `@hex-js/http`: `Request`, `Response`, `HttpError`, `HttpKernel` and `serve()`, answering each request
   over `node:http` in a container scope of its own.
+- `@hex-js/config`: `.env` files loaded by Node as the app boots, then every file in `config/`, read with
+  `config("database.default")` or `Config`, typed by the `HexConfig` an app declares; `env()` with typed
+  fallbacks; `app.environment()`. The default error handler's `debug` is `app.debug`.
 - `@hex-js/http`'s `ErrorHandler`: every error reported and rendered as JSON, with Laravel's `reportable()`,
   `renderable()` and `dontReport()`, errors' own `report()` and `render()`, and details on 500s only with
   `debug`; `ValidationError` (422, `{ message, errors }`) and `abort()`. It replaces `serve()`'s `report`.

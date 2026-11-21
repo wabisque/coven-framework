@@ -2,8 +2,8 @@
 
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
-application, HTTP requests and responses, a server, routing, middleware and the error handler;
-configuration, validation and the database come next.
+application, configuration, HTTP requests and responses, a server, routing, middleware and the error
+handler; validation and the database come next.
 
 ```sh
 npm install @hex-js/hex
@@ -57,6 +57,51 @@ app.make(Mailer); // a Mailer
 A service provider's `register()` only binds, since other providers may not have registered yet; its
 `boot()` runs once all have, in the order they were registered, and the app waits for it. `app.terminating()`
 asks for something to run when the app stops, and `app.terminate()` runs it all.
+
+## Environment and configuration
+
+As the app boots, it loads `.env` from its base path, then imports every file in `config/`, as Laravel does:
+`config/database.ts` is `database`, its default export an object, reading the environment with `env()`.
+
+```ts
+// config/database.ts
+import { env } from "@hex-js/hex";
+
+export default {
+  default: env("DB_CONNECTION", "mysql"),
+  connections: {
+    mysql: { host: env("DB_HOST", "127.0.0.1"), port: env("DB_PORT", 3306), password: env("DB_PASSWORD") },
+  },
+};
+```
+
+```ts
+// src/config.d.ts: what the config files export, so config() is typed.
+declare module "@hex-js/hex" {
+  interface HexConfig {
+    app: typeof import("../config/app.ts").default;
+    database: typeof import("../config/database.ts").default;
+  }
+}
+```
+
+```ts
+config("database.connections.mysql.port"); // 3306, a number
+config("database.missing");               // a type error
+app.make(Config).get("app.debug");        // the same, from the container
+app.environment("local", "testing");      // whether app.env (else APP_ENV) is one of them
+```
+
+- `.env.{APP_ENV}` is loaded first when APP_ENV is set, then `.env`; neither overrides the environment's own
+  values, so the real environment wins. Node reads them (`process.loadEnvFile()`).
+- `env(key)` is the text, or undefined; with a fallback, its type: a boolean reads `true`/`(true)`/`1` and
+  `false`/`(false)`/`0`, a number reads a number, and anything else is the fallback. `null` is nothing,
+  `empty` an empty string.
+- Configuration is there from the providers' `boot()`, and in the factories they bind; their `register()`
+  runs before it's loaded. `config()` reads the app that booted last.
+- `config/` is in the base path unless `configPath` says otherwise (`build/config` for a built app); `.ts`
+  files need Node's type stripping (Node 22.18 and later). `new Application({ config: { … } })` gives the
+  configuration as it is, loading nothing, for a test or a script.
 
 ## HTTP requests and responses
 
@@ -201,7 +246,7 @@ Every error a request throws is the app's `ErrorHandler`'s, as Laravel's: it rep
 it, always as JSON. Bind one to teach it your own errors; otherwise a default one serves.
 
 ```ts
-import { abort, ErrorHandler, Response, ServiceProvider, ValidationError } from "@hex-js/hex";
+import { abort, config, ErrorHandler, Response, ServiceProvider, ValidationError } from "@hex-js/hex";
 
 class InvoiceLocked extends Error {
   constructor(readonly number: string) {
@@ -211,7 +256,7 @@ class InvoiceLocked extends Error {
 
 class ErrorsProvider extends ServiceProvider {
   override register() {
-    this.app.singleton(ErrorHandler, () => new ErrorHandler({ debug: true })
+    this.app.singleton(ErrorHandler, () => new ErrorHandler({ debug: config("app.debug") })
       .renderable(InvoiceLocked, error => Response.json({ message: error.message }, 423))
       .reportable(InvoiceLocked, () => false));
   }
@@ -225,7 +270,7 @@ throw new ValidationError({ email: ["The email field is required."] }); // 422 {
   and its headers. `ValidationError` answers 422 with `{ message, errors }`, its message the first
   error's and how many more, as Laravel's.
 - Anything else is a 500, `{ message: "Internal Server Error" }`; with `debug` on, its message, class and
-  stack. Configuration (the next step) will set `debug` from `APP_DEBUG`.
+  stack. Without a handler bound, the default one's `debug` is the configuration's `app.debug`.
 - `renderable(Class, (error, request) => …)` renders an error of that class (and its subclasses); giving back
   `undefined` leaves it to the rest. An error with a `render(request)` method of its own renders itself.
 - Reporting logs an error to the console (`log` says otherwise), except `HttpError`s, `ValidationError`s

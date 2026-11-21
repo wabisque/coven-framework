@@ -1,0 +1,63 @@
+// The environment and configuration (H6): env() as config files read it, Config by dot paths, and the app
+// loading `.env` and every file in config/ as it boots, which config() then reads.
+import { fileURLToPath } from "node:url";
+
+import { check } from "@hex-js/testing/check";
+
+const { Config, config, env } = await import("@hex-js/config");
+const { Application } = await import("@hex-js/foundation");
+
+const fixture = name => fileURLToPath(new URL(`./fixtures/${name}/`, import.meta.url));
+const failure = async run => {
+  try {
+    await run();
+    return null;
+  } catch(error) {
+    return error;
+  }
+};
+
+check("config() before any app has booted: an error that says so", (await failure(() => config("app.name")))?.message == "config() has no configuration to read: boot the app first (it loads config/ as it boots).");
+
+// ---------- env() ----------
+Object.assign(process.env, { HEX_T_TRUE: "(true)", HEX_T_ONE: "1", HEX_T_NO: "false", HEX_T_ODD: "maybe", HEX_T_NUM: " 42 ", HEX_T_NAN: "forty", HEX_T_NULL: "null", HEX_T_EMPTY: "(empty)", HEX_T_TEXT: "true" });
+check("env(): the text, or undefined when there's none", env("HEX_T_TEXT") === "true" && env("HEX_T_MISSING") === undefined);
+check("…a boolean fallback reads true, (true), 1, false, (false), 0, and anything else as the fallback", env("HEX_T_TRUE", false) === true && env("HEX_T_ONE", false) === true && env("HEX_T_NO", true) === false && env("HEX_T_ODD", true) === true && env("HEX_T_MISSING", true) === true);
+check("…a number fallback reads a number, and anything else as the fallback", env("HEX_T_NUM", 0) === 42 && env("HEX_T_NAN", 7) === 7);
+check("…null is nothing, empty an empty string, as Laravel's", env("HEX_T_NULL", "fallback") == "fallback" && env("HEX_T_NULL") === undefined && env("HEX_T_EMPTY", "x") === "");
+
+// ---------- Config ----------
+const repository = new Config({ app: { name: "Ledger" }, database: { connections: { mysql: { host: "db" } } } });
+check("Config: by dot paths, with a fallback for nothing there", repository.get("app.name") == "Ledger" && repository.get("database.connections.mysql.host") == "db" && repository.get("database.missing", "fallback") == "fallback" && repository.get("app.name.length") === undefined);
+repository.set("database.connections.pgsql.port", 5432);
+check("…set() makes what's on the way; has()", repository.get("database.connections.pgsql.port") == 5432 && repository.has("database.connections.mysql") && !repository.has("cache"));
+check("…keys of a prototype aren't configuration", repository.get("app.constructor") === undefined && repository.get("toString") === undefined);
+
+// ---------- Loading as the app boots ----------
+process.env.APP_ENV = "testing";
+process.env.DB_HOST = "from-the-shell";
+const app = new Application({ basePath: fixture("app") });
+
+check("before boot, the app's Config is empty", app.make(Config).get("app") === undefined);
+await app.boot();
+
+check("boot(): every file in config/, by name, .ts and .js alike; a .d.ts isn't one", JSON.stringify(Object.keys(app.make(Config).all())) == '["app","database","mail"]', JSON.stringify(Object.keys(app.make(Config).all())));
+check("…reading `.env`: the environment's own values win, then `.env.{APP_ENV}`'s, then `.env`'s", config("database.connections.mysql.host") == "from-the-shell" && config("app.name") == "Ledger API (testing)" && config("database.connections.mysql.port") === 3307 && config("mail.from") == "books@ledger.test");
+check("…typed as env() reads them, and a fallback for what's not set", config("app.debug") === true && config("database.connections.mysql.password") === undefined && config("database.default") == "mysql");
+check("config() reads the app's Config, and gives it without a key", config() === app.make(Config) && config("app.missing", 1) === 1);
+check("app.environment(): app.env, and whether it's one of the names", app.environment() == "testing" && app.environment("local", "testing") && !app.environment("production"));
+
+// Each app that boots imports its config files afresh, so they read the environment as it is then.
+process.env.DB_HOST = "elsewhere";
+const second = new Application({ basePath: fixture("app") });
+await second.boot();
+check("each app's boot reads the config files afresh, and config() follows the app that booted last", config("database.connections.mysql.host") == "elsewhere" && app.make(Config).get("database.connections.mysql.host") == "from-the-shell");
+
+const given = new Application({ basePath: fixture("app"), config: { app: { name: "Given", env: "local" } } });
+await given.boot();
+check("an app given its configuration loads no files", config("app.name") == "Given" && config("database") === undefined && given.environment("local"));
+
+check("a missing config/ is no configuration", await new Application({ basePath: fixture("nowhere") }).boot().then(() => config("app")) === undefined);
+check("a config file whose default export isn't an object: an error naming it", (await failure(() => new Application({ basePath: fixture("broken") }).boot()))?.message == "config/broken.js must export an object as its default export.");
+check("…two files of one name, likewise", (await failure(() => new Application({ basePath: fixture("twice") }).boot()))?.message == 'config/ has two files for "app"; keep one.');
+check("configPath: config files elsewhere (a built app's)", await new Application({ basePath: fixture("nowhere"), configPath: `${fixture("app")}config` }).boot().then(() => config("mail.from")) == "books@ledger.test");
