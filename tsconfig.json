@@ -12,6 +12,9 @@
       "path": "./packages/http"
     },
     {
+      "path": "./packages/routing"
+    },
+    {
       "path": "./packages/hex"
     }
   ]

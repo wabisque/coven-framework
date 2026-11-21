@@ -3,7 +3,8 @@
 Hex's HTTP requests, responses, and `node:http` server. Apps install [`@hex-js/hex`](../hex/README.md),
 which includes this package.
 
-Until routing is built, `serve()` takes a handler directly:
+`serve()` answers with the handler it's given, or with the one bound to `HTTP_HANDLER` — the router, once
+`RoutingServiceProvider` is registered (see `@hex-js/routing`). Given a handler:
 
 ```ts
 import { Application, Response, serve } from "@hex-js/hex";

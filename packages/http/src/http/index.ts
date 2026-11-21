@@ -6,8 +6,8 @@ export { default as HttpKernel } from "#http/HttpKernel";
 export { default as Request } from "#http/Request";
 export { default as Response } from "#http/Response";
 
-// What answers a request until the router does (H3): given the request and its container scope, it gives
-// back a Response or a value that becomes one (see toResponse()).
+// What answers a request — the router (H3), or a function given to serve(): given the request and its
+// container scope, it gives back a Response or a value that becomes one (see toResponse()).
 export type RequestHandler = (request: Request, scope: Container) => unknown;
 
 export interface HttpKernelOptions {
@@ -19,7 +19,8 @@ export interface HttpKernelOptions {
 }
 
 export interface ServeOptions extends HttpKernelOptions {
-  handler: RequestHandler;
+  // What answers requests; the one bound to HTTP_HANDLER unless said (the router, with RoutingServiceProvider).
+  handler?: RequestHandler;
   // The interface to listen on; Node's default (every one) unless said.
   host?: string;
   // The port to listen on, 3000 unless said; 0 for a free one.

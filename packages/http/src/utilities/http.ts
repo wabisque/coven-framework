@@ -1,9 +1,15 @@
 import { createServer } from "node:http";
+import { bindingKey } from "@hex-js/container";
 import type { Application } from "@hex-js/foundation";
-import type { HttpServer, ServeOptions } from "#http";
+import type { HttpServer, RequestHandler, ServeOptions } from "#http";
 import HttpKernel from "#http/HttpKernel";
 
-// Serves the app over node:http (H2): boots it, then listens, answering each request with an HttpKernel.
+// What answers the app's requests when serve() isn't given a handler: RoutingServiceProvider binds the router
+// to it (H3).
+export const HTTP_HANDLER = bindingKey<RequestHandler>("http.handler");
+
+// Serves the app over node:http (H2): boots it, then listens, answering each request with an HttpKernel and
+// the handler given, or the one bound to HTTP_HANDLER.
 // It gives back the port it listens on (the free one, for port 0) and close(), which the app runs when it
 // terminates too.
 export async function serve(app: Application, options: ServeOptions): Promise<HttpServer> {
@@ -12,7 +18,12 @@ export async function serve(app: Application, options: ServeOptions): Promise<Ht
   if(!Number.isInteger(port) || port < 0 || port > 65_535)
     throw new RangeError("port must be an integer between 0 and 65535.");
 
-  const kernel = new HttpKernel(app, options.handler, options);
+  const handler = options.handler ?? (app.has(HTTP_HANDLER) ? app.make(HTTP_HANDLER) : null);
+
+  if(!handler)
+    throw new Error("serve() has nothing to answer requests with: register RoutingServiceProvider, or give it a handler.");
+
+  const kernel = new HttpKernel(app, handler, options);
 
   await app.boot();
 

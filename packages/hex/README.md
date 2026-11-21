@@ -2,7 +2,7 @@
 
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
-application, HTTP requests and responses, and a server; routes, middleware, validation and the database
+application, HTTP requests and responses, a server, and routing; middleware, validation and the database
 come next.
 
 ```sh
@@ -86,3 +86,51 @@ JSON data, a string (`text/html`), or `null`/`undefined` (204), or throw an `Htt
 
 `serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
 `app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behavior is used.
+
+## Routes
+
+With `RoutingServiceProvider`, the app answers requests with its router, and the `Route` facade adds to it,
+as Laravel's does. `serve(app)` then needs no handler.
+
+```ts
+import type { Request, RouteParams } from "@hex-js/hex";
+import { Application, Route, RoutingServiceProvider, serve } from "@hex-js/hex";
+
+class InvoiceController {
+  index(request: Request) {
+    return { page: request.integer("page", 1) };
+  }
+
+  show(_request: Request, { invoice }: RouteParams<"/invoices/{invoice}">) {
+    return { invoice };
+  }
+}
+
+const app = new Application({ providers: [RoutingServiceProvider] });
+
+Route.prefix("/api").name("api.").middleware("auth").group(() => {
+  Route.get("/invoices", [InvoiceController, "index"]).name("invoices.index");
+  Route.get("/invoices/{invoice}", [InvoiceController, "show"]).name("invoices.show").whereNumber("invoice");
+  Route.post("/invoices/{invoice}/lines/{line?}", (request, { invoice, line }) => ({ invoice, line }));
+});
+
+await serve(app, { port: 3000 });
+
+Route.url("api.invoices.show", { invoice: 12 }); // "/api/invoices/12"
+```
+
+- `Route.get()`, `post()`, `put()`, `patch()`, `delete()`, `options()`, `any()` and `match([...], …)`. A GET
+  route answers HEAD too. Routes are tried in the order they're added.
+- A param is a whole segment: `{invoice}`, or `{line?}` when it may be left out. TypeScript reads them from
+  the path, so a handler's `params` are typed (`RouteParams<"/invoices/{invoice}">`), and a controller's
+  method is checked to take them. `request.route("invoice")` reads one too.
+- `.where("invoice", "[0-9]+")`, or `whereNumber()`, `whereAlpha()`, `whereAlphaNumeric()`, `whereUuid()`:
+  a path that doesn't fit doesn't match.
+- `.name()` names a route for `Route.url()`, which fills in its params; others go in the query string.
+- Groups: `Route.group({ prefix, name, middleware, where }, () => { … })`, or the same a piece at a time as
+  above. They nest. Middleware is recorded by name and runs from the next step.
+- A controller is made for each request: from the request's scope if its class is bound
+  (`app.scoped(InvoiceController, app => new InvoiceController(app.make(Mailer)))`), otherwise with `new`.
+- A path no route has is 404; one some route has, asked with another method, 405 with `Allow` (OPTIONS
+  is answered with it, 204).
+- `Route` adds to the app that last registered `RoutingServiceProvider`, so a test's fresh app takes over.

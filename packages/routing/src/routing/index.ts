@@ -1,0 +1,64 @@
+import type { Container } from "@hex-js/container";
+import type { Request } from "@hex-js/http";
+import type RouteDefinition from "#routing/RouteDefinition";
+
+export { default as Route } from "#routing/Route";
+export { default as RouteDefinition } from "#routing/RouteDefinition";
+export { default as RouteGroup } from "#routing/RouteGroup";
+export { default as Router } from "#routing/Router";
+export { default as RoutingServiceProvider } from "#routing/RoutingServiceProvider";
+
+export type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
+
+// A path's params, read by TypeScript from the path itself: `"/invoices/{invoice}/lines/{line?}"` gives
+// `{ invoice: string; line?: string }`. A param is a whole segment, as the router reads it.
+export type RouteParams<TPath extends string> = Flatten<
+  { readonly [TName in RequiredParam<Segment<TPath>>]: string } & { readonly [TName in OptionalParam<Segment<TPath>>]?: string }
+>;
+
+type Segment<TPath extends string> = TPath extends `${infer IHead}/${infer IRest}` ? IHead | Segment<IRest> : TPath;
+type OptionalParam<TSegment> = TSegment extends `{${infer IName}?}` ? IName : never;
+type RequiredParam<TSegment> = TSegment extends `{${string}?}` ? never : TSegment extends `{${infer IName}}` ? IName : never;
+type Flatten<TObject> = { [TKey in keyof TObject]: TObject[TKey] };
+
+// A route's handler as a function: given the request and the path's params.
+export type RouteHandler<TParams> = (request: Request, params: TParams) => unknown;
+
+// A route's handler as a controller's method: the class, and the name of a method that takes the request and
+// the path's params, checked by TypeScript (`[InvoiceController, "show"]`). The controller is made for each
+// request: from the request's scope if the class is bound, otherwise with `new`.
+export type ControllerAction<TController, TParams> = readonly [
+  new (...args: never[]) => TController,
+  ControllerMethod<TController, TParams>,
+];
+
+type ControllerMethod<TController, TParams> = {
+  [TKey in keyof TController]: TController[TKey] extends (request: Request, params: TParams) => unknown ? TKey : never;
+}[keyof TController] & string;
+
+// What a route runs: a function or a controller's method.
+export type RouteAction<TParams, TController> = RouteHandler<TParams> | ControllerAction<TController, TParams>;
+
+// A route's action as the router runs it, whichever kind it was.
+export type RouteInvoker = (request: Request, params: Readonly<Record<string, string>>, scope: Container) => unknown;
+
+// What a group gives the routes inside it (H3): a prefix for their paths, one for their names, middleware
+// before their own (H4), and constraints on params.
+export interface RouteGroupOptions {
+  prefix?: string;
+  name?: string;
+  middleware?: readonly string[];
+  where?: Readonly<Record<string, string>>;
+}
+
+// What a route definition is made from: its methods and full path, its action, and what its group gave it.
+export interface RouteDefinitionOptions {
+  methods: readonly HttpMethod[];
+  path: string;
+  invoker: RouteInvoker;
+  namePrefix: string;
+  middleware: readonly string[];
+  where: Readonly<Record<string, string>>;
+  // Called when the route is named, so the router can find it by its name.
+  named: (route: RouteDefinition, name: string) => void;
+}

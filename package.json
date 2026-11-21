@@ -8,6 +8,7 @@
     "packages/container",
     "packages/foundation",
     "packages/http",
+    "packages/routing",
     "packages/hex",
     "testing"
   ],
@@ -15,7 +16,7 @@
     "prebuild": "node --eval \"const { readdirSync, rmSync } = require('node:fs'); for(const name of readdirSync('packages')) for(const path of ['build', 'tsconfig.tsbuildinfo']) rmSync('packages/' + name + '/' + path, { recursive: true, force: true })\"",
     "build": "tsc -b",
     "dev": "tsc -b --watch",
-    "pretest": "npm run build && tsc -p packages/container/tests && tsc -p packages/foundation/tests && tsc -p packages/http/tests",
+    "pretest": "npm run build && tsc -p packages/container/tests && tsc -p packages/foundation/tests && tsc -p packages/http/tests && tsc -p packages/routing/tests",
     "test": "node --test \"packages/*/tests/**/*.test.mjs\""
   },
   "engines": {
