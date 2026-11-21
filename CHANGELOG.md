@@ -46,4 +46,8 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   keys), `Migration`, `Migrator` and `Seeder`, and the commands `migrate`, `migrate:rollback`, `migrate:reset`,
   `migrate:refresh`, `migrate:fresh`, `migrate:status`, `make:migration`, `make:seeder`, `db:seed` and
   `db:types`, the tables' types written after each migrate.
+- `@hex-js/database`'s models: `Model.table()`, attributes as properties typed by the table and casts,
+  statics and `ModelQuery` giving models, `create()`, `save()`, `update()`, `delete()`, events and observers,
+  timestamps, `ModelNotFoundError` (a 404); `Collection`, an Array with Laravel's methods.
+- `@hex-js/http`'s error handler answers an error with an `httpStatus` with that status, unreported.
 - `@hex-js/hex`, the package an app installs, with the rest but testing.

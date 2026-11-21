@@ -103,6 +103,15 @@ check("dontReport(): not reported; HttpError and ValidationError never are", !lo
 const plain = await get("/plain");
 check("anything else: a 500 that says nothing of it, logged", plain.status == 500 && JSON.stringify(await plain.json()) == '{"message":"Internal Server Error"}' && logged.some(error => error instanceof TypeError));
 
+// An error from a package that can't depend on http says its status (a model not found, H10).
+class Gone extends Error {
+  httpStatus = 410;
+}
+const said = [new Gone("The invoice was archived."), Object.assign(new Error(""), { httpStatus: 404 }), Object.assign(new Error("odd"), { httpStatus: 200 })];
+const rendered = said.map(error => handler.render(error, null));
+check("an error with an httpStatus: that status and its message (or the status's own), not reported", rendered[0].status() == 410 && JSON.parse(rendered[0].body).message == "The invoice was archived." && JSON.parse(rendered[1].body).message == "Not Found" && !handler.shouldReport(said[0]));
+check("…one that isn't an error status is any other error's: a 500, reported", rendered[2].status() == 500 && handler.shouldReport(said[2]));
+
 // ---------- Debug ----------
 app.instance(ErrorHandler, debugHandler);
 const debugged = await get("/plain");

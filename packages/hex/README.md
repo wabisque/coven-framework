@@ -3,8 +3,8 @@
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
-validation, the database's connections, raw queries, transactions, query builder, schema builder and
-migrations, and the `hex` command line, with HTTP tests in `@hex-js/testing`; models come next.
+validation, the database's connections, raw queries, transactions, query builder, schema builder,
+migrations and models, and the `hex` command line, with HTTP tests in `@hex-js/testing`; relations come next.
 
 ```sh
 npm install @hex-js/hex
@@ -425,6 +425,61 @@ Until it's declared, any table and column will do, their values `unknown`.
 - Writing: `insert()`, `insertGetId()`, `insertOrIgnore()`, `upsert()`, `update()`, `increment()`,
   `decrement()`, `delete()`, `truncate()`. An object or array written to a column is written as JSON.
 - `selectRaw<{ owed: string }>("sum(total) as owed")` says its columns' types, as TypeScript can't read SQL.
+
+### Models
+
+A model is Eloquent's, typed through: its class extends `Model.table()`, which reads its columns from
+`database/tables.d.ts`, so its attributes are properties of their columns' types — after its casts.
+
+```ts
+// app/Models/Invoice.ts
+import { Model } from "@hex-js/hex";
+
+export default class Invoice extends Model.table("invoices", {
+  casts: { archived: "boolean", issued_at: "datetime" },   // a boolean and a Date, not 0/1 and text
+  hidden: ["internal_note"],                                // left out of its JSON
+}) {
+  get overdue() {
+    return this.status == "sent" && this.issued_at < new Date();
+  }
+
+  static override booted() {
+    this.creating((invoice) => {
+      invoice.number ||= nextNumber();
+    });
+  }
+}
+```
+
+```ts
+const invoice = await Invoice.findOrFail(4);           // an Invoice, or a 404
+invoice.status = "paid";                               // checked against the column's values
+await invoice.save();
+
+const sent = await Invoice.where("status", "sent").orderBy("issued_at").get();   // Collection<Invoice>
+sent.sum("total");
+sent.groupBy("contact_id");                            // Map<number, Collection<Invoice>>
+
+await Invoice.create(await request.validate({ number: "required|string", contact_id: "required|integer", total: "required|integer" }));
+await invoice.update({ status: "sent" });
+await invoice.delete();
+```
+
+- Casts: `boolean`, `integer`, `float`, `string`, `date`, `datetime` (a `Date`), `json`, or a cast of the
+  app's own (`{ get(value), set(value) }`). `created_at` and `updated_at` are set as it's saved, and read as
+  dates, unless `timestamps: false`.
+- `create()` takes the columns a row can't leave out (those without a default that can't be null), by type;
+  request input is `unknown` until it's validated, so there's no `fillable` list.
+- Statics: `query()`, `where()`, `whereIn()`, `orderBy()`, `latest()`, `all()`, `find()`, `findOrFail()`,
+  `findMany()`, `first()`, `count()`, `create()`, `firstOrCreate()`, `updateOrCreate()`, `destroy()`. Their
+  queries are the query builder's, giving models; a `select()` gives plain rows.
+- An instance: `save()`, `update()`, `delete()`, `refresh()`, `fresh()`, `isDirty()`, `getDirty()`,
+  `wasChanged()`, `toJSON()` (what a controller's returned model is sent as).
+- Events: `creating`, `created`, `updating`, `updated`, `saving`, `saved`, `deleting`, `deleted` —
+  `Invoice.saving(…)`, or an observer, `Invoice.observe(InvoiceObserver)`. A listener giving back false stops an
+  `-ing` one, and `save()` gives back false.
+- A `Collection` is an `Array` with Laravel's methods: `pluck()`, `keyBy()`, `groupBy()`, `sum()`, `avg()`,
+  `where()`, `firstWhere()`, `sortBy()`, `unique()`, `chunk()` and the rest.
 
 ### Migrations
 

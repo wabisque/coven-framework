@@ -49,6 +49,7 @@ import {
   emptyState,
   isColumnValue,
   isRowList,
+  isCopyOf,
   isTruthy,
   onOf,
   operatorOf,
@@ -401,9 +402,16 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
     return this;
   }
 
-  // A copy of the builder, changed apart from it.
-  clone(): QueryBuilder<TScope, TTable, TRow, TSelected> {
-    return new QueryBuilder(this.connection, copyState(this.state));
+  // A copy of the builder, changed apart from it — of its own class, a model query's a model query.
+  clone(): this {
+    const copy: unknown = Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+
+    if(!isCopyOf(copy, this))
+      throw new Error("A query builder couldn't be copied.");
+
+    copy.current = copyState(this.state);
+
+    return copy;
   }
 
   // The query's SQL and bindings, as get() would run them.
@@ -615,7 +623,12 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // ---------- Within ----------
 
-  private get state(): QueryState {
+  // The connection it runs on, for a builder extending it.
+  protected connectionOf(): Connection {
+    return this.connection;
+  }
+
+  protected get state(): QueryState {
     if(!this.current)
       throw new Error("This query builder was changed into another by select(), addSelect(), selectRaw() or a join, "
         + "whose type says what its rows are now; go on with the builder that gave back (or clone() first, to keep both).");
@@ -632,7 +645,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
     return state;
   }
 
-  private push(where: Where): this {
+  protected push(where: Where): this {
     this.state.wheres.push(where);
 
     return this;
@@ -671,7 +684,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
     return this.push({ type: "date", boolean: "and", part, column, operator, value: compared });
   }
 
-  private async rows(query: CompiledQuery): Promise<TRow[]> {
+  protected async rows(query: CompiledQuery): Promise<TRow[]> {
     const rows = await this.connection.select(query.sql, query.bindings);
 
     if(!isRowList<TRow>(rows))

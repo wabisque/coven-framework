@@ -223,3 +223,11 @@ export function toResponse(value: unknown): Response {
 
   return Response.json(value);
 }
+
+// The status an error from a package that can't depend on this one says it's answered with (a model not found
+// is 404): a whole `httpStatus` from 400 to 599. Null for any other error.
+export function httpStatusOf(error: unknown): number | null {
+  const status: unknown = typeof error == "object" && error !== null ? Reflect.get(error, "httpStatus") : undefined;
+
+  return typeof status == "number" && Number.isInteger(status) && status >= 400 && status <= 599 ? status : null;
+}

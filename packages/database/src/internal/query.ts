@@ -179,3 +179,8 @@ export function safeInteger(digits: string, column: string) {
 
   return value;
 }
+
+// Whether a copy is of the same class as what it was copied from — a model query's of a model query.
+export function isCopyOf<TObject extends object>(copy: unknown, original: TObject): copy is TObject {
+  return copy instanceof original.constructor;
+}

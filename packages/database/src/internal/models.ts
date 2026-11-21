@@ -1,0 +1,361 @@
+import type Connection from "#database/Connection";
+import DatabaseManager from "#database/DatabaseManager";
+import type { AnyModel, Cast, CastName, ModelEvent, ModelOptions, ModelTable } from "#models";
+import ModelNotFoundError from "#models/ModelNotFoundError";
+import { databaseApplication } from "#internal/database";
+
+// What Model.table() was told, as the models made from it read it (H10).
+export interface ModelDefinition {
+  readonly table: string;
+  readonly primaryKey: string;
+  readonly incrementing: boolean;
+  readonly timestamps: boolean;
+  readonly casts: Readonly<Record<string, CastName | Cast<unknown>>>;
+  readonly hidden: readonly string[];
+  readonly appends: readonly string[];
+  readonly connection: string | null;
+}
+
+// A model's own state: its attributes as the database holds them (casts undone), as they were when it was
+// read or last saved, what its last save changed, and whether its row exists.
+export interface ModelState {
+  attributes: Record<string, unknown>;
+  original: Record<string, unknown>;
+  changes: Record<string, unknown>;
+  exists: boolean;
+  wasRecentlyCreated: boolean;
+}
+
+const definitions = new WeakMap<object, ModelDefinition>();
+
+export function defineModel(model: object, table: string, options: ModelOptions<ModelTable>) {
+  const timestamps = options.timestamps ?? true;
+
+  definitions.set(model, {
+    table,
+    primaryKey: options.primaryKey ?? "id",
+    incrementing: options.incrementing ?? true,
+    timestamps,
+    casts: { ...timestamps ? { created_at: "datetime", updated_at: "datetime" } : {}, ...options.casts },
+    hidden: options.hidden ?? [],
+    appends: options.appends ?? [],
+    connection: options.connection ?? null,
+  });
+}
+
+// A model class's definition: its own, or the class's it extends, back to the one Model.table() made.
+export function definitionOf(model: unknown): ModelDefinition {
+  for(let current = model; typeof current == "function"; current = Object.getPrototypeOf(current)) {
+    const definition = definitions.get(current);
+
+    if(definition)
+      return definition;
+  }
+
+  throw new Error(`${typeof model == "function" ? model.name : String(model)} isn't a model: extend Model.table("…").`);
+}
+
+// The connection a model's queries run on.
+export function connectionOf(definition: ModelDefinition): Connection {
+  return databaseApplication().make(DatabaseManager).connection(definition.connection ?? undefined);
+}
+
+// Calls a model class's static booted() once, before its first instance or query, as Laravel's does: where it
+// registers its events.
+const booted = new WeakSet<object>();
+
+export function bootModel(model: object) {
+  if(booted.has(model))
+    return;
+
+  booted.add(model);
+
+  const hook: unknown = Reflect.get(model, "booted");
+
+  if(typeof hook == "function")
+    Reflect.apply(hook, model, []);
+}
+
+// ---------- State, and the Proxy that gives a model its attributes as properties ----------
+
+const states = new WeakMap<object, ModelState>();
+
+export function modelState(model: object): ModelState {
+  const state = states.get(model);
+
+  if(!state)
+    throw new Error("This model wasn't made by its class's constructor.");
+
+  return state;
+}
+
+// A model's members are its own; any other name is an attribute, read and written through its cast.
+const handler: ProxyHandler<object> = {
+  get(target, key, receiver) {
+    if(typeof key == "symbol" || key in target)
+      return Reflect.get(target, key, receiver);
+
+    return readAttribute(target, key);
+  },
+  set(target, key, value, receiver) {
+    if(typeof key == "symbol" || key in target)
+      return Reflect.set(target, key, value, receiver);
+
+    writeAttribute(target, key, value);
+
+    return true;
+  },
+  has(target, key) {
+    return key in target || typeof key == "string" && key in modelState(target).attributes;
+  },
+  ownKeys(target) {
+    return [...new Set([...Reflect.ownKeys(target), ...Object.keys(modelState(target).attributes)])];
+  },
+  getOwnPropertyDescriptor(target, key) {
+    const own = Reflect.getOwnPropertyDescriptor(target, key);
+
+    if(own || typeof key == "symbol" || !(key in modelState(target).attributes))
+      return own;
+
+    return { value: readAttribute(target, key), writable: true, enumerable: true, configurable: true };
+  },
+};
+
+// Makes a model's Proxy, with an empty state, and boots its class.
+export function proxyModel<TModel extends object>(target: TModel): TModel {
+  definitionOf(target.constructor);
+  bootModel(target.constructor);
+
+  const proxy = new Proxy<TModel>(target, handler);
+  const state: ModelState = { attributes: {}, original: {}, changes: {}, exists: false, wasRecentlyCreated: false };
+
+  states.set(target, state);
+  states.set(proxy, state);
+
+  return proxy;
+}
+
+// Makes a model of a row the database gave.
+export function hydrate<TModel extends object>(model: new () => TModel, row: Readonly<Record<string, unknown>>): TModel {
+  const made = new model();
+  const state = modelState(made);
+
+  state.attributes = { ...row };
+  state.original = { ...row };
+  state.exists = true;
+
+  return made;
+}
+
+export function readAttribute(model: object, key: string): unknown {
+  const raw = modelState(model).attributes[key];
+
+  return castGet(definitionOf(model.constructor), key, raw);
+}
+
+export function writeAttribute(model: object, key: string, value: unknown) {
+  modelState(model).attributes[key] = castSet(definitionOf(model.constructor), key, value);
+}
+
+// ---------- Casts ----------
+
+function castGet(definition: ModelDefinition, key: string, raw: unknown): unknown {
+  const cast = definition.casts[key];
+
+  if(cast === undefined)
+    return raw;
+
+  if(typeof cast == "object")
+    return cast.get(raw);
+
+  if(raw === null || raw === undefined)
+    return raw;
+
+  switch(cast) {
+    case "boolean": return typeof raw == "string" ? raw !== "" && raw !== "0" : Boolean(raw);
+    case "integer": return Math.trunc(Number(raw));
+    case "float": return Number(raw);
+    case "string": return String(raw);
+    case "date": return raw instanceof Date ? raw : new Date(`${String(raw).slice(0, 10)}T00:00:00Z`);
+    case "datetime": return raw instanceof Date ? raw : parseDateTime(String(raw));
+    case "json": return typeof raw == "string" ? JSON.parse(raw) : raw;
+  }
+}
+
+function castSet(definition: ModelDefinition, key: string, value: unknown): unknown {
+  const cast = definition.casts[key];
+
+  if(cast === undefined)
+    return value;
+
+  if(typeof cast == "object")
+    return cast.set(value);
+
+  if(value === null || value === undefined)
+    return value;
+
+  switch(cast) {
+    case "boolean": return value ? 1 : 0;
+    case "integer": return Math.trunc(Number(value));
+    case "float": return Number(value);
+    case "string": return String(value);
+    case "date": return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+    case "datetime": return value instanceof Date ? dateTimeString(value) : value;
+    case "json": return JSON.stringify(value);
+  }
+}
+
+// A DATETIME's text, which sessions hold in UTC (H9): `2026-11-21 09:30:00`, or with an ISO offset.
+function parseDateTime(text: string) {
+  return /[zZ]|[+-]\d\d:?\d\d$/.test(text) ? new Date(text) : new Date(`${text.replace(" ", "T")}Z`);
+}
+
+// A date as a DATETIME's text, in UTC, its milliseconds only when it has some.
+export function dateTimeString(date: Date) {
+  const text = date.toISOString().replace("T", " ").replace("Z", "");
+
+  return text.endsWith(".000") ? text.slice(0, -4) : text;
+}
+
+// The time now as a timestamp column holds it: in UTC, to the second, as Laravel's are (a column without
+// fractions would round them).
+export function freshTimestamp() {
+  return dateTimeString(new Date(Math.floor(Date.now() / 1000) * 1000));
+}
+
+// Whether two values the database holds are the same, as a dirty check reads them: the same value, the same
+// number, or the same JSON.
+export function sameRaw(a: unknown, b: unknown) {
+  if(a === b)
+    return true;
+
+  if(a === null || b === null || a === undefined || b === undefined)
+    return false;
+
+  if(typeof a != "object" && typeof b != "object" && a !== "" && b !== "" && Number(a) == Number(b) && !Number.isNaN(Number(a)))
+    return true;
+
+  return jsonOf(a) === jsonOf(b);
+}
+
+function jsonOf(value: unknown) {
+  if(typeof value == "string") {
+    try {
+      return JSON.stringify(JSON.parse(value));
+    } catch {
+      return value;
+    }
+  }
+
+  return value instanceof Date ? dateTimeString(value) : JSON.stringify(value);
+}
+
+// The attributes that differ from what was read or last saved.
+export function dirtyOf(state: ModelState): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(state.attributes).filter(([key, value]) => !(key in state.original) || !sameRaw(value, state.original[key])));
+}
+
+// ---------- Events ----------
+
+const listeners = new WeakMap<object, Map<ModelEvent, ((model: object) => unknown)[]>>();
+
+export function listen(model: object, event: ModelEvent, listener: (model: object) => unknown) {
+  const events = listeners.get(model) ?? new Map<ModelEvent, ((model: object) => unknown)[]>();
+
+  events.set(event, [...events.get(event) ?? [], listener]);
+  listeners.set(model, events);
+}
+
+// Runs the listeners for a model's event, in the order they were registered, each awaited; false when one of an
+// `-ing` event's gives back false.
+export async function fire(model: AnyModel, event: ModelEvent): Promise<boolean> {
+  for(const listener of listeners.get(model.constructor)?.get(event) ?? []) {
+    if(await listener(model) === false && event.endsWith("ing"))
+      return false;
+  }
+
+  return true;
+}
+
+export const MODEL_EVENTS: readonly ModelEvent[] = ["creating", "created", "updating", "updated", "saving", "saved", "deleting", "deleted"];
+
+// ---------- Writing ----------
+
+// Inserts a new model's row, after `creating`, with its timestamps; its key from the database, when it makes
+// it. False when a listener stopped it.
+export async function insertModel(model: AnyModel): Promise<boolean> {
+  const definition = definitionOf(model.constructor);
+  const state = modelState(model);
+
+  if(!await fire(model, "creating"))
+    return false;
+
+  if(definition.timestamps) {
+    const now = freshTimestamp();
+
+    state.attributes["updated_at"] ??= now;
+    state.attributes["created_at"] ??= now;
+  }
+
+  const values = Object.fromEntries(Object.entries(state.attributes).filter(([, value]) => value !== undefined));
+  const query = connectionOf(definition).table(definition.table);
+
+  if(definition.incrementing && (state.attributes[definition.primaryKey] ?? null) === null)
+    state.attributes[definition.primaryKey] = await query.insertGetId(values);
+  else
+    await query.insert(values);
+
+  state.exists = true;
+  state.wasRecentlyCreated = true;
+  await fire(model, "created");
+
+  return true;
+}
+
+// Updates a model's row with what's changed, after `updating`, `updated_at` with it; nothing when nothing has.
+// False when a listener stopped it.
+export async function updateModel(model: AnyModel): Promise<boolean> {
+  const definition = definitionOf(model.constructor);
+  const state = modelState(model);
+
+  if(!Object.keys(dirtyOf(state)).length)
+    return true;
+
+  if(!await fire(model, "updating"))
+    return false;
+
+  if(definition.timestamps && !("updated_at" in dirtyOf(state)))
+    state.attributes["updated_at"] = freshTimestamp();
+
+  const dirty = dirtyOf(state);
+
+  await keyQuery(model).update(dirty);
+  state.changes = dirty;
+  await fire(model, "updated");
+
+  return true;
+}
+
+// A query for a model's own row, by its key as it was read.
+export function keyQuery(model: AnyModel) {
+  const definition = definitionOf(model.constructor);
+  const state = modelState(model);
+  const key = state.original[definition.primaryKey] ?? state.attributes[definition.primaryKey];
+
+  if(key === undefined || key === null)
+    throw new ModelNotFoundError(model.constructor.name);
+
+  return connectionOf(definition).table(definition.table).where(definition.primaryKey, key);
+}
+
+// Whether a value is what an attribute's type says it is, which it is: the attribute was read through the cast
+// its type comes from.
+export function isAttributeValue<TValue>(_value: unknown): _value is TValue {
+  return true;
+}
+
+// Whether the class Model.table() made is the class its type says, which it is: its instances are given
+// their attributes as properties by the Proxy Model's constructor gives back.
+export function isModelClass<TClass>(value: unknown): value is TClass {
+  return typeof value == "function";
+}

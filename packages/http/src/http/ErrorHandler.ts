@@ -1,23 +1,25 @@
+import { STATUS_CODES } from "node:http";
 import { ValidationError } from "@hex-js/validation";
 import type { ErrorClass, ErrorHandlerOptions, ErrorRenderer, ErrorReporter } from "#http";
 import HttpError from "#http/HttpError";
 import type Request from "#http/Request";
 import Response from "#http/Response";
-import { toResponse } from "#internal/http";
+import { httpStatusOf, toResponse } from "#internal/http";
 
 // What every error is reported and rendered by (H5), as Laravel's error handler: an app binds one
 // (`app.singleton(ErrorHandler, () => new ErrorHandler({ debug }))`) and teaches it its own errors
 // with reportable() and renderable(); otherwise a default one serves. The kernel uses it for what reaches it,
 // and the router inside its middleware stack, so middleware around an error see its response.
 //
-// Reporting: an error of a class dontReport() lists (HttpError and ValidationError always) isn't
-// reported; one with a report() method of its own reports itself; otherwise each reportable() callback for its
+// Reporting: an error of a class dontReport() lists (HttpError and ValidationError always), or one that says
+// its status (`httpStatus`, as a model not found does), isn't reported; one with a report() method of its own reports itself; otherwise each reportable() callback for its
 // class runs, in order, until one gives back false, and then it's logged — written to the console until Hex has
 // logging, unless `log` says otherwise.
 //
 // Rendering, always as JSON: the first renderable() callback for its class, or its own render(request), that
-// gives back something; otherwise an HttpError is its status, `{ message }` and headers, a
-// ValidationError 422 with `{ message, errors }`, and anything else a 500 — `{ message: "Internal Server
+// gives back something; otherwise an HttpError is its status, `{ message }` and headers, an error with an
+// `httpStatus` that status and `{ message }`, a ValidationError 422 with `{ message, errors }`, and anything
+// else a 500 — `{ message: "Internal Server
 // Error" }`, or, with `debug` on, its message, class and stack.
 export default class ErrorHandler {
   private readonly debug: boolean;
@@ -55,7 +57,7 @@ export default class ErrorHandler {
   }
 
   shouldReport(error: unknown) {
-    return !this.quiet.some(type => error instanceof type);
+    return httpStatusOf(error) === null && !this.quiet.some(type => error instanceof type);
   }
 
   // Reports an error (see above). A reporter that fails is logged too, rather than lost.
@@ -116,6 +118,11 @@ export default class ErrorHandler {
 
     if(error instanceof ValidationError)
       return Response.json({ message: error.message, errors: error.errors }, error.status);
+
+    const status = httpStatusOf(error);
+
+    if(status !== null)
+      return Response.json({ message: error instanceof Error && error.message ? error.message : STATUS_CODES[status] ?? "Error" }, status);
 
     if(!this.debug)
       return Response.json({ message: "Internal Server Error" }, 500);

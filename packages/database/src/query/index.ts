@@ -63,8 +63,9 @@ export type Updatable<TTable> = {
 
 export type Unmarked<TColumn> = TColumn extends Generated<infer IValue> ? IValue : TColumn extends Default<infer IValue> ? IValue : TColumn;
 
-// Bracketed, so a column that may be null is asked about whole, not each of its types.
-type OnInsert<TColumn> = [TColumn] extends [Generated<unknown> | Default<unknown>]
+// Whether inserting a row may leave the column out. Bracketed, so a column that may be null is asked about
+// whole, not each of its types.
+export type OnInsert<TColumn> = [TColumn] extends [Generated<unknown> | Default<unknown>]
   ? "optional"
   : null extends TColumn ? "optional" : "required";
 
