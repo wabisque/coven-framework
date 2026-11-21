@@ -1,6 +1,6 @@
 import type { Container } from "@hex-js/container";
 import type { Request } from "@hex-js/http";
-import { HttpException, Response } from "@hex-js/http";
+import { HttpError, Response } from "@hex-js/http";
 import { onTerminate, setRouteParameters } from "@hex-js/http/internal/http";
 import type {
   HttpMethod,
@@ -198,14 +198,14 @@ export default class Router {
     }
 
     if(!allowed.size)
-      throw new HttpException(404, "Not Found");
+      throw new HttpError(404, "Not Found");
 
     const allow = ALL_METHODS.filter(each => allowed.has(each) || each == "OPTIONS").join(", ");
 
     if(method == "OPTIONS")
       return Response.noContent().header("allow", allow);
 
-    throw new HttpException(405, "Method Not Allowed", { headers: { allow } });
+    throw new HttpError(405, "Method Not Allowed", { headers: { allow } });
   }
 
   private add<TPath extends string, TController>(methods: readonly HttpMethod[], path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {

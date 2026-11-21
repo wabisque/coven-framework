@@ -27,8 +27,9 @@ Request bodies default to a 1 MB limit (`maxBodyBytes`): a larger one, by its Co
 arrives, is 413 and closes the connection. JSON that doesn't parse, isn't an object or array, or is nested
 more than 256 deep is 400; any other non-empty body type 415.
 
-Handlers may return a `Response`, bytes, JSON data, a string, `null` or `undefined` (204). Throwing an
-`HttpException` (`new HttpException(404)`) answers with its status and message; any other error is a 500
-that says nothing of it, and is reported (to the console, unless `report` says otherwise). `serve()` awaits
+Handlers may return a `Response`, bytes, JSON data, a string, `null` or `undefined` (204). An error is the
+app's `ErrorHandler`'s to report and render, always as JSON: `throw new HttpError(404)` or
+`abort(404)` answers with its status and message, a `ValidationError` with 422 and `{ message, errors }`,
+and any other error with a 500 that says nothing of it (unless the handler's `debug` is on), reported. `serve()` awaits
 application boot, returns the bound port and an idempotent `close()`, and registers shutdown with
 `app.terminate()`.

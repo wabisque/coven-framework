@@ -2,7 +2,7 @@
 
 Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
 This package is all of Hex an app needs. It's being built: today it has the service container and the
-application, HTTP requests and responses, a server, routing and middleware; the exception handler,
+application, HTTP requests and responses, a server, routing, middleware and the error handler;
 configuration, validation and the database come next.
 
 ```sh
@@ -80,8 +80,9 @@ validated, by dot paths (`input("lines.0.amount")`); `string()`, `integer()` and
 access, `only()` gives input nested as it was, and repeated query or form keys are arrays. Bodies are limited
 to 1 MB by default (`maxBodyBytes`); JSON that doesn't parse, or isn't an object or array, returns 400,
 oversized bodies 413, and unsupported non-empty body types 415. A handler can return a `Response`, bytes,
-JSON data, a string (`text/html`), or `null`/`undefined` (204), or throw an `HttpException`
-(`throw new HttpException(404)`); any other error is a 500 that's reported, and says nothing to the client.
+JSON data, a string (`text/html`), or `null`/`undefined` (204), or throw an `HttpError`
+(`throw new HttpError(404)`); any other error is a 500 that's reported, and says nothing to the client —
+see [Errors](#errors).
 `HEAD` sends the response headers without a body.
 
 `serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
@@ -142,12 +143,12 @@ it. `next()` always gives a `Response`, whatever the route gave back.
 
 ```ts
 import type { Middleware, Next, Request, Response } from "@hex-js/hex";
-import { HttpException, Route, Router, ServiceProvider } from "@hex-js/hex";
+import { HttpError, Route, Router, ServiceProvider } from "@hex-js/hex";
 
 class EnsureRole implements Middleware {
   handle(request: Request, next: Next, ...roles: string[]) {
     if(!roles.includes(request.header("x-role")?.toString() ?? ""))
-      throw new HttpException(403);
+      throw new HttpError(403);
 
     return next(request);
   }
@@ -193,3 +194,42 @@ Route.get("/settings", () => ({ ok: true })).middleware("role:owner,admin");
 - A middleware with `terminate(request, response)` has it run once the response has gone, on the same
   instance; an error there is reported.
 - A name that's neither an alias nor a group is an error when a request reaches it, saying how to give it.
+
+## Errors
+
+Every error a request throws is the app's `ErrorHandler`'s, as Laravel's: it reports it, then renders
+it, always as JSON. Bind one to teach it your own errors; otherwise a default one serves.
+
+```ts
+import { abort, ErrorHandler, Response, ServiceProvider, ValidationError } from "@hex-js/hex";
+
+class InvoiceLocked extends Error {
+  constructor(readonly number: string) {
+    super(`${number} is locked.`);
+  }
+}
+
+class ErrorsProvider extends ServiceProvider {
+  override register() {
+    this.app.singleton(ErrorHandler, () => new ErrorHandler({ debug: true })
+      .renderable(InvoiceLocked, error => Response.json({ message: error.message }, 423))
+      .reportable(InvoiceLocked, () => false));
+  }
+}
+
+abort(403, "Not yours.");                                                   // 403 { message: "Not yours." }
+throw new ValidationError({ email: ["The email field is required."] }); // 422 { message, errors }
+```
+
+- `HttpError` (or `abort()`) answers with its status, `{ message }` (the status's own text unless given)
+  and its headers. `ValidationError` answers 422 with `{ message, errors }`, its message the first
+  error's and how many more, as Laravel's.
+- Anything else is a 500, `{ message: "Internal Server Error" }`; with `debug` on, its message, class and
+  stack. Configuration (the next step) will set `debug` from `APP_DEBUG`.
+- `renderable(Class, (error, request) => …)` renders an error of that class (and its subclasses); giving back
+  `undefined` leaves it to the rest. An error with a `render(request)` method of its own renders itself.
+- Reporting logs an error to the console (`log` says otherwise), except `HttpError`s, `ValidationError`s
+  and the classes `dontReport()` lists. `reportable(Class, error => …)` runs first, and giving back `false`
+  keeps it out of the log; an error with a `report()` method of its own reports itself.
+- Inside the router, an error is rendered where it's thrown, so the middleware around it get its response from
+  `next()`, as in Laravel.

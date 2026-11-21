@@ -1,5 +1,7 @@
 import type { IncomingMessage } from "node:http";
-import HttpException from "#http/HttpException";
+import type { Container } from "@hex-js/container";
+import ErrorHandler from "#http/ErrorHandler";
+import HttpError from "#http/HttpError";
 import type Request from "#http/Request";
 import Response from "#http/Response";
 
@@ -22,6 +24,18 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
       values[key] = value;
 
   ROUTE_PARAMETERS.set(request, Object.freeze(values));
+}
+
+// The error handler a container has bound, or a default one, which logs to the console (H5).
+let defaultHandler: ErrorHandler | null = null;
+
+export function errorHandlerOf(container: Container): ErrorHandler {
+  if(container.has(ErrorHandler))
+    return container.make(ErrorHandler);
+
+  defaultHandler ??= new ErrorHandler();
+
+  return defaultHandler;
 }
 
 // What's to run once a request's response has gone (H4's terminable middleware), in the order added.
@@ -83,7 +97,7 @@ export function readBody(incoming: IncomingMessage, limit: number): Promise<Buff
     // Closed before it ended: the client went away mid-body, and there's no one to answer or to report.
     const onClose = () => {
       if(!incoming.complete)
-        settle(new HttpException(400, "Bad Request"));
+        settle(new HttpError(400, "Bad Request"));
     };
 
     incoming.on("data", onData);
@@ -94,7 +108,7 @@ export function readBody(incoming: IncomingMessage, limit: number): Promise<Buff
 }
 
 function tooLarge() {
-  return new HttpException(413, "Payload Too Large", { headers: { connection: "close" } });
+  return new HttpError(413, "Payload Too Large", { headers: { connection: "close" } });
 }
 
 // The cookies a Cookie header gives, each decoded; the first of a name wins, as browsers send the most
@@ -173,7 +187,7 @@ export function dataSet(target: Record<string, unknown>, path: string, value: un
 // frozen, so a handler reading input can't change it for the next.
 export function safeValue(value: unknown, depth = 0): unknown {
   if(depth > MAX_DEPTH)
-    throw new HttpException(400, "Bad Request");
+    throw new HttpError(400, "Bad Request");
 
   if(Array.isArray(value))
     return Object.freeze(value.map(item => safeValue(item, depth + 1)));

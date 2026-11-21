@@ -4,7 +4,7 @@
 import { check } from "@hex-js/testing/check";
 
 const { Application } = await import("@hex-js/foundation");
-const { HttpException, Response, serve } = await import("@hex-js/http");
+const { ErrorHandler, HttpError, Response, serve } = await import("@hex-js/http");
 const { Route, Router, RoutingServiceProvider } = await import("@hex-js/routing");
 
 const steps = [];
@@ -87,14 +87,9 @@ class Failing {
 
 class Rescue {
   async handle(request, next) {
-    try {
-      return await next(request);
-    } catch(error) {
-      if(error instanceof HttpException)
-        return Response.json({ rescued: error.status }, 200);
+    const response = await next(request);
 
-      throw error;
-    }
+    return response.status() == 404 ? Response.json({ rescued: response.status() }, 200) : response;
   }
 }
 
@@ -127,10 +122,12 @@ Route.get("/audited", () => ({ ok: true })).middleware(Audit, Failing);
 Route.get("/unknown", () => null).middleware("nope");
 Route.get("/looping", () => null).middleware("loop");
 Route.get("/missing-inside", () => {
-  throw new HttpException(404);
+  throw new HttpError(404);
 }).middleware(Rescue);
 
-const server = await serve(app, { port: 0, report: error => reported.push(error) });
+app.instance(ErrorHandler, new ErrorHandler({ log: error => reported.push(error) }));
+
+const server = await serve(app, { port: 0 });
 const base = `http://127.0.0.1:${server.port}`;
 const get = path => fetch(base + path);
 
@@ -145,7 +142,7 @@ check("…a group's middleware a route leaves out with withoutMiddleware(), by n
 
 steps.length = 0;
 const missing = await get("/nowhere");
-check("global middleware runs for a path no route has, the 404 passing back out through it", missing.status == 404 && steps.join(" ") == "global>", steps.join(" "));
+check("global middleware runs for a path no route has, the 404's response passing back out through it", missing.status == 404 && steps.join(" ") == "global> <global", steps.join(" "));
 
 // ---------- What next() gives ----------
 const stamped = await get("/stamped");
@@ -157,7 +154,7 @@ const through = await get("/gated?key=open");
 check("a middleware can answer instead of the route, a value as any route's", JSON.stringify(await refused.json()) == '{"refused":true}' && await through.text() == "through");
 
 const rescued = await get("/missing-inside");
-check("…and catch what the route throws from next()", JSON.stringify(await rescued.json()) == '{"rescued":404}');
+check("…and an error the route throws reaches it from next() as its response, rendered by the error handler (H5)", JSON.stringify(await rescued.json()) == '{"rescued":404}');
 
 const timed = await get("/timed");
 check("a middleware's class is made from the request's scope when it's bound, with what it needs", timed.status == 204 && timed.headers.get("x-clock") == "bound");

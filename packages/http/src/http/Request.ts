@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import type { QueryValue } from "#http";
-import HttpException from "#http/HttpException";
+import HttpError from "#http/HttpError";
 import { dataGet, dataSet, nullObject, parseCookies, readBody, routeParameters, safeValue } from "#internal/http";
 
 // What boolean() reads as true and as false, in any case.
@@ -169,7 +169,7 @@ export default class Request {
     else if(type == "application/x-www-form-urlencoded")
       body = gather(new URLSearchParams(bytes.toString("utf8")));
     else if(bytes.length > 0)
-      throw new HttpException(415, "Unsupported Media Type");
+      throw new HttpError(415, "Unsupported Media Type");
     else
       body = nullObject();
 
@@ -206,7 +206,7 @@ function jsonValues(bytes: Buffer): Record<string, unknown> {
     parsed = JSON.parse(bytes.toString("utf8"));
   } catch(error) {
     if(error instanceof SyntaxError)
-      throw new HttpException(400, "Bad Request");
+      throw new HttpError(400, "Bad Request");
 
     throw error;
   }
@@ -214,7 +214,7 @@ function jsonValues(bytes: Buffer): Record<string, unknown> {
   const safe = safeValue(parsed);
 
   if(typeof safe != "object" || safe === null)
-    throw new HttpException(400, "Bad Request");
+    throw new HttpError(400, "Bad Request");
 
   return Object.assign(nullObject(), safe);
 }

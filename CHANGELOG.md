@@ -12,8 +12,11 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   over another, keeping its own scoped values; `ContainerError` for what it can't make, a cycle named.
 - `@hex-js/foundation`: `Application`, a container filled by service providers (`ServiceProvider`'s
   `register()` and `boot()`), registered then booted in order, once; `terminating()` and `terminate()`.
-- `@hex-js/http`: `Request`, `Response`, `HttpException`, `HttpKernel` and `serve()`, answering each request
+- `@hex-js/http`: `Request`, `Response`, `HttpError`, `HttpKernel` and `serve()`, answering each request
   over `node:http` in a container scope of its own.
+- `@hex-js/http`'s `ErrorHandler`: every error reported and rendered as JSON, with Laravel's `reportable()`,
+  `renderable()` and `dontReport()`, errors' own `report()` and `render()`, and details on 500s only with
+  `debug`; `ValidationError` (422, `{ message, errors }`) and `abort()`. It replaces `serve()`'s `report`.
 - `@hex-js/routing`: `Router`, the `Route` facade, groups, names and `url()`, controllers made per request, and
   `RoutingServiceProvider`, which makes the router the app's HTTP handler (`HTTP_HANDLER`, `serve(app)`).
   Middleware, as Laravel's: global, groups and aliases with parameters on the `Router`, per route with

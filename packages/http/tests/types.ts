@@ -1,8 +1,9 @@
-// What TypeScript makes of the HTTP API (H2): input stays unknown; typed getters and handlers are usable.
+// What TypeScript makes of the HTTP API (H2, H5): input stays unknown; typed getters, handlers and the error
+// handler's callbacks are usable.
 import { Container } from "@hex-js/container";
 import { Application } from "@hex-js/foundation";
 import type { HttpServer, RequestHandler } from "@hex-js/http";
-import { HttpException, Request, Response, serve } from "@hex-js/http";
+import { abort, ErrorHandler, HttpError, Request, Response, serve, ValidationError } from "@hex-js/http";
 
 declare const request: Request;
 declare const app: Application;
@@ -25,7 +26,7 @@ export const handler: RequestHandler = async (current, scope) => {
   });
 };
 export const serving: Promise<HttpServer> = serve(app, { handler, port: 0 });
-export const missing: HttpException = new HttpException(404);
+export const missing: HttpError = new HttpError(404);
 export const status: number = missing.status;
 
 // @ts-expect-error Request input is unknown until it is validated.
@@ -34,3 +35,20 @@ export const notAString: string = request.input("amount");
 request.integer(5);
 // @ts-expect-error Setting route parameters is the router's, not a request's.
 request.setRouteParameters({ invoice: "1" });
+
+// ---------- Errors ----------
+
+class InvoiceLocked extends Error {
+  readonly number = "INV-1";
+}
+
+new ErrorHandler({ debug: true })
+  .reportable(InvoiceLocked, error => error.number.length > 0)
+  .renderable(InvoiceLocked, (error, current) => Response.json({ locked: error.number, path: current.path }, 423))
+  .dontReport(InvoiceLocked);
+
+export const invalid = new ValidationError({ email: ["The email field is required."] });
+export const never: () => never = () => abort(404);
+
+// @ts-expect-error A renderer's error is of its class.
+new ErrorHandler().renderable(InvoiceLocked, (error: { code: number }) => error.code);

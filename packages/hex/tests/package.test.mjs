@@ -10,7 +10,7 @@ const http = await import("@hex-js/http");
 const routing = await import("@hex-js/routing");
 
 const names = Object.keys(hex).sort();
-check("its exports: every package's", names.join() == "Application,Container,ContainerError,HTTP_HANDLER,HttpException,HttpKernel,Request,Response,Route,RouteDefinition,RouteGroup,Router,RoutingServiceProvider,ServiceProvider,bindingKey,serve", names.join());
+check("its exports: every package's", names.join() == "Application,Container,ContainerError,ErrorHandler,HTTP_HANDLER,HttpError,HttpKernel,Request,Response,Route,RouteDefinition,RouteGroup,Router,RoutingServiceProvider,ServiceProvider,ValidationError,abort,bindingKey,serve", names.join());
 check("…the same values, not copies", hex.Container === container.Container && hex.Application === foundation.Application && hex.Request === http.Request && hex.Route === routing.Route);
 
 // The packages are released together, at one version, each depending on the others at it.

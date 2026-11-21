@@ -2,7 +2,7 @@
 import { check } from "@hex-js/testing/check";
 import { Application } from "@hex-js/foundation";
 import { request as rawRequest } from "node:http";
-import { HttpException, Request, Response, serve } from "@hex-js/http";
+import { ErrorHandler, HttpError, Request, Response, serve } from "@hex-js/http";
 import { setRouteParameters } from "@hex-js/http/internal/http";
 
 class RequestToken {}
@@ -17,13 +17,13 @@ check("invalid server options fail before the application boots", invalidOptions
 
 const app = new Application();
 const reported = [];
+app.instance(ErrorHandler, new ErrorHandler({ log: error => reported.push(error) }));
 let sequence = 0;
 app.scoped(RequestToken, () => ({ id: ++sequence }));
 
 const server = await serve(app, {
   port: 0,
   maxBodyBytes: 256,
-  report: error => reported.push(error),
   handler: async (request, scope) => {
     if(request.path == "/input") {
       setRouteParameters(request, { invoice: "inv-42" });
@@ -65,9 +65,9 @@ const server = await serve(app, {
       return { refused, changed: request.input("nested.changed") ?? null };
     }
     if(request.path == "/missing")
-      throw new HttpException(404);
+      throw new HttpError(404);
     if(request.path == "/teapot")
-      throw new HttpException(418, "Short and stout", { headers: { "x-kind": "teapot" } });
+      throw new HttpError(418, "Short and stout", { headers: { "x-kind": "teapot" } });
     if(request.path == "/bytes")
       return new Uint8Array([1, 2, 3]);
     if(request.path == "/bad-header")
@@ -214,7 +214,7 @@ check("a declared Content-Length over the limit: 413 before the body is read, an
 
 const missing = await fetch(`${base}/missing`);
 const teapot = await fetch(`${base}/teapot`);
-check("an HttpException is its status, its message (the status's own unless given) and its headers", missing.status == 404 && (await missing.json()).message == "Not Found" && teapot.status == 418 && (await teapot.json()).message == "Short and stout" && teapot.headers.get("x-kind") == "teapot");
+check("an HttpError is its status, its message (the status's own unless given) and its headers", missing.status == 404 && (await missing.json()).message == "Not Found" && teapot.status == 418 && (await teapot.json()).message == "Short and stout" && teapot.headers.get("x-kind") == "teapot");
 
 const bytes = await fetch(`${base}/bytes`);
 check("bytes a handler gives back are sent as themselves", bytes.headers.get("content-type") == "application/octet-stream" && [...new Uint8Array(await bytes.arrayBuffer())].join() == "1,2,3");
@@ -248,7 +248,7 @@ check("status() can be chained on a Response", accepted.status == 202 && await a
 const failed = await fetch(`${base}/throw`);
 const failure = await failed.json();
 check("handler errors become a generic JSON 500", failed.status == 500 && failure.message == "Internal Server Error" && !JSON.stringify(failure).includes("Do not expose"));
-check("…and are reported, which an HttpException isn't", reported.at(-1)?.message == "Do not expose this detail." && reported.every(error => !(error instanceof HttpException)), reported.map(String).join(" | "));
+check("…and are reported, which an HttpError isn't", reported.at(-1)?.message == "Do not expose this detail." && reported.every(error => !(error instanceof HttpError)), reported.map(String).join(" | "));
 
 const scoped = await Promise.all([
   fetch(`${base}/scope`).then(response => response.json()),

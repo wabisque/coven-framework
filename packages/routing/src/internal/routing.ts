@@ -1,5 +1,5 @@
 import type { Application } from "@hex-js/foundation";
-import { HttpException } from "@hex-js/http";
+import { HttpError } from "@hex-js/http";
 import type { RouteAction, RouteInvoker, RouteParams } from "#routing";
 
 // A path segment that's a param, Laravel's way, as Mana's router reads it: `{id}`, or `{id?}` when it may be
@@ -116,7 +116,7 @@ export function matchPath(compiled: CompiledPath, path: string): Readonly<Record
       if(!(error instanceof URIError))
         throw error;
 
-      throw new HttpException(400, "Bad Request");
+      throw new HttpError(400, "Bad Request");
     }
   }
 

@@ -1,12 +1,18 @@
 import { createServer } from "node:http";
 import { bindingKey } from "@hex-js/container";
 import type { Application } from "@hex-js/foundation";
-import type { HttpServer, RequestHandler, ServeOptions } from "#http";
+import type { HttpErrorOptions, HttpServer, RequestHandler, ServeOptions } from "#http";
+import HttpError from "#http/HttpError";
 import HttpKernel from "#http/HttpKernel";
 
 // What answers the app's requests when serve() isn't given a handler: RoutingServiceProvider binds the router
 // to it (H3).
 export const HTTP_HANDLER = bindingKey<RequestHandler>("http.handler");
+
+// Stops a request with an HTTP error, as Laravel's abort(): `abort(404)`, `abort(403, "Not yours.")`.
+export function abort(status: number, message?: string, options: HttpErrorOptions = {}): never {
+  throw new HttpError(status, message, options);
+}
 
 // Serves the app over node:http (H2): boots it, then listens, answering each request with an HttpKernel and
 // the handler given, or the one bound to HTTP_HANDLER.

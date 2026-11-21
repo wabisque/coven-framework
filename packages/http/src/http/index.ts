@@ -1,10 +1,12 @@
 import type { Container } from "@hex-js/container";
 import type Request from "#http/Request";
 
-export { default as HttpException } from "#http/HttpException";
+export { default as ErrorHandler } from "#http/ErrorHandler";
+export { default as HttpError } from "#http/HttpError";
 export { default as HttpKernel } from "#http/HttpKernel";
 export { default as Request } from "#http/Request";
 export { default as Response } from "#http/Response";
+export { default as ValidationError } from "#http/ValidationError";
 
 // What answers a request — the router (H3), or a function given to serve(): given the request and its
 // container scope, it gives back a Response or a value that becomes one (see toResponse()).
@@ -13,9 +15,6 @@ export type RequestHandler = (request: Request, scope: Container) => unknown;
 export interface HttpKernelOptions {
   // The most bytes a body may have; 1 MB unless said.
   maxBodyBytes?: number;
-  // What's done with an error that isn't an HttpException, before its 500 is sent; it's written to the
-  // console unless said. The exception handler takes this over in step 5 (H5).
-  report?: (error: unknown) => void;
 }
 
 export interface ServeOptions extends HttpKernelOptions {
@@ -34,7 +33,7 @@ export interface HttpServer {
   close(): Promise<void>;
 }
 
-export interface HttpExceptionOptions {
+export interface HttpErrorOptions {
   headers?: Readonly<Record<string, string>>;
 }
 
@@ -47,3 +46,23 @@ export type HeaderValue = string | number | readonly string[];
 
 // A query string's value: a key given more than once is an array.
 export type QueryValue = string | string[];
+
+// Each field's validation messages, as a ValidationError carries them.
+export type ValidationErrors = Readonly<Record<string, readonly string[]>>;
+
+export interface ErrorHandlerOptions {
+  // Whether a 500 shows the error's message, class and stack; off unless said. Configuration (H6) sets it from
+  // `app.debug`.
+  debug?: boolean;
+  // Where reported errors go; the console unless said, until Hex has logging.
+  log?: (error: unknown) => void;
+}
+
+// An error's class, as the error handler is taught it: any class, abstract ones too.
+export type ErrorClass<TError> = abstract new (...args: never[]) => TError;
+
+// Reports an error of a class; giving back false stops the rest of its reporting.
+export type ErrorReporter<TError> = (error: TError) => unknown;
+
+// Renders an error of a class: what it gives back becomes the response, undefined leaves it to the rest.
+export type ErrorRenderer<TError> = (error: TError, request: Request) => unknown;

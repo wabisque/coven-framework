@@ -1,6 +1,6 @@
 import type { Container } from "@hex-js/container";
 import type { Request, Response } from "@hex-js/http";
-import { toResponse } from "@hex-js/http/internal/http";
+import { errorHandlerOf, toResponse } from "@hex-js/http/internal/http";
 import type { Middleware, MiddlewareClass, MiddlewareEntry, MiddlewareFunction, Next } from "#routing";
 
 // A middleware as a stack runs it (H4): the class or function, and the parameters its name gave.
@@ -63,10 +63,20 @@ export function resolveMiddleware(entries: readonly MiddlewareEntry[], names: Mi
 
 // Runs a request through middleware, outermost first, to `core` at the middle, giving back the response the
 // outermost gives. Each middleware's answer, and the core's, become a Response (toResponse()), so each sees
-// one from next(). A class is made from the request's scope if it's bound, otherwise with `new`; one with
-// terminate() is kept in `terminable`, once, to be run when the response has gone.
+// one from next(); an error one throws is the app's ErrorHandler's to report and render there (H5), as
+// Laravel's pipeline does, so the middleware around it see its response. A class is made from the request's
+// scope if it's bound, otherwise with `new`; one with terminate() is kept in `terminable`, once, to be run when
+// the response has gone.
 export function runMiddleware(stack: readonly ResolvedMiddleware[], request: Request, scope: Container, terminable: Middleware[], core: (request: Request) => unknown): Promise<Response> {
   const run = async (index: number, current: Request): Promise<Response> => {
+    try {
+      return await layer(index, current);
+    } catch(error) {
+      return errorHandlerOf(scope).handle(error, current);
+    }
+  };
+
+  const layer = async (index: number, current: Request): Promise<Response> => {
     const middleware = stack[index];
 
     if(!middleware)
