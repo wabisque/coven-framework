@@ -15,7 +15,7 @@ export interface BindingKey<TValue> {
 export type Abstract<TValue> = BindingKey<TValue> | (abstract new (...args: never[]) => TValue);
 
 // What makes a binding's value, given the container making it, to make what it depends on.
-export type Factory<TValue> = (container: Container) => TValue;
+export type BindingFactory<TValue> = (container: Container) => TValue;
 
 // How long what a binding makes is kept: made each time, once, or once per scope (H1).
 export type Lifetime = "transient" | "singleton" | "scoped";

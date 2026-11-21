@@ -5,7 +5,7 @@ _Last updated: 2026-11-21_
 ## Contents
 - [Approach](#approach)
 - [Where things stand](#where-things-stand) — [next](#next), [milestones](#milestones)
-- [Framework problems](#framework-problems) — [foundations (H0)](#foundations-h0), [the core (H1–H8)](#the-core-h1h8), [not yet surfaced](#not-yet-surfaced)
+- [Framework problems](#framework-problems) — [foundations (H0)](#foundations-h0), [the core (H1–H8)](#the-core-h1h8), [the database (H9–H15)](#the-database-h9h15), [not yet surfaced](#not-yet-surfaced)
 
 Each problem's question, its status, and — once decided — the decision in one line, with the full entry in the [log](decisions.md).
 
@@ -30,11 +30,12 @@ IDs stay fixed: **H** Hex.
 ## Where things stand
 
 ### Next
-The database (H9–H15), step 6 of 6: tests with the database (H14) — each test in a transaction rolled back, as Laravel's `RefreshDatabase`, the migrations run once — and `hex-project`'s first tables and models (users, organisations, their members); to be surfaced with Wesley first. The database's steps — 1. connections, raw queries, transactions; 2. the typed query builder; 3. the schema builder, migrations and the `hex` command; 4. models; 5. relations and eager loading; 6. tests with the database, and `hex-project`'s first tables. The steps — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the error handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request. Then the database, then sessions and auth, then Ledger's API module by module.
+The database is done (H9–H15). Next, to be surfaced and decided with Wesley: sessions, cookies and CSRF, and authentication — signing in and out, registering, confirming email, resetting passwords — on the `users` and `organizations` tables hex-project has now, and with them the rest of Ledger's auth calls leaving the stub. The database's steps — 1. connections, raw queries, transactions; 2. the typed query builder; 3. the schema builder, migrations and the `hex` command; 4. models; 5. relations and eager loading; 6. tests with the database, and `hex-project`'s first tables. The steps — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the error handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request. Then the database, then sessions and auth, then Ledger's API module by module.
 
 ### Milestones
 Newest first.
 
+- **2026-11-21 · Milestone** — **The database is done** (H9–H15), with Wesley, step 6 last: tests on real MySQL, each in a transaction rolled back — `useDatabase(app)` pins one connection that a request's handler's queries join too, as Laravel's `RefreshDatabase` — the test database migrated once by `npm test`; typed model factories (`UserFactory.new().count(3).create()`); `@hex-js/hashing` on Node's scrypt. hex-project has its first tables, models, factories and seeder — users, organizations and their members, in Ledger's shape. Hex: twelve packages, 484 checks with MySQL on Node 22, 24 and 26.
 - 2026-11-21 · Progress — The database, step 5 (H10, with Wesley): relations — `belongsTo`, `hasOne`, `hasMany`, `belongsToMany` with pivots, declared in a model's `relations`, Laravel's keys by default; `Invoice.with("contact", "lines.account")`, each relation one query, typed only once loaded, so an unloaded one is a type error rather than a lazy query; `whereHas()`, `has()`, `withCount()`; `related()` to create, associate, attach and sync. 29 new checks, 465 in all.
 - 2026-11-21 · Progress — The database, step 4 (H10, with Wesley): models — `class Invoice extends Model.table("invoices", { casts, hidden })`, typed by the generated tables, attributes as properties through their casts; `Invoice.where(…).get()` a `Collection` of models, `findOrFail()` a 404, `create()` typed by the columns' markers, `save()`, `update()`, `delete()` with their events and observers, timestamps; mass assignment guarded by types and validated input. The error handler answers an error's own `httpStatus`. 58 new checks, 436 in all.
 - 2026-11-21 · Progress — The database, step 3 (H12, with Wesley): `@hex-js/console` — commands with Laravel's signatures, typed (`Command.signature("invoices:remind {organisation} {--dry-run}")`), and the kernel `hex.ts` hands the command line to, as Laravel's artisan; the schema builder (`Schema.create()`, `Blueprint`'s columns, modifiers, indexes and foreign keys); migrations and seeders, and `migrate`, `migrate:rollback`, `:reset`, `:refresh`, `:fresh`, `:status`, `make:migration`, `make:seeder`, `db:seed` and `db:types`, the tables' types written after each migrate. hex-project runs `npm run hex`. 56 new checks, 378 in all.
@@ -82,17 +83,17 @@ Everything Ledger's API needs to answer one request end to end, before the datab
 
 
 ### The database (H9–H15)
-**Status:** Decided 2026-11-21, with Wesley; being built in six steps (see [Next](#next)) — steps 1 (connections, raw queries and transactions), 2 (the query builder), 3 (the schema builder, migrations and the `hex` command), 4 (models) and 5 (relations) built 2026-11-21.
+**Status:** Decided 2026-11-21, with Wesley; built in six steps, 2026-11-21 — connections, raw queries and transactions; the query builder; the schema builder, migrations and the `hex` command; models; relations; tests with the database and hex-project's first tables.
 
 | ID | Problem | Status | Decision |
 |---|---|---|---|
 | H9 | How is the database queried? | Built 2026-11-21 | Laravel's query builder (`DB.table("invoices").where(…).get()`), typed by a `HexTables` interface the app declares; raw SQL beside it. [log](decisions.md#h9h15--the-database) |
 | H10 | Models? | Built 2026-11-21 | Eloquent's flow, typed through: `Invoice.find(1)`, `invoice.save()`, relations with eager loading, casts, timestamps. [log](decisions.md#h9h15--the-database) |
-| H11 | How are amounts stored? | Decided 2026-11-21 | BIGINT minor units, read as safe integers; rates as DECIMAL strings. [log](decisions.md#h9h15--the-database) |
+| H11 | How are amounts stored? | Built 2026-11-21 | BIGINT minor units, read as safe integers; rates as DECIMAL strings. [log](decisions.md#h9h15--the-database) |
 | H12 | How is the schema changed? | Built 2026-11-21 | Laravel's migrations on its schema builder, run by a `hex` command (migrate, rollback, fresh, seed, make:migration). [log](decisions.md#h9h15--the-database) |
 | H13 | How do transactions work? | Built 2026-11-21 | `DB.transaction(async () => …)`, every query inside joining it through AsyncLocalStorage; nested ones savepoints. [log](decisions.md#h9h15--the-database) |
-| H14 | What do tests run against? | Decided 2026-11-21 | Real MySQL, each test rolled back. [log](decisions.md#h9h15--the-database) |
-| H15 | Where does it live? | Decided 2026-11-21 | `@hex-js/database` (mysql2 its one dependency); the CLI in `@hex-js/console`. [log](decisions.md#h9h15--the-database) |
+| H14 | What do tests run against? | Built 2026-11-21 | Real MySQL, each test rolled back. [log](decisions.md#h9h15--the-database) |
+| H15 | Where does it live? | Built 2026-11-21 | `@hex-js/database` (mysql2 its one dependency); the CLI in `@hex-js/console`. [log](decisions.md#h9h15--the-database) |
 
 ### Not yet surfaced
 To be surfaced and decided as their turn comes, each from what Ledger's API needs: sessions, cookies and CSRF; authentication (passwords, email verification, password resets, invitations) and mail; authorisation (Ledger's roles); tenancy (an organisation sees only its own books); logging; how Ledger's front end and API share the API's types; and Ledger's API module by module, the front end leaving the stub behind as each arrives.

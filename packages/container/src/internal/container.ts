@@ -1,9 +1,9 @@
-import type { Abstract, Factory, Lifetime } from "#container";
+import type { Abstract, BindingFactory, Lifetime } from "#container";
 
 // A binding as the container keeps it: what it's keyed by, and how its value is made (a factory and how
 // long what it makes is kept), or the value itself, for an instance.
 export type Binding<TValue> =
-  | { readonly key: Abstract<TValue>; readonly lifetime: Lifetime; readonly factory: Factory<TValue> }
+  | { readonly key: Abstract<TValue>; readonly lifetime: Lifetime; readonly factory: BindingFactory<TValue> }
   | { readonly key: Abstract<TValue>; readonly lifetime: "instance"; readonly value: TValue };
 
 // A value the container has made and keeps: a singleton's, a scoped binding's in its scope.

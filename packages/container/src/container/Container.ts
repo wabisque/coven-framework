@@ -1,4 +1,4 @@
-import type { Abstract, Factory } from "#container";
+import type { Abstract, BindingFactory } from "#container";
 import ContainerError from "#container/ContainerError";
 import type { Binding, Made } from "#internal/container";
 import { bindingOf, madeOf, nameOf } from "#internal/container";
@@ -18,17 +18,17 @@ export default class Container {
   private resolving: Abstract<unknown>[] = [];
 
   // Made each time it's asked for.
-  bind<TValue>(key: Abstract<TValue>, factory: Factory<NoInfer<TValue>>) {
+  bind<TValue>(key: Abstract<TValue>, factory: BindingFactory<NoInfer<TValue>>) {
     this.set({ key, lifetime: "transient", factory });
   }
 
   // Made the first time it's asked for, by this container, and kept by it: a scope gets the same value.
-  singleton<TValue>(key: Abstract<TValue>, factory: Factory<NoInfer<TValue>>) {
+  singleton<TValue>(key: Abstract<TValue>, factory: BindingFactory<NoInfer<TValue>>) {
     this.set({ key, lifetime: "singleton", factory });
   }
 
   // Made the first time a scope asks for it, by that scope, and kept by it: each scope gets its own.
-  scoped<TValue>(key: Abstract<TValue>, factory: Factory<NoInfer<TValue>>) {
+  scoped<TValue>(key: Abstract<TValue>, factory: BindingFactory<NoInfer<TValue>>) {
     this.set({ key, lifetime: "scoped", factory });
   }
 
@@ -110,7 +110,7 @@ export default class Container {
 
   // Runs a factory with this container, so what it makes in turn is made here; a key it needs that's already
   // being made is a cycle, named from where it starts.
-  private build<TValue>(key: Abstract<TValue>, factory: Factory<TValue>): TValue {
+  private build<TValue>(key: Abstract<TValue>, factory: BindingFactory<TValue>): TValue {
     const start = this.resolving.indexOf(key);
 
     if(start != -1)

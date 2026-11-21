@@ -5,6 +5,7 @@ export * from "#query";
 export * from "#schema";
 export * from "#migrations";
 export * from "#collections";
+export * from "#factories";
 export * from "#models";
 export * from "#relations";
 export * from "#utilities/relations";

@@ -30,6 +30,9 @@
       "path": "../database"
     },
     {
+      "path": "../hashing"
+    },
+    {
       "path": "../http"
     },
     {

@@ -53,4 +53,12 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 - `@hex-js/database`'s relations: `belongsTo()`, `hasOne()`, `hasMany()`, `belongsToMany()` in a model's
   `relations`; `with()` and `load()`, typed only once loaded; `has()`, `whereHas()`, `whereDoesntHave()`,
   `withCount()`; `related()` with `create()`, `associate()`, `attach()`, `detach()`, `sync()`.
+- `@hex-js/database`'s factories: `Factory.for(Model)`, typed by the model's `create()`; `count()`, `state()`,
+  `sequence()`, `make()`, `create()`. `Connection.beginTestTransaction()` and `rollBackTestTransaction()`.
+- `@hex-js/testing`'s `useDatabase(app)`: each test in a transaction rolled back, which the app's queries join.
+- `@hex-js/hashing`: `Hash.make()`, `Hash.check()`, `Hash.needsRehash()`, on Node's scrypt.
+
+### Changed
+
+- `@hex-js/container`'s `Factory` type is `BindingFactory`, so `@hex-js/hex` can export the models' `Factory`.
 - `@hex-js/hex`, the package an app installs, with the rest but testing.

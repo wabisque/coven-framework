@@ -21,6 +21,9 @@
       "path": "./packages/database"
     },
     {
+      "path": "./packages/hashing"
+    },
+    {
       "path": "./packages/http"
     },
     {

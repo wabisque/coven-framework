@@ -1,3 +1,5 @@
+import { after, afterEach, beforeEach } from "node:test";
+import { DatabaseManager } from "@hex-js/database";
 import type { Application } from "@hex-js/foundation";
 import { serve } from "@hex-js/http";
 import TestClient from "#testing/TestClient";
@@ -6,4 +8,33 @@ import TestClient from "#testing/TestClient";
 // back a TestClient for it. Close it when the file's done: `after(() => client.close())`.
 export async function createTestClient(app: Application): Promise<TestClient> {
   return new TestClient(app, await serve(app, { port: 0 }));
+}
+
+// Runs each of the file's tests in a transaction rolled back after it (H14), as Laravel's RefreshDatabase: the
+// default connection — or those named — pinned to one connection each, which every query the app makes runs
+// on, a request's too; a transaction the app starts a savepoint inside it. The tables are the test database's,
+// migrated before the tests run (`hex migrate:fresh`). After the file, the connections are closed, so its
+// process can end.
+export function useDatabase(app: Application, options: { connections?: readonly string[] } = {}) {
+  const connections = () => {
+    const manager = app.make(DatabaseManager);
+
+    return (options.connections ?? [manager.defaultConnection]).map((name) => manager.connection(name));
+  };
+
+  beforeEach(async () => {
+    await app.boot();
+
+    for(const connection of connections())
+      await connection.beginTestTransaction();
+  });
+
+  afterEach(async () => {
+    for(const connection of connections())
+      await connection.rollBackTestTransaction();
+  });
+
+  after(async () => {
+    await app.make(DatabaseManager).disconnect();
+  });
 }

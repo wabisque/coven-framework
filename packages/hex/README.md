@@ -4,8 +4,8 @@ Hex is a framework for web server applications, written in TypeScript on Node, i
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
-migrations, models and their relations, and the `hex` command line, with HTTP tests in `@hex-js/testing`;
-tests with the database come next.
+migrations, models, relations and factories, password hashing, and the `hex` command line, with HTTP tests —
+and tests with the database — in `@hex-js/testing`; sessions and authentication come next.
 
 ```sh
 npm install @hex-js/hex
@@ -655,3 +655,68 @@ test("an email is required", async () => {
   node:assert's `AssertionError`, showing the response.
 - `response.json("errors.email.0")`, `response.text()`, `status` and `headers` read it; `client.app` is the
   app, to swap a binding for a test: `client.app.instance(Mailer, fakeMailer)`.
+
+### Tests with the database
+
+`useDatabase(app)` runs each of a test file's tests in a transaction rolled back after it, as Laravel's
+`RefreshDatabase`: every query the app makes joins it, a request's handler's too, and a transaction the app
+starts is a savepoint inside it. The test database's tables are made first, once, by `hex migrate:fresh`, and
+the files run one at a time:
+
+```json
+"pretest": "APP_ENV=testing node hex.ts migrate:fresh",
+"test": "APP_ENV=testing node --test --test-concurrency=1 \"tests/**/*.test.ts\""
+```
+
+with `.env.testing` naming the test database (`DB_DATABASE=ledger_testing`), over `.env`'s other settings.
+
+```ts
+import { test } from "node:test";
+import { createTestClient, useDatabase } from "@hex-js/testing";
+
+const client = await createTestClient(createApp());
+useDatabase(client.app);
+
+test("an organization's members", async () => {
+  const organization = await OrganizationFactory.new().create();
+  await organization.related("members").attach(await UserFactory.new().create(), { role: "owner" });
+  (await client.getJson(`/api/organizations/${organization.id}/members`)).assertJsonCount(1, "members");
+});                                   // nothing it wrote is left
+```
+
+### Factories
+
+A factory makes models for tests and seeders, as Laravel's. `definition()` is typed by what the model's
+`create()` takes, so a column it can't leave out is a type error.
+
+```ts
+// database/factories/UserFactory.ts
+import { Factory, Hash } from "@hex-js/hex";
+import User from "#app/Models/User";
+
+const password = await Hash.make("password");   // hashed once, for every user it makes
+
+export default class UserFactory extends Factory.for(User) {
+  definition() {
+    return { name: `User ${this.index}`, email: `user${this.index}@ledger.test`, email_verified_at: new Date(), password };
+  }
+
+  unverified() {
+    return this.state({ email_verified_at: null });
+  }
+}
+```
+
+```ts
+const ama = await UserFactory.new().create({ name: "Ama" });            // a User, saved
+const users = await UserFactory.new().count(3).unverified().create();   // a Collection<User>
+const draft = UserFactory.new().make();                                 // not saved
+UserFactory.new().sequence({ name: "Ama" }, { name: "Kofi" }).count(4);  // states in turn
+```
+
+`this.index` counts the factory's models, for unique values; `afterCreating()` runs after each is saved.
+
+## Hashing passwords
+
+`Hash` hashes passwords with scrypt, Node's own: `await Hash.make(password)`, `await Hash.check(password,
+hash)`, and `Hash.needsRehash(hash)` once `Hash.configure({ cost })` has changed the cost.

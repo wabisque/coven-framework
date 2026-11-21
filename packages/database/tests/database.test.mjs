@@ -248,6 +248,25 @@ check("a port given as the environment gives it, a string of digits, is read as 
   check("a commit that fails: the transaction rolled back (or its connection closed), and a QueryError", error instanceof QueryError && error.sql == "commit" && log.at(-1) == "destroyed");
 }
 
+// ---------- A test's transaction ----------
+{
+  const log = [];
+  const db = new DatabaseManager({ default: "x", connections: { x: mysql() } }, { driver: fake(log) });
+  const connection = db.connection();
+
+  await connection.beginTestTransaction();
+  await db.select("select a");
+  await db.transaction(() => db.select("select b"));
+  const level = connection.transactionLevel();
+  const twice = await rejection(connection.beginTestTransaction());
+  await connection.rollBackTestTransaction();
+  await db.select("select after");
+  await connection.rollBackTestTransaction();
+
+  check("beginTestTransaction(): every query on one connection in a transaction, one started inside it a savepoint; rolled back after", JSON.stringify(log) == JSON.stringify(["tx: start transaction", "tx: select a", "tx: savepoint trans2", "tx: select b", "tx: release savepoint trans2", "tx: rollback", "released", "select after"]) && level == 1);
+  check("…begun twice: an error; rolled back with none: nothing", twice?.message == '"x" is in a test\'s transaction already.');
+}
+
 // ---------- The app's provider and the DB facade ----------
 check("DB before any app has registered the database: an error that says what to do", failure(() => DB.connection())?.message == "DB has no app to query through: register DatabaseServiceProvider with the app first.");
 

@@ -14,9 +14,10 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 | Package | What it holds | Depends on |
 | --- | --- | --- |
 | [`hex`](packages/hex) | All of Hex for an app: the packages below, but testing | all of them |
-| [`testing`](packages/testing) | HTTP tests for an app, Laravel's way, on Node's test runner | foundation, http |
+| [`testing`](packages/testing) | HTTP tests for an app, Laravel's way, on Node's test runner, and tests with the database | database, foundation, http |
 | [`routing`](packages/routing) | The router, the `Route` facade, controllers and middleware | container, foundation, http |
-| [`database`](packages/database) | Connections to MySQL, raw queries, transactions, the typed query builder, the schema builder, migrations and their commands, models, relations and collections | config, console, foundation, `mysql2` |
+| [`database`](packages/database) | Connections to MySQL, raw queries, transactions, the typed query builder, the schema builder, migrations and their commands, models, relations, collections and factories | config, console, foundation, `mysql2` |
+| [`hashing`](packages/hashing) | Password hashing with scrypt, Node's own | — |
 | [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation, validation |
 | [`validation`](packages/validation) | Laravel's validation rules, the validated data typed from them | — |
 | [`console`](packages/console) | The command line: commands with Laravel's signatures, typed, and the kernel an app's `hex.ts` runs | foundation |

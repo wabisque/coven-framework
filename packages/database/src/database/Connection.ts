@@ -31,6 +31,8 @@ export default class Connection {
   private madeDriver: Driver | null = null;
   private readonly listeners = new Set<QueryListener>();
   private readonly transactions = new AsyncLocalStorage<TransactionFrame>();
+  // A test's transaction (beginTestTransaction()): every query outside a transaction of its own runs in it.
+  private pinned: TransactionFrame | null = null;
 
   constructor(name: string, config: ConnectionConfig, driver: DriverFactory = mysqlDriver) {
     this.name = name;
@@ -116,7 +118,7 @@ export default class Connection {
 
   // How deep in transactions the code calling it is: 0 outside one, 1 in one, 2 in one nested in it, ….
   transactionLevel(): number {
-    const transaction = this.transactions.getStore();
+    const transaction = this.current();
 
     return transaction && !transaction.ended ? transaction.level : 0;
   }
@@ -130,6 +132,29 @@ export default class Connection {
   }
 
   // Closes the pool's connections, once their queries are done. A query after makes a new pool.
+  // Holds one of the pool's connections in a transaction, for a test (H14): every query the app makes runs in
+  // it — in a request's handler too, whose async context isn't the test's — and a transaction it starts is a
+  // savepoint, until rollBackTestTransaction() undoes it all. Laravel's RefreshDatabase, which PHP's one
+  // connection makes simple.
+  async beginTestTransaction() {
+    if(this.pinned)
+      throw new Error(`"${this.name}" is in a test's transaction already.`);
+
+    this.pinned = { client: await this.begin(), level: 1, ended: false, nesting: false };
+  }
+
+  // Rolls the test's transaction back, and gives its connection back to the pool.
+  async rollBackTestTransaction() {
+    const pinned = this.pinned;
+
+    if(!pinned)
+      return;
+
+    this.pinned = null;
+    pinned.ended = true;
+    await this.rollBack(pinned.client);
+  }
+
   async disconnect() {
     const driver = this.madeDriver;
 
@@ -143,7 +168,7 @@ export default class Connection {
 
   // Runs a query: on the connection of the transaction the caller is in, else on any of the pool's.
   private async run(sql: string, bindings: readonly Binding[]): Promise<DriverResult> {
-    const transaction = this.transactions.getStore();
+    const transaction = this.current();
 
     if(transaction?.ended)
       throw new Error(`A query was made in a transaction on "${this.name}" after the transaction ended (by a `
@@ -168,7 +193,7 @@ export default class Connection {
   }
 
   private async runTransaction<TResult>(callback: TransactionCallback<TResult>): Promise<TResult> {
-    const outer = this.transactions.getStore();
+    const outer = this.current();
 
     if(outer && !outer.ended)
       return this.runSavepoint(outer, callback);
@@ -267,6 +292,11 @@ export default class Connection {
     } finally {
       outer.nesting = false;
     }
+  }
+
+  // The transaction the caller is in: its own async context's, else a test's.
+  private current(): TransactionFrame | undefined {
+    return this.transactions.getStore() ?? this.pinned ?? undefined;
   }
 
   // Runs one of a transaction's own statements, which listeners aren't given.

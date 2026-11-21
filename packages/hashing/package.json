@@ -1,0 +1,58 @@
+{
+  "name": "@hex-js/hashing",
+  "version": "0.1.0",
+  "description": "Hex's password hashing: scrypt, Node's own",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "directory": "packages/hashing"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#hashing": "./build/hashing/index.js",
+    "#hashing/index": null,
+    "#hashing/*": "./build/hashing/*.js",
+    "#internal/*": "./build/internal/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/*": {
+      "types": "./build/internal/*.d.ts",
+      "default": "./build/internal/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "hex",
+    "hashing",
+    "passwords",
+    "scrypt"
+  ],
+  "author": "Innova GHX",
+  "license": "UNLICENSED",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "restricted"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/hex-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/hashing#readme",
+  "devDependencies": {
+    "@hex-js/suite": "0.0.0"
+  }
+}
