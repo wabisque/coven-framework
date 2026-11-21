@@ -13,7 +13,7 @@ export { default as HasOneOrMany } from "#relations/HasOneOrMany";
 declare const pivotType: unique symbol;
 
 // A relation, as a model declares it in its `relations` (H10): what it's to, and its keys, null for Laravel's
-// defaults. The functions belongsTo(), hasOne(), hasMany() and belongsToMany() make them.
+// defaults. A model's belongsTo(), hasOne(), hasMany() and belongsToMany() make them.
 export interface BelongsToDefinition<TRelated> {
   readonly kind: "belongsTo";
   readonly related: () => ModelConstructor<TRelated>;
@@ -118,6 +118,9 @@ export type RelatedCreate<TRelated, TForeignKey extends string> = [TForeignKey] 
 export type PivotOf<TTable, TColumns extends string> = TTable extends ModelTable
   ? Readonly<Pick<Selectable<TableOf<TTable>>, TColumns & keyof Selectable<TableOf<TTable>>>> & Readonly<Record<string, unknown>>
   : Readonly<Record<TColumns, unknown>> & Readonly<Record<string, unknown>>;
+
+// A pivot table's columns, when it's named; any name while it isn't.
+export type PivotColumn<TTable> = TTable extends ModelTable ? keyof Selectable<TableOf<TTable>> & string : string;
 
 // What attach() and sync() take for each related model: its key, or the model.
 export type RelatedKey<TRelated> = string | number | TRelated;

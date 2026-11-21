@@ -28,7 +28,7 @@ export class SendReminders extends Command.signature("invoices:remind {organisat
     const all: { organisation: string; when: string | null } = this.arguments();
 
     // @ts-expect-error: an argument the signature hasn't.
-    this.argument("organization");
+    this.argument("company");
     // @ts-expect-error: an option the signature hasn't.
     this.option("force");
     // @ts-expect-error: a flag is a boolean, not text.

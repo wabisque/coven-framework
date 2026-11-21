@@ -8,5 +8,4 @@ export * from "#collections";
 export * from "#factories";
 export * from "#models";
 export * from "#relations";
-export * from "#utilities/relations";
 export * from "#utilities/tables";

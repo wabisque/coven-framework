@@ -484,22 +484,24 @@ await invoice.delete();
 
 ### Relations
 
-A model declares its relations in `relations`, each to a model given by a function (so two models' files can
-name each other). Keys follow Laravel's naming unless they're given.
+A model declares its relations in `relations` with its own `belongsTo()`, `hasOne()`, `hasMany()` and
+`belongsToMany()`, as Laravel's are, each to a model given by a function (so two models' files can name each
+other). Keys follow Laravel's naming unless they're given, and those given are checked against their tables.
 
 ```ts
-import { Model, belongsTo, belongsToMany, hasMany } from "@hex-js/hex";
+import { Model } from "@hex-js/hex";
 
 export default class Invoice extends Model.table("invoices") {
   readonly relations = {
-    contact: belongsTo(() => Contact),                                // invoices.contact_id → contacts.id
-    lines: hasMany(() => InvoiceLine, { foreignKey: "invoice_id" }),  // invoice_lines.invoice_id
+    contact: this.belongsTo(() => Contact),                                // invoices.contact_id → contacts.id
+    lines: this.hasMany(() => InvoiceLine, { foreignKey: "invoice_id" }),  // invoice_lines.invoice_id
+    // customer: this.belongsTo(() => Contact, { foreignKey: "customer_id" }) — a type error: invoices hasn't one
   };
 }
 
 export class Organisation extends Model.table("organisations") {
   readonly relations = {
-    members: belongsToMany(() => User, { table: "organisation_user", pivot: ["role"] }),
+    members: this.belongsToMany(() => User, { table: "organisation_user", pivot: ["role"] }),
   };
 }
 ```
@@ -523,6 +525,9 @@ await organisation.related("members").sync({ 4: { role: "owner" }, 7: { role: "m
 ```
 
 - Kinds: `belongsTo`, `hasOne`, `hasMany`, `belongsToMany` (each related model with its `pivot`).
+- Keys checked: a `belongsTo`'s `foreignKey` against this model's table and `ownerKey` against the related
+  one's; a `hasOne`'s or `hasMany`'s `foreignKey` against the related table and `localKey` against this one; a
+  `belongsToMany`'s pivot keys and `pivot` columns against its `table`, once it's named.
 - Nothing is loaded behind your back: a relation is read only after `with()` or `load()`.
 - `has()`, `whereHas()`, `whereDoesntHave()`, `doesntHave()` and `withCount()` query by relations.
 
@@ -668,7 +673,7 @@ the files run one at a time:
 "test": "APP_ENV=testing node --test --test-concurrency=1 \"tests/**/*.test.ts\""
 ```
 
-with `.env.testing` naming the test database (`DB_DATABASE=ledger_testing`), over `.env`'s other settings.
+with `.env.testing` naming the test database (`DB_DATABASE=hex_ledger_testing`), over `.env`'s other settings.
 
 ```ts
 import { test } from "node:test";
@@ -677,10 +682,10 @@ import { createTestClient, useDatabase } from "@hex-js/testing";
 const client = await createTestClient(createApp());
 useDatabase(client.app);
 
-test("an organization's members", async () => {
-  const organization = await OrganizationFactory.new().create();
-  await organization.related("members").attach(await UserFactory.new().create(), { role: "owner" });
-  (await client.getJson(`/api/organizations/${organization.id}/members`)).assertJsonCount(1, "members");
+test("an organisation's members", async () => {
+  const organisation = await OrganisationFactory.new().create();
+  await organisation.related("members").attach(await UserFactory.new().create(), { role: "owner" });
+  (await client.getJson(`/api/organisations/${organisation.id}/members`)).assertJsonCount(1, "members");
 });                                   // nothing it wrote is left
 ```
 

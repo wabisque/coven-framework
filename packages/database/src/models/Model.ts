@@ -1,6 +1,7 @@
 import type Collection from "#collections/Collection";
 import type {
   AnyModel,
+  ColumnOfModel,
   CreateOfModel,
   FillOfModel,
   KeyOfModel,
@@ -20,8 +21,13 @@ import type { ColumnRef, ColumnValue, Direction, Operator, WhereValue } from "#q
 import type QueryBuilder from "#query/QueryBuilder";
 import type {
   AsModel,
+  BelongsToDefinition,
+  BelongsToManyDefinition,
   Counted,
+  HasOneOrManyDefinition,
   Loaded,
+  PivotColumn,
+  PivotOf,
   RelatedAt,
   RelationConstraints,
   RelationName,
@@ -477,6 +483,65 @@ export default abstract class Model<TTable extends string = string, TOptions = u
       throw new Error("A model couldn't be loaded.");
 
     return this;
+  }
+
+  // ---------- Declaring relations ----------
+  //
+  // What a model's `relations` are made of, as Laravel's are (`this.belongsTo(Contact::class)`): each to a model
+  // given by a function, so two models' files can name each other and a model itself, its keys Laravel's unless
+  // given — and those given checked against the tables they're columns of.
+  //
+  //   readonly relations = {
+  //     contact: this.belongsTo(() => Contact),
+  //     lines: this.hasMany(() => InvoiceLine, { foreignKey: "invoice_id" }),
+  //   };
+
+  // To the one model whose key this one holds: an invoice's contact (`invoices.contact_id`). `foreignKey` is
+  // this model's column (the relation's name and `_id` unless given), `ownerKey` the related model's (its
+  // primary key).
+  belongsTo<TThis extends AnyModel, TRelated extends AnyModel>(this: TThis, related: () => ModelConstructor<TRelated>, options: { foreignKey?: ColumnOfModel<TThis>; ownerKey?: ColumnOfModel<TRelated> } = {}): BelongsToDefinition<TRelated> {
+    return { kind: "belongsTo", related, foreignKey: options.foreignKey ?? null, ownerKey: options.ownerKey ?? null };
+  }
+
+  // To the one model holding this one's key: a user's profile (`profiles.user_id`). `foreignKey` is the related
+  // model's column (this model's class in snake case and `_id` unless given), `localKey` this one's (its
+  // primary key).
+  hasOne<TThis extends AnyModel, TRelated extends AnyModel, TForeignKey extends ColumnOfModel<TRelated> = never>(this: TThis, related: () => ModelConstructor<TRelated>, options: { foreignKey?: TForeignKey; localKey?: ColumnOfModel<TThis> } = {}): HasOneOrManyDefinition<TRelated, TForeignKey> {
+    return { kind: "hasOne", related, foreignKey: options.foreignKey ?? null, localKey: options.localKey ?? null };
+  }
+
+  // To the models holding this one's key: an invoice's lines (`invoice_lines.invoice_id`), its keys as hasOne()'s.
+  hasMany<TThis extends AnyModel, TRelated extends AnyModel, TForeignKey extends ColumnOfModel<TRelated> = never>(this: TThis, related: () => ModelConstructor<TRelated>, options: { foreignKey?: TForeignKey; localKey?: ColumnOfModel<TThis> } = {}): HasOneOrManyDefinition<TRelated, TForeignKey> {
+    return { kind: "hasMany", related, foreignKey: options.foreignKey ?? null, localKey: options.localKey ?? null };
+  }
+
+  // To models through a pivot table holding both keys: an organisation's members (`organisation_user`), the
+  // pivot's own columns read into each one's `pivot`. Named, the pivot `table`'s keys and columns are checked
+  // against it, and the pivot typed by it; `parentKey` is this model's column, `relatedKey` the related one's.
+  belongsToMany<TThis extends AnyModel, TRelated extends AnyModel, TTable extends ModelTable | undefined = undefined, TColumns extends PivotColumn<TTable> = never>(
+    this: TThis,
+    related: () => ModelConstructor<TRelated>,
+    options: {
+      table?: TTable;
+      foreignPivotKey?: PivotColumn<TTable>;
+      relatedPivotKey?: PivotColumn<TTable>;
+      parentKey?: ColumnOfModel<TThis>;
+      relatedKey?: ColumnOfModel<TRelated>;
+      pivot?: readonly TColumns[];
+      timestamps?: boolean;
+    } = {},
+  ): BelongsToManyDefinition<TRelated, PivotOf<TTable, TColumns>> {
+    return {
+      kind: "belongsToMany",
+      related,
+      table: options.table ?? null,
+      foreignPivotKey: options.foreignPivotKey ?? null,
+      relatedPivotKey: options.relatedPivotKey ?? null,
+      parentKey: options.parentKey ?? null,
+      relatedKey: options.relatedKey ?? null,
+      pivot: options.pivot ?? [],
+      timestamps: options.timestamps ?? false,
+    };
   }
 
   // Whether a relation is loaded.

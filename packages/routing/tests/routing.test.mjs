@@ -66,8 +66,8 @@ Route.get("/greet", [GreetingController, "greet"]);
 
 Route.prefix("/api").name("api.").middleware("auth").group(() => {
   Route.get("/health", () => ({ ok: true })).name("health").middleware("throttle:60,1");
-  Route.group({ prefix: "organizations/{organization}", name: "organizations.", where: { organization: "[a-z]+" } }, router => {
-    router.get("/books", request => ({ organization: request.route("organization") })).name("books");
+  Route.group({ prefix: "organisations/{organisation}", name: "organisations.", where: { organisation: "[a-z]+" } }, router => {
+    router.get("/books", request => ({ organisation: request.route("organisation") })).name("books");
   });
 });
 
@@ -106,8 +106,8 @@ check("a param that doesn't decode: 400", (await get("/files/%E0%A4%A")).status 
 // ---------- Groups ----------
 const health = router.routes().find(route => route.path == "/api/health");
 check("a group's prefix, name prefix and middleware, before the route's own", health?.name() == "api.health" && health.middleware().join() == "auth,throttle:60,1");
-check("groups nest, a param in a prefix and its constraint with them", (await json("/api/organizations/acme/books")).organization == "acme" && (await get("/api/organizations/ACME1/books")).status == 404);
-check("…a nested group's routes are named by both prefixes", router.url("api.organizations.books", { organization: "acme" }) == "/api/organizations/acme/books");
+check("groups nest, a param in a prefix and its constraint with them", (await json("/api/organisations/acme/books")).organisation == "acme" && (await get("/api/organisations/ACME1/books")).status == 404);
+check("…a nested group's routes are named by both prefixes", router.url("api.organisations.books", { organisation: "acme" }) == "/api/organisations/acme/books");
 
 // ---------- Names and URLs ----------
 check("url(): a named route's path, its params filled in and encoded", Route.url("invoices.show", { invoice: 12 }) == "/invoices/12" && Route.url("invoices.index") == "/invoices");

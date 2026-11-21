@@ -102,7 +102,10 @@ export type ModelMember =
   | "constructor" | "exists" | "wasRecentlyCreated" | "getKey" | "getKeyName" | "getTable" | "fill" | "getAttribute"
   | "setAttribute" | "getAttributes" | "getOriginal" | "isDirty" | "isClean" | "getDirty" | "wasChanged" | "getChanges"
   | "save" | "update" | "delete" | "refresh" | "fresh" | "toArray" | "toJSON" | "is" | "isNot"
-  | "relations" | "load" | "relationLoaded" | "related";
+  | "relations" | "load" | "relationLoaded" | "related" | "belongsTo" | "hasOne" | "hasMany" | "belongsToMany";
+
+// A model's columns' names, as its relations' keys take them.
+export type ColumnOfModel<TModel> = keyof Selectable<TableOf<TableOfModel<TModel>>> & string;
 
 type Columns<TTable extends string> = Selectable<TableOf<TTable>>;
 

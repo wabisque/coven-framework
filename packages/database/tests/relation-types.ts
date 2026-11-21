@@ -3,7 +3,7 @@
 // query, withCount() adding counts, and related() giving each kind's query. Checked by
 // `tsc -p packages/database/tests`, never run.
 import type { BelongsTo, BelongsToMany, Collection, HasOneOrMany, ModelQuery } from "@hex-js/database";
-import { belongsTo, belongsToMany, hasMany, Model } from "@hex-js/database";
+import { Model } from "@hex-js/database";
 
 type Equal<TFirst, TSecond> = (<T>() => T extends TFirst ? 1 : 2) extends (<T>() => T extends TSecond ? 1 : 2) ? true : false;
 const same = <TFirst, TSecond>(_check: Equal<TFirst, TSecond>) => {};
@@ -12,34 +12,77 @@ class Account extends Model.table("accounts", { timestamps: false }) {}
 
 class Line extends Model.table("invoice_lines", { timestamps: false }) {
   readonly relations = {
-    account: belongsTo(() => Account),
-    invoice: belongsTo(() => Bill),
+    account: this.belongsTo(() => Account),
+    invoice: this.belongsTo(() => Bill),
   };
 }
 
 class Customer extends Model.table("contacts", { timestamps: false }) {
   readonly relations = {
-    bills: hasMany(() => Bill, { foreignKey: "contact_id" }),
-    parent: belongsTo(() => Customer),
+    bills: this.hasMany(() => Bill, { foreignKey: "contact_id" }),
+    parent: this.belongsTo(() => Customer),
   };
 }
 
 class Bill extends Model.table("invoices") {
   readonly relations = {
-    contact: belongsTo(() => Customer),
-    lines: hasMany(() => Line, { foreignKey: "invoice_id" }),
+    contact: this.belongsTo(() => Customer),
+    lines: this.hasMany(() => Line, { foreignKey: "invoice_id" }),
   };
 }
 
 class User extends Model.table("users", { timestamps: false }) {}
 
+// Keys given are checked against the tables they're columns of: a belongsTo()'s foreign key against the
+// declaring model's, its owner key against the related one's; a hasOne()'s and hasMany()'s the other way round;
+// a belongsToMany()'s pivot keys and columns against its pivot table.
+class Checked extends Model.table("invoices") {
+  readonly relations = {
+    contact: this.belongsTo(() => Customer, { foreignKey: "contact_id", ownerKey: "id" }),
+    lines: this.hasMany(() => Line, { foreignKey: "invoice_id", localKey: "id" }),
+    // @ts-expect-error: invoices hasn't a customer_id.
+    customer: this.belongsTo(() => Customer, { foreignKey: "customer_id" }),
+    // @ts-expect-error: contacts hasn't a code.
+    owner: this.belongsTo(() => Customer, { ownerKey: "code" }),
+    // @ts-expect-error: invoice_lines hasn't a bill_id.
+    items: this.hasMany(() => Line, { foreignKey: "bill_id" }),
+    // @ts-expect-error: invoices hasn't a uuid.
+    rows: this.hasOne(() => Line, { localKey: "uuid" }),
+  };
+}
+
+class Team extends Model.table("organisations", { timestamps: false }) {
+  readonly relations = {
+    members: this.belongsToMany(() => User, {
+      table: "organisation_user",
+      foreignPivotKey: "organisation_id",
+      relatedPivotKey: "user_id",
+      parentKey: "id",
+      relatedKey: "id",
+      pivot: ["role"],
+    }),
+    // @ts-expect-error: organisation_user hasn't a team_id.
+    staff: this.belongsToMany(() => User, { table: "organisation_user", foreignPivotKey: "team_id" }),
+    // @ts-expect-error: organisation_user hasn't a joined_on.
+    people: this.belongsToMany(() => User, { table: "organisation_user", pivot: ["joined_on"] }),
+    // Unnamed, the pivot table can't be checked.
+    guests: this.belongsToMany(() => User, { foreignPivotKey: "team_id" }),
+  };
+}
+
 class Organisation extends Model.table("organisations", { timestamps: false }) {
   readonly relations = {
-    members: belongsToMany(() => User, { table: "organisation_user", pivot: ["role"] }),
+    members: this.belongsToMany(() => User, { table: "organisation_user", pivot: ["role"] }),
   };
 }
 
 export async function relations() {
+  // Checked keys keep their relations typed.
+  const checked = await Checked.with("contact.parent", "lines").findOrFail(4);
+  same<NonNullable<typeof checked.contact>["parent"], Customer | null>(true);
+  const team = await Team.with("members").findOrFail(1);
+  same<typeof team.members[number]["pivot"]["role"], "owner" | "member">(true);
+
   // Loaded by with(), typed as each kind reads.
   const bill = await Bill.with("contact", "lines.account").findOrFail(4);
   same<typeof bill.contact, (Customer) | null>(true);

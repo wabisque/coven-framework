@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { check } from "@hex-js/suite/check";
 
 const { Application } = await import("@hex-js/foundation");
-const { Collection, DatabaseManager, DatabaseServiceProvider, Model, Schema, belongsTo, belongsToMany, hasMany, hasOne } = await import("@hex-js/database");
+const { Collection, DatabaseManager, DatabaseServiceProvider, Model, Schema } = await import("@hex-js/database");
 
 const failure = async run => {
   try {
@@ -34,23 +34,23 @@ app.instance(DatabaseManager, new DatabaseManager({ default: "x", connections: {
 class Account extends Model.table("accounts", { timestamps: false }) {}
 
 class InvoiceLine extends Model.table("invoice_lines", { timestamps: false }) {
-  relations = { account: belongsTo(() => Account) };
+  relations = { account: this.belongsTo(() => Account) };
 }
 
 class Contact extends Model.table("contacts", { timestamps: false }) {
-  relations = { invoices: hasMany(() => Invoice), parent: belongsTo(() => Contact), profile: hasOne(() => Profile) };
+  relations = { invoices: this.hasMany(() => Invoice), parent: this.belongsTo(() => Contact), profile: this.hasOne(() => Profile) };
 }
 
 class Profile extends Model.table("profiles", { timestamps: false }) {}
 
 class Invoice extends Model.table("invoices", { timestamps: false }) {
-  relations = { contact: belongsTo(() => Contact), lines: hasMany(() => InvoiceLine) };
+  relations = { contact: this.belongsTo(() => Contact), lines: this.hasMany(() => InvoiceLine) };
 }
 
 class User extends Model.table("users", { timestamps: false }) {}
 
 class Organisation extends Model.table("organisations", { timestamps: false }) {
-  relations = { users: belongsToMany(() => User, { pivot: ["role"] }) };
+  relations = { users: this.belongsToMany(() => User, { pivot: ["role"] }) };
 }
 
 const tables = {
@@ -168,11 +168,11 @@ if(reachable !== true) {
   });
 
   class Person extends Model.table("hex_rel_people", { timestamps: false }) {
-    relations = { bills: hasMany(() => Bill), parent: belongsTo(() => Person), children: hasMany(() => Person, { foreignKey: "parent_id" }) };
+    relations = { bills: this.hasMany(() => Bill), parent: this.belongsTo(() => Person), children: this.hasMany(() => Person, { foreignKey: "parent_id" }) };
   }
 
   class Bill extends Model.table("hex_rel_bills", { timestamps: false }) {
-    relations = { person: belongsTo(() => Person), lines: hasMany(() => Line) };
+    relations = { person: this.belongsTo(() => Person), lines: this.hasMany(() => Line) };
   }
 
   class Line extends Model.table("hex_rel_lines", { timestamps: false }) {}
@@ -180,7 +180,7 @@ if(reachable !== true) {
   class Member extends Model.table("hex_rel_members", { timestamps: false }) {}
 
   class Team extends Model.table("hex_rel_teams", { timestamps: false }) {
-    relations = { members: belongsToMany(() => Member, { table: "hex_rel_member_team", pivot: ["role"], timestamps: true }) };
+    relations = { members: this.belongsToMany(() => Member, { table: "hex_rel_member_team", pivot: ["role"], timestamps: true }) };
   }
 
   const ama = await Person.create({ name: "Ama" });
