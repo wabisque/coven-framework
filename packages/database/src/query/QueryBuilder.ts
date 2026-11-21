@@ -637,7 +637,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   }
 
   // Hands the state on to the builder a select or a join gives back, so this one can't be used again.
-  private retire() {
+  protected retire() {
     const state = this.state;
 
     this.current = null;

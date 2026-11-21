@@ -18,6 +18,20 @@ import ModelNotFoundError from "#models/ModelNotFoundError";
 import ModelQuery from "#models/ModelQuery";
 import type { ColumnRef, ColumnValue, Direction, Operator, WhereValue } from "#query";
 import type QueryBuilder from "#query/QueryBuilder";
+import type {
+  AsModel,
+  Counted,
+  Loaded,
+  RelatedAt,
+  RelationConstraints,
+  RelationName,
+  RelationPath,
+  RelationQuery,
+  RelationsOf,
+} from "#relations";
+import BelongsTo from "#relations/BelongsTo";
+import BelongsToMany from "#relations/BelongsToMany";
+import HasOneOrMany from "#relations/HasOneOrMany";
 import {
   connectionOf,
   definitionOf,
@@ -28,6 +42,8 @@ import {
   insertModel,
   isAttributeValue,
   isModelClass,
+  isModelQuery,
+  isSerializable,
   keyQuery,
   listen,
   MODEL_EVENTS,
@@ -39,6 +55,7 @@ import {
   writeAttribute,
 } from "#internal/models";
 import { emptyState } from "#internal/query";
+import { eagerLoad, isConstraint, pivotColumns, pivotState, resolveRelation } from "#internal/relations";
 
 declare const modelTypes: unique symbol;
 
@@ -167,6 +184,43 @@ export default abstract class Model<TTable extends string = string, TOptions = u
 
   static count<TModel extends AnyModel>(this: ModelConstructor<TModel>): Promise<number> {
     return Model.queryOf(this).count();
+  }
+
+  // ---------- Relations ----------
+
+  // A query whose models have these relations loaded (`Invoice.with("contact", "lines.account")`), or with
+  // constraints (`Invoice.with({ lines: (query) => query.where("amount", ">", 0) })`).
+  static with<TModel extends AnyModel, TPath extends RelationPath<TModel>>(this: ModelConstructor<TModel>, ...paths: TPath[]): ModelQuery<Loaded<TModel, TPath>>;
+  static with<TModel extends AnyModel, TConstraints extends RelationConstraints<TModel>>(this: ModelConstructor<TModel>, constraints: TConstraints): ModelQuery<Loaded<TModel, keyof TConstraints & string>>;
+  static with<TModel extends AnyModel>(this: ModelConstructor<TModel>, ...args: (string | Readonly<Record<string, unknown>>)[]): ModelQuery<AnyModel> {
+    const query = Model.queryOf(this);
+    const loading: unknown = Reflect.apply(query.with, query, args);
+
+    if(!isModelQuery(loading))
+      throw new Error("A model query couldn't be made.");
+
+    return loading;
+  }
+
+  // A query counting each relation's rows for each model, as `{relation}_count`.
+  static withCount<TModel extends AnyModel, TName extends RelationName<TModel>>(this: ModelConstructor<TModel>, ...names: TName[]): ModelQuery<Counted<TModel, TName>> {
+    return Model.queryOf(this).withCount(...names);
+  }
+
+  static has<TModel extends AnyModel, TName extends RelationName<TModel>>(this: ModelConstructor<TModel>, name: TName, operator: Operator = ">=", count = 1): ModelQuery<TModel> {
+    return Model.queryOf(this).has(name, operator, count);
+  }
+
+  static whereHas<TModel extends AnyModel, TName extends RelationName<TModel>>(this: ModelConstructor<TModel>, name: TName, callback?: (query: ModelQuery<AsModel<RelatedAt<TModel, TName>>>) => unknown, operator: Operator = ">=", count = 1): ModelQuery<TModel> {
+    return Model.queryOf(this).whereHas(name, callback, operator, count);
+  }
+
+  static doesntHave<TModel extends AnyModel, TName extends RelationName<TModel>>(this: ModelConstructor<TModel>, name: TName): ModelQuery<TModel> {
+    return Model.queryOf(this).doesntHave(name);
+  }
+
+  static whereDoesntHave<TModel extends AnyModel, TName extends RelationName<TModel>>(this: ModelConstructor<TModel>, name: TName, callback?: (query: ModelQuery<AsModel<RelatedAt<TModel, TName>>>) => unknown): ModelQuery<TModel> {
+    return Model.queryOf(this).whereDoesntHave(name, callback);
   }
 
   // ---------- Making and saving ----------
@@ -409,6 +463,38 @@ export default abstract class Model<TTable extends string = string, TOptions = u
     return row ? hydrate(Model.classOf(this), row) : null;
   }
 
+  // Loads these relations onto it — each path's, as with() does — and gives it back, typed with them.
+  async load<TThis extends AnyModel, TPath extends RelationPath<TThis>>(this: TThis, ...paths: TPath[]): Promise<Loaded<TThis, TPath>>;
+  async load<TThis extends AnyModel, TConstraints extends RelationConstraints<TThis>>(this: TThis, constraints: TConstraints): Promise<Loaded<TThis, keyof TConstraints & string>>;
+  async load<TThis extends AnyModel, TPath extends string>(this: TThis, ...args: (string | Readonly<Record<string, unknown>>)[]): Promise<Loaded<TThis, TPath>> {
+    const loads = args.flatMap((arg) => typeof arg == "string"
+      ? [{ path: arg, constraint: null }]
+      : Object.entries(arg).map(([path, constraint]) => ({ path, constraint: isConstraint(constraint) ? constraint : null })));
+
+    await eagerLoad([this], loads);
+
+    if(!isAttributeValue<Loaded<TThis, TPath>>(this))
+      throw new Error("A model couldn't be loaded.");
+
+    return this;
+  }
+
+  // Whether a relation is loaded.
+  relationLoaded(name: string): boolean {
+    return modelState(this).relations.has(name);
+  }
+
+  // A query of a relation, for this model: its related models (`invoice.related("lines").where(…).get()`), and
+  // what each kind makes or links (`create()`, `associate()`, `attach()`, `sync()`).
+  related<TThis extends AnyModel, TName extends RelationName<TThis>>(this: TThis, name: TName): RelationQuery<RelationsOf<TThis>[TName]> {
+    const query = Model.relationQueryOf(this, name);
+
+    if(!isAttributeValue<RelationQuery<RelationsOf<TThis>[TName]>>(query))
+      throw new Error(`The relation "${name}" couldn't be queried.`);
+
+    return query;
+  }
+
   // Whether it's the same model as another: the same class, table and key.
   is(other: AnyModel | null | undefined): boolean {
     return !!other && other.constructor === this.constructor && sameRaw(other.getKey(), this.getKey());
@@ -430,6 +516,9 @@ export default abstract class Model<TTable extends string = string, TOptions = u
 
     for(const key of definition.appends)
       values[key] = Reflect.get(this, key);
+
+    for(const [name, value] of modelState(this).relations)
+      values[name] = isSerializable(value) ? value.toJSON() : value;
 
     return values;
   }
@@ -466,6 +555,37 @@ export default abstract class Model<TTable extends string = string, TOptions = u
     probe.fill(attributes);
 
     return Model.queryOf(model).whereAttributes(probe.getAttributes());
+  }
+
+  // A relation's query for a model, of its kind.
+  private static relationQueryOf(model: AnyModel, name: string): ModelQuery<AnyModel> {
+    const parent = Model.classOf(model);
+    const relation = resolveRelation(parent, name);
+    const connection = connectionOf(definitionOf(relation.related));
+    const raw = (key: string) => modelState(model).attributes[key] ?? null;
+
+    if(relation.kind == "belongsTo") {
+      const state = emptyState(relation.table);
+
+      state.wheres.push({ type: "basic", boolean: "and", column: `${relation.table}.${relation.ownerKey}`, operator: "=", value: raw(relation.foreignKey) });
+
+      return new BelongsTo(connection, state, relation.related, { parent: model, name, foreignKey: relation.foreignKey, ownerKey: relation.ownerKey });
+    }
+
+    if(relation.kind == "belongsToMany") {
+      const state = pivotState(relation);
+
+      state.columns = pivotColumns(relation);
+      state.wheres.push({ type: "basic", boolean: "and", column: `${relation.pivot.table}.${relation.pivot.foreignPivotKey}`, operator: "=", value: raw(relation.pivot.parentKey) });
+
+      return new BelongsToMany(connection, state, relation.related, { parent: model, pivot: relation.pivot });
+    }
+
+    const state = emptyState(relation.table);
+
+    state.wheres.push({ type: "basic", boolean: "and", column: `${relation.table}.${relation.foreignKey}`, operator: "=", value: raw(relation.localKey) });
+
+    return new HasOneOrMany(connection, state, relation.related, { parent: model, foreignKey: relation.foreignKey, localKey: relation.localKey });
   }
 
   private static on<TModel extends AnyModel>(model: ModelConstructor<TModel>, event: (typeof MODEL_EVENTS)[number], listener: (model: TModel) => unknown) {

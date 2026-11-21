@@ -4,7 +4,8 @@ Hex is a framework for web server applications, written in TypeScript on Node, i
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
-migrations and models, and the `hex` command line, with HTTP tests in `@hex-js/testing`; relations come next.
+migrations, models and their relations, and the `hex` command line, with HTTP tests in `@hex-js/testing`;
+tests with the database come next.
 
 ```sh
 npm install @hex-js/hex
@@ -480,6 +481,50 @@ await invoice.delete();
   `-ing` one, and `save()` gives back false.
 - A `Collection` is an `Array` with Laravel's methods: `pluck()`, `keyBy()`, `groupBy()`, `sum()`, `avg()`,
   `where()`, `firstWhere()`, `sortBy()`, `unique()`, `chunk()` and the rest.
+
+### Relations
+
+A model declares its relations in `relations`, each to a model given by a function (so two models' files can
+name each other). Keys follow Laravel's naming unless they're given.
+
+```ts
+import { Model, belongsTo, belongsToMany, hasMany } from "@hex-js/hex";
+
+export default class Invoice extends Model.table("invoices") {
+  readonly relations = {
+    contact: belongsTo(() => Contact),                                // invoices.contact_id → contacts.id
+    lines: hasMany(() => InvoiceLine, { foreignKey: "invoice_id" }),  // invoice_lines.invoice_id
+  };
+}
+
+export class Organisation extends Model.table("organisations") {
+  readonly relations = {
+    members: belongsToMany(() => User, { table: "organisation_user", pivot: ["role"] }),
+  };
+}
+```
+
+```ts
+const invoice = await Invoice.with("contact", "lines.account").findOrFail(4);   // three queries, not 1 + n
+invoice.contact?.name;                       // Contact | null
+invoice.lines.sum("amount");                 // Collection<InvoiceLine & { account: Account | null }>
+
+const plain = await Invoice.findOrFail(4);
+plain.contact;                               // a type error, and an error: it isn't loaded
+const loaded = await plain.load("lines");    // typed with lines
+
+await Invoice.with({ lines: (query) => query.where("amount", ">", 0) }).get();
+await Contact.whereHas("invoices", (query) => query.where("status", "sent")).withCount("invoices").get();
+
+await invoice.related("lines").create({ account_id: 3, amount: 500 });   // invoice_id filled in
+invoice.related("contact").associate(contact);                           // then invoice.save()
+await organisation.related("members").attach(user, { role: "member" });
+await organisation.related("members").sync({ 4: { role: "owner" }, 7: { role: "member" } });
+```
+
+- Kinds: `belongsTo`, `hasOne`, `hasMany`, `belongsToMany` (each related model with its `pivot`).
+- Nothing is loaded behind your back: a relation is read only after `with()` or `load()`.
+- `has()`, `whereHas()`, `whereDoesntHave()`, `doesntHave()` and `withCount()` query by relations.
 
 ### Migrations
 

@@ -3,8 +3,8 @@
 Hex's database, as Laravel's `illuminate/database`: connections to MySQL over `mysql2`, raw queries with `?`
 bindings, transactions that every query inside joins, the query builder, typed by the tables the database
 declares (`tableTypes()`), the schema builder, migrations and seeders, and the commands that run them
-(`migrate` and the rest, through `@hex-js/console`), and Eloquent's models, typed through, with collections.
-Relations come next. Apps install [`@hex-js/hex`](../hex/README.md), which includes this package.
+(`migrate` and the rest, through `@hex-js/console`), and Eloquent's models, typed through, with their
+relations and collections. Apps install [`@hex-js/hex`](../hex/README.md), which includes this package.
 
 ```ts
 import { Application, DB, DatabaseServiceProvider } from "@hex-js/hex";

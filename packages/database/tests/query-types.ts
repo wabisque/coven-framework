@@ -21,6 +21,30 @@ declare module "@hex-js/database" {
       id: Generated<number>;
       name: string;
       email: string | null;
+      parent_id: number | null;
+    };
+    invoice_lines: {
+      id: Generated<number>;
+      invoice_id: number;
+      account_id: number;
+      amount: number;
+    };
+    accounts: {
+      id: Generated<number>;
+      code: string;
+    };
+    organisations: {
+      id: Generated<number>;
+      name: string;
+    };
+    users: {
+      id: Generated<number>;
+      email: string;
+    };
+    organisation_user: {
+      organisation_id: number;
+      user_id: number;
+      role: "owner" | "member";
     };
   }
 }
@@ -43,7 +67,7 @@ export async function reading() {
   same<typeof picked, { id: number; customer: string; status: "draft" | "sent" | "paid" }[]>(true);
 
   const starred = await DB.table("invoices as i").join("contacts as c", "c.id", "i.contact_id").select("c.*", "i.total").first();
-  same<typeof starred, { id: number; name: string; email: string | null; total: number } | null>(true);
+  same<typeof starred, { id: number; name: string; email: string | null; parent_id: number | null; total: number } | null>(true);
 
   // A left join's columns may be null.
   const left = await DB.table("invoices").leftJoin("contacts", "contacts.id", "invoices.contact_id").select("contacts.name").get();

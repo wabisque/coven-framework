@@ -50,4 +50,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   statics and `ModelQuery` giving models, `create()`, `save()`, `update()`, `delete()`, events and observers,
   timestamps, `ModelNotFoundError` (a 404); `Collection`, an Array with Laravel's methods.
 - `@hex-js/http`'s error handler answers an error with an `httpStatus` with that status, unreported.
+- `@hex-js/database`'s relations: `belongsTo()`, `hasOne()`, `hasMany()`, `belongsToMany()` in a model's
+  `relations`; `with()` and `load()`, typed only once loaded; `has()`, `whereHas()`, `whereDoesntHave()`,
+  `withCount()`; `related()` with `create()`, `associate()`, `attach()`, `detach()`, `sync()`.
 - `@hex-js/hex`, the package an app installs, with the rest but testing.

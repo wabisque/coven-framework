@@ -101,7 +101,8 @@ export type ModelObserver<TModel> = { [TEvent in ModelEvent]?: (model: TModel) =
 export type ModelMember =
   | "constructor" | "exists" | "wasRecentlyCreated" | "getKey" | "getKeyName" | "getTable" | "fill" | "getAttribute"
   | "setAttribute" | "getAttributes" | "getOriginal" | "isDirty" | "isClean" | "getDirty" | "wasChanged" | "getChanges"
-  | "save" | "update" | "delete" | "refresh" | "fresh" | "toArray" | "toJSON" | "is" | "isNot";
+  | "save" | "update" | "delete" | "refresh" | "fresh" | "toArray" | "toJSON" | "is" | "isNot"
+  | "relations" | "load" | "relationLoaded" | "related";
 
 type Columns<TTable extends string> = Selectable<TableOf<TTable>>;
 

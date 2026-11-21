@@ -2,6 +2,7 @@ import type Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
 import type { AnyModel, Cast, CastName, ModelEvent, ModelOptions, ModelTable } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
+import ModelQuery from "#models/ModelQuery";
 import { databaseApplication } from "#internal/database";
 
 // What Model.table() was told, as the models made from it read it (H10).
@@ -17,13 +18,14 @@ export interface ModelDefinition {
 }
 
 // A model's own state: its attributes as the database holds them (casts undone), as they were when it was
-// read or last saved, what its last save changed, and whether its row exists.
+// read or last saved, what its last save changed, whether its row exists, and its loaded relations.
 export interface ModelState {
   attributes: Record<string, unknown>;
   original: Record<string, unknown>;
   changes: Record<string, unknown>;
   exists: boolean;
   wasRecentlyCreated: boolean;
+  relations: Map<string, unknown>;
 }
 
 const definitions = new WeakMap<object, ModelDefinition>();
@@ -89,11 +91,24 @@ export function modelState(model: object): ModelState {
   return state;
 }
 
-// A model's members are its own; any other name is an attribute, read and written through its cast.
+// A loaded relation is read by its name; a model's members are its own; a relation it declares but hasn't
+// loaded is an error, rather than a query no one waits for (Laravel's preventLazyLoading); any other name is an
+// attribute, read and written through its cast.
 const handler: ProxyHandler<object> = {
   get(target, key, receiver) {
-    if(typeof key == "symbol" || key in target)
+    if(typeof key == "symbol")
       return Reflect.get(target, key, receiver);
+
+    const relations = modelState(target).relations;
+
+    if(relations.has(key))
+      return relations.get(key);
+
+    if(key in target)
+      return Reflect.get(target, key, receiver);
+
+    if(declaresRelation(target, key))
+      throw new Error(`${target.constructor.name}'s relation "${key}" isn't loaded: load it with ${target.constructor.name}.with("${key}") or load("${key}").`);
 
     return readAttribute(target, key);
   },
@@ -106,7 +121,7 @@ const handler: ProxyHandler<object> = {
     return true;
   },
   has(target, key) {
-    return key in target || typeof key == "string" && key in modelState(target).attributes;
+    return key in target || typeof key == "string" && (key in modelState(target).attributes || modelState(target).relations.has(key));
   },
   ownKeys(target) {
     return [...new Set([...Reflect.ownKeys(target), ...Object.keys(modelState(target).attributes)])];
@@ -127,7 +142,7 @@ export function proxyModel<TModel extends object>(target: TModel): TModel {
   bootModel(target.constructor);
 
   const proxy = new Proxy<TModel>(target, handler);
-  const state: ModelState = { attributes: {}, original: {}, changes: {}, exists: false, wasRecentlyCreated: false };
+  const state: ModelState = { attributes: {}, original: {}, changes: {}, exists: false, wasRecentlyCreated: false, relations: new Map() };
 
   states.set(target, state);
   states.set(proxy, state);
@@ -145,6 +160,18 @@ export function hydrate<TModel extends object>(model: new () => TModel, row: Rea
   state.exists = true;
 
   return made;
+}
+
+// Whether the model declares a relation of the name, in its `relations`.
+function declaresRelation(target: object, key: string) {
+  const relations: unknown = Reflect.get(target, "relations");
+
+  return typeof relations == "object" && relations !== null && Object.hasOwn(relations, key);
+}
+
+// Sets a loaded relation on a model.
+export function setRelation(model: object, name: string, value: unknown) {
+  modelState(model).relations.set(name, value);
 }
 
 export function readAttribute(model: object, key: string): unknown {
@@ -346,6 +373,16 @@ export function keyQuery(model: AnyModel) {
     throw new ModelNotFoundError(model.constructor.name);
 
   return connectionOf(definition).table(definition.table).where(definition.primaryKey, key);
+}
+
+// Whether a value is a model query: what with() gives back.
+export function isModelQuery(value: unknown): value is ModelQuery<AnyModel> {
+  return value instanceof ModelQuery;
+}
+
+// Whether a loaded relation's value has a toJSON() of its own: a model, or a collection's array.
+export function isSerializable(value: unknown): value is { toJSON(): unknown } {
+  return typeof value == "object" && value !== null && "toJSON" in value && typeof value.toJSON == "function";
 }
 
 // Whether a value is what an attribute's type says it is, which it is: the attribute was read through the cast
