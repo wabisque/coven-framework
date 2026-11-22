@@ -1,11 +1,14 @@
 import type { ServerResponse } from "node:http";
-import type { HeaderValue, ResponseOptions } from "#http";
+import type { CookieOptions, HeaderValue, ResponseOptions } from "#http";
+import { serializeCookie } from "#internal/http";
 
 // A response (H2): a status, headers and a body — text, bytes or none. A text body is HTML unless its headers
 // say otherwise, bytes are `application/octet-stream`, and text and JSON types get `charset=utf-8`.
 // Content-Length is worked out as it's sent.
 export default class Response {
   private readonly values = new Map<string, HeaderValue>();
+  // The cookies it sets, by name: each one's value, and its Set-Cookie header's.
+  private readonly cookieValues = new Map<string, { value: string; header: string }>();
   private statusCode: number;
   private readonly body: string | Uint8Array | null;
 
@@ -54,6 +57,35 @@ export default class Response {
     return this;
   }
 
+  // A cookie it sets, or, given a value, sets it (`minutes` to keep it; see CookieOptions) and gives the
+  // response back. A cookie set again replaces the one set before.
+  cookie(name: string): string | undefined;
+  cookie(name: string, value: string, options?: CookieOptions): this;
+  cookie(name: string, value?: string, options: CookieOptions = {}): string | undefined | this {
+    if(value === undefined)
+      return this.cookieValues.get(name)?.value;
+
+    this.cookieValues.set(name, { value, header: serializeCookie(name, value, options) });
+
+    return this;
+  }
+
+  // Tells the browser to remove a cookie: set empty, and kept for no time. Its path and domain are those it
+  // was set with.
+  withoutCookie(name: string, options: Pick<CookieOptions, "path" | "domain"> = {}): this {
+    this.cookieValues.set(name, { value: "", header: serializeCookie(name, "", { ...options, minutes: 0 }) });
+
+    return this;
+  }
+
+  // The Set-Cookie headers it sends: any set as a header, then those cookie() set.
+  setCookies(): string[] {
+    const set = this.values.get("set-cookie");
+    const headers = set === undefined ? [] : Array.isArray(set) ? [...set] : [String(set)];
+
+    return [...headers, ...[...this.cookieValues.values()].map(cookie => cookie.header)];
+  }
+
   // Writes the response to node:http's. A 1xx, 204 or 304 has no body and no Content-Length; a HEAD request
   // gets the Content-Length its GET would, and no body.
   send(outgoing: ServerResponse, requestMethod?: string): void {
@@ -71,6 +103,9 @@ export default class Response {
 
     for(const [name, value] of this.values)
       outgoing.setHeader(name, value);
+
+    if(this.cookieValues.size > 0)
+      outgoing.setHeader("set-cookie", this.setCookies());
 
     outgoing.end(requestMethod?.toUpperCase() == "HEAD" || noBody ? undefined : content);
   }

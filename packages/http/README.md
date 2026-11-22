@@ -23,6 +23,11 @@ bodies are read before the handler; `input()` is `unknown`, with `string()`, `in
 getters for unvalidated values, and dot paths (`input("lines.0.amount")`). A JSON array body is its items by
 index. Repeated query and form keys become arrays. Input is frozen, so a handler can't change it.
 
+Cookies: `request.cookie(name)` and `request.cookies()` read them, decoded; `response.cookie(name, value,
+{ minutes, path, domain, secure, httpOnly, sameSite })` sets one — HttpOnly and SameSite=Lax unless said — and
+`withoutCookie(name)` removes one. `request.session()` is the request's session once `@hex-js/session`'s
+`StartSession` has started it.
+
 Request bodies default to a 1 MB limit (`maxBodyBytes`): a larger one, by its Content-Length or as it
 arrives, is 413 and closes the connection. JSON that doesn't parse, isn't an object or array, or is nested
 more than 256 deep is 400; any other non-empty body type 415.

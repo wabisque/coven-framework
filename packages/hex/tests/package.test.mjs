@@ -11,12 +11,12 @@ const http = await import("@hex-js/http");
 const routing = await import("@hex-js/routing");
 
 const names = Object.keys(hex).sort();
-check("its exports: every package's", names.join() == "Application,BelongsTo,BelongsToMany,Blueprint,Collection,ColumnDefinition,Command,CommandError,Config,Connection,ConsoleKernel,Container,ContainerError,DB,DatabaseManager,DatabaseServiceProvider,ErrorHandler,Expression,Factory,ForeignIdColumnDefinition,ForeignKeyDefinition,HTTP_HANDLER,HasOneOrMany,Hash,HttpError,HttpKernel,Migration,Migrator,Model,ModelNotFoundError,ModelQuery,MultipleRecordsFoundError,QueryBuilder,QueryError,RecordsNotFoundError,Request,Response,Route,RouteDefinition,RouteGroup,Router,RoutingServiceProvider,Schema,SchemaBuilder,Seeder,ServiceProvider,ValidationError,Validator,abort,bindingKey,config,env,registerCommands,serve,tableTypes,validate", names.join());
+check("its exports: every package's", names.join() == "Application,ArraySessionHandler,BelongsTo,BelongsToMany,Blueprint,Collection,ColumnDefinition,Command,CommandError,Config,Connection,ConsoleKernel,Container,ContainerError,DB,DatabaseManager,DatabaseServiceProvider,DatabaseSessionHandler,ErrorHandler,Expression,Factory,ForeignIdColumnDefinition,ForeignKeyDefinition,HTTP_HANDLER,HasOneOrMany,Hash,HttpError,HttpKernel,Migration,Migrator,Model,ModelNotFoundError,ModelQuery,MultipleRecordsFoundError,QueryBuilder,QueryError,RecordsNotFoundError,Request,Response,Route,RouteDefinition,RouteGroup,Router,RoutingServiceProvider,Schema,SchemaBuilder,Seeder,ServiceProvider,Session,SessionManager,SessionServiceProvider,StartSession,ValidateCsrfToken,ValidationError,Validator,abort,bindingKey,config,env,registerCommands,serve,tableTypes,validate", names.join());
 check("…the same values, not copies", hex.Container === container.Container && hex.Application === foundation.Application && hex.DB === database.DB && hex.Request === http.Request && hex.Route === routing.Route);
 
 // The packages are released together, at one version, each depending on the others at it.
 const read = name => JSON.parse(readFileSync(new URL(`../../${name}/package.json`, import.meta.url), "utf8"));
-const packages = ["config", "container", "console", "foundation", "database", "hashing", "http", "routing", "validation", "testing", "hex"].map(read);
+const packages = ["config", "container", "console", "foundation", "database", "hashing", "http", "routing", "session", "validation", "testing", "hex"].map(read);
 const version = packages[0].version;
 check("every package at one version, and depending on the others at it", packages.every(pkg => pkg.version == version && Object.entries(pkg.dependencies ?? {}).every(([name, at]) => !name.startsWith("@hex-js/") || at == version)), packages.map(pkg => `${pkg.name}@${pkg.version}`).join());
 check("…on Node 22 or later", packages.every(pkg => pkg.engines.node == ">=22"));

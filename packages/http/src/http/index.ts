@@ -43,6 +43,25 @@ export interface ResponseOptions {
 
 export type HeaderValue = string | number | readonly string[];
 
+// A cookie a response sets (`response.cookie(name, value, options)`), as Laravel's: kept for `minutes`, or
+// until the browser closes; on every path unless said, for this host only, HttpOnly and SameSite=Lax unless
+// said. SameSite=None needs `secure`, as browsers drop it otherwise.
+export interface CookieOptions {
+  minutes?: number;
+  path?: string;
+  domain?: string | null;
+  secure?: boolean;
+  httpOnly?: boolean;
+  sameSite?: "lax" | "strict" | "none";
+}
+
+// What other packages give each request, each declaring its own key: its session (`@hex-js/session`'s
+// `session: Session`), so request.session() is typed by what's there.
+export interface RequestServices {}
+
+// A request's session, as @hex-js/session declares it; never without it.
+export type RequestSession = RequestServices extends { session: infer TSession } ? TSession : never;
+
 // A query string's value: a key given more than once is an array.
 export type QueryValue = string | string[];
 

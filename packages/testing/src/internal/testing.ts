@@ -1,6 +1,44 @@
 import { isDeepStrictEqual } from "node:util";
 
 // What a dot path reaches in JSON (`errors.email.0`): own keys only, and whether anything's there.
+// A Set-Cookie header's cookie: its name, its value (decoded), and whether it tells the browser to remove it
+// (kept for no time, or until a time gone by).
+export interface SetCookie {
+  name: string;
+  value: string;
+  expired: boolean;
+}
+
+export function parseSetCookie(header: string): SetCookie | null {
+  const [pair = "", ...attributes] = header.split(";");
+  const separator = pair.indexOf("=");
+
+  if(separator < 1)
+    return null;
+
+  let expired = false;
+
+  for(const attribute of attributes) {
+    const [key = "", value = ""] = attribute.split("=").map(part => part.trim());
+
+    if(key.toLowerCase() == "max-age" && Number(value) <= 0)
+      expired = true;
+
+    if(key.toLowerCase() == "expires" && Date.parse(value) <= Date.now())
+      expired = true;
+  }
+
+  return { name: pair.slice(0, separator).trim(), value: decoded(pair.slice(separator + 1).trim()), expired };
+}
+
+function decoded(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export function jsonAt(data: unknown, path: string): { present: boolean; value: unknown } {
   let value = data;
 

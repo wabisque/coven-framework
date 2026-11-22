@@ -153,6 +153,23 @@ export function migrationStamp(date: Date, last?: string) {
   return format(date);
 }
 
+// A new migration in an app's `database/migrations/`, stamped after the latest (migrationStamp()), as
+// `make:migration` and the other packages' `make:…-table` commands write them; its file, from the app's
+// folder. A migration of that name already there is a CommandError.
+export async function writeMigration(basePath: string, name: string, contents: string) {
+  const folder = join(basePath, "database", "migrations");
+  const existing = [...(await migrationFiles([folder])).keys()];
+
+  if(existing.some((other) => other.endsWith(`_${name}`)))
+    throw new CommandError(`There's a migration named ${name} already.`);
+
+  const file = `${migrationStamp(new Date(), existing.at(-1))}_${name}.ts`;
+
+  await writeNewFile(join(folder, file), contents);
+
+  return `database/migrations/${file}`;
+}
+
 // A file the make: commands write, unless there's one there.
 export async function writeNewFile(path: string, contents: string) {
   await mkdir(dirname(path), { recursive: true });

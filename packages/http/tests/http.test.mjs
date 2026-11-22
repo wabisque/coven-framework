@@ -102,6 +102,13 @@ const server = await serve(app, {
       return undefined;
     if(request.path == "/number")
       return 42;
+    if(request.path == "/cookies")
+      return Response.json({ sent: request.cookies(), theme: request.cookie("theme") ?? null })
+        .header("set-cookie", "legacy=1; Path=/")
+        .cookie("theme", "dark mode", { minutes: 60 })
+        .cookie("cart", "1", { path: "/shop", domain: "ledger.test", secure: true, httpOnly: false, sameSite: "strict" })
+        .cookie("cart", "2", { path: "/shop", domain: "ledger.test", secure: true, httpOnly: false, sameSite: "strict" })
+        .withoutCookie("old");
     if(request.path == "/json")
       return { ok: true };
 
@@ -244,6 +251,24 @@ check("objects and primitive values are returned as JSON", json.headers.get("con
 
 const accepted = await fetch(`${base}/accepted`);
 check("status() can be chained on a Response", accepted.status == 202 && await accepted.text() == "accepted");
+
+const cookies = await fetch(`${base}/cookies`, { headers: { cookie: "theme=light%20mode; a=1; theme=second; __proto__=x" } });
+const sent = await cookies.json();
+const setCookies = cookies.headers.getSetCookie();
+check("request.cookies(): each decoded, the first of a name winning, no __proto__", sent.theme == "light mode" && JSON.stringify(sent.sent) == '{"theme":"light mode","a":"1"}', JSON.stringify(sent));
+check("response.cookie(): one Set-Cookie each, after one set as a header; set again, replaced", setCookies.length == 4 && setCookies[0] == "legacy=1; Path=/" && setCookies.filter(cookie => cookie.startsWith("cart=")).length == 1, setCookies.join(" | "));
+check("…the value encoded; minutes as Max-Age and Expires; HttpOnly and SameSite=Lax unless said", /^theme=dark%20mode; Path=\/; Max-Age=3600; Expires=[^;]+ GMT; HttpOnly; SameSite=Lax$/.test(setCookies[1] ?? ""), setCookies[1]);
+check("…a path, domain, Secure and SameSite=Strict as said", setCookies[2] == "cart=2; Path=/shop; Domain=ledger.test; Secure; SameSite=Strict", setCookies[2]);
+check("…withoutCookie(): empty, kept for no time", /^old=; Path=\/; Max-Age=0; Expires=[^;]+; HttpOnly; SameSite=Lax$/.test(setCookies[3] ?? ""), setCookies[3]);
+const cookieRefusal = run => {
+  try {
+    run();
+    return null;
+  } catch(error) {
+    return error.message;
+  }
+};
+check("…a name that can't be a cookie's, or SameSite=None without Secure: refused", cookieRefusal(() => new Response().cookie("a b", "1")) == `"a b" can't be a cookie's name.` && cookieRefusal(() => new Response().cookie("x", "1", { sameSite: "none" })) == "The cookie x is SameSite=None, which browsers only keep when it's secure too." && new Response().cookie("x", "1").cookie("x") == "1");
 
 const failed = await fetch(`${base}/throw`);
 const failure = await failed.json();

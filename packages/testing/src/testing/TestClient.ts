@@ -2,16 +2,22 @@ import type { Application } from "@hex-js/foundation";
 import type { HttpServer } from "@hex-js/http";
 import type { TestRequestOptions } from "#testing";
 import TestResponse from "#testing/TestResponse";
+import { parseSetCookie } from "#internal/testing";
 
 // Makes requests of an app served for a test file (H8), as Laravel's HTTP tests do: `get()`, `post()` and the
 // rest send what a browser's form would; `getJson()`, `postJson()` and the rest send JSON and ask for it. Each
 // gives back a TestResponse to assert on. Made by createTestClient(), which serves the app on a free port;
 // close() stops it.
+//
+// As a browser does, it keeps the cookies responses set and sends them back with each request after — a
+// session's, so one request signs in and the next is signed in — and, as axios does, it copies the XSRF-TOKEN
+// cookie into an X-XSRF-TOKEN header, which ValidateCsrfToken checks (H17).
 export default class TestClient {
   readonly app: Application;
   readonly port: number;
   private readonly server: HttpServer;
   private headers: Record<string, string> = {};
+  private readonly jar = new Map<string, string>();
 
   constructor(app: Application, server: HttpServer) {
     this.app = app;
@@ -24,6 +30,32 @@ export default class TestClient {
     this.headers = { ...this.headers, ...headers };
 
     return this;
+  }
+
+  // A cookie every request after sends, as Laravel's withCookie(), until a response changes or removes it.
+  withCookie(name: string, value: string) {
+    this.jar.set(name, value);
+
+    return this;
+  }
+
+  withCookies(cookies: Readonly<Record<string, string>>) {
+    for(const [name, value] of Object.entries(cookies))
+      this.jar.set(name, value);
+
+    return this;
+  }
+
+  // Forgets every cookie kept, as a browser's cleared cookies.
+  withoutCookies() {
+    this.jar.clear();
+
+    return this;
+  }
+
+  // The cookies it keeps, and sends.
+  cookies(): Readonly<Record<string, string>> {
+    return Object.fromEntries(this.jar);
   }
 
   get(path: string, options: TestRequestOptions = {}) {
@@ -81,12 +113,28 @@ export default class TestClient {
 
   // A request as it's given: its method, path (with its query), body and headers.
   async call(method: string, path: string, body: string | URLSearchParams | null, options: TestRequestOptions = {}): Promise<TestResponse> {
+    const xsrf = this.jar.get("XSRF-TOKEN");
+    const cookie = [...this.jar].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("; ");
     const response = await fetch(new URL(path, `http://127.0.0.1:${this.port}`), {
       method,
-      headers: { ...this.headers, ...options.headers },
+      headers: {
+        ...(cookie ? { cookie } : {}),
+        ...(xsrf === undefined ? {} : { "x-xsrf-token": xsrf }),
+        ...this.headers,
+        ...options.headers,
+      },
       body,
       redirect: "manual",
     });
+
+    for(const header of response.headers.getSetCookie()) {
+      const set = parseSetCookie(header);
+
+      if(set?.expired)
+        this.jar.delete(set.name);
+      else if(set)
+        this.jar.set(set.name, set.value);
+    }
 
     return new TestResponse(response.status, response.headers, await response.text());
   }

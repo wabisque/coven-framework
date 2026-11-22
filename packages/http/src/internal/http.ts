@@ -3,6 +3,7 @@ import { Config } from "@hex-js/config";
 import type { Container } from "@hex-js/container";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
+import type { CookieOptions, RequestSession } from "#http";
 import type Request from "#http/Request";
 import Response from "#http/Response";
 
@@ -25,6 +26,54 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
       values[key] = value;
 
   ROUTE_PARAMETERS.set(request, Object.freeze(values));
+}
+
+// A request's session, which @hex-js/session's StartSession middleware sets and request.session() reads,
+// kept here, as route parameters are.
+const SESSIONS = new WeakMap<Request, RequestSession>();
+
+export function requestSession(request: Request): RequestSession | undefined {
+  return SESSIONS.get(request);
+}
+
+export function setRequestSession(request: Request, session: RequestSession) {
+  SESSIONS.set(request, session);
+}
+
+// A cookie's name: an HTTP token, as Set-Cookie takes it.
+const COOKIE_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+
+// A Set-Cookie header's value: the value encoded (parseCookies() decodes it), then its attributes. A cookie
+// kept for no time at all, or less, is one the browser removes.
+export function serializeCookie(name: string, value: string, options: CookieOptions = {}): string {
+  if(!COOKIE_NAME.test(name))
+    throw new TypeError(`"${name}" can't be a cookie's name.`);
+
+  const sameSite = options.sameSite ?? "lax";
+
+  if(sameSite == "none" && !options.secure)
+    throw new TypeError(`The cookie ${name} is SameSite=None, which browsers only keep when it's secure too.`);
+
+  const parts = [`${name}=${encodeURIComponent(value)}`, `Path=${options.path ?? "/"}`];
+
+  if(options.minutes !== undefined) {
+    const seconds = Math.max(Math.floor(options.minutes * 60), 0);
+
+    parts.push(`Max-Age=${seconds}`, `Expires=${new Date(Date.now() + seconds * 1000).toUTCString()}`);
+  }
+
+  if(options.domain)
+    parts.push(`Domain=${options.domain}`);
+
+  if(options.secure)
+    parts.push("Secure");
+
+  if(options.httpOnly ?? true)
+    parts.push("HttpOnly");
+
+  parts.push(`SameSite=${sameSite[0]?.toUpperCase()}${sameSite.slice(1)}`);
+
+  return parts.join("; ");
 }
 
 // The error handler a container has bound, or a default one, which logs to the console and shows a 500's

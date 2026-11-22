@@ -17,6 +17,8 @@ Route.post("/form", request => ({ seen: request.all(), type: request.header("con
 Route.delete("/invoices/{invoice}", () => null);
 Route.get("/old", () => Response.redirect("/new", 301));
 Route.get("/page", () => "<h1>Invoices</h1>");
+Route.get("/cookies/set", request => Response.json({ sent: request.cookies(), xsrf: request.header("x-xsrf-token") ?? null }).cookie("theme", "dark mode", { minutes: 5 }).cookie("XSRF-TOKEN", "abc", { httpOnly: false }));
+Route.get("/cookies/clear", request => Response.json({ sent: request.cookies() }).withoutCookie("theme"));
 Route.get("/boom", () => {
   throw new Error("boom");
 });
@@ -69,6 +71,14 @@ check("a failed assertion says what was expected, and shows the response", (() =
 
   return false;
 })());
+
+const set = await client.getJson("/cookies/set");
+check("cookies: cookie(), assertCookie(), assertCookieMissing(), each failing as it should", set.cookie("theme") == "dark mode" && !throws(() => set.assertCookie("theme").assertCookie("theme", "dark mode").assertCookieMissing("session")) && throws(() => set.assertCookie("theme", "light")) && throws(() => set.assertCookieMissing("theme")) && throws(() => set.assertCookieExpired("theme")));
+const kept = await client.getJson("/cookies/set");
+check("…kept by the client and sent back, the XSRF-TOKEN cookie as X-XSRF-TOKEN", kept.json("sent.theme") == "dark mode" && kept.json("xsrf") == "abc" && client.cookies().theme == "dark mode", kept.body);
+const cleared = await client.getJson("/cookies/clear");
+const after = await client.withCookie("lang", "tw").getJson("/cookies/clear");
+check("…one removed is forgotten (assertCookieExpired()); withCookie() adds one; withoutCookies() forgets all", !throws(() => cleared.assertCookieExpired("theme")) && after.json("sent.theme") === undefined && after.json("sent.lang") == "tw" && Object.keys(client.withoutCookies().cookies()).length == 0, after.body);
 
 await client.close();
 console.error = silence;

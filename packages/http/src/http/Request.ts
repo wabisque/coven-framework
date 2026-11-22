@@ -1,9 +1,9 @@
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import type { Rules, Validated, ValidatorOptions } from "@hex-js/validation";
 import { validate } from "@hex-js/validation";
-import type { QueryValue } from "#http";
+import type { QueryValue, RequestSession } from "#http";
 import HttpError from "#http/HttpError";
-import { dataGet, dataSet, nullObject, parseCookies, readBody, routeParameters, safeValue } from "#internal/http";
+import { dataGet, dataSet, nullObject, parseCookies, readBody, requestSession, routeParameters, safeValue } from "#internal/http";
 
 // What boolean() reads as true and as false, in any case.
 const TRUE_TEXT = ["1", "true", "on", "yes"];
@@ -133,9 +133,29 @@ export default class Request {
   }
 
   cookie(name: string): string | undefined {
+    return this.cookies()[name];
+  }
+
+  // Every cookie the request sent, each decoded.
+  cookies(): Readonly<Record<string, string>> {
     const header = this.header("cookie");
 
-    return parseCookies(Array.isArray(header) ? header.join("; ") : header)[name];
+    return parseCookies(Array.isArray(header) ? header.join("; ") : header);
+  }
+
+  // The request's session (@hex-js/session), which its route's StartSession middleware started.
+  session(): RequestSession {
+    const session = requestSession(this);
+
+    if(session === undefined)
+      throw new Error(`${this.method} ${this.path} has no session: its route needs the StartSession middleware.`);
+
+    return session;
+  }
+
+  // Whether the request has a session: whether StartSession ran for it.
+  hasSession(): boolean {
+    return requestSession(this) !== undefined;
   }
 
   // A route parameter (`{invoice}`), once the router has matched the request (H3).

@@ -4,8 +4,9 @@ Hex is a framework for web server applications, written in TypeScript on Node, i
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
-migrations, models, relations and factories, password hashing, and the `hex` command line, with HTTP tests —
-and tests with the database — in `@hex-js/testing`; sessions and authentication come next.
+migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, and the
+`hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`; authentication comes
+next.
 
 ```sh
 npm install @hex-js/hex
@@ -625,6 +626,56 @@ export default class SendReminders extends Command.signature(`invoices:remind
 - `line()`, `info()`, `comment()`, `warn()`, `error()`, `table()`; `call("other", [args])` runs another.
 - `handle()` gives back the exit code, 0 unless it says otherwise; throw a `CommandError` to fail with a message.
 
+## Sessions and CSRF
+
+`SessionServiceProvider` gives an app sessions, as Laravel's: `config/session.ts` says where they're kept — a
+`sessions` table (`hex make:session-table` writes its migration) or, for tests, memory — how long they last
+unused (120 minutes), and the cookie holding a session's id (HttpOnly, SameSite=Lax; `secure` once the app is
+served over HTTPS). The `StartSession` middleware starts each request's session from its cookie, and saves it
+after; `ValidateCsrfToken` checks the session's CSRF token on what changes something.
+
+```ts
+// app/Providers/RouteServiceProvider.ts
+router.middlewareGroup("api", [StartSession, ValidateCsrfToken]);
+router.prefix("/api").middleware("api").group(api);
+
+// routes/api.ts: what a page asks for first, as Sanctum's /sanctum/csrf-cookie
+Route.get("/csrf-cookie", () => Response.noContent());
+```
+
+```ts
+const session = request.session();
+
+session.put("step", 2);
+session.get("step", 1);
+session.pull("flash");
+session.regenerate();       // on signing in, so an id known before is worth nothing after
+session.invalidate();       // on signing out: emptied, with a new id and CSRF token
+```
+
+What a session holds is kept as JSON. Its values are `unknown` unless the app declares them, as it does its
+configuration:
+
+```ts
+declare module "@hex-js/hex" {
+  interface HexSession {
+    cart: number[];
+  }
+}
+
+request.session().get("cart");   // number[] | undefined
+```
+
+- An id the app didn't give, or one that has expired, is never taken up: the browser gets a new session.
+- `ValidateCsrfToken` answers 419 ("CSRF token mismatch.") to a POST, PUT, PATCH or DELETE without the session's
+  token — the `_token` input, or the X-CSRF-TOKEN or X-XSRF-TOKEN header — and sends the token as the
+  `XSRF-TOKEN` cookie, which the app's own pages can read and send back as X-XSRF-TOKEN (axios does so by
+  itself); another site can neither read it nor send it. Leave paths out by binding one of your own:
+  `app.bind(ValidateCsrfToken, (c) => new ValidateCsrfToken(c.make(SessionManager), { except: ["/webhooks/*"] }))`.
+- Responses set cookies with `response.cookie(name, value, { minutes, path, domain, secure, httpOnly,
+  sameSite })` and remove them with `withoutCookie(name)`; `request.cookie(name)` and `request.cookies()` read
+  them.
+
 ## Tests
 
 `@hex-js/testing` (a dev dependency) gives HTTP tests as Laravel's, on Node's own test runner: each test file
@@ -658,6 +709,10 @@ test("an email is required", async () => {
   `assertJsonPath()` (a value or a check), `assertJsonMissingPath()`, `assertJsonCount()`,
   `assertJsonStructure()`, `assertJsonValidationErrors()`, `assertJsonMissingValidationErrors()`. A failure is
   node:assert's `AssertionError`, showing the response.
+- Cookies: the client keeps those responses set, as a browser does, and sends them back — so a test that signs
+  in stays signed in — copying XSRF-TOKEN into X-XSRF-TOKEN, as axios does; `withCookie()`, `withCookies()`,
+  `withoutCookies()`, `cookies()`. `assertCookie()`, `assertCookieExpired()`, `assertCookieMissing()` and
+  `response.cookie(name)` check what a response set.
 - `response.json("errors.email.0")`, `response.text()`, `status` and `headers` read it; `client.app` is the
   app, to swap a binding for a test: `client.app.instance(Mailer, fakeMailer)`.
 

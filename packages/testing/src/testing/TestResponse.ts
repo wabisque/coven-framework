@@ -1,7 +1,8 @@
 import { AssertionError } from "node:assert";
 import { inspect, isDeepStrictEqual } from "node:util";
 import type { JsonStructure } from "#testing";
-import { containsJson, isFieldList, jsonAt, missingStructure } from "#internal/testing";
+import type { SetCookie } from "#internal/testing";
+import { containsJson, isFieldList, jsonAt, missingStructure, parseSetCookie } from "#internal/testing";
 
 // A test request's response (H8), as Laravel's TestResponse: its status, headers and body, and assertions
 // that each give it back, to chain — `response.assertStatus(422).assertJsonValidationErrors(["email"])`. A
@@ -106,6 +107,36 @@ export default class TestResponse {
 
   assertHeaderMissing(name: string) {
     return this.check(!this.headers.has(name), `Expected no header "${name}", got "${this.headers.get(name)}".`);
+  }
+
+  // ---------- Cookies ----------
+
+  // A cookie the response sets, decoded: undefined when it sets none of the name, "" when it removes it.
+  cookie(name: string): string | undefined {
+    return this.setCookie(name)?.value;
+  }
+
+  // A cookie set, not removed, and, given a value, with it.
+  assertCookie(name: string, value?: string) {
+    const cookie = this.setCookie(name);
+
+    this.check(cookie !== undefined && !cookie.expired, `Expected the cookie "${name}" to be set.`);
+
+    return value === undefined ? this : this.check(cookie?.value == value, `Expected the cookie "${name}" to be "${value}", got "${cookie?.value}".`);
+  }
+
+  // A cookie the response tells the browser to remove.
+  assertCookieExpired(name: string) {
+    return this.check(this.setCookie(name)?.expired === true, `Expected the cookie "${name}" to be removed.`);
+  }
+
+  // A cookie the response doesn't set.
+  assertCookieMissing(name: string) {
+    return this.check(this.setCookie(name) === undefined, `Expected no cookie "${name}" to be set.`);
+  }
+
+  private setCookie(name: string): SetCookie | undefined {
+    return this.headers.getSetCookie().map(parseSetCookie).findLast(cookie => cookie?.name == name) ?? undefined;
   }
 
   // A redirect (3xx), and, given one, to that location.

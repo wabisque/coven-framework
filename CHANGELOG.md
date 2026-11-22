@@ -57,6 +57,15 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `sequence()`, `make()`, `create()`. `Connection.beginTestTransaction()` and `rollBackTestTransaction()`.
 - `@hex-js/testing`'s `useDatabase(app)`: each test in a transaction rolled back, which the app's queries join.
 - `@hex-js/hashing`: `Hash.make()`, `Hash.check()`, `Hash.needsRehash()`, on Node's scrypt.
+- `@hex-js/http`'s cookies: `response.cookie()` and `withoutCookie()`, HttpOnly and SameSite=Lax unless said;
+  `request.cookies()`; `request.session()` and `hasSession()`, typed by `RequestServices`.
+- `@hex-js/session`: sessions kept in a table (`make:session-table`) or in memory, started and saved by the
+  `StartSession` middleware, typed by `HexSession`, regenerated and invalidated; `ValidateCsrfToken`, the
+  session's token checked on what changes something and sent as the XSRF-TOKEN cookie; `SessionServiceProvider`
+  and `config/session.ts`.
+- `@hex-js/testing`'s client keeps cookies as a browser does, sending XSRF-TOKEN back as X-XSRF-TOKEN;
+  `withCookie()`, `withCookies()`, `withoutCookies()`, `cookies()`; `TestResponse`'s `cookie()`,
+  `assertCookie()`, `assertCookieExpired()`, `assertCookieMissing()`.
 
 ### Changed
 

@@ -1,11 +1,11 @@
 # Hex & Ledger's API — Roadmap
 
-_Last updated: 2026-11-21_
+_Last updated: 2026-11-22_
 
 ## Contents
 - [Approach](#approach)
 - [Where things stand](#where-things-stand) — [next](#next), [milestones](#milestones)
-- [Framework problems](#framework-problems) — [foundations (H0)](#foundations-h0), [the core (H1–H8)](#the-core-h1h8), [the database (H9–H15)](#the-database-h9h15), [not yet surfaced](#not-yet-surfaced)
+- [Framework problems](#framework-problems) — [foundations (H0)](#foundations-h0), [the core (H1–H8)](#the-core-h1h8), [the database (H9–H15)](#the-database-h9h15), [sessions and authentication (H16–H23)](#sessions-and-authentication-h16h23), [not yet surfaced](#not-yet-surfaced)
 
 Each problem's question, its status, and — once decided — the decision in one line, with the full entry in the [log](decisions.md).
 
@@ -30,11 +30,13 @@ IDs stay fixed: **H** Hex.
 ## Where things stand
 
 ### Next
-The database is done (H9–H15). Next, to be surfaced and decided with Wesley: sessions, cookies and CSRF, and authentication — signing in and out, registering, confirming email, resetting passwords — on the `users` and `organisations` tables hex-project has now, and with them the rest of Ledger's auth calls leaving the stub. The database's steps — 1. connections, raw queries, transactions; 2. the typed query builder; 3. the schema builder, migrations and the `hex` command; 4. models; 5. relations and eager loading; 6. tests with the database, and `hex-project`'s first tables. The steps — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the error handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request. Then the database, then sessions and auth, then Ledger's API module by module.
+Sessions and authentication (H16–H23), decided with Wesley 2026-11-22, in six steps — 1. sessions, cookies and CSRF (done); 2. the cache and rate limiting; 3. authentication, Laravel's `Auth` typed; 4. mail (logged, or kept for tests), the app's key and signed links, and password resets; 5. hex-project's auth API; 6. Ledger's module A off the stub. Next: step 2. Then Ledger's API module by module, the stub leaving as each arrives. Done before: the database's steps (H9–H15) — 1. connections, raw queries, transactions; 2. the typed query builder; 3. the schema builder, migrations and the `hex` command; 4. models; 5. relations and eager loading; 6. tests with the database, and `hex-project`'s first tables; the core's (H1–H8) — 1. the package, the container and the application (H1); 2. requests and responses over `node:http` (H2); 3. routing, with the `Route` facade, and controllers (H3); 4. middleware (H4); 5. the error handler (H5); 6. environment and configuration (H6); 7. validation with Laravel's string rules, typed (H7); 8. HTTP tests (H8), and `hex-project` answering Ledger's first request.
 
 ### Milestones
 Newest first.
 
+- 2026-11-22 · Progress — Sessions and authentication, step 1 (H16, H17, with Wesley): `@hex-js/session` — sessions kept in a `sessions` table (`make:session-table`), started and saved by `StartSession`, `request.session()` typed by what an app declares in `HexSession`, regenerated on sign-in, an id the app didn't give never taken up; `ValidateCsrfToken`, Laravel's XSRF-TOKEN cookie sent back as X-XSRF-TOKEN, 419 without it; cookies on responses; the test client keeping cookies as a browser does. hex-project's `api` group has them, and `GET /api/csrf-cookie`; Ledger's client sends the token, asking for it first. 32 new checks, 516 in all.
+- 2026-11-22 · Progress — Sessions and authentication planned (H16–H23), with Wesley: sessions in a database table; Laravel's XSRF token, as Sanctum's SPAs use it; rate limits on a database cache; `@hex-js/session`, `cache`, `auth` and `mail`; Laravel's `Auth`, typed by the app's user model; Mailables, logged or kept, SMTP later; reset tokens hashed, confirmation links signed with the app's key; Ledger's module A first.
 - 2026-11-21 · Progress — Relations' keys checked, with Wesley: a model's `this.belongsTo()`, `this.hasOne()`, `this.hasMany()` and `this.belongsToMany()`, as Laravel writes them, each key given checked against its table (the free functions gone); hex-project says "organisation" — tables, model, factory, seeder, tests.
 - **2026-11-21 · Milestone** — **The database is done** (H9–H15), with Wesley, step 6 last: tests on real MySQL, each in a transaction rolled back — `useDatabase(app)` pins one connection that a request's handler's queries join too, as Laravel's `RefreshDatabase` — the test database migrated once by `npm test`; typed model factories (`UserFactory.new().count(3).create()`); `@hex-js/hashing` on Node's scrypt. hex-project has its first tables, models, factories and seeder — users, organisations and their members, in Ledger's shape. Hex: twelve packages, 484 checks with MySQL on Node 22, 24 and 26.
 - 2026-11-21 · Progress — The database, step 5 (H10, with Wesley): relations — `belongsTo`, `hasOne`, `hasMany`, `belongsToMany` with pivots, declared in a model's `relations`, Laravel's keys by default; `Invoice.with("contact", "lines.account")`, each relation one query, typed only once loaded, so an unloaded one is a type error rather than a lazy query; `whereHas()`, `has()`, `withCount()`; `related()` to create, associate, attach and sync. 29 new checks, 465 in all.
@@ -96,5 +98,19 @@ Everything Ledger's API needs to answer one request end to end, before the datab
 | H14 | What do tests run against? | Built 2026-11-21 | Real MySQL, each test rolled back. [log](decisions.md#h9h15--the-database) |
 | H15 | Where does it live? | Built 2026-11-21 | `@hex-js/database` (mysql2 its one dependency); the CLI in `@hex-js/console`. [log](decisions.md#h9h15--the-database) |
 
+### Sessions and authentication (H16–H23)
+**Status:** Decided 2026-11-22, with Wesley; built in six steps (see [Next](#next)): step 1 done 2026-11-22.
+
+| ID | Problem | Status | Decision |
+|---|---|---|---|
+| H16 | Where are sessions kept? | Decided 2026-11-22; built 2026-11-22 | A `sessions` table, as Laravel 11's default; the browser holds a random id in an HttpOnly, SameSite=Lax cookie; `request.session()`, typed by `HexSession`; regenerated on sign-in. [log](decisions.md#h16h23--sessions-and-authentication) |
+| H17 | How is CSRF stopped? | Decided 2026-11-22; built 2026-11-22 | Laravel's XSRF token, as Sanctum's SPAs use it: the XSRF-TOKEN cookie, sent back as X-XSRF-TOKEN on what changes something, 419 otherwise; `ValidateCsrfToken`. [log](decisions.md#h16h23--sessions-and-authentication) |
+| H18 | Is signing in rate limited? | Decided 2026-11-22 | Yes, as Breeze: 5 tries for an email from an IP, then 429; `@hex-js/cache` (database and memory stores), `RateLimiter`, `throttle`. [log](decisions.md#h16h23--sessions-and-authentication) |
+| H19 | Which packages? | Decided 2026-11-22 | One for each area, as Laravel's: `@hex-js/session`, `cache`, `auth`, `mail`. [log](decisions.md#h16h23--sessions-and-authentication) |
+| H20 | How does authentication look? | Decided 2026-11-22 | Laravel's `Auth`, typed: guards and providers in `config/auth.ts`, the session guard now; `HexAuth` declares the user model, so `request.user()` is typed; `auth`, `guest`, `verified`. [log](decisions.md#h16h23--sessions-and-authentication) |
+| H21 | How is mail sent? | Decided 2026-11-22 | Mailables, as Laravel's; `log` and `array` transports and `Mail.fake()` now, SMTP before Ledger goes live. [log](decisions.md#h16h23--sessions-and-authentication) |
+| H22 | How do emails' links work? | Decided 2026-11-22 | Laravel's: reset tokens random, hashed, 60 minutes; confirmation links signed with `APP_KEY` (`URL.temporarySignedRoute()`). [log](decisions.md#h16h23--sessions-and-authentication) |
+| H23 | Which of Ledger's calls first? | Decided 2026-11-22 | Module A: sign in and out, register, the user, reset a password, confirm an email and resend it; Ledger asks `GET /api/user` at start. [log](decisions.md#h16h23--sessions-and-authentication) |
+
 ### Not yet surfaced
-To be surfaced and decided as their turn comes, each from what Ledger's API needs: sessions, cookies and CSRF; authentication (passwords, email verification, password resets, invitations) and mail; authorisation (Ledger's roles); tenancy (an organisation sees only its own books); logging; how Ledger's front end and API share the API's types; and Ledger's API module by module, the front end leaving the stub behind as each arrives.
+To be surfaced and decided as their turn comes, each from what Ledger's API needs: invitations; Profile's changes and switching organisation; sending mail for real (SMTP); authorisation (Ledger's roles); tenancy (an organisation sees only its own books); logging; how Ledger's front end and API share the API's types; and Ledger's API module by module, the front end leaving the stub behind as each arrives.
