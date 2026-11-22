@@ -3,7 +3,7 @@ import { check } from "@hex-js/suite/check";
 import { Application } from "@hex-js/foundation";
 import { request as rawRequest } from "node:http";
 import { ErrorHandler, HttpError, Request, Response, serve } from "@hex-js/http";
-import { setRouteParameters } from "@hex-js/http/internal/http";
+import { currentRequest, setRouteParameters } from "@hex-js/http/internal/http";
 
 class RequestToken {}
 
@@ -102,6 +102,11 @@ const server = await serve(app, {
       return undefined;
     if(request.path == "/number")
       return 42;
+    if(request.path == "/current") {
+      const before = currentRequest()?.request === request;
+      await new Promise(resolve => setTimeout(resolve, 20));
+      return { before, after: currentRequest()?.request === request, scoped: currentRequest()?.scope.make(Request) === request, user: await request.user() };
+    }
     if(request.path == "/cookies")
       return Response.json({ sent: request.cookies(), theme: request.cookie("theme") ?? null })
         .header("set-cookie", "legacy=1; Path=/")
@@ -269,6 +274,10 @@ const cookieRefusal = run => {
   }
 };
 check("…a name that can't be a cookie's, or SameSite=None without Secure: refused", cookieRefusal(() => new Response().cookie("a b", "1")) == `"a b" can't be a cookie's name.` && cookieRefusal(() => new Response().cookie("x", "1", { sameSite: "none" })) == "The cookie x is SameSite=None, which browsers only keep when it's secure too." && new Response().cookie("x", "1").cookie("x") == "1");
+
+const currents = await Promise.all([fetch(`${base}/current`), fetch(`${base}/current?other=1`)].map(answer => answer.then(response => response.json())));
+check("the current request: the one being answered, through what it awaits, two at once apart, with its scope", currents.every(current => current.before && current.after && current.scoped) && currentRequest() === undefined, JSON.stringify(currents));
+check("…request.user() with no authentication: null", currents.every(current => current.user === null));
 
 const failed = await fetch(`${base}/throw`);
 const failure = await failed.json();

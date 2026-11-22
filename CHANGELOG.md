@@ -66,6 +66,11 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 - `@hex-js/cache`: Laravel's `Cache` on a table (`make:cache-table`) or in memory, `remember()` typed by its
   callback, `add()` and `increment()` atomic; `cache:clear`; `RateLimiter`, `Limit` and named limiters; the
   `throttle` middleware, aliased by `CacheServiceProvider`, 429 with Retry-After and the X-RateLimit headers.
+- `@hex-js/auth`: Laravel's `Auth`, its session guard and model provider from `config/auth.ts`, typed by the
+  user model `HexAuth` names; `attempt()`, `login()`, `logout()`, `user()`; a changed password signing other
+  sessions out; the `auth`, `guest` (409) and `verified` middleware; `AuthenticationError` (401).
+- `@hex-js/http`: each request run as the current request, through what it awaits; `await request.user()`;
+  `USER_RESOLVER`. `throttle` counts a signed-in user by their key.
 - `@hex-js/testing`'s client keeps cookies as a browser does, sending XSRF-TOKEN back as X-XSRF-TOKEN;
   `withCookie()`, `withCookies()`, `withoutCookies()`, `cookies()`; `TestResponse`'s `cookie()`,
   `assertCookie()`, `assertCookieExpired()`, `assertCookieMissing()`.

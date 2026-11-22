@@ -4,10 +4,11 @@ import type { Application } from "@hex-js/foundation";
 import type { HttpKernelOptions, RequestHandler } from "#http";
 import Request from "#http/Request";
 import type Response from "#http/Response";
-import { errorHandlerOf, terminatorsOf, toResponse } from "#internal/http";
+import { errorHandlerOf, runWithRequest, terminatorsOf, toResponse } from "#internal/http";
 
 // Answers each request (H2): a container scope of its own, its Request read and bound in it, the handler
-// run, and what it gives back sent. An error that reaches it is the app's ErrorHandler's to report and
+// run — as the current request (H20), which currentRequest() finds through whatever it awaits — and what it
+// gives back sent. An error that reaches it is the app's ErrorHandler's to report and
 // render (H5) — the router's middleware stack renders its own before they get here. Once the response has
 // gone, what was asked to run then (terminable middleware, H4) runs, each error reported.
 export default class HttpKernel {
@@ -31,10 +32,12 @@ export default class HttpKernel {
     let response: Response;
 
     try {
-      request = new Request(incoming);
-      await request.load(this.maxBodyBytes);
-      scope.instance(Request, request);
-      response = toResponse(await this.handler(request, scope));
+      const current = new Request(incoming);
+
+      request = current;
+      await current.load(this.maxBodyBytes);
+      scope.instance(Request, current);
+      response = toResponse(await runWithRequest(current, scope, () => this.handler(current, scope)));
     } catch(error) {
       response = errorHandler.handle(error, request);
     }

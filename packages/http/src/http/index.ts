@@ -62,6 +62,13 @@ export interface RequestServices {}
 // A request's session, as @hex-js/session declares it; never without it.
 export type RequestSession = RequestServices extends { session: infer TSession } ? TSession : never;
 
+// A request's signed-in user, as @hex-js/auth declares it (the model an app's HexAuth names); without it, what
+// any user is, at the least: something with a key, as a model has.
+export type RequestUser = RequestServices extends { user: infer TUser } ? TUser : { getKey(): unknown };
+
+// What finds a request's user: what @hex-js/auth binds to USER_RESOLVER.
+export type UserResolver = (request: Request) => Promise<RequestUser | null>;
+
 // A query string's value: a key given more than once is an array.
 export type QueryValue = string | string[];
 

@@ -1,9 +1,20 @@
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import type { Rules, Validated, ValidatorOptions } from "@hex-js/validation";
 import { validate } from "@hex-js/validation";
-import type { QueryValue, RequestSession } from "#http";
+import type { QueryValue, RequestSession, RequestUser } from "#http";
 import HttpError from "#http/HttpError";
-import { dataGet, dataSet, nullObject, parseCookies, readBody, requestSession, routeParameters, safeValue } from "#internal/http";
+import {
+  dataGet,
+  dataSet,
+  nullObject,
+  parseCookies,
+  readBody,
+  requestScope,
+  requestSession,
+  routeParameters,
+  safeValue,
+  USER_RESOLVER,
+} from "#internal/http";
 
 // What boolean() reads as true and as false, in any case.
 const TRUE_TEXT = ["1", "true", "on", "yes"];
@@ -151,6 +162,14 @@ export default class Request {
       throw new Error(`${this.method} ${this.path} has no session: its route needs the StartSession middleware.`);
 
     return session;
+  }
+
+  // The signed-in user (H20), as the default guard of @hex-js/auth finds them — read once a request, then
+  // kept — or null when no one's signed in, or the app has no authentication.
+  async user(): Promise<RequestUser | null> {
+    const scope = requestScope(this);
+
+    return scope?.has(USER_RESOLVER) ? scope.make(USER_RESOLVER)(this) : null;
   }
 
   // Whether the request has a session: whether StartSession ran for it.

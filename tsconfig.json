@@ -33,6 +33,9 @@
       "path": "./packages/cache"
     },
     {
+      "path": "./packages/auth"
+    },
+    {
       "path": "./packages/routing"
     },
     {

@@ -15,6 +15,7 @@
     "packages/routing",
     "packages/session",
     "packages/cache",
+    "packages/auth",
     "packages/validation",
     "packages/testing",
     "packages/hex",
@@ -24,7 +25,7 @@
     "prebuild": "node --eval \"const { readdirSync, rmSync } = require('node:fs'); for(const name of readdirSync('packages')) for(const path of ['build', 'tsconfig.tsbuildinfo']) rmSync('packages/' + name + '/' + path, { recursive: true, force: true })\"",
     "build": "tsc -b",
     "dev": "tsc -b --watch",
-    "pretest": "npm run build && tsc -p packages/config/tests && tsc -p packages/container/tests && tsc -p packages/foundation/tests && tsc -p packages/http/tests && tsc -p packages/routing/tests && tsc -p packages/validation/tests && tsc -p packages/testing/tests && tsc -p packages/database/tests && tsc -p packages/console/tests && tsc -p packages/session/tests && tsc -p packages/cache/tests",
+    "pretest": "npm run build && tsc -p packages/config/tests && tsc -p packages/container/tests && tsc -p packages/foundation/tests && tsc -p packages/http/tests && tsc -p packages/routing/tests && tsc -p packages/validation/tests && tsc -p packages/testing/tests && tsc -p packages/database/tests && tsc -p packages/console/tests && tsc -p packages/session/tests && tsc -p packages/cache/tests && tsc -p packages/auth/tests",
     "test": "node --test \"packages/*/tests/**/*.test.mjs\""
   },
   "engines": {

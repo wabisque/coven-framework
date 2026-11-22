@@ -28,6 +28,9 @@ Cookies: `request.cookie(name)` and `request.cookies()` read them, decoded; `res
 `withoutCookie(name)` removes one. `request.session()` is the request's session once `@hex-js/session`'s
 `StartSession` has started it.
 
+Each request is answered as the current request, through whatever it awaits, so `@hex-js/auth`'s `Auth` finds
+it; `await request.user()` is its signed-in user, or null.
+
 Request bodies default to a 1 MB limit (`maxBodyBytes`): a larger one, by its Content-Length or as it
 arrives, is 413 and closes the connection. JSON that doesn't parse, isn't an object or array, or is nested
 more than 256 deep is 400; any other non-empty body type 415.

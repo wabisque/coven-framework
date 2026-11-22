@@ -9,6 +9,8 @@ import HttpKernel from "#http/HttpKernel";
 // to it (H3).
 export const HTTP_HANDLER = bindingKey<RequestHandler>("http.handler");
 
+export { USER_RESOLVER } from "#internal/http";
+
 // Stops a request with an HTTP error, as Laravel's abort(): `abort(404)`, `abort(403, "Not yours.")`.
 export function abort(status: number, message?: string, options: HttpErrorOptions = {}): never {
   throw new HttpError(status, message, options);

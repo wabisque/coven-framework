@@ -1,0 +1,114 @@
+import { createHash } from "node:crypto";
+import type { AnyModel } from "@hex-js/database";
+import { Model } from "@hex-js/database";
+import { Hash } from "@hex-js/hashing";
+import type { AuthConfig, AuthUser, GuardConfig, ProviderConfig, UserModelClass } from "#auth";
+
+// The user a provider found, as the app's type (HexAuth): the provider's model is the one HexAuth names, as
+// config/auth.ts and the declaration name the same class — the one thing TypeScript can't see across them.
+export function isAuthUser(_user: AnyModel): _user is AuthUser & AnyModel {
+  return true;
+}
+
+let dummy: Promise<string> | null = null;
+
+// A hash nothing matches, checked when no user has the credentials, so a wrong email takes as long to refuse as
+// a wrong password — how long it takes doesn't say whether there's an account. Made once.
+export function dummyHash(): Promise<string> {
+  dummy ??= Hash.make("not anyone's password");
+
+  return dummy;
+}
+
+// A model class: one extending Model, so it has Model's statics.
+export function isUserModelClass(value: unknown): value is UserModelClass {
+  return typeof value == "function" && value.prototype instanceof Model;
+}
+
+// A user's password hash: its `password` attribute, as Laravel's getAuthPassword().
+export function passwordOf(user: AnyModel): string | null {
+  const password = user.getAttributes().password;
+
+  return typeof password == "string" ? password : null;
+}
+
+// What a session keeps of the password it was signed in with (H20): a SHA-256 of its hash — so a password
+// changed since signs the session out, and the hash itself isn't kept in the session.
+export function fingerprintOf(user: AnyModel): string {
+  return createHash("sha256").update(passwordOf(user) ?? "").digest("hex");
+}
+
+// Whether a user's email is confirmed: its own hasVerifiedEmail(), as Laravel's MustVerifyEmail, or else its
+// `email_verified_at` set.
+export function isVerified(user: AnyModel): boolean {
+  const method: unknown = Reflect.get(user, "hasVerifiedEmail");
+
+  if(typeof method == "function")
+    return Reflect.apply(method, user, []) === true;
+
+  return user.getAttributes().email_verified_at != null;
+}
+
+// The authentication configuration, checked: one guard and one provider at least, each guard's provider
+// among them.
+export function authConfigOf(value: unknown): AuthConfig {
+  if(!isRecord(value))
+    throw new Error("The auth configuration is missing: add config/auth.ts, exporting its guards and providers.");
+
+  const { defaults, guards, providers, rehashOnLogin = true } = value;
+
+  if(!isRecord(providers) || !Object.keys(providers).length)
+    throw new Error("The auth configuration's providers must be an object of each provider's settings.");
+
+  const checkedProviders: Record<string, ProviderConfig> = {};
+
+  for(const [name, settings] of Object.entries(providers))
+    checkedProviders[name] = providerConfigOf(name, settings);
+
+  if(!isRecord(guards) || !Object.keys(guards).length)
+    throw new Error("The auth configuration's guards must be an object of each guard's settings.");
+
+  const checkedGuards: Record<string, GuardConfig> = {};
+
+  for(const [name, settings] of Object.entries(guards))
+    checkedGuards[name] = guardConfigOf(name, settings, checkedProviders);
+
+  const guard = isRecord(defaults) ? defaults.guard : undefined;
+
+  if(typeof guard != "string" || !(guard in checkedGuards))
+    throw new Error("The auth configuration's defaults.guard must name one of its guards "
+      + `(${Object.keys(checkedGuards).join(", ")}).`);
+
+  if(typeof rehashOnLogin != "boolean")
+    throw new Error("The auth configuration's rehashOnLogin must be true or false.");
+
+  return { defaults: { guard }, guards: checkedGuards, providers: checkedProviders, rehashOnLogin };
+}
+
+function providerConfigOf(name: string, value: unknown): ProviderConfig {
+  const at = `The auth configuration's providers.${name}`;
+
+  if(!isRecord(value) || value.driver !== "model")
+    throw new Error(`${at} must be { driver: "model", model }, the model its users are.`);
+
+  if(!isUserModelClass(value.model))
+    throw new Error(`${at}.model must be a model class, as User.`);
+
+  return { driver: "model", model: value.model };
+}
+
+function guardConfigOf(name: string, value: unknown, providers: Readonly<Record<string, ProviderConfig>>): GuardConfig {
+  const at = `The auth configuration's guards.${name}`;
+
+  if(!isRecord(value) || value.driver !== "session")
+    throw new Error(`${at} must be { driver: "session", provider }, the one driver there is for now.`);
+
+  if(typeof value.provider != "string" || !(value.provider in providers))
+    throw new Error(`${at}.provider must name one of its providers (${Object.keys(providers).join(", ")}).`);
+
+  return { driver: "session", provider: value.provider };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value == "object" && value !== null && !Array.isArray(value);
+}

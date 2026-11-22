@@ -9,8 +9,8 @@ import { now } from "#internal/cache";
 // The `throttle` middleware (H18), as Laravel's ThrottleRequests: `throttle:6,1` — 6 attempts a minute, each
 // request one, counted by the client — or `throttle:login`, a limiter RateLimiter.for() named, whose limits
 // count by their own keys. Over a limit, 429 "Too Many Attempts." with Retry-After and the X-RateLimit headers
-// (or what the limit's response() gives); under, the response says the limit and what's left. CacheServiceProvider
-// aliases it as `throttle`.
+// (or what the limit's response() gives); under, the response says the limit and what's left. A signed-in user
+// is counted by their key, wherever they are. CacheServiceProvider aliases it as `throttle`.
 export default class ThrottleRequests {
   private readonly limiter: CacheRateLimiter;
 
@@ -20,7 +20,7 @@ export default class ThrottleRequests {
 
   async handle(request: Request, next: Next, maxAttempts = "60", decayMinutes = "1", prefix = ""): Promise<Response> {
     const limits = /^\d+$/.test(maxAttempts)
-      ? [{ key: prefix + this.signature(request), limit: Limit.perMinute(Number(maxAttempts), Number(decayMinutes)) }]
+      ? [{ key: prefix + await this.signature(request), limit: Limit.perMinute(Number(maxAttempts), Number(decayMinutes)) }]
       : await this.namedLimits(request, maxAttempts);
 
     for(const { key, limit } of limits)
@@ -59,9 +59,12 @@ export default class ThrottleRequests {
     return response;
   }
 
-  // Who a request is counted as, unnamed: its IP address, hashed, as Laravel's is without a signed-in user.
-  protected signature(request: Request): string {
-    return sha1(`|${request.ip() ?? ""}`);
+  // Who a request is counted as, unnamed, as Laravel's: the signed-in user, by their key, or else the IP
+  // address — hashed.
+  protected async signature(request: Request): Promise<string> {
+    const user = await request.user();
+
+    return user ? sha1(String(user.getKey())) : sha1(`|${request.ip() ?? ""}`);
   }
 
   // A named limiter's limits for the request, each counted by its name and its own key.

@@ -1,9 +1,11 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { IncomingMessage } from "node:http";
 import { Config } from "@hex-js/config";
 import type { Container } from "@hex-js/container";
+import { bindingKey } from "@hex-js/container";
+import type { CookieOptions, RequestSession, UserResolver } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
-import type { CookieOptions, RequestSession } from "#http";
 import type Request from "#http/Request";
 import Response from "#http/Response";
 
@@ -26,6 +28,31 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
       values[key] = value;
 
   ROUTE_PARAMETERS.set(request, Object.freeze(values));
+}
+
+// What finds a request's signed-in user, for request.user(): bound by @hex-js/auth's AuthServiceProvider (H20).
+export const USER_RESOLVER = bindingKey<UserResolver>("http.user-resolver");
+
+// The request being answered, and its container scope, through whatever it awaits (H20): the kernel runs each
+// request in it, so Auth (and anything else) finds the request it's working for without being handed it —
+// as Laravel's request() does, which PHP can, answering one request at a time.
+const CURRENT = new AsyncLocalStorage<{ request: Request; scope: Container }>();
+const SCOPES = new WeakMap<Request, Container>();
+
+export function runWithRequest<TResult>(request: Request, scope: Container, callback: () => TResult): TResult {
+  SCOPES.set(request, scope);
+
+  return CURRENT.run({ request, scope }, callback);
+}
+
+// The request being answered, and its scope; undefined outside one.
+export function currentRequest(): { request: Request; scope: Container } | undefined {
+  return CURRENT.getStore();
+}
+
+// A request's container scope, once the kernel has given it one.
+export function requestScope(request: Request): Container | undefined {
+  return SCOPES.get(request);
 }
 
 // A request's session, which @hex-js/session's StartSession middleware sets and request.session() reads,

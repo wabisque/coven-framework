@@ -5,7 +5,7 @@ This package is all of Hex an app needs. It's being built: today it has the serv
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
 migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, the
-cache and rate limiting, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`; authentication comes
+cache and rate limiting, authentication, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`; mail and password resets come
 next.
 
 ```sh
@@ -717,6 +717,52 @@ await RateLimiter.clear(key);
 `throttle:6,1` allows 6 requests a minute from each client (its IP address); `throttle:login` uses the named
 limiter's limits, each counted by its own key. Over a limit, the answer is 429, "Too Many Attempts.", with
 Retry-After and the X-RateLimit headers — or what the limit's `response()` gives.
+
+## Authentication
+
+`AuthServiceProvider` gives an app Laravel's `Auth`. `config/auth.ts` names the guards and where their users
+come from — the session guard, and a model — and the app names its user model once, so everything that gives
+a user is typed by it:
+
+```ts
+// config/auth.ts
+import User from "#app/Models/User";
+
+export default {
+  defaults: { guard: "web" },
+  guards: { web: { driver: "session", provider: "users" } },
+  providers: { users: { driver: "model", model: User } },
+};
+
+declare module "@hex-js/hex" {
+  interface HexAuth {
+    user: User;
+  }
+}
+```
+
+```ts
+// Signing in: the user found by the credentials' columns, the password checked against its hash
+if(!await Auth.attempt({ email: request.string("email"), password: request.string("password") }))
+  throw new ValidationError({ email: ["These credentials do not match our records."] });
+
+const user = await request.user();      // User | null — the same as await Auth.user()
+await Auth.id();
+await Auth.check();
+await Auth.login(user);
+await Auth.logout();                    // then request.session().invalidate()
+```
+
+Hex tracks the request being answered through whatever it awaits, so `Auth` needs nothing handed to it, as in
+Laravel; outside a request it throws. The user is read once a request, by its first `user()`.
+
+- Signing in gives the session a new id and keeps the user's key in it, with a fingerprint of their password's
+  hash: a session signed in before the password changed is signed out the next time it's used.
+- A password hashed at an older cost is hashed again as its user signs in (`rehashOnLogin`).
+- A wrong email takes as long to refuse as a wrong password.
+- Middleware: `auth` (401, "Unauthenticated."; `auth:admin` names guards), `guest` (409, "You're already
+  signed in."), `verified` (403, unless the user's `hasVerifiedEmail()`, or its `email_verified_at`, says it's
+  confirmed). `throttle` counts a signed-in user by their key.
 
 ## Tests
 

@@ -1,0 +1,174 @@
+// Authentication (H20), on a fake users table and sessions in memory: signing in by the credentials (a wrong
+// email and a wrong password refused alike, a password hashed at an old cost hashed again), the session given a
+// new id and the user's key; request.user() and Auth's, read once a request; the auth, guest and verified
+// middleware; a session signed out once its password changes; signing out; the throttle middleware counting a
+// signed-in user by their key; the sessions table's user_id; the configuration.
+import { check } from "@hex-js/suite/check";
+
+const { Application } = await import("@hex-js/foundation");
+const { DatabaseManager, DatabaseServiceProvider, Model } = await import("@hex-js/database");
+const { Hash } = await import("@hex-js/hashing");
+const { Response } = await import("@hex-js/http");
+const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
+const { SessionManager, SessionServiceProvider, StartSession, ArraySessionHandler } = await import("@hex-js/session");
+const { CacheServiceProvider } = await import("@hex-js/cache");
+const { Auth, AuthenticationError, AuthServiceProvider } = await import("@hex-js/auth");
+const { authConfigOf } = await import("@hex-js/auth/internal/auth");
+const { createTestClient } = await import("@hex-js/testing");
+
+const silence = console.error;
+console.error = () => {};
+
+Hash.configure({ cost: 10 });
+const users = [
+  { id: 1, email: "ama@mensah.test", name: "Ama", password: await Hash.make("password"), email_verified_at: "2026-11-01 09:00:00" },
+  { id: 2, email: "kofi@mensah.test", name: "Kofi", password: await Hash.make("secret"), email_verified_at: null },
+];
+Hash.configure({ cost: 11 });
+
+// A users table, as MySQL would answer the model's queries: each `where` an equality, an update by id.
+const log = [];
+const fake = () => ({
+  async query(sql, bindings) {
+    log.push(sql);
+    const wheres = [...sql.matchAll(/`(\w+)` = \?/g)].map(match => match[1]);
+
+    if(sql.startsWith("select")) {
+      const found = users.filter(user => wheres.every((column, index) => String(user[column]) == String(bindings[index])));
+      return { rows: found.slice(0, 1).map(user => ({ ...user })) };
+    }
+
+    if(sql.startsWith("update")) {
+      const [set, where] = sql.split(" where ");
+      const columns = [...set.matchAll(/`(\w+)` = \?/g)].map(match => match[1]);
+      const user = users.find(each => each.id == bindings.at(-1));
+      columns.forEach((column, index) => user[column] = bindings[index]);
+      return { write: { affectedRows: where ? 1 : 0, insertId: 0 } };
+    }
+
+    return { rows: [] };
+  },
+  async acquire() { return { query: this.query, release() {} }; },
+  async close() {},
+});
+
+class User extends Model.table("users", { hidden: ["password"], timestamps: false }) {}
+
+const written = [];
+const handler = new ArraySessionHandler(120);
+const recording = { read: id => handler.read(id), write: (id, payload, meta) => (written.push(meta.userId), handler.write(id, payload)), destroy: id => handler.destroy(id), gc: lifetime => handler.gc(lifetime) };
+
+const config = {
+  auth: { defaults: { guard: "web" }, guards: { web: { driver: "session", provider: "users" } }, providers: { users: { driver: "model", model: User } } },
+  session: { driver: "array" },
+  cache: { default: "array", stores: { array: { driver: "array" } } },
+  database: { default: "fake", connections: { fake: { driver: "mysql", host: "h", port: 1, database: "d", username: "u", password: "" } } },
+};
+const app = new Application({ providers: [RoutingServiceProvider, DatabaseServiceProvider, SessionServiceProvider, CacheServiceProvider, AuthServiceProvider], config });
+app.instance(DatabaseManager, new DatabaseManager(config.database, { driver: fake }));
+const manager = new SessionManager({ ...app.make(SessionManager).config }, recording);
+app.instance(SessionManager, manager);
+
+Route.middleware(StartSession).group(router => {
+  router.post("/login", async request => {
+    const signedIn = await Auth.attempt({ email: request.string("email"), password: request.string("password") });
+    return signedIn ? { user: await request.user() } : Response.json({ message: "These credentials do not match our records." }, 422);
+  });
+  router.post("/login/{id}", async (request, { id }) => ({ user: (await Auth.loginUsingId(Number(id)))?.email ?? null }));
+  router.post("/logout", async request => {
+    await Auth.logout();
+    request.session().invalidate();
+    return null;
+  });
+  router.get("/whoami", async request => {
+    const before = log.length;
+    const [first, second] = await Promise.all([request.user(), Auth.user()]);
+    return { email: first?.email ?? null, same: first === second, queries: log.length - before };
+  });
+  router.get("/me", async request => ({ id: await Auth.id(), email: (await request.user())?.email, check: await Auth.check(), guest: await Auth.guest() })).middleware("auth");
+  router.get("/web", async () => ({ ok: true })).middleware("auth:web");
+  router.get("/register", () => ({ ok: true })).middleware("guest");
+  router.get("/books", () => ({ ok: true })).middleware("auth", "verified");
+  router.get("/limited", () => ({ ok: true })).middleware("throttle:2,1");
+});
+
+const client = await createTestClient(app);
+
+try {
+  const anonymous = await client.getJson("/me");
+  check("auth: no one signed in, 401 Unauthenticated.", anonymous.status == 401 && anonymous.body == '{"message":"Unauthenticated."}', anonymous.body);
+  check("…request.user() and Auth.user(): null", (await client.getJson("/whoami")).json("email") === null);
+
+  const wrongPassword = await client.postJson("/login", { email: "ama@mensah.test", password: "nope" });
+  const wrongEmail = await client.postJson("/login", { email: "nobody@ledger.test", password: "password" });
+  check("Auth.attempt(): a wrong password, and an email no one has, refused alike", wrongPassword.status == 422 && wrongEmail.status == 422 && (await client.getJson("/me")).status == 401);
+
+  const before = (await client.getJson("/whoami")).cookie("hex_session");
+  const signedIn = await client.postJson("/login", { email: "ama@mensah.test", password: "password" });
+  check("…the right ones: signed in, the user as JSON without the password", signedIn.status == 200 && signedIn.json("user.email") == "ama@mensah.test" && signedIn.json("user.password") === undefined, signedIn.body);
+  check("…the session given a new id", signedIn.cookie("hex_session") != before && signedIn.cookie("hex_session")?.length == 40);
+  check("…a password hashed at an old cost hashed again (rehashOnLogin)", Hash.needsRehash(users[0].password) === false && users[0].password.includes("ln=11"), users[0].password);
+
+  const me = await client.getJson("/me");
+  check("auth: let through; Auth.id(), Auth.check(), Auth.guest() and request.user()", me.status == 200 && me.json("id") == 1 && me.json("email") == "ama@mensah.test" && me.json("check") === true && me.json("guest") === false, me.body);
+  const whoami = await client.getJson("/whoami");
+  check("…the user read once a request, request.user() and Auth.user() the same model", whoami.json("same") === true && whoami.json("queries") == 1, whoami.body);
+  check("…auth:web, a guard named", (await client.getJson("/web")).status == 200);
+  check("the sessions table's user_id: the signed-in user's key", written.at(-1) == 1, written.join());
+
+  const guestOnly = await client.getJson("/register");
+  check("guest: a signed-in user refused, 409", guestOnly.status == 409 && guestOnly.json("message") == "You're already signed in.", guestOnly.body);
+  check("verified: a confirmed email let through", (await client.getJson("/books")).status == 200);
+
+  const kofi = await client.postJson("/login/2");
+  const unverified = await client.getJson("/books");
+  check("Auth.loginUsingId(); verified: an unconfirmed email 403", kofi.json("user") == "kofi@mensah.test" && unverified.status == 403 && unverified.json("message") == "Your email address is not verified.", unverified.body);
+
+  // The throttle middleware counts each signed-in user apart, wherever they are.
+  const kofiLimited = [(await client.getJson("/limited")).status, (await client.getJson("/limited")).status, (await client.getJson("/limited")).status];
+  await client.postJson("/login/1");
+  const amaLimited = (await client.getJson("/limited")).status;
+  check("throttle: a signed-in user counted by their key, apart from another at the same address", kofiLimited.join() == "200,200,429" && amaLimited == 200, `${kofiLimited} ${amaLimited}`);
+
+  const beforeChange = client.cookies().hex_session;
+  users[0].password = await Hash.make("changed elsewhere");
+  const afterChange = await client.getJson("/me");
+  check("a password changed since signing in: the session signed out and emptied, with a new id", afterChange.status == 401 && afterChange.cookie("hex_session") != beforeChange, afterChange.body);
+  check("…and request.user() null for it", (await client.getJson("/whoami")).json("email") === null);
+
+  await client.postJson("/login", { email: "ama@mensah.test", password: "changed elsewhere" });
+  const signedOut = await client.postJson("/logout");
+  check("Auth.logout(): signed out", signedOut.status == 204 && (await client.getJson("/me")).status == 401 && (await client.getJson("/register")).status == 200);
+} finally {
+  await client.close();
+}
+
+let outside = null;
+try {
+  await Auth.user();
+} catch(error) {
+  outside = error.message;
+}
+check("Auth outside a request: an error saying so", outside == "Auth answers for the request being answered, and there's none here: use it in a route, a controller or middleware.");
+
+const plain = new Application({ providers: [RoutingServiceProvider] });
+Route.get("/user", async request => ({ user: await request.user() }));
+const plainClient = await createTestClient(plain);
+check("request.user() in an app without authentication: null", (await plainClient.getJson("/user")).json("user") === null);
+await plainClient.close();
+
+const error = new AuthenticationError(["web"]);
+check("AuthenticationError: 401, Unauthenticated., the guards", error.httpStatus == 401 && error.message == "Unauthenticated." && error.guards[0] == "web" && error instanceof Error);
+
+const refusal = value => {
+  try {
+    authConfigOf(value);
+    return null;
+  } catch(error) {
+    return error.message;
+  }
+};
+check("the configuration: what it can't be, said", refusal(undefined) == "The auth configuration is missing: add config/auth.ts, exporting its guards and providers." && refusal({ ...config.auth, providers: { users: { driver: "model", model: class {} } } }) == "The auth configuration's providers.users.model must be a model class, as User." && refusal({ ...config.auth, guards: { web: { driver: "session", provider: "admins" } } }) == "The auth configuration's guards.web.provider must name one of its providers (users)." && refusal({ ...config.auth, defaults: { guard: "api" } }) == "The auth configuration's defaults.guard must name one of its guards (web).");
+check("…rehashOnLogin on unless said", authConfigOf(config.auth).rehashOnLogin === true);
+
+console.error = silence;
