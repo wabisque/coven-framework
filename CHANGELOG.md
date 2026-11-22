@@ -63,6 +63,9 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `StartSession` middleware, typed by `HexSession`, regenerated and invalidated; `ValidateCsrfToken`, the
   session's token checked on what changes something and sent as the XSRF-TOKEN cookie; `SessionServiceProvider`
   and `config/session.ts`.
+- `@hex-js/cache`: Laravel's `Cache` on a table (`make:cache-table`) or in memory, `remember()` typed by its
+  callback, `add()` and `increment()` atomic; `cache:clear`; `RateLimiter`, `Limit` and named limiters; the
+  `throttle` middleware, aliased by `CacheServiceProvider`, 429 with Retry-After and the X-RateLimit headers.
 - `@hex-js/testing`'s client keeps cookies as a browser does, sending XSRF-TOKEN back as X-XSRF-TOKEN;
   `withCookie()`, `withCookies()`, `withoutCookies()`, `cookies()`; `TestResponse`'s `cookie()`,
   `assertCookie()`, `assertCookieExpired()`, `assertCookieMissing()`.

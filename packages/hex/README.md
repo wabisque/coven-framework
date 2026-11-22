@@ -4,8 +4,8 @@ Hex is a framework for web server applications, written in TypeScript on Node, i
 This package is all of Hex an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
-migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, and the
-`hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`; authentication comes
+migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, the
+cache and rate limiting, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`; authentication comes
 next.
 
 ```sh
@@ -675,6 +675,48 @@ request.session().get("cart");   // number[] | undefined
 - Responses set cookies with `response.cookie(name, value, { minutes, path, domain, secure, httpOnly,
   sameSite })` and remove them with `withoutCookie(name)`; `request.cookie(name)` and `request.cookies()` read
   them.
+
+## The cache and rate limiting
+
+`CacheServiceProvider` gives an app Laravel's cache: `config/cache.ts` names its stores — `database`, a `cache`
+table (`hex make:cache-table` writes its migration), and `array`, in memory — the one used unless another is
+named, and a prefix for every key. Values are kept as JSON, so a `Date` comes back as its text.
+
+```ts
+const totals = await Cache.remember(`dashboard:${id}`, 600, () => workOutTotals(id));
+//    ^ the callback's type, cached or not
+
+await Cache.put("rates", rates, 3600);         // seconds; a Date; or null, for good
+await Cache.get("rates");                      // unknown, until it's narrowed
+await Cache.add("report:4:lock", true, 60);    // only if there's none: whether it was kept
+await Cache.increment("visits");
+await Cache.forget("rates");
+await Cache.store("array").put("scratch", 1);
+```
+
+`add()` and `increment()` are each one step, so two requests at once can't both add, nor lose a count.
+`hex cache:clear` forgets everything.
+
+Rate limits count attempts in the cache, as Laravel's `RateLimiter`:
+
+```ts
+// In a provider's boot(): a limiter, named, giving the limits for each request
+RateLimiter.for("login", (request) => Limit.perMinute(5).by(`${request.input("email")}|${request.ip()}`));
+
+// The throttle middleware, built in
+Route.post("/login", [LoginController, "store"]).middleware("throttle:login");
+Route.post("/email/verification-notification", [EmailController, "store"]).middleware("throttle:6,1");
+
+// Or by hand
+if(await RateLimiter.tooManyAttempts(key, 5))
+  abort(429);
+await RateLimiter.hit(key, 60);
+await RateLimiter.clear(key);
+```
+
+`throttle:6,1` allows 6 requests a minute from each client (its IP address); `throttle:login` uses the named
+limiter's limits, each counted by its own key. Over a limit, the answer is 429, "Too Many Attempts.", with
+Retry-After and the X-RateLimit headers — or what the limit's `response()` gives.
 
 ## Tests
 

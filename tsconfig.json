@@ -30,6 +30,9 @@
       "path": "./packages/session"
     },
     {
+      "path": "./packages/cache"
+    },
+    {
       "path": "./packages/routing"
     },
     {
