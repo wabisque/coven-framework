@@ -18,3 +18,5 @@ export default class Greet extends Command.signature("greet {name} {--Y|yell}") 
 ```
 
 See [`@hex-js/hex`](../hex/README.md#the-command-line) for the rest.
+
+The kernel has one command of its own: `key:generate`, which writes a new app key to `.env`'s APP_KEY.

@@ -17,6 +17,7 @@
     "#console": "./build/console/index.js",
     "#console/index": null,
     "#console/*": "./build/console/*.js",
+    "#commands/*": "./build/commands/*.js",
     "#internal/*": "./build/internal/*.js",
     "#utilities/*": "./build/utilities/*.js"
   },

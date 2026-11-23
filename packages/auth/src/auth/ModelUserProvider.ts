@@ -1,6 +1,6 @@
 import type { AnyModel } from "@hex-js/database";
 import { Hash } from "@hex-js/hashing";
-import type { Credentials, UserModelClass } from "#auth";
+import type { Credentials, UserLookup, UserModelClass } from "#auth";
 import { dummyHash, passwordOf } from "#internal/auth";
 
 // Finds users through a model (the "model" driver, H20), as Laravel's EloquentUserProvider: by key, for a
@@ -22,7 +22,7 @@ export default class ModelUserProvider {
   }
 
   // The user whose columns are the credentials' (all but the password): `{ email }` finds by email.
-  async retrieveByCredentials(credentials: Credentials): Promise<AnyModel | null> {
+  async retrieveByCredentials(credentials: UserLookup & { readonly password?: string }): Promise<AnyModel | null> {
     const columns = Object.entries(credentials).filter(([key]) => key != "password");
 
     if(!columns.length)

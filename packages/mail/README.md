@@ -1,0 +1,30 @@
+# @hex-js/mail
+
+Mail, as Laravel's `illuminate/mail`. Apps install [`@hex-js/hex`](../hex/README.md), which includes this
+package.
+
+```ts
+export default class ResetPasswordMail extends Mailable {
+  readonly url: string;
+
+  constructor(url: string) {
+    super();
+    this.url = url;
+  }
+
+  build() {
+    this.subject("Reset your password")
+      .line("You asked to reset your password.")
+      .action("Reset password", this.url)
+      .line("If you didn't, you needn't do anything.");
+  }
+}
+
+await Mail.to(user).send(new ResetPasswordMail(url));
+```
+
+- A Mailable's lines are laid out as text and as HTML, with a button; `text()` and `html()` give bodies of its own.
+- Transports: `log` (written out, for development) and `array` (kept). SMTP comes later.
+- `Mail.fake()` keeps what's sent, and asserts on it: `assertSent(ResetPasswordMail, (mail) => …)`.
+
+See [Mail](../hex/README.md#mail) for more.

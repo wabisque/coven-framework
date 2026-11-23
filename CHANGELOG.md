@@ -71,6 +71,11 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   sessions out; the `auth`, `guest` (409) and `verified` middleware; `AuthenticationError` (401).
 - `@hex-js/http`: each request run as the current request, through what it awaits; `await request.user()`;
   `USER_RESOLVER`. `throttle` counts a signed-in user by their key.
+- `@hex-js/mail`: `Mailable`, written as Laravel's MailMessage and laid out as text and HTML; the `Mail` facade,
+  `log` and `array` transports, `Mail.fake()` and its assertions.
+- `@hex-js/routing`: the `URL` facade and signed URLs (`signedRoute()`, `temporarySignedRoute()`), the `signed`
+  middleware. `@hex-js/console`: `hex key:generate`, the app's key.
+- `@hex-js/auth`: password resets — `PasswordBroker`, the `Password` facade, tokens kept as their SHA-256.
 - `@hex-js/testing`'s client keeps cookies as a browser does, sending XSRF-TOKEN back as X-XSRF-TOKEN;
   `withCookie()`, `withCookies()`, `withoutCookies()`, `cookies()`; `TestResponse`'s `cookie()`,
   `assertCookie()`, `assertCookieExpired()`, `assertCookieMissing()`.

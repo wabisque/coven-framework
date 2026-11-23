@@ -7,11 +7,12 @@ import Authenticate from "#auth/Authenticate";
 import AuthManager from "#auth/AuthManager";
 import EnsureEmailIsVerified from "#auth/EnsureEmailIsVerified";
 import EnsureGuest from "#auth/EnsureGuest";
-import { authConfigOf } from "#internal/auth";
+import { authConfigOf, setAuthApplication } from "#internal/auth";
 
 // An app's authentication (H20): an AuthManager for each request (a scoped binding), from `config("auth")`;
 // request.user() answered by its default guard; the middleware, aliased on the router — `auth`, `guest`,
-// `verified`; and the sessions table's `user_id` read from the default guard's key in each session.
+// `verified`; the sessions table's `user_id` read from the default guard's key in each session; and the Password
+// facade pointed at the app.
 export default class AuthServiceProvider extends ServiceProvider {
   override register() {
     const app = this.app;
@@ -23,6 +24,7 @@ export default class AuthServiceProvider extends ServiceProvider {
     app.bind(Authenticate, (scope) => new Authenticate(scope.make(AuthManager)));
     app.bind(EnsureGuest, (scope) => new EnsureGuest(scope.make(AuthManager)));
     app.bind(EnsureEmailIsVerified, (scope) => new EnsureEmailIsVerified(scope.make(AuthManager)));
+    setAuthApplication(app);
   }
 
   override boot() {

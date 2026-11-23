@@ -7,6 +7,8 @@ export { default as RouteDefinition } from "#routing/RouteDefinition";
 export { default as RouteGroup } from "#routing/RouteGroup";
 export { default as Router } from "#routing/Router";
 export { default as RoutingServiceProvider } from "#routing/RoutingServiceProvider";
+export { default as URL } from "#routing/URL";
+export { default as ValidateSignature } from "#routing/ValidateSignature";
 
 export type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
 

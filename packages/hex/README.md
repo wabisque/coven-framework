@@ -5,8 +5,7 @@ This package is all of Hex an app needs. It's being built: today it has the serv
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
 migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, the
-cache and rate limiting, authentication, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`; mail and password resets come
-next.
+cache and rate limiting, authentication, mail, signed URLs, password resets, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`.
 
 ```sh
 npm install @hex-js/hex
@@ -591,6 +590,7 @@ npm run hex migrate:status
 npm run hex make:migration add_due_on_to_invoices_table
 npm run hex db:seed                    # DatabaseSeeder, or --class=ContactSeeder
 npm run hex db:types                   # write the tables' types on their own
+npm run hex key:generate               # the app's key, in .env's APP_KEY
 ```
 
 Those that change the database refuse in production without `--force`; each takes `--database=` for another
@@ -763,6 +763,92 @@ Laravel; outside a request it throws. The user is read once a request, by its fi
 - Middleware: `auth` (401, "Unauthenticated."; `auth:admin` names guards), `guest` (409, "You're already
   signed in."), `verified` (403, unless the user's `hasVerifiedEmail()`, or its `email_verified_at`, says it's
   confirmed). `throttle` counts a signed-in user by their key.
+
+## Mail
+
+`MailServiceProvider` gives an app Laravel's mail. A Mailable is written as Laravel's MailMessage: `build()` gives
+its subject and its lines, and Hex lays them out as text and as HTML, the action a button.
+
+```ts
+// app/Mail/ResetPasswordMail.ts
+export default class ResetPasswordMail extends Mailable {
+  readonly url: string;
+
+  constructor(url: string) {
+    super();
+    this.url = url;
+  }
+
+  build() {
+    this.subject("Reset your password")
+      .greeting("Hello!")
+      .line("You're receiving this email because we received a password reset request for your account.")
+      .action("Reset password", this.url)
+      .line("If you did not request a password reset, no further action is required.");
+  }
+}
+
+await Mail.to(user).send(new ResetPasswordMail(url));    // a user, an address, or { address, name }
+await Mail.to("ama@mensah.test").cc("books@mensah.test").send(mail);
+```
+
+`text()` and `html()` give a Mailable bodies of its own; `from()` and `replyTo()` who it's from. `config/mail.ts`
+names the mailers — `log` writes mail out (for development), `array` keeps it — and who mail is from:
+
+```ts
+export default {
+  default: env("MAIL_MAILER", "log"),
+  mailers: { log: { transport: "log" }, array: { transport: "array" } },
+  from: { address: env("MAIL_FROM_ADDRESS", "hello@example.com"), name: env("MAIL_FROM_NAME", "Hex") },
+};
+```
+
+In a test, `Mail.fake()` keeps what's sent instead:
+
+```ts
+const mail = Mail.fake();
+// … a request that sends one …
+mail.assertSent(ResetPasswordMail, (sent, message) => message.to[0]?.address == "ama@mensah.test");
+mail.assertSentTimes(ResetPasswordMail, 1);
+mail.assertNothingSent();
+```
+
+## Signed URLs
+
+The app's key (`config("app.key")`, from APP_KEY, which `hex key:generate` sets) signs URLs, as Laravel's:
+
+```ts
+Route.get("/verify-email/{id}/{hash}", [VerifyEmailController, "show"])
+  .name("verification.verify")
+  .middleware("signed");
+
+URL.temporarySignedRoute("verification.verify", 60, { id: 4, hash });   // /verify-email/4/…?expires=…&signature=…
+URL.signedRoute("unsubscribe", { id: 4 });                              // for good
+URL.hasValidSignature(request);
+```
+
+The signature is an HMAC of the path and the query — not the host, Laravel's `signed:relative` — so it checks
+however the request arrives. `signed` answers 403, "Invalid signature.", to one changed or expired.
+
+## Password resets
+
+`Password`, Laravel's password broker, makes a token for a user, which the app mails them in a link, and resets
+their password when the token comes back:
+
+```ts
+const status = await Password.sendResetLink({ email }, (user, token) =>
+  Mail.to(user).send(new ResetPasswordMail(`${frontend}/reset-password?token=${token}&email=${user.email}`)));
+
+const status = await Password.reset({ email, token, password }, async (user, password) => {
+  await user.update({ password: await Hash.make(password) });
+});
+
+Password.messages[status];   // "Your password has been reset." and Laravel's other words
+```
+
+Tokens last 60 minutes, one an email, another refused within 60 seconds (`config/auth.ts`'s `passwords`); the
+table keeps only each token's SHA-256 (`password_reset_tokens`: `email`, `token`, `created_at`). A reset password
+signs the user's other sessions out.
 
 ## Tests
 

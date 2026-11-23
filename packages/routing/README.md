@@ -16,4 +16,5 @@ await serve(app, { port: 3000 });
 ```
 
 A route's handler is a function or a controller's method, given the request and the path's params, typed
-from the path. See [`@hex-js/hex`](../hex/README.md) for the rest.
+from the path. The `URL` facade gives named routes' paths, and signs them with the app's key; the `signed`
+middleware checks a signed one. See [`@hex-js/hex`](../hex/README.md) for the rest.

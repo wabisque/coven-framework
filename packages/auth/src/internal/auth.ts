@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
+import type { Container } from "@hex-js/container";
 import type { AnyModel } from "@hex-js/database";
 import { Model } from "@hex-js/database";
 import { Hash } from "@hex-js/hashing";
-import type { AuthConfig, AuthUser, GuardConfig, ProviderConfig, UserModelClass } from "#auth";
+import type { AuthConfig, AuthUser, GuardConfig, PasswordsConfig, ProviderConfig, UserModelClass } from "#auth";
 
 // The user a provider found, as the app's type (HexAuth): the provider's model is the one HexAuth names, as
 // config/auth.ts and the declaration name the same class — the one thing TypeScript can't see across them.
@@ -73,7 +74,16 @@ export function authConfigOf(value: unknown): AuthConfig {
   for(const [name, settings] of Object.entries(guards))
     checkedGuards[name] = guardConfigOf(name, settings, checkedProviders);
 
+  const checkedPasswords: Record<string, PasswordsConfig> = {};
+
+  for(const [name, settings] of Object.entries(isRecord(value.passwords) ? value.passwords : {}))
+    checkedPasswords[name] = passwordsConfigOf(name, settings, checkedProviders);
+
   const guard = isRecord(defaults) ? defaults.guard : undefined;
+  const passwords = isRecord(defaults) ? defaults.passwords ?? Object.keys(checkedPasswords)[0] ?? null : null;
+
+  if(passwords !== null && (typeof passwords != "string" || !(passwords in checkedPasswords)))
+    throw new Error("The auth configuration's defaults.passwords must name one of its password brokers.");
 
   if(typeof guard != "string" || !(guard in checkedGuards))
     throw new Error("The auth configuration's defaults.guard must name one of its guards "
@@ -82,7 +92,13 @@ export function authConfigOf(value: unknown): AuthConfig {
   if(typeof rehashOnLogin != "boolean")
     throw new Error("The auth configuration's rehashOnLogin must be true or false.");
 
-  return { defaults: { guard }, guards: checkedGuards, providers: checkedProviders, rehashOnLogin };
+  return {
+    defaults: { guard, passwords },
+    guards: checkedGuards,
+    providers: checkedProviders,
+    passwords: checkedPasswords,
+    rehashOnLogin,
+  };
 }
 
 function providerConfigOf(name: string, value: unknown): ProviderConfig {
@@ -107,6 +123,56 @@ function guardConfigOf(name: string, value: unknown, providers: Readonly<Record<
     throw new Error(`${at}.provider must name one of its providers (${Object.keys(providers).join(", ")}).`);
 
   return { driver: "session", provider: value.provider };
+}
+
+function passwordsConfigOf(name: string, value: unknown, providers: Readonly<Record<string, ProviderConfig>>): PasswordsConfig {
+  const at = `The auth configuration's passwords.${name}`;
+
+  if(!isRecord(value))
+    throw new Error(`${at} must be { provider, table, expire, throttle }.`);
+
+  const { provider, table = "password_reset_tokens", connection = null, expire = 60, throttle = 60 } = value;
+
+  if(typeof provider != "string" || !(provider in providers))
+    throw new Error(`${at}.provider must name one of its providers (${Object.keys(providers).join(", ")}).`);
+
+  if(typeof table != "string" || !table)
+    throw new Error(`${at}.table must name the table its tokens are kept in.`);
+
+  if(connection !== null && (typeof connection != "string" || !connection))
+    throw new Error(`${at}.connection must name a database connection, or be null.`);
+
+  if(typeof expire != "number" || !Number.isInteger(expire) || expire < 1)
+    throw new Error(`${at}.expire must be the whole minutes a token lasts.`);
+
+  if(typeof throttle != "number" || !Number.isInteger(throttle) || throttle < 0)
+    throw new Error(`${at}.throttle must be the whole seconds before another token can be asked for.`);
+
+  return { provider, table, connection, expire, throttle };
+}
+
+// A user's email, for their reset token: their `email` attribute, as Laravel's getEmailForPasswordReset().
+export function emailOf(user: AnyModel): string {
+  const email = user.getAttributes().email;
+
+  if(typeof email != "string")
+    throw new Error("A user's password is reset by their email, and this one has none.");
+
+  return email;
+}
+
+let facadeApp: Container | null = null;
+
+// The app the Password facade resets passwords for: the one that last registered AuthServiceProvider.
+export function setAuthApplication(app: Container) {
+  facadeApp = app;
+}
+
+export function authApplication() {
+  if(!facadeApp)
+    throw new Error("Password has no app to reset passwords for: register AuthServiceProvider with the app first.");
+
+  return facadeApp;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

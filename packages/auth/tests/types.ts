@@ -1,6 +1,6 @@
 // What TypeScript makes of authentication (H20): request.user() and Auth.user() the model HexAuth names;
 // Auth.attempt() taking its columns and a password. Checked by `tsc -p packages/auth/tests`, never run.
-import { Auth } from "@hex-js/auth";
+import { Auth, Password } from "@hex-js/auth";
 import { Model } from "@hex-js/database";
 import type { Request } from "@hex-js/http";
 
@@ -35,4 +35,12 @@ export async function auth(request: Request) {
 
   const member = await Member.findOrFail(1);
   await Auth.login(member);
+
+  const status = await Password.sendResetLink({ email: "ama@mensah.test" }, (user, token) => {
+    same<typeof user, Member>(true);
+    same<typeof token, string>(true);
+  });
+  same<typeof status, "passwords.sent" | "passwords.throttled" | "passwords.user" | "passwords.token" | "passwords.reset">(true);
+  // @ts-expect-error: a reset needs the token.
+  await Password.reset({ email: "ama@mensah.test", password: "new" }, () => {});
 }

@@ -1,0 +1,135 @@
+import type { Address, AddressLike, MailContent } from "#mail";
+import { addressOf, emptyContent, renderHtml, renderText } from "#internal/mail";
+
+// An email (H21), as Laravel's Mailable, written as its MailMessage is: build() gives its subject and its lines —
+// a greeting, lines, a button, more lines, a salutation — which Hex lays out as text and HTML; or text() and
+// html() give bodies of its own.
+//
+//   export default class ResetPasswordMail extends Mailable {
+//     readonly url: string;
+//
+//     constructor(url: string) {
+//       super();
+//       this.url = url;
+//     }
+//
+//     build() {
+//       this.subject("Reset your password")
+//         .line("You asked to reset your password.")
+//         .action("Reset password", this.url)
+//         .line("If you didn't, you needn't do anything.");
+//     }
+//   }
+export default abstract class Mailable {
+  private content: MailContent = emptyContent();
+  private readonly recipients: { to: Address[]; cc: Address[]; bcc: Address[] } = { to: [], cc: [], bcc: [] };
+
+  // Says what the mail is: its subject, and its lines or bodies.
+  abstract build(): void | Promise<void>;
+
+  // Who it's to, besides those Mail.to() names.
+  to(...addresses: readonly AddressLike[]): this {
+    this.recipients.to.push(...addresses.map(addressOf));
+
+    return this;
+  }
+
+  cc(...addresses: readonly AddressLike[]): this {
+    this.recipients.cc.push(...addresses.map(addressOf));
+
+    return this;
+  }
+
+  bcc(...addresses: readonly AddressLike[]): this {
+    this.recipients.bcc.push(...addresses.map(addressOf));
+
+    return this;
+  }
+
+  // Who it's to, cc'd and bcc'd.
+  addressees(): { readonly to: readonly Address[]; readonly cc: readonly Address[]; readonly bcc: readonly Address[] } {
+    return this.recipients;
+  }
+
+  // Its subject, text, HTML, and who it's from and to reply to, if it says: build() run afresh.
+  async render(appName = "Hex"): Promise<{ subject: string; text: string; html: string; from: Address | null; replyTo: Address | null }> {
+    this.content = emptyContent();
+    await this.build();
+
+    const { subject } = this.content;
+
+    if(!subject)
+      throw new Error(`${this.constructor.name} has no subject: give it one in build(), with this.subject().`);
+
+    if(/[\r\n]/.test(subject))
+      throw new Error(`${this.constructor.name}'s subject can't have a line break in it.`);
+
+    return {
+      subject,
+      text: renderText(this.content, appName),
+      html: renderHtml(this.content, appName),
+      from: this.content.from,
+      replyTo: this.content.replyTo,
+    };
+  }
+
+  protected subject(subject: string): this {
+    this.content.subject = subject;
+
+    return this;
+  }
+
+  // The first line, "Hello!" unless said.
+  protected greeting(greeting: string): this {
+    this.content.greeting = greeting;
+
+    return this;
+  }
+
+  // A paragraph: before the button, or after it once there's one.
+  protected line(line: string): this {
+    (this.content.action ? this.content.outroLines : this.content.introLines).push(line);
+
+    return this;
+  }
+
+  // The button, to a URL.
+  protected action(text: string, url: string): this {
+    this.content.action = { text, url };
+
+    return this;
+  }
+
+  // The last lines, "Regards," and the app's name unless said.
+  protected salutation(salutation: string): this {
+    this.content.salutation = salutation;
+
+    return this;
+  }
+
+  // A text body of its own, in place of its lines'.
+  protected text(text: string): this {
+    this.content.text = text;
+
+    return this;
+  }
+
+  // An HTML body of its own, in place of its lines' layout.
+  protected html(html: string): this {
+    this.content.html = html;
+
+    return this;
+  }
+
+  protected from(address: AddressLike): this {
+    this.content.from = addressOf(address);
+
+    return this;
+  }
+
+  protected replyTo(address: AddressLike): this {
+    this.content.replyTo = addressOf(address);
+
+    return this;
+  }
+}
