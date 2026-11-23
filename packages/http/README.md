@@ -47,7 +47,7 @@ A handler may give back a `JsonResource`, Laravel's API resource: its `toArray()
 `collection()` gives an `AnonymousResourceCollection`, and `ResourceCollection` is one of an app's own, each
 over `@hex-js/collections`' `Collection`, answered as an array unless `additional()` wraps it in `data`.
 
-`FormRequest` is Laravel's form request: `rules()`, `authorize()`, `messages()`, `attributes()`,
-`prepareForValidation()` and `validated()`, typed from its rules. `@hex-js/routing` makes and validates one
-named in a route's action. A `Request` can be made from another, sharing its input, route parameters, session
+`FormRequest` is Laravel's form request: `class LoginRequest extends FormRequest.rules({ … })`, with
+`authorize()`, `messages()`, `attributes()`, `prepareForValidation()` and `validated()`, typed from its rules.
+`@hex-js/routing` makes and validates the one a controller's `requests` names for a method. A `Request` can be made from another, sharing its input, route parameters, session
 and scope; `merge()` adds to its input.

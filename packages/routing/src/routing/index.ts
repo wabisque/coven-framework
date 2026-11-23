@@ -1,5 +1,5 @@
 import type { Container } from "@hex-js/container";
-import type { FormRequest, FormRequestClass, Request, Response } from "@hex-js/http";
+import type { FormRequestClass, Request, Response } from "@hex-js/http";
 import type RouteDefinition from "#routing/RouteDefinition";
 
 export { default as Route } from "#routing/Route";
@@ -26,23 +26,38 @@ type Flatten<TObject> = { [TKey in keyof TObject]: TObject[TKey] };
 // A route's handler as a function: given the request and the path's params.
 export type RouteHandler<TParams> = (request: Request, params: TParams) => unknown;
 
-// A route's handler as a controller's method: the class, and the name of a method that takes the request and
-// the path's params, checked by TypeScript (`[InvoiceController, "show"]`). The controller is made for each
-// request: from the request's scope if the class is bound, otherwise with `new`. A form request named after
-// the method (H24) — `[SessionController, "store", LoginRequest]` — is made from the request, authorized and
-// validated before the method runs, and given to it in the request's place: the method must take it.
-export type ControllerAction<TController, TParams, TRequest extends FormRequest = FormRequest> =
-  | readonly [new (...args: never[]) => TController, ControllerMethod<TController, Request, TParams>]
-  | readonly [new (...args: never[]) => TController, ControllerMethod<TController, TRequest, TParams>, FormRequestClass<TRequest>];
+// A controller's class: made for each request, from the request's scope if the class is bound, otherwise with
+// `new`.
+export type ControllerClass = new (...args: never[]) => unknown;
 
-type ControllerMethod<TController, TRequest, TParams> = {
-  [TKey in keyof TController]: TController[TKey] extends (request: TRequest, params: TParams) => unknown ? TKey : never;
-}[keyof TController] & string;
+// A route's handler as a controller's method: the class, and the name of a method that takes the request and
+// the path's params, checked by TypeScript (`[InvoiceController, "show"]`). A method the class's `requests`
+// names a form request for (H24) — `static readonly requests = { store: LoginRequest }` — takes that form
+// request instead, made from the request, authorized and validated before it runs; a method that takes one
+// it doesn't name isn't one a route can have.
+export type ControllerAction<TController extends ControllerClass, TParams> = readonly [
+  TController,
+  ControllerMethod<TController, TParams>,
+];
+
+type ControllerMethod<TController extends ControllerClass, TParams> = {
+  [TKey in keyof InstanceType<TController>]: InstanceType<TController>[TKey] extends (
+    request: ControllerRequest<TController, TKey>,
+    params: TParams,
+  ) => unknown
+    ? TKey
+    : never;
+}[keyof InstanceType<TController>] & string;
+
+// What a controller's method is given: the form request its class's `requests` names for it, or the request.
+export type ControllerRequest<TController, TMethod> = TController extends { readonly requests: infer IRequests }
+  ? TMethod extends keyof IRequests
+    ? IRequests[TMethod] extends FormRequestClass<infer IRequest> ? IRequest : Request
+    : Request
+  : Request;
 
 // What a route runs: a function or a controller's method.
-export type RouteAction<TParams, TController, TRequest extends FormRequest = FormRequest> =
-  | RouteHandler<TParams>
-  | ControllerAction<TController, TParams, TRequest>;
+export type RouteAction<TParams, TController extends ControllerClass> = RouteHandler<TParams> | ControllerAction<TController, TParams>;
 
 // A route's action as the router runs it, whichever kind it was.
 export type RouteInvoker = (request: Request, params: Readonly<Record<string, string>>, scope: Container) => unknown;

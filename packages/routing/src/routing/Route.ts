@@ -1,5 +1,4 @@
-import type { FormRequest } from "@hex-js/http";
-import type { HttpMethod, MiddlewareEntry, RouteAction, RouteGroupOptions, RouteParams } from "#routing";
+import type { ControllerClass, HttpMethod, MiddlewareEntry, RouteAction, RouteGroupOptions, RouteParams } from "#routing";
 import Router from "#routing/Router";
 import { routeApplication } from "#internal/routing";
 
@@ -7,35 +6,35 @@ import { routeApplication } from "#internal/routing";
 // .name("invoices.show")`. It adds to the router of the app that last registered RoutingServiceProvider, so a
 // routes file needs no router handed to it, and a test's fresh app takes over when it's made.
 export default class Route {
-  static get<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static get<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().get(path, action);
   }
 
-  static post<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static post<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().post(path, action);
   }
 
-  static put<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static put<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().put(path, action);
   }
 
-  static patch<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static patch<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().patch(path, action);
   }
 
-  static delete<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static delete<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().delete(path, action);
   }
 
-  static options<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static options<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().options(path, action);
   }
 
-  static any<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static any<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().any(path, action);
   }
 
-  static match<TPath extends string, TController, TRequest extends FormRequest>(methods: readonly HttpMethod[], path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
+  static match<TPath extends string, TController extends ControllerClass>(methods: readonly HttpMethod[], path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
     return router().match(methods, path, action);
   }
 

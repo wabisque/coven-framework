@@ -19,11 +19,14 @@ export { default as Response } from "#http/Response";
 // container scope, it gives back a Response or a value that becomes one (see toResponse()).
 export type RequestHandler = (request: Request, scope: Container) => unknown;
 
-// A form request's rules, as its rules() gives them (H24): what its validated() is typed from.
-export type RulesOf<TRequest> = TRequest extends { rules(): infer IRules extends Rules } ? IRules : Rules;
+// A form request's class (H24), as a controller's `requests` names it: made from the request the route matched.
+export type FormRequestClass<TRequest> = new (request: Request) => TRequest;
 
-// A form request's class, as a route's action names it: made from the request the route matched.
-export type FormRequestClass<TRequest extends FormRequest> = new (request: Request) => TRequest;
+// What FormRequest.rules() gives a class to extend: a form request whose rules() is given, declared here so
+// TypeScript doesn't count it abstract, as `Command.signature()`'s `SignedCommand`.
+export interface RulesRequest<TRules extends Rules> extends FormRequest<TRules> {
+  rules(): TRules;
+}
 
 export interface HttpKernelOptions {
   // The most bytes a body may have; 1 MB unless said.

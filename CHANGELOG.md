@@ -79,11 +79,11 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 - `@hex-js/http`'s `JsonResource`: Laravel's API resources, typed, unwrapped; `collection()`, `status()`; a
   handler gives one back.
 - `@hex-js/collections`: `Collection`, moved from `@hex-js/database`, which still exports it.
-- `@hex-js/http`'s `FormRequest`: `rules()`, `authorize()`, `messages()`, `attributes()`,
-  `prepareForValidation()`, `passedValidation()`, `failedAuthorization()`, and `validated()` typed from the
-  rules; `request.merge()`; `Request` made from another request. `@hex-js/validation`'s `rules()`, which keeps
-  the rules' text. `@hex-js/routing`: a form request named after the method in a controller's action, made,
-  authorized and validated before it runs, and given to it.
+- `@hex-js/http`'s `FormRequest`: `FormRequest.rules({ … })` to extend, `validated()` typed by the rules
+  everywhere; `authorize()`, `messages()`, `attributes()`, `prepareForValidation()`, `passedValidation()`,
+  `failedAuthorization()`; `request.merge()`; `Request` made from another request. `@hex-js/routing`: a
+  controller's `static requests` names the form request each method takes, made, authorized and validated
+  before it runs, and given to it, the method checked against it.
 - `@hex-js/http`'s resources: `whenLoaded()`, typed by a model's relations through `@hex-js/hex`;
   `whenCounted()`, `when()`, `whenNotNull()`, `mergeWhen()`, `additional()`, `MissingValue`;
   `ResourceCollection` and `AnonymousResourceCollection`, over `Collection`.

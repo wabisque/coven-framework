@@ -1,7 +1,7 @@
 import type { Application } from "@hex-js/foundation";
-import type { FormRequest, Request } from "@hex-js/http";
-import { HttpError } from "@hex-js/http";
-import type { RouteAction, RouteInvoker, RouteParams } from "#routing";
+import type { FormRequestClass, Request } from "@hex-js/http";
+import { FormRequest, HttpError } from "@hex-js/http";
+import type { ControllerClass, RouteAction, RouteInvoker, RouteParams } from "#routing";
 
 // A path segment that's a param, Laravel's way, as Mana's router reads it: `{id}`, or `{id?}` when it may be
 // left out.
@@ -173,7 +173,7 @@ function fits<TPath extends string>(params: unknown, path: TPath): params is Rou
 // A route's action, as the router runs it: a function is called with the request and the params; a
 // controller is made — from the request's scope if its class is bound there, otherwise with `new` — and its
 // method called the same way.
-export function invokerOf<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>): RouteInvoker {
+export function invokerOf<TPath extends string, TController extends ControllerClass>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>): RouteInvoker {
   if(typeof action == "function") {
     return (request, params) => {
       if(!fits(params, path))
@@ -183,7 +183,8 @@ export function invokerOf<TPath extends string, TController, TRequest extends Fo
     };
   }
 
-  const [Controller, method, FormRequestClass] = action;
+  const [Controller, method] = action;
+  const FormRequestClass = formRequestOf(Controller, method);
 
   return async (request, params, scope) => {
     const controller = scope.has(Controller) ? scope.make(Controller) : new Controller();
@@ -195,7 +196,7 @@ export function invokerOf<TPath extends string, TController, TRequest extends Fo
     let given: Request = request;
 
     // The form request, made from the request, authorized and validated before the method runs, in its place.
-    if(FormRequestClass !== undefined) {
+    if(FormRequestClass !== null) {
       const formRequest = new FormRequestClass(request);
 
       await formRequest.validateResolved();
@@ -204,4 +205,24 @@ export function invokerOf<TPath extends string, TController, TRequest extends Fo
 
     return Reflect.apply(handler, controller, [given, params]);
   };
+}
+
+// The form request a controller's `requests` names for a method (H24), or null.
+function formRequestOf(Controller: ControllerClass, method: string): FormRequestClass<FormRequest> | null {
+  const requests: unknown = Reflect.get(Controller, "requests");
+  const named: unknown = typeof requests == "object" && requests !== null ? Reflect.get(requests, method) : undefined;
+
+  if(named === undefined)
+    return null;
+
+  if(!isFormRequestClass(named))
+    throw new Error(`${Controller.name}.requests.${method} must be a form request's class, as LoginRequest.`);
+
+  return named;
+}
+
+// Whether a value is a form request's class. Honest: a class whose prototype is a FormRequest's extends it, and
+// FormRequest's subclasses are made from the request, as its constructor is.
+function isFormRequestClass(value: unknown): value is FormRequestClass<FormRequest> {
+  return typeof value == "function" && value.prototype instanceof FormRequest;
 }

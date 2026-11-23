@@ -4,7 +4,6 @@ import type { Request, Response } from "@hex-js/http";
 import { FormRequest } from "@hex-js/http";
 import type { Middleware, Next, RouteParams } from "@hex-js/routing";
 import { Route, Router } from "@hex-js/routing";
-import { rules } from "@hex-js/validation";
 
 export const both: RouteParams<"/invoices/{invoice}/lines/{line?}"> = { invoice: "12" };
 export const none: RouteParams<"/invoices"> = {};
@@ -50,30 +49,31 @@ Route.get("/invoices", [InvoiceController, "show"]);
 
 // ---------- Form requests (H24) ----------
 
-class LoginRequest extends FormRequest {
-  rules() {
-    return rules({ email: "required|string|email", password: "required|string", remember: "boolean" });
+class LoginRequest extends FormRequest.rules({ email: "required|string|email", password: "required|string", remember: "boolean" }) {
+  // Typed inside the class too: the rules are the class it extends.
+  throttleKey() {
+    const { email } = this.validated();
+
+    return `${email.toLowerCase()}|${this.ip() ?? ""}`;
   }
 }
 
-class StoreLineRequest extends FormRequest {
-  rules() {
-    return rules({ amount: "required|numeric" });
-  }
-
+class StoreLineRequest extends FormRequest.rules({ amount: "required|numeric" }) {
   override async authorize() {
     return (await this.user()) !== null;
   }
 }
 
 class SessionController {
+  static readonly requests = { store: LoginRequest, update: StoreLineRequest, destroy: LoginRequest };
+
   store(request: LoginRequest) {
     const email: string = request.validated().email;
     const remember: boolean | undefined = request.validated("remember");
     // @ts-expect-error A field the rules don't have.
     request.validated("name");
 
-    return { email, remember };
+    return { email, remember, key: request.throttleKey() };
   }
 
   update(request: StoreLineRequest, params: { invoice: string }) {
@@ -82,23 +82,40 @@ class SessionController {
     return { amount, invoice: params.invoice };
   }
 
+  // A method that takes the plain request can be given a form request, which is one.
   destroy(request: Request) {
+    return request.path;
+  }
+
+  show(request: Request) {
     return request.path;
   }
 }
 
-Route.post("/login", [SessionController, "store", LoginRequest]);
-Route.put("/invoices/{invoice}/lines", [SessionController, "update", StoreLineRequest]);
-// A method that takes the plain request is given the form request, which is one.
-Route.post("/logout", [SessionController, "destroy", LoginRequest]);
-// @ts-expect-error A method that takes a form request, named without it.
+class UnnamedController {
+  store(request: LoginRequest) {
+    return request.validated("email");
+  }
+}
+
+class WrongController {
+  static readonly requests = { store: StoreLineRequest };
+
+  store(request: LoginRequest) {
+    return request.validated("email");
+  }
+}
+
 Route.post("/login", [SessionController, "store"]);
+Route.put("/invoices/{invoice}/lines", [SessionController, "update"]);
+Route.post("/logout", [SessionController, "destroy"]);
+Route.get("/session", [SessionController, "show"]);
+// @ts-expect-error A method that takes a form request its controller doesn't name.
+Route.post("/login", [UnnamedController, "store"]);
 // @ts-expect-error A method that takes another form request than the one named.
-Route.post("/login", [SessionController, "store", StoreLineRequest]);
+Route.post("/login", [WrongController, "store"]);
 // @ts-expect-error A method that needs a param the path doesn't give.
-Route.post("/lines", [SessionController, "update", StoreLineRequest]);
-// @ts-expect-error A class that isn't a form request.
-Route.post("/login", [SessionController, "destroy", SessionController]);
+Route.post("/lines", [SessionController, "update"]);
 
 // ---------- Middleware ----------
 

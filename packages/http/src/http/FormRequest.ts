@@ -1,22 +1,35 @@
 import type { Rules, Validated } from "@hex-js/validation";
-import type { RulesOf } from "#http";
+import type { RulesRequest } from "#http";
 import HttpError from "#http/HttpError";
 import Request from "#http/Request";
 
 // A form request (H24), as Laravel's: the request a controller's method is given, which says who may make it
-// and what it must send. A route names it after the method — `[SessionController, "store", LoginRequest]` —
-// and the router makes it from the request matched, checks authorize() (403 when it's false) and validates the
-// input against rules() (422) before the method runs; the method then reads `request.validated()`, typed from
-// the rules, which rules() writes with `rules({ … })` so their text is kept.
-export default abstract class FormRequest extends Request {
-  private validatedData: Readonly<Record<string, unknown>> | null = null;
+// and what it must send. Its rules are the class it extends — `class LoginRequest extends
+// FormRequest.rules({ … })` — so validated() is typed from them everywhere, inside the class too; a
+// controller names it for a method (`static readonly requests = { store: LoginRequest }`), and the router
+// makes it from the request matched, checks authorize() (403 when it's false) and validates its input
+// against the rules (422) before the method runs.
+export default abstract class FormRequest<TRules extends Rules = Rules> extends Request {
+  private validatedData: Validated<TRules> | null = null;
 
   // Made from the request the route matched: its input, route parameters, session and user are this one's.
   constructor(request: Request) {
     super(request);
   }
 
-  abstract rules(): Rules;
+  // A form request class to extend, its rules these, kept as they're written, and validated() typed by them.
+  // Rules that depend on the request go in as rule objects, in an array, which don't change the type.
+  static rules<const TRules extends Rules>(rules: TRules): abstract new (request: Request) => RulesRequest<TRules> {
+    abstract class Ruled extends FormRequest<TRules> {
+      rules(): TRules {
+        return rules;
+      }
+    }
+
+    return Ruled;
+  }
+
+  abstract rules(): TRules;
 
   // Whether the request may be made at all — `(await this.user())?.id == this.route("user")` — checked before
   // its input is; true unless said.
@@ -34,16 +47,16 @@ export default abstract class FormRequest extends Request {
     return {};
   }
 
-  // The validated input, typed from rules(); or a field of it.
-  validated(): Validated<RulesOf<this>>;
-  validated<TKey extends keyof Validated<RulesOf<this>> & string>(key: TKey): Validated<RulesOf<this>>[TKey];
+  // The validated input, typed from the rules; or a field of it.
+  validated(): Validated<TRules>;
+  validated<TKey extends keyof Validated<TRules> & string>(key: TKey): Validated<TRules>[TKey];
   validated(key?: string): unknown {
     const data = this.validatedData;
 
     if(data === null)
-      throw new Error(`${this.constructor.name} hasn't been validated yet: name it in a route's action, after the method, and the router validates it.`);
+      throw new Error(`${this.constructor.name} hasn't been validated yet: name it in its controller's \`requests\`, for the method it's given to, and the router validates it.`);
 
-    return key === undefined ? data : data[key];
+    return key === undefined ? data : Reflect.get(data, key);
   }
 
   // Makes ready, authorizes and validates the request, in Laravel's order, as the router does before the

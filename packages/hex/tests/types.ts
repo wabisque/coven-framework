@@ -3,7 +3,7 @@
 // resources a Collection, and one of an app's own; a form request's validated() typed from its rules, a model's
 // resource given it. Checked by `tsc -p packages/hex/tests`, never run.
 import type { AnonymousResourceCollection, Collection, MissingValue, RouteParams } from "@hex-js/hex";
-import { FormRequest, JsonResource, Model, ResourceCollection, Route, rules } from "@hex-js/hex";
+import { FormRequest, JsonResource, Model, ResourceCollection, Route } from "@hex-js/hex";
 
 declare module "@hex-js/hex" {
   interface HexTables {
@@ -79,11 +79,7 @@ export function peopleCollection(people: Collection<Person>) {
   same<typeof collection.collection, Collection<PersonResource>>(true);
 }
 
-class StorePersonRequest extends FormRequest {
-  rules() {
-    return rules({ name: "required|string|max:255", team: "nullable|integer", role: "required|in:lead,member" });
-  }
-
+class StorePersonRequest extends FormRequest.rules({ name: "required|string|max:255", team: "nullable|integer", role: "required|in:lead,member" }) {
   override async authorize() {
     return (await this.user()) !== null && this.route("team") !== undefined;
   }
@@ -95,9 +91,18 @@ class StorePersonRequest extends FormRequest {
   protected override prepareForValidation() {
     this.merge({ role: this.string("role").toLowerCase() });
   }
+
+  isLead() {
+    const role = this.validated("role");
+    same<typeof role, "lead" | "member">(true);
+
+    return role == "lead";
+  }
 }
 
 class PersonController {
+  static readonly requests = { store: StorePersonRequest };
+
   async store(request: StorePersonRequest, { team }: RouteParams<"/teams/{team}/people">) {
     const { name, role } = request.validated();
     same<typeof name, string>(true);
@@ -109,4 +114,4 @@ class PersonController {
   }
 }
 
-Route.post("/teams/{team}/people", [PersonController, "store", StorePersonRequest]);
+Route.post("/teams/{team}/people", [PersonController, "store"]);

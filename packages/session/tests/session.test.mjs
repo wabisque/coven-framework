@@ -17,7 +17,6 @@ const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
 const { ArraySessionHandler, SessionManager, SessionServiceProvider, StartSession, ValidateCsrfToken } = await import("@hex-js/session");
 const { sessionConfigOf } = await import("@hex-js/session/internal/session");
 const { createTestClient } = await import("@hex-js/testing");
-const { rules } = await import("@hex-js/validation");
 
 const silence = console.error;
 console.error = () => {};
@@ -32,13 +31,11 @@ const counted = request => {
   return { count: session.get("count"), id: session.id, token: session.token() };
 };
 
-class NoteRequest extends FormRequest {
-  rules() {
-    return rules({ note: "required|string" });
-  }
-}
+class NoteRequest extends FormRequest.rules({ note: "required|string" }) {}
 
 class NoteController {
+  static requests = { store: NoteRequest };
+
   store(request) {
     request.session().put("note", request.validated("note"));
     return null;
@@ -47,7 +44,7 @@ class NoteController {
 
 Route.middleware(StartSession, ValidateCsrfToken).group(router => {
   router.get("/count", counted);
-  router.post("/note", [NoteController, "store", NoteRequest]);
+  router.post("/note", [NoteController, "store"]);
   router.get("/note", request => ({ note: request.session().get("note") }));
   router.post("/count", counted);
   router.post("/webhooks/paid", () => ({ paid: true }));

@@ -249,20 +249,18 @@ Route.post("/invoices", async request => {
 ### Form requests
 
 A form request is Laravel's: a class saying who may make a request and what it must send, checked before the
-controller's method runs. The route names it after the method; the method takes it in the request's place.
+controller's method runs. Its rules are the class it extends, so `validated()` is typed from them, in the class
+and out; the controller names the form request each method takes, and the method takes it in the request's
+place.
 
 ```ts
-import { FormRequest, rules } from "@hex-js/hex";
+import { FormRequest } from "@hex-js/hex";
 
-export default class StoreInvoiceRequest extends FormRequest {
-  rules() {
-    return rules({
-      contact: "required|integer",
-      status: "required|in:draft,sent",
-      "lines.*.amount": "required|decimal:0,2|min:0",
-    });
-  }
-
+export default class StoreInvoiceRequest extends FormRequest.rules({
+  contact: "required|integer",
+  status: "required|in:draft,sent",
+  "lines.*.amount": "required|decimal:0,2|min:0",
+}) {
   override async authorize() {
     return (await this.user())?.current_organisation_id == Number(this.route("organisation"));
   }
@@ -274,30 +272,34 @@ export default class StoreInvoiceRequest extends FormRequest {
   protected override prepareForValidation() {
     this.merge({ status: this.string("status").toLowerCase() });
   }
+
+  isDraft() {
+    return this.validated("status") == "draft";   // typed here too: "draft" | "sent"
+  }
 }
 
 class InvoiceController {
+  static readonly requests = { store: StoreInvoiceRequest };
+
   async store(request: StoreInvoiceRequest, { organisation }: RouteParams<"/organisations/{organisation}/invoices">) {
-    const { contact, status, lines } = request.validated();   // typed from its rules
-    request.validated("status");                              // "draft" | "sent"
+    const { contact, status } = request.validated();   // status: "draft" | "sent"
     …
   }
 }
 
-Route.post("/organisations/{organisation}/invoices", [InvoiceController, "store", StoreInvoiceRequest]);
+Route.post("/organisations/{organisation}/invoices", [InvoiceController, "store"]);
 ```
 
 - **In order:** `prepareForValidation()`, then `authorize()` — false is a 403, "This action is unauthorized.",
   or what `failedAuthorization()` throws — then the rules, a 422 as `request.validate()`'s, with `messages()`
   and `attributes()`; then `passedValidation()`, then the method.
-- **`rules({ … })`** keeps each rule's text, which `validated()` is typed from; a plain object would widen them
-  to `string`.
-- **The method's checked:** it must take the form request named, and a method that takes one can't be named
-  without it. A method that takes a plain `Request` can be given any form request.
+- **The method's checked:** it must take the form request its controller names for it, and a method taking one
+  its controller doesn't name can't be a route's. A method that takes a plain `Request` can be given any.
+  Laravel reads the method's parameter; TypeScript's types are gone when Node runs, so the controller says it.
+- **Rules that depend on the request** go in as rule objects, in an array beside the strings
+  (`email: ["required", "email", new Unique(…)]`), which don't change the type.
 - A form request is the request: `input()`, `route()`, `session()`, `await user()` and the rest are the
   request's. `merge()` changes only its input.
-- Inside the class, `validated()` isn't typed — `this` there is whichever class extends it — so read input as
-  Laravel's Breeze does, `this.string("email")`, there.
 
 ## Routes
 
