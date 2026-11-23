@@ -8,11 +8,13 @@ import {
   dataSet,
   nullObject,
   parseCookies,
+  originOf,
   readBody,
   requestScope,
   requestSession,
   routeParameters,
   safeValue,
+  setOrigin,
   USER_RESOLVER,
 } from "#internal/http";
 
@@ -33,7 +35,20 @@ export default class Request {
   private values: Readonly<Record<string, unknown>>;
   private loading: Promise<void> | null = null;
 
-  constructor(incoming: IncomingMessage) {
+  // Made from node:http's IncomingMessage, or from another request (H24): a form request is a copy of the one
+  // the route matched, with its input, and its route parameters, session and scope, which stay that request's.
+  constructor(incoming: IncomingMessage | Request) {
+    if(incoming instanceof Request) {
+      this.incoming = incoming.incoming;
+      this.method = incoming.method;
+      this.url = incoming.url;
+      this.path = incoming.path;
+      this.queryValues = incoming.queryValues;
+      this.values = incoming.values;
+      setOrigin(this, incoming);
+      return;
+    }
+
     this.incoming = incoming;
     this.method = incoming.method ?? "GET";
     // The URL against a fixed origin: `incoming.url` is only the path and query, and Host is the client's say.
@@ -131,6 +146,14 @@ export default class Request {
     return fallback;
   }
 
+  // Adds to the input, or changes it, as Laravel's merge(): a form request's prepareForValidation() tidying
+  // what's sent before it's validated (H24). Only this request's input changes, not the body as it came.
+  merge(values: Readonly<Record<string, unknown>>): this {
+    this.values = Object.freeze(Object.assign(nullObject(), this.values, safeValue(values)));
+
+    return this;
+  }
+
   // Whether the input has the dot path, null included, as Laravel's has().
   has(key: string): boolean {
     return this.input(key) !== undefined;
@@ -207,6 +230,15 @@ export default class Request {
   }
 
   private async loadBody(maxBodyBytes: number) {
+    const origin = originOf(this);
+
+    // A copy's body is its origin's, read once, there.
+    if(origin !== this) {
+      await origin.load(maxBodyBytes);
+      this.values = Object.freeze(Object.assign(nullObject(), origin.values, this.values));
+      return;
+    }
+
     const bytes = await readBody(this.incoming, maxBodyBytes);
     const header = this.header("content-type");
     const type = typeof header == "string" ? header.split(";", 1)[0]?.trim().toLowerCase() : undefined;

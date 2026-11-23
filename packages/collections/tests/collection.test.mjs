@@ -1,8 +1,8 @@
-// Collections (H10): an Array with Laravel's methods, reading items by a key or a function, none changing it
+// Collections (H10, @hex-js/collections since H24): an Array with Laravel's methods, reading items by a key or a function, none changing it
 // but each().
 import { check } from "@hex-js/suite/check";
 
-const { Collection } = await import("@hex-js/database");
+const { Collection } = await import("@hex-js/collections");
 
 const invoices = Collection.make([
   { id: 1, status: "sent", total: 100, contact: "Ama", at: new Date("2026-03-01") },

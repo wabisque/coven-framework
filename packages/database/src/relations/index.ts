@@ -1,4 +1,4 @@
-import type Collection from "#collections/Collection";
+import type { Collection } from "@hex-js/collections";
 import type { AnyModel, CreateOfModel, FillOfModel, ModelConstructor, ModelTable } from "#models";
 import type ModelQuery from "#models/ModelQuery";
 import type { Selectable, TableOf } from "#query";
@@ -92,6 +92,9 @@ type WithTail<TRelated, TTail extends string> = [TTail] extends [never] ? TRelat
 
 // with()'s object: paths and what to constrain each one's query with.
 export type RelationConstraints<TModel> = { [TPath in RelationPath<TModel>]?: (query: ModelQuery<AsModel<RelatedAt<TModel, TPath>>>) => unknown };
+
+// A model's relations, by name, each as it is once loaded (H24): what an API resource's whenLoaded() gives.
+export type LoadedRelations<TModel> = { [TName in RelationName<TModel>]: LoadedValue<RelationsOf<TModel>[TName], never> };
 
 // What withCount() adds: `{relation}_count`.
 export type Counted<TModel, TName extends string> = TModel & { readonly [TKey in TName as `${TKey}_count`]: number };

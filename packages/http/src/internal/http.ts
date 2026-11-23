@@ -17,8 +17,21 @@ const MAX_DEPTH = 256;
 // on the request, so setting them isn't part of Request's API.
 const ROUTE_PARAMETERS = new WeakMap<Request, Readonly<Record<string, string>>>();
 
+// The request a copy was made from (H24's form requests): what the router, StartSession and the kernel kept for
+// it — route parameters, session, scope, what's to run at the end — is the copy's too, so it's read and set on
+// the request it came from.
+const ORIGINS = new WeakMap<Request, Request>();
+
+export function setOrigin(copy: Request, request: Request) {
+  ORIGINS.set(copy, originOf(request));
+}
+
+export function originOf(request: Request): Request {
+  return ORIGINS.get(request) ?? request;
+}
+
 export function routeParameters(request: Request): Readonly<Record<string, string>> {
-  return ROUTE_PARAMETERS.get(request) ?? {};
+  return ROUTE_PARAMETERS.get(originOf(request)) ?? {};
 }
 
 export function setRouteParameters(request: Request, parameters: Readonly<Record<string, string>>) {
@@ -28,7 +41,7 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
     if(key != "__proto__")
       values[key] = value;
 
-  ROUTE_PARAMETERS.set(request, Object.freeze(values));
+  ROUTE_PARAMETERS.set(originOf(request), Object.freeze(values));
 }
 
 // What finds a request's signed-in user, for request.user(): bound by @hex-js/auth's AuthServiceProvider (H20).
@@ -41,7 +54,7 @@ const CURRENT = new AsyncLocalStorage<{ request: Request; scope: Container }>();
 const SCOPES = new WeakMap<Request, Container>();
 
 export function runWithRequest<TResult>(request: Request, scope: Container, callback: () => TResult): TResult {
-  SCOPES.set(request, scope);
+  SCOPES.set(originOf(request), scope);
 
   return CURRENT.run({ request, scope }, callback);
 }
@@ -53,7 +66,7 @@ export function currentRequest(): { request: Request; scope: Container } | undef
 
 // A request's container scope, once the kernel has given it one.
 export function requestScope(request: Request): Container | undefined {
-  return SCOPES.get(request);
+  return SCOPES.get(originOf(request));
 }
 
 // A request's session, which @hex-js/session's StartSession middleware sets and request.session() reads,
@@ -61,11 +74,11 @@ export function requestScope(request: Request): Container | undefined {
 const SESSIONS = new WeakMap<Request, RequestSession>();
 
 export function requestSession(request: Request): RequestSession | undefined {
-  return SESSIONS.get(request);
+  return SESSIONS.get(originOf(request));
 }
 
 export function setRequestSession(request: Request, session: RequestSession) {
-  SESSIONS.set(request, session);
+  SESSIONS.set(originOf(request), session);
 }
 
 // A cookie's name: an HTTP token, as Set-Cookie takes it.
@@ -124,14 +137,14 @@ export function errorHandlerOf(container: Container): ErrorHandler {
 const TERMINATORS = new WeakMap<Request, (() => unknown)[]>();
 
 export function onTerminate(request: Request, terminator: () => unknown) {
-  const terminators = TERMINATORS.get(request) ?? [];
+  const terminators = TERMINATORS.get(originOf(request)) ?? [];
 
   terminators.push(terminator);
-  TERMINATORS.set(request, terminators);
+  TERMINATORS.set(originOf(request), terminators);
 }
 
 export function terminatorsOf(request: Request): readonly (() => unknown)[] {
-  return TERMINATORS.get(request) ?? [];
+  return TERMINATORS.get(originOf(request)) ?? [];
 }
 
 // An object with no prototype: a key from a request ("constructor", "toString") is only ever its own.

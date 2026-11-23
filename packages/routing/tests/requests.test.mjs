@@ -1,0 +1,115 @@
+// Form requests (H24): named after a controller's method in a route's action, made from the request the route
+// matched, authorized and validated before the method runs and given to it in the request's place — its
+// validated() what the rules let through, its route params and input the request's; a 403 when authorize() says
+// no, before its input's looked at; a 422 with its messages and attributes when the input fails; the input tidied
+// by prepareForValidation(), passedValidation() run after; validated() read too soon, said.
+import { check } from "@hex-js/suite/check";
+
+const { Application } = await import("@hex-js/foundation");
+const { FormRequest, HttpError, Request } = await import("@hex-js/http");
+const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
+const { rules } = await import("@hex-js/validation");
+const { createTestClient } = await import("@hex-js/testing");
+
+const silence = console.error;
+console.error = () => {};
+
+const passed = [];
+
+class LoginRequest extends FormRequest {
+  rules() {
+    return rules({ email: "required|string|email", password: "required|string|min:8" });
+  }
+
+  messages() {
+    return { "password.min": "Your password is longer than that." };
+  }
+
+  attributes() {
+    return { email: "email address" };
+  }
+
+  prepareForValidation() {
+    this.merge({ email: this.string("email").trim().toLowerCase() });
+  }
+
+  passedValidation() {
+    passed.push(this.validated("email"));
+  }
+}
+
+class UpdateLineRequest extends FormRequest {
+  rules() {
+    return rules({ amount: "required|numeric" });
+  }
+
+  authorize() {
+    return this.route("invoice") != "7";
+  }
+}
+
+class LockedRequest extends UpdateLineRequest {
+  authorize() {
+    return false;
+  }
+
+  failedAuthorization() {
+    throw new HttpError(423, "This invoice is locked.");
+  }
+}
+
+class SessionController {
+  store(request) {
+    return { email: request.validated("email"), validated: request.validated(), input: request.input("email"), form: request instanceof LoginRequest, path: request.path };
+  }
+
+  update(request, { invoice }) {
+    return { invoice, route: request.route("invoice"), amount: request.validated("amount") };
+  }
+
+  plain(request) {
+    return { form: request instanceof FormRequest };
+  }
+}
+
+const app = new Application({ providers: [RoutingServiceProvider] });
+
+Route.post("/login", [SessionController, "store", LoginRequest]);
+Route.put("/invoices/{invoice}/lines", [SessionController, "update", UpdateLineRequest]);
+Route.put("/locked/{invoice}", [SessionController, "update", LockedRequest]);
+Route.post("/plain", [SessionController, "plain"]);
+
+const client = await createTestClient(app);
+
+try {
+  const signedIn = await client.postJson("/login?remember=1", { email: "  Ama@Mensah.TEST ", password: "password", admin: true });
+  check("the form request given to the method in the request's place, its input the request's", signedIn.status == 200 && signedIn.json("form") === true && signedIn.json("path") == "/login", signedIn.body);
+  check("…validated(): only what the rules name, as prepareForValidation() tidied it", JSON.stringify(signedIn.json("validated")) == '{"email":"ama@mensah.test","password":"password"}' && signedIn.json("input") == "ama@mensah.test", signedIn.body);
+  check("…passedValidation() run once it passed", passed.join() == "ama@mensah.test");
+
+  const failed = await client.postJson("/login", { email: "ama", password: "short" });
+  check("input that fails: 422, with the request's messages and attributes, the method not run", failed.status == 422 && failed.json("errors.email.0") == "The email address field must be a valid email address." && failed.json("errors.password.0") == "Your password is longer than that." && passed.length == 1, failed.body);
+
+  const line = await client.putJson("/invoices/12/lines", { amount: "40.5" });
+  check("the route's params: the method's, and the form request's route()", line.status == 200 && line.json("invoice") == "12" && line.json("route") == "12" && line.json("amount") == 40.5, line.body);
+
+  const refused = await client.putJson("/invoices/7/lines", { amount: "not a number" });
+  check("authorize() false: 403, This action is unauthorized., before the input's looked at", refused.status == 403 && refused.json("message") == "This action is unauthorized." && refused.json("errors") === undefined, refused.body);
+
+  const locked = await client.putJson("/locked/1", { amount: 1 });
+  check("…failedAuthorization() of the request's own", locked.status == 423 && locked.json("message") == "This invoice is locked.", locked.body);
+
+  check("a method named without one: given the request as it came", (await client.postJson("/plain")).json("form") === false);
+} finally {
+  await client.close();
+}
+
+let early = null;
+try {
+  new LoginRequest(new Request({ method: "POST", url: "/login", headers: {}, socket: {} })).validated();
+} catch(error) {
+  early = error.message;
+}
+check("validated() before validation: said", early == "LoginRequest hasn't been validated yet: name it in a route's action, after the method, and the router validates it.", early);
+
+console.error = silence;

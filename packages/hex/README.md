@@ -149,19 +149,52 @@ A resource says what a model is as the API answers with it, as Laravel's API res
 
 ```ts
 export default class UserResource extends JsonResource<User> {
-  override async toArray() {
-    const user = await this.resource.load("organisations");
+  override toArray() {
+    const user = this.resource;
 
-    return { id: user.id, name: user.name, organisations: user.organisations.map(({ id, name }) => ({ id, name })) };
+    return {
+      id: user.id,
+      name: user.name,
+      email: this.when(user.verified, user.email),            // left out unless it's confirmed
+      organisations: MembershipResource.collection(this.whenLoaded("organisations")),
+      invoices_count: this.whenCounted("invoices"),
+      ...this.mergeWhen(user.is_admin, { permissions: user.permissions }),
+    };
   }
 }
 
-return new UserResource(user);                // 200
+return new UserResource(await user.load("organisations"));   // 200
 return new UserResource(user).status(201);
-return UserResource.collection(users);        // an array of them
+return UserResource.collection(users);                        // an array of them
+return UserResource.collection(users).additional({ meta: { total: 40 } }); // { data: [...], meta: {...} }
 ```
 
-Resources within what `toArray()` gives are worked out too, so a collection of another resource can sit in one.
+- **Relations:** `whenLoaded("organisations")` is the relation once it's loaded, and leaves the key out
+  otherwise, so a resource never queries; its name is checked against the model's relations and its value typed
+  as the loaded relation, a pivot's columns too. `whenLoaded("organisations", organisations => …)` gives what
+  the function makes of it. The controller loads what its resource shows (`user.load()`, `User.with()`).
+- **Left out:** `when(condition, value, fallback?)`, `whenNotNull(value)`, `whenCounted(relation)` (after
+  `withCount()`) and `mergeWhen(condition, { … })` (spread into the object); what they leave out is a
+  `MissingValue`, dropped from the objects and arrays a resource gives.
+- **Collections:** `UserResource.collection(users)` is an `AnonymousResourceCollection<UserResource>`, its
+  `collection` a `Collection` of the resources. A collection of an app's own says which resource it collects:
+
+```ts
+export default class InvoiceCollection extends ResourceCollection<InvoiceResource> {
+  protected readonly collects = InvoiceResource;
+
+  override toArray() {
+    return this.collection;   // a Collection<InvoiceResource>: filter(), sortBy(), sum() and the rest
+  }
+}
+
+return new InvoiceCollection(invoices).additional({ total: invoices.sum("total") });
+```
+
+- A collection answers as a bare array, as a single resource answers as itself; `additional({ … })`, on either,
+  wraps it in `data` with those keys beside it, as Laravel does.
+- Resources within what `toArray()` gives are worked out too, so a collection of another resource can sit in
+  one. `toArray()` may be async.
 
 ## Validation
 
@@ -212,6 +245,59 @@ Route.post("/invoices", async request => {
   A regex with `|` in it needs the array form too.
 - Validation is async, as a rule may look something up: `await request.validate(…)`. Outside a request,
   `await validate(data, rules)`, or `new Validator(data, rules)` with `passes()`, `errors()` and `validate()`.
+
+### Form requests
+
+A form request is Laravel's: a class saying who may make a request and what it must send, checked before the
+controller's method runs. The route names it after the method; the method takes it in the request's place.
+
+```ts
+import { FormRequest, rules } from "@hex-js/hex";
+
+export default class StoreInvoiceRequest extends FormRequest {
+  rules() {
+    return rules({
+      contact: "required|integer",
+      status: "required|in:draft,sent",
+      "lines.*.amount": "required|decimal:0,2|min:0",
+    });
+  }
+
+  override async authorize() {
+    return (await this.user())?.current_organisation_id == Number(this.route("organisation"));
+  }
+
+  override messages() {
+    return { "lines.*.amount.min": "An amount can't be less than nothing." };
+  }
+
+  protected override prepareForValidation() {
+    this.merge({ status: this.string("status").toLowerCase() });
+  }
+}
+
+class InvoiceController {
+  async store(request: StoreInvoiceRequest, { organisation }: RouteParams<"/organisations/{organisation}/invoices">) {
+    const { contact, status, lines } = request.validated();   // typed from its rules
+    request.validated("status");                              // "draft" | "sent"
+    …
+  }
+}
+
+Route.post("/organisations/{organisation}/invoices", [InvoiceController, "store", StoreInvoiceRequest]);
+```
+
+- **In order:** `prepareForValidation()`, then `authorize()` — false is a 403, "This action is unauthorized.",
+  or what `failedAuthorization()` throws — then the rules, a 422 as `request.validate()`'s, with `messages()`
+  and `attributes()`; then `passedValidation()`, then the method.
+- **`rules({ … })`** keeps each rule's text, which `validated()` is typed from; a plain object would widen them
+  to `string`.
+- **The method's checked:** it must take the form request named, and a method that takes one can't be named
+  without it. A method that takes a plain `Request` can be given any form request.
+- A form request is the request: `input()`, `route()`, `session()`, `await user()` and the rest are the
+  request's. `merge()` changes only its input.
+- Inside the class, `validated()` isn't typed — `this` there is whichever class extends it — so read input as
+  Laravel's Breeze does, `this.string("email")`, there.
 
 ## Routes
 

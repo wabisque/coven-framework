@@ -1,5 +1,5 @@
+import { Collection } from "@hex-js/collections";
 import type Connection from "#database/Connection";
-import Collection from "#collections/Collection";
 import type { AnyModel, KeyOfModel, ModelConstructor, ScopeOfModel, TableOfModel } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
 import type { CompiledQuery, Operator, TableOf, Updatable } from "#query";

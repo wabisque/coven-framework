@@ -1,5 +1,5 @@
 import type { Container } from "@hex-js/container";
-import type { Request } from "@hex-js/http";
+import type { FormRequest, Request } from "@hex-js/http";
 import { HttpError, Response } from "@hex-js/http";
 import { onTerminate, setRouteParameters } from "@hex-js/http/internal/http";
 import type {
@@ -46,37 +46,37 @@ export default class Router {
   private readonly middlewareGroups = new Map<string, readonly MiddlewareEntry[]>();
   private globals: readonly MiddlewareEntry[] = [];
 
-  get<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  get<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(["GET", "HEAD"], path, action);
   }
 
-  post<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  post<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(["POST"], path, action);
   }
 
-  put<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  put<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(["PUT"], path, action);
   }
 
-  patch<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  patch<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(["PATCH"], path, action);
   }
 
-  delete<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  delete<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(["DELETE"], path, action);
   }
 
-  options<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  options<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(["OPTIONS"], path, action);
   }
 
   // Every method.
-  any<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  any<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(ALL_METHODS, path, action);
   }
 
   // The methods listed (GET bringing HEAD with it).
-  match<TPath extends string, TController>(methods: readonly HttpMethod[], path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  match<TPath extends string, TController, TRequest extends FormRequest>(methods: readonly HttpMethod[], path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     return this.add(methods.includes("GET") && !methods.includes("HEAD") ? [...methods, "HEAD"] : methods, path, action);
   }
 
@@ -208,7 +208,7 @@ export default class Router {
     throw new HttpError(405, "Method Not Allowed", { headers: { allow } });
   }
 
-  private add<TPath extends string, TController>(methods: readonly HttpMethod[], path: TPath, action: RouteAction<RouteParams<TPath>, TController>) {
+  private add<TPath extends string, TController, TRequest extends FormRequest>(methods: readonly HttpMethod[], path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>) {
     const group = this.groupStack.at(-1) ?? TOP;
     const route = new RouteDefinition({
       methods,

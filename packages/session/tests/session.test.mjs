@@ -1,7 +1,7 @@
 // Sessions (H16) and CSRF (H17): a session started from its cookie and saved after the route, its cookie's
 // attributes, regenerated and invalidated, an id the app didn't give never taken up, an expired one gone; the
 // CSRF token checked on what changes things, in each of the ways it's sent, and sent as XSRF-TOKEN; the
-// configuration checked. On MySQL, when there's MySQL at DB_HOST: the database driver, and make:session-table.
+// configuration checked; a form request's session the request's (H24). On MySQL, when there's MySQL at DB_HOST: the database driver, and make:session-table.
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,10 +12,12 @@ import { check } from "@hex-js/suite/check";
 const { Application } = await import("@hex-js/foundation");
 const { ConsoleKernel } = await import("@hex-js/console");
 const { DatabaseManager, DatabaseServiceProvider, Schema } = await import("@hex-js/database");
+const { FormRequest } = await import("@hex-js/http");
 const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
 const { ArraySessionHandler, SessionManager, SessionServiceProvider, StartSession, ValidateCsrfToken } = await import("@hex-js/session");
 const { sessionConfigOf } = await import("@hex-js/session/internal/session");
 const { createTestClient } = await import("@hex-js/testing");
+const { rules } = await import("@hex-js/validation");
 
 const silence = console.error;
 console.error = () => {};
@@ -30,8 +32,23 @@ const counted = request => {
   return { count: session.get("count"), id: session.id, token: session.token() };
 };
 
+class NoteRequest extends FormRequest {
+  rules() {
+    return rules({ note: "required|string" });
+  }
+}
+
+class NoteController {
+  store(request) {
+    request.session().put("note", request.validated("note"));
+    return null;
+  }
+}
+
 Route.middleware(StartSession, ValidateCsrfToken).group(router => {
   router.get("/count", counted);
+  router.post("/note", [NoteController, "store", NoteRequest]);
+  router.get("/note", request => ({ note: request.session().get("note") }));
   router.post("/count", counted);
   router.post("/webhooks/paid", () => ({ paid: true }));
   router.post("/sign-in", request => {
@@ -92,6 +109,9 @@ try {
 
   const pulled = await client.getJson("/pull");
   check("pull(): the value, then gone; has() and exists()", pulled.json("pulled") == 1 && pulled.json("has") === false && pulled.json("exists") === false, pulled.body);
+
+  const noted = await client.postJson("/note", { note: "Paid in full" });
+  check("a form request's session(): the request's, kept with it", noted.status == 204 && (await client.getJson("/note")).json("note") == "Paid in full", noted.body);
 
   const madeUp = await client.withCookie("hex_session", "A".repeat(40)).getJson("/count");
   const malformed = await client.withCookie("hex_session", "../../etc").getJson("/count");

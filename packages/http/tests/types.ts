@@ -2,7 +2,8 @@
 // handler's callbacks are usable.
 import { Container } from "@hex-js/container";
 import { Application } from "@hex-js/foundation";
-import type { HttpServer, RequestHandler } from "@hex-js/http";
+import type { Collection } from "@hex-js/collections";
+import type { AnonymousResourceCollection, HttpServer, RequestHandler } from "@hex-js/http";
 import { abort, ErrorHandler, HttpError, JsonResource, Request, Response, serve } from "@hex-js/http";
 import { ValidationError } from "@hex-js/validation";
 
@@ -70,7 +71,8 @@ class InvoiceResource extends JsonResource<Invoice> {
 }
 
 export const one = new InvoiceResource({ number: "INV-1", total: 1500 }).status(201);
-export const many: JsonResource<JsonResource<Invoice>[]> = InvoiceResource.collection([{ number: "INV-1", total: 1 }]);
+export const many: AnonymousResourceCollection<InvoiceResource> = InvoiceResource.collection([{ number: "INV-1", total: 1 }]);
+export const numbers: Collection<string> = many.collection.map((invoice) => invoice.resource.number);
 // @ts-expect-error A resource of invoices is given invoices.
 new InvoiceResource({ number: 1 });
 // @ts-expect-error …and a collection of them, too.

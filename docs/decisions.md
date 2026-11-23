@@ -1,6 +1,6 @@
 # Hex & Ledger's API — Decision log
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-11-23_
 
 Each settled problem: what was decided, what was weighed, and why. Its status is in the [roadmap](roadmap.md).
 
@@ -9,6 +9,7 @@ Each settled problem: what was decided, what was weighed, and why. Its status is
 - [Ledger's front end on the API](#ledgers-front-end-on-the-api)
 - The database: [H9–H15 — The database](#h9h15--the-database)
 - Sessions and authentication: [H16–H23 — Sessions and authentication](#h16h23--sessions-and-authentication)
+- Requests and resources: [H24 — Form requests, and resources' relations and collections](#h24--form-requests-and-resources-relations-and-collections)
 - The core: [H1 — The container](#h1--the-container), [H2 — Requests and responses](#h2--requests-and-responses), [H3 — Routes](#h3--routes), [H4 — Middleware](#h4--middleware), [H5 — Errors](#h5--errors), [H6 — Environment and configuration](#h6--environment-and-configuration), [H7 — Validation](#h7--validation), [H8 — Testing](#h8--testing)
 
 ---
@@ -204,6 +205,13 @@ Mana was published (its N1–N9, 2026-11-15), and Wesley's order put a real back
 - **A fake fetch in Ledger's suites:** `tests/support/api.mjs`'s `useFakeApi()` replaces `fetch` with the routes a suite gives, answered as `hex-project` answers them after a moment, a route not given a 404, what was asked kept in `calls`; `invalid(field, message)` makes a 422. Suites stay fast and need no server; the real API is checked by `hex-project`'s own tests. *Weighed:* starting `hex-project` from Ledger's suites, end to end but tied to the other repository.
 - **The page:** an email the API turns down (422, about `email`) shows under the field; any other failure, the toast it showed before. The page's own check (an email given) stays.
 - Verified with Ledger's 1,099 checks (3 new: the 422 under the field, a 500 as a toast, the request asked), `mana-tsc`, its build, and through `vite preview`'s proxy to a running `hex-project`: 204 for an email, the 422 for "ama", the page itself served.
+
+
+### Module A off the stub
+*Decided 2026-11-23, with Wesley, and built,* as step 6 of H16–H23 (see there): signing in, registering, the user, signing out, resetting a password and confirming an email now go to `hex-project`.
+- **The stub mirrors the API's user:** the books, settings and members stay on the stub, whose world of people and organisations was made by its own sign-in; now `adopt(user)` makes it the API's user's — their organisations by the API's ids, names, currencies and roles; Mensah & Sons Trading (hex-project's seeder's) with the sample books, team and invitations, any other new. Switching and creating organisations (S12) stay on the stub, so a reload returns to the API's current one. *Weighed:* moving S12 to the API too; the two worlds kept apart, disagreeing.
+- **Invitations stay demos on the stub:** joining by invitation (S9) — `/register?invite=…`, and accepting at `/invite` — works on the stub's world alone, lost on a reload, until Members leaves the stub. *Weighed:* pausing them; moving invitations to the API now.
+- **The API asked before the app mounts:** `main.ts` awaits `session.load()` (`GET /api/user`) before installing the router, so its guard knows at once; a 401 is no one; an API that can't be reached starts Ledger signed out, with a toast. *Weighed:* the router's guard awaiting it on the first page.
 
 ## The database
 
@@ -415,4 +423,36 @@ Mana was published (its N1–N9, 2026-11-15), and Wesley's order put a real back
 - **`users.terms_accepted_at`** (a migration of its own), cast as a datetime; the factory and the seeder set it. `User.verified` reads `!= null`: a model just created hasn't the columns the database filled in, `email_verified_at` among them, until it's read again (as Laravel's).
 - *Not yet:* joining by invitation as one registers (with Members), Profile's changes (S3's pending email, S13), switching and creating organisations (S12) — each when Ledger's Settings leave the stub.
 - 4 new checks in Hex for resources, and `tests/types.ts`; hex-project's tests in `tests/Feature/Auth/`: signing in and out, registering, confirming and sending again, resetting — 20 new, 41 in all. Checked end to end with `curl` against a running hex-project: the CSRF cookie, signing in, the user, signing out, registering, the confirmation mail written out. Hex: 621 checks with MySQL on Node 22, 24 and 26.
-- *Next:* step 6, Ledger's module A off the stub.
+- *Next:* step 6, Ledger's module A off the stub. *Done 2026-11-23:* see below.
+
+**Built 2026-11-23, as step 6 of 6 — sessions and authentication are done** (mana-project; decided as [Module A off the stub](#module-a-off-the-stub) says):
+- **`src/api/auth.ts`:** `signIn()`, `register()`, `signOut()`, `me()` (null on a 401), `requestReset()`, `resetPassword()`, `verifyEmail()`, `resendVerification()`; the API's `UserResource` read into Ledger's `User` — `pending_email` as `pendingEmail`, `current_organisation_id` as `organizationId`, `organisations` as `organizations` — checked as it's read, an answer that isn't one an ApiError; the API's `organisation` error is the form's `organization`, `password_confirmation` its `confirm`. `ApiError` carries the status.
+- **The session store:** `load()`, and `signIn()`, `register()`, `verify()` through the API, each user the API gives adopted by the stub (`api.adopt()`); `register()` with an invitation on the stub alone; `signOut()` signs out here at once, announces it, then ends the API's session; `_user` stays in sessionStorage, so a page shows who's signed in before `load()` answers, and is replaced by it.
+- **`main.ts`:** the stores and events, then `load()`, then the router — the toasts store needs the router, so a failure to reach the API is said once it's installed — then mount; no top-level `await`, for Vite's build.
+- **The pages:** sign-in shows the API's words in its toast (wrong credentials, too many tries); registering sends the password's confirmation and the terms; reset-password needs the link's token and email, and sends both; confirm-email reads the link's id, hash, expiry and signature and posts them back.
+- **The stub:** `adopt()`; `Registration` has `passwordConfirmation` and `terms`; its signIn(), register(), me(), verifyEmail(), resetPassword() and resendVerification() stay, for the suites' fake API and for invitations.
+- **The suites' fake API** (`tests/support/api.mjs`) answers module A itself, as hex-project does, through the stub's calls in the API's shape (`apiUser()`), unless a suite gives a route; its answers count as the stub's pending, so `settle()` waits for them; the suites that sign in use it. `tests/session.test.mjs` checks the store and the stub's adoption.
+- Ledger: 1,123 checks, `mana-tsc` and its build. **End to end**, in Chromium: Ledger's build served with `/api` passed to a running hex-project on MySQL — signed out to /login; a wrong password's toast; signing in as Ama to the sample books; a reload still signed in, and signed out once the API's session is gone; registering, the banner, the mailed link confirming the email; signing out; a mailed reset link setting a new password, which then signs in. It found that the toasts store needs the router, which `main.ts` now installs first.
+- *Next:* to be surfaced with Wesley — Ledger's API module by module, the stub leaving as each arrives: Members and invitations, Profile and organisations (S3, S12, S13), the books.
+
+## Requests and resources
+
+### H24 — Form requests, and resources' relations and collections
+hex-project's controllers each validated their input inline (`await request.validate({ … })`), signing in kept Breeze's LoginRequest's rate limiting in the controller, `UserResource` loaded the user's organisations itself and wrote each out with `.map()`, and `JsonResource.collection()` gave a plain array. Wesley asked for form requests, for relations given to resources rather than mapped by hand, and for collections of resources that are Hex's `Collection`.
+
+*Settled 2026-11-23, with Wesley:*
+- **A form request is named in the route's action,** after the method: `Route.post("/login", [AuthenticatedSessionController, "store", LoginRequest])`. The router makes it from the request matched, checks `authorize()` (403) and validates its `rules()` (422) before the method runs, and gives it to the method in the request's place, so `store(request: LoginRequest)` reads `request.validated()`, typed. TypeScript checks that the method takes that form request, and that a method taking one isn't named without it. Laravel finds it from the method's parameter's type, which TypeScript leaves nothing of at runtime. *Weighed:* `await LoginRequest.from(request)` in the method; a decorator on it (`@validates(LoginRequest)`), which needs the decorators' metadata.
+- **Rules written `rules({ … })`:** `rules() { return rules({ email: "required|string|email" }); }` — the helper keeps each rule's text, which a method's plain object would widen to `string`, so `validated()` is typed from it as `request.validate()`'s data is (H7). *Weighed:* a `static rules = { … }` field; `rules()` returning the object as it is, typed loosely.
+- **Collections of resources are `ResourceCollection`s over `Collection`:** `UserResource.collection(users)` an `AnonymousResourceCollection<UserResource>`, and `class UserCollection extends ResourceCollection<UserResource>` for one of an app's own, its `this.collection` a `Collection` of the resources (`sum()`, `pluck()` and the rest), with `additional()`. `Collection` moves from `@hex-js/database` to `@hex-js/collections`, which the database and HTTP both use, and the database still exports. *Weighed:* `collection()` giving a `Collection` of resources, with no class of its own.
+- **Unwrapped, like single ones:** a collection answers as a bare array, as `UserResource` answers as the user (H23); `additional({ … })` wraps it in `data`, the other keys beside it, as Laravel does once there's more than the data. *Weighed:* `{ data: [ … ] }` always, as Laravel's collections.
+- **Relations through `whenLoaded()`,** as Laravel's resources: `organisations: MembershipResource.collection(this.whenLoaded("organisations"))`, left out when the relation isn't loaded, its name and type read from the model's relations; with `when()`, `whenNotNull()`, `mergeWhen()` and `whenCounted()`. The controller loads what its resource shows.
+
+**Built 2026-11-23 — form requests, resources' relations, collections of resources:**
+- **`@hex-js/collections`:** `Collection`, with its suite, moved from `@hex-js/database`, which exports it still, as `@hex-js/hex` does.
+- **`FormRequest`** (`@hex-js/http`): an abstract `Request` made from the request matched, sharing its input, route parameters, session, scope and terminators — `Request`'s constructor takes a request as well as an `IncomingMessage`, and what's kept for a request in `WeakMap`s is kept for the one a copy was made from (`originOf()`). `rules()`, `authorize()` (true unless said), `messages()`, `attributes()`, `prepareForValidation()` (with `request.merge()`, new on `Request`), `passedValidation()`, `failedAuthorization()` (403, "This action is unauthorized."); `validateResolved()` runs them in Laravel's order; `validated()` and `validated(key)`, typed by `RulesOf<this>`. `rules()` (`@hex-js/validation`) gives its rules back, their text kept.
+- **Routing:** `ControllerAction`'s third element, a `FormRequestClass`; the method checked against it — and, without it, against `Request`, so a method that takes a form request can't be named without one. `invokerOf()` makes, authorizes and validates it, then calls the method with it.
+- **Resources** (`@hex-js/http`): `JsonResource`'s `whenLoaded(relation)` and `whenLoaded(relation, value)`, `whenCounted()`, `when()`, `whenNotNull()`, `mergeWhen()`, `additional()`; `MissingValue`, which what a resource gives drops from objects and arrays. `ResourceCollection` (`collects`, `collection`) and `AnonymousResourceCollection`, which `collection()` now gives. `whenLoaded()`'s names and types come from `ResourceRelations`, which `@hex-js/hex` augments with the database's `LoadedRelations<TModel>` for a model — HTTP itself knows nothing of models.
+- **Inside a form request's class, `validated()` isn't typed:** `this` there is whichever class extends it, so its rules aren't known; read the input as Breeze does (`this.string("email")`), or through a variable typed as the class. A model's own methods meet the same with `load()`.
+- **hex-project:** `app/Http/Requests/Auth/` — `LoginRequest` (Breeze's, `authenticate()` with its rate limit), `RegisterRequest`, `PasswordResetLinkRequest`, `NewPasswordRequest` — named in `routes/api.ts`; the controllers read `request.validated()`. `MembershipResource`; `UserResource` gives `organisations` through `whenLoaded()`; `User.withOrganisations()` loads them by name, as the controllers answering with the user do.
+- *Not yet:* Laravel's `after()` hooks on a form request (the validator has no way to add a failure afterwards yet); `safe()`; form requests for plain functions as actions; pagination's collections.
+- 15 new checks in Hex — 9 for form requests, 5 for resources, 1 for a form request's session — and `tests/types.ts` in routing, http and the new one in `@hex-js/hex`. Hex: 636 checks with MySQL on Node 22, 24 and 26. hex-project: 41 tests, the same answers.

@@ -17,9 +17,6 @@
     "#database": "./build/database/index.js",
     "#database/index": null,
     "#database/*": "./build/database/*.js",
-    "#collections": "./build/collections/index.js",
-    "#collections/index": null,
-    "#collections/*": "./build/collections/*.js",
     "#factories": "./build/factories/index.js",
     "#factories/index": null,
     "#factories/*": "./build/factories/*.js",
@@ -81,6 +78,7 @@
     "@hex-js/suite": "0.0.0"
   },
   "dependencies": {
+    "@hex-js/collections": "0.1.0",
     "@hex-js/config": "0.1.0",
     "@hex-js/console": "0.1.0",
     "@hex-js/foundation": "0.1.0",

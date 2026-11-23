@@ -1,4 +1,5 @@
 import type { Application } from "@hex-js/foundation";
+import type { FormRequest, Request } from "@hex-js/http";
 import { HttpError } from "@hex-js/http";
 import type { RouteAction, RouteInvoker, RouteParams } from "#routing";
 
@@ -172,7 +173,7 @@ function fits<TPath extends string>(params: unknown, path: TPath): params is Rou
 // A route's action, as the router runs it: a function is called with the request and the params; a
 // controller is made — from the request's scope if its class is bound there, otherwise with `new` — and its
 // method called the same way.
-export function invokerOf<TPath extends string, TController>(path: TPath, action: RouteAction<RouteParams<TPath>, TController>): RouteInvoker {
+export function invokerOf<TPath extends string, TController, TRequest extends FormRequest>(path: TPath, action: RouteAction<RouteParams<TPath>, TController, TRequest>): RouteInvoker {
   if(typeof action == "function") {
     return (request, params) => {
       if(!fits(params, path))
@@ -182,15 +183,25 @@ export function invokerOf<TPath extends string, TController>(path: TPath, action
     };
   }
 
-  const [Controller, method] = action;
+  const [Controller, method, FormRequestClass] = action;
 
-  return (request, params, scope) => {
+  return async (request, params, scope) => {
     const controller = scope.has(Controller) ? scope.make(Controller) : new Controller();
     const handler: unknown = typeof controller == "object" && controller !== null ? Reflect.get(controller, method) : undefined;
 
     if(typeof handler != "function")
       throw new Error(`${Controller.name} has no method "${method}".`);
 
-    return Reflect.apply(handler, controller, [request, params]);
+    let given: Request = request;
+
+    // The form request, made from the request, authorized and validated before the method runs, in its place.
+    if(FormRequestClass !== undefined) {
+      const formRequest = new FormRequestClass(request);
+
+      await formRequest.validateResolved();
+      given = formRequest;
+    }
+
+    return Reflect.apply(handler, controller, [given, params]);
   };
 }

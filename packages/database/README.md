@@ -4,7 +4,8 @@ Hex's database, as Laravel's `illuminate/database`: connections to MySQL over `m
 bindings, transactions that every query inside joins, the query builder, typed by the tables the database
 declares (`tableTypes()`), the schema builder, migrations and seeders, and the commands that run them
 (`migrate` and the rest, through `@hex-js/console`), and Eloquent's models, typed through, with their
-relations, collections and factories, and a test's transaction, which `@hex-js/testing`'s `useDatabase()`
+relations, collections (`@hex-js/collections`' `Collection`, exported here too) and factories, and a test's
+transaction, which `@hex-js/testing`'s `useDatabase()`
 holds. Apps install [`@hex-js/hex`](../hex/README.md), which includes this package.
 
 ```ts

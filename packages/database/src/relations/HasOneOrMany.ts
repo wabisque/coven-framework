@@ -1,5 +1,5 @@
+import { Collection } from "@hex-js/collections";
 import type Connection from "#database/Connection";
-import Collection from "#collections/Collection";
 import type { AnyModel, ModelConstructor } from "#models";
 import ModelQuery from "#models/ModelQuery";
 import type { RelatedCreate } from "#relations";

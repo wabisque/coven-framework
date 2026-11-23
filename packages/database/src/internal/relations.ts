@@ -1,4 +1,4 @@
-import Collection from "#collections/Collection";
+import { Collection } from "@hex-js/collections";
 import type { AnyModel, ModelConstructor } from "#models";
 import ModelQuery from "#models/ModelQuery";
 import type { CompiledQuery } from "#query";

@@ -1,16 +1,29 @@
 import type { Container } from "@hex-js/container";
+import type { Rules } from "@hex-js/validation";
+import type FormRequest from "#http/FormRequest";
+import type JsonResource from "#http/JsonResource";
 import type Request from "#http/Request";
 
+export { default as AnonymousResourceCollection } from "#http/AnonymousResourceCollection";
 export { default as ErrorHandler } from "#http/ErrorHandler";
+export { default as FormRequest } from "#http/FormRequest";
 export { default as HttpError } from "#http/HttpError";
 export { default as HttpKernel } from "#http/HttpKernel";
 export { default as JsonResource } from "#http/JsonResource";
+export { default as MissingValue } from "#http/MissingValue";
 export { default as Request } from "#http/Request";
+export { default as ResourceCollection } from "#http/ResourceCollection";
 export { default as Response } from "#http/Response";
 
 // What answers a request — the router (H3), or a function given to serve(): given the request and its
 // container scope, it gives back a Response or a value that becomes one (see toResponse()).
 export type RequestHandler = (request: Request, scope: Container) => unknown;
+
+// A form request's rules, as its rules() gives them (H24): what its validated() is typed from.
+export type RulesOf<TRequest> = TRequest extends { rules(): infer IRules extends Rules } ? IRules : Rules;
+
+// A form request's class, as a route's action names it: made from the request the route matched.
+export type FormRequestClass<TRequest extends FormRequest> = new (request: Request) => TRequest;
 
 export interface HttpKernelOptions {
   // The most bytes a body may have; 1 MB unless said.
@@ -66,6 +79,26 @@ export type RequestSession = RequestServices extends { session: infer TSession }
 // A request's signed-in user, as @hex-js/auth declares it (the model an app's HexAuth names); without it, what
 // any user is, at the least: something with a key, as a model has.
 export type RequestUser = RequestServices extends { user: infer TUser } ? TUser : { getKey(): unknown };
+
+// What a resource is of: the item JsonResource<TItem> was made with.
+export type ResourceOf<TResource> = TResource extends JsonResource<infer IItem> ? IItem : never;
+
+// What a resource's model's relations are, by name, as each is once loaded: @hex-js/hex declares
+// `relations` for models (from @hex-js/database's types), so whenLoaded() takes a model's relations' names and
+// gives what each is. For anything else, any name, and `unknown`. `resource` is only the type it's for.
+export interface ResourceRelations<TResource> {
+  readonly resource?: TResource;
+}
+
+type RelationsOfResource<TResource> = ResourceRelations<TResource> extends { relations: infer IRelations }
+  ? IRelations
+  : Readonly<Record<string, unknown>>;
+
+export type LoadedRelationName<TResource> = keyof RelationsOfResource<TResource> & string;
+
+export type LoadedRelationValue<TResource, TName extends string> = TName extends keyof RelationsOfResource<TResource>
+  ? RelationsOfResource<TResource>[TName]
+  : unknown;
 
 // What finds a request's user: what @hex-js/auth binds to USER_RESOLVER.
 export type UserResolver = (request: Request) => Promise<RequestUser | null>;

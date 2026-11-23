@@ -1,23 +1,34 @@
+import type { LoadedRelationName, LoadedRelationValue, ResourceOf } from "#http";
+import type AnonymousResourceCollection from "#http/AnonymousResourceCollection";
+import MissingValue from "#http/MissingValue";
 import type Request from "#http/Request";
 import Response from "#http/Response";
+import { anonymousCollection, resolved } from "#internal/resources";
 
-// What a model, or anything, is as an API answers with it (H23), as Laravel's API resources: a subclass's
+// What a model, or anything, is as an API answers with it (H23, H24), as Laravel's API resources: a subclass's
 // toArray() says — the keys it chooses, worked out as it likes, awaited if it must be — and a handler gives the
-// resource back. Unlike Laravel's, it isn't wrapped in `data`. Resources within what toArray() gives (a
-// collection of another, say) are worked out too.
+// resource back. Unlike Laravel's, it isn't wrapped in `data`, unless additional() gives keys to go beside it.
+// Resources within what toArray() gives are worked out too, and keys a condition left out (when(),
+// whenLoaded(), …) are dropped.
 //
 //   export default class UserResource extends JsonResource<User> {
 //     toArray() {
-//       return { id: this.resource.id, name: this.resource.name, email: this.resource.email };
+//       return {
+//         id: this.resource.id,
+//         name: this.resource.name,
+//         organisations: OrganisationResource.collection(this.whenLoaded("organisations")),
+//         ...this.mergeWhen(this.resource.verified, { verified_at: this.resource.email_verified_at }),
+//       };
 //     }
 //   }
 //
-//   return new UserResource(user);                  // 200
+//   return new UserResource(await user.load("organisations"));      // 200
 //   return new UserResource(user).status(201);
-//   return UserResource.collection(users);          // an array of them
+//   return UserResource.collection(users);                           // a collection of them
 export default class JsonResource<TResource> {
   readonly resource: TResource;
   private statusCode = 200;
+  private extra: Readonly<Record<string, unknown>> | null = null;
 
   constructor(resource: TResource) {
     this.resource = resource;
@@ -35,41 +46,82 @@ export default class JsonResource<TResource> {
     return this;
   }
 
-  // A resource of each of the resources, in order: `UserResource.collection(users)`.
-  static collection<TResource>(
-    this: new (resource: TResource) => JsonResource<TResource>,
-    resources: Iterable<TResource>,
-  ): JsonResource<JsonResource<TResource>[]> {
-    return new JsonResource([...resources].map((resource) => new this(resource)));
+  // Keys to answer with beside it — its own JSON then under `data`, as Laravel's: `.additional({ meta })`.
+  additional(data: Readonly<Record<string, unknown>>): this {
+    this.extra = { ...this.extra, ...data };
+
+    return this;
   }
 
-  // What toArray() gives, the resources within it worked out too.
+  // A collection of resources of this class, one for each item, in order: `UserResource.collection(users)`. Given
+  // a value whenLoaded() left out, the collection is left out too. (The class's `prototype` is what types it: a
+  // class's constructor alone is read loosely.)
+  static collection<TResource extends JsonResource<unknown>>(
+    this: { prototype: TResource } & (new (resource: ResourceOf<TResource>) => TResource),
+    resources: Iterable<ResourceOf<TResource>> | MissingValue,
+  ): AnonymousResourceCollection<TResource> {
+    return anonymousCollection(this, resources);
+  }
+
+  // The value, when the condition holds (or what the function gives); else the fallback, or left out.
+  protected when<TValue, TFallback = MissingValue>(condition: unknown, value: TValue | (() => TValue), fallback?: TFallback): TValue | TFallback | MissingValue {
+    if(!condition)
+      return fallback === undefined ? new MissingValue() : fallback;
+
+    return isProducer(value) ? value() : value;
+  }
+
+  // The value, unless it's null or undefined: then left out.
+  protected whenNotNull<TValue>(value: TValue): NonNullable<TValue> | MissingValue {
+    return value ?? new MissingValue();
+  }
+
+  // The attributes, spread into toArray()'s, when the condition holds: `...this.mergeWhen(isAdmin, { … })`.
+  protected mergeWhen<TValues extends object>(condition: unknown, values: TValues | (() => TValues)): Partial<TValues> {
+    if(!condition)
+      return {};
+
+    return isProducer(values) ? values() : values;
+  }
+
+  // A relation of the model's, when it's loaded (with() or load()); else left out — so a resource never makes a
+  // query of its own. Given a function, what it gives with the relation.
+  protected whenLoaded<TName extends LoadedRelationName<TResource>>(relation: TName): LoadedRelationValue<TResource, TName> | MissingValue;
+  protected whenLoaded<TName extends LoadedRelationName<TResource>, TValue>(relation: TName, value: (loaded: LoadedRelationValue<TResource, TName>) => TValue): TValue | MissingValue;
+  protected whenLoaded(relation: string, value?: (loaded: unknown) => unknown): unknown {
+    const resource: unknown = this.resource;
+    const loadedTest: unknown = typeof resource == "object" && resource !== null ? Reflect.get(resource, "relationLoaded") : undefined;
+
+    if(typeof loadedTest != "function" || Reflect.apply(loadedTest, resource, [relation]) !== true)
+      return new MissingValue();
+
+    const loaded: unknown = Reflect.get(Object(resource), relation);
+
+    return value ? value(loaded) : loaded;
+  }
+
+  // A relation's count, when withCount() added it (`{relation}_count`); else left out.
+  protected whenCounted(relation: LoadedRelationName<TResource>): number | MissingValue {
+    const resource: unknown = this.resource;
+    const count: unknown = typeof resource == "object" && resource !== null ? Reflect.get(resource, `${relation}_count`) : undefined;
+
+    return typeof count == "number" ? count : new MissingValue();
+  }
+
+  // What toArray() gives, the resources within it worked out and what was left out dropped.
   async resolve(request: Request): Promise<unknown> {
     return resolved(await this.toArray(request), request);
   }
 
   async toResponse(request: Request): Promise<Response> {
-    return Response.json(await this.resolve(request), this.statusCode);
+    const data = await this.resolve(request);
+
+    return Response.json(this.extra ? { data, ...this.extra } : data, this.statusCode);
   }
 }
 
-// A value with the resources in its arrays and plain objects worked out; anything else (a model, a date) as it
-// is, for JSON to write.
-async function resolved(value: unknown, request: Request): Promise<unknown> {
-  if(value instanceof JsonResource)
-    return value.resolve(request);
-
-  if(Array.isArray(value)) {
-    const items: readonly unknown[] = value;
-
-    return Promise.all(items.map((item) => resolved(item, request)));
-  }
-
-  if(typeof value == "object" && value !== null && [Object.prototype, null].includes(Object.getPrototypeOf(value))) {
-    const entries = Object.entries(value).map(async ([key, item]): Promise<[string, unknown]> => [key, await resolved(item, request)]);
-
-    return Object.fromEntries(await Promise.all(entries));
-  }
-
-  return value;
+// A value given as a function, to be called only when it's used — as Laravel's value(), so a value that is a
+// function is given as one that gives it.
+function isProducer<TValue>(value: TValue | (() => TValue)): value is () => TValue {
+  return typeof value == "function";
 }

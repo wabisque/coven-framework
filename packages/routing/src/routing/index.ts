@@ -1,5 +1,5 @@
 import type { Container } from "@hex-js/container";
-import type { Request, Response } from "@hex-js/http";
+import type { FormRequest, FormRequestClass, Request, Response } from "@hex-js/http";
 import type RouteDefinition from "#routing/RouteDefinition";
 
 export { default as Route } from "#routing/Route";
@@ -28,18 +28,21 @@ export type RouteHandler<TParams> = (request: Request, params: TParams) => unkno
 
 // A route's handler as a controller's method: the class, and the name of a method that takes the request and
 // the path's params, checked by TypeScript (`[InvoiceController, "show"]`). The controller is made for each
-// request: from the request's scope if the class is bound, otherwise with `new`.
-export type ControllerAction<TController, TParams> = readonly [
-  new (...args: never[]) => TController,
-  ControllerMethod<TController, TParams>,
-];
+// request: from the request's scope if the class is bound, otherwise with `new`. A form request named after
+// the method (H24) — `[SessionController, "store", LoginRequest]` — is made from the request, authorized and
+// validated before the method runs, and given to it in the request's place: the method must take it.
+export type ControllerAction<TController, TParams, TRequest extends FormRequest = FormRequest> =
+  | readonly [new (...args: never[]) => TController, ControllerMethod<TController, Request, TParams>]
+  | readonly [new (...args: never[]) => TController, ControllerMethod<TController, TRequest, TParams>, FormRequestClass<TRequest>];
 
-type ControllerMethod<TController, TParams> = {
-  [TKey in keyof TController]: TController[TKey] extends (request: Request, params: TParams) => unknown ? TKey : never;
+type ControllerMethod<TController, TRequest, TParams> = {
+  [TKey in keyof TController]: TController[TKey] extends (request: TRequest, params: TParams) => unknown ? TKey : never;
 }[keyof TController] & string;
 
 // What a route runs: a function or a controller's method.
-export type RouteAction<TParams, TController> = RouteHandler<TParams> | ControllerAction<TController, TParams>;
+export type RouteAction<TParams, TController, TRequest extends FormRequest = FormRequest> =
+  | RouteHandler<TParams>
+  | ControllerAction<TController, TParams, TRequest>;
 
 // A route's action as the router runs it, whichever kind it was.
 export type RouteInvoker = (request: Request, params: Readonly<Record<string, string>>, scope: Container) => unknown;

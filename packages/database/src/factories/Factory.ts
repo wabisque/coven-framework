@@ -1,4 +1,4 @@
-import Collection from "#collections/Collection";
+import { Collection } from "@hex-js/collections";
 import type { FactoryDefinition, FactoryState, Many, ModelFactoryClass } from "#factories";
 import type { AnyModel, ModelConstructor } from "#models";
 import { counters, isFactoryClass, isMade, isMany } from "#internal/factories";
