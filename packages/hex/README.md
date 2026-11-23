@@ -142,6 +142,27 @@ see [Errors](#errors).
 `serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
 `app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behavior is used.
 
+### API resources
+
+A resource says what a model is as the API answers with it, as Laravel's API resources do — unwrapped, with no
+`data` around it:
+
+```ts
+export default class UserResource extends JsonResource<User> {
+  override async toArray() {
+    const user = await this.resource.load("organisations");
+
+    return { id: user.id, name: user.name, organisations: user.organisations.map(({ id, name }) => ({ id, name })) };
+  }
+}
+
+return new UserResource(user);                // 200
+return new UserResource(user).status(201);
+return UserResource.collection(users);        // an array of them
+```
+
+Resources within what `toArray()` gives are worked out too, so a collection of another resource can sit in one.
+
 ## Validation
 
 `request.validate()` takes Laravel's rules and gives back the validated data, typed by TypeScript from the

@@ -3,7 +3,7 @@
 import { Container } from "@hex-js/container";
 import { Application } from "@hex-js/foundation";
 import type { HttpServer, RequestHandler } from "@hex-js/http";
-import { abort, ErrorHandler, HttpError, Request, Response, serve } from "@hex-js/http";
+import { abort, ErrorHandler, HttpError, JsonResource, Request, Response, serve } from "@hex-js/http";
 import { ValidationError } from "@hex-js/validation";
 
 declare const request: Request;
@@ -56,3 +56,22 @@ new ErrorHandler().renderable(InvoiceLocked, (error: { code: number }) => error.
 
 // ---------- Validation (H7) ----------
 export const validated: Promise<{ email: string; age?: number | null }> = request.validate({ email: "required|email", age: "nullable|integer" });
+
+// ---------- API resources (H23) ----------
+interface Invoice {
+  number: string;
+  total: number;
+}
+
+class InvoiceResource extends JsonResource<Invoice> {
+  override toArray() {
+    return { number: this.resource.number, total: this.resource.total };
+  }
+}
+
+export const one = new InvoiceResource({ number: "INV-1", total: 1500 }).status(201);
+export const many: JsonResource<JsonResource<Invoice>[]> = InvoiceResource.collection([{ number: "INV-1", total: 1 }]);
+// @ts-expect-error A resource of invoices is given invoices.
+new InvoiceResource({ number: 1 });
+// @ts-expect-error …and a collection of them, too.
+InvoiceResource.collection([{ id: 1 }]);

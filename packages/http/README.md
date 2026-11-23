@@ -41,3 +41,5 @@ app's `ErrorHandler`'s to report and render, always as JSON: `throw new HttpErro
 and any other error with a 500 that says nothing of it (unless the handler's `debug` is on; the default handler's is the configuration's `app.debug`), reported. `serve()` awaits
 application boot, returns the bound port and an idempotent `close()`, and registers shutdown with
 `app.terminate()`.
+
+A handler may give back a `JsonResource`, Laravel's API resource: its `toArray()`, awaited, is the JSON.

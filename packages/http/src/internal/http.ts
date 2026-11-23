@@ -6,6 +6,7 @@ import { bindingKey } from "@hex-js/container";
 import type { CookieOptions, RequestSession, UserResolver } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
+import JsonResource from "#http/JsonResource";
 import type Request from "#http/Request";
 import Response from "#http/Response";
 
@@ -287,6 +288,12 @@ export function safeValue(value: unknown, depth = 0): unknown {
 
 // What a handler gave back, as a response (H2): a Response as it is; bytes as themselves; a string as HTML;
 // null or undefined as 204; anything else as JSON.
+// What a handler or middleware gave back, as a Response: a JsonResource worked out for the request (H23), the
+// rest as toResponse() makes them.
+export async function answerOf(value: unknown, request: Request): Promise<Response> {
+  return value instanceof JsonResource ? value.toResponse(request) : toResponse(value);
+}
+
 export function toResponse(value: unknown): Response {
   if(value instanceof Response)
     return value;

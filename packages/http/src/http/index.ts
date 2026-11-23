@@ -4,6 +4,7 @@ import type Request from "#http/Request";
 export { default as ErrorHandler } from "#http/ErrorHandler";
 export { default as HttpError } from "#http/HttpError";
 export { default as HttpKernel } from "#http/HttpKernel";
+export { default as JsonResource } from "#http/JsonResource";
 export { default as Request } from "#http/Request";
 export { default as Response } from "#http/Response";
 

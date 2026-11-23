@@ -76,6 +76,8 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 - `@hex-js/routing`: the `URL` facade and signed URLs (`signedRoute()`, `temporarySignedRoute()`), the `signed`
   middleware. `@hex-js/console`: `hex key:generate`, the app's key.
 - `@hex-js/auth`: password resets — `PasswordBroker`, the `Password` facade, tokens kept as their SHA-256.
+- `@hex-js/http`'s `JsonResource`: Laravel's API resources, typed, unwrapped; `collection()`, `status()`; a
+  handler gives one back.
 - `@hex-js/testing`'s client keeps cookies as a browser does, sending XSRF-TOKEN back as X-XSRF-TOKEN;
   `withCookie()`, `withCookies()`, `withoutCookies()`, `cookies()`; `TestResponse`'s `cookie()`,
   `assertCookie()`, `assertCookieExpired()`, `assertCookieMissing()`.

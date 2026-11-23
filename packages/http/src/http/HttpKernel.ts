@@ -4,7 +4,7 @@ import type { Application } from "@hex-js/foundation";
 import type { HttpKernelOptions, RequestHandler } from "#http";
 import Request from "#http/Request";
 import type Response from "#http/Response";
-import { errorHandlerOf, runWithRequest, terminatorsOf, toResponse } from "#internal/http";
+import { answerOf, errorHandlerOf, runWithRequest, terminatorsOf } from "#internal/http";
 
 // Answers each request (H2): a container scope of its own, its Request read and bound in it, the handler
 // run — as the current request (H20), which currentRequest() finds through whatever it awaits — and what it
@@ -37,7 +37,9 @@ export default class HttpKernel {
       request = current;
       await current.load(this.maxBodyBytes);
       scope.instance(Request, current);
-      response = toResponse(await runWithRequest(current, scope, () => this.handler(current, scope)));
+      response = await runWithRequest(current, scope, async () => {
+        return answerOf(await this.handler(current, scope), current);
+      });
     } catch(error) {
       response = errorHandler.handle(error, request);
     }

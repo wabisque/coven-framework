@@ -1,6 +1,6 @@
 import type { Container } from "@hex-js/container";
 import type { Request, Response } from "@hex-js/http";
-import { errorHandlerOf, toResponse } from "@hex-js/http/internal/http";
+import { answerOf, errorHandlerOf } from "@hex-js/http/internal/http";
 import type { Middleware, MiddlewareClass, MiddlewareEntry, MiddlewareFunction, Next } from "#routing";
 
 // A middleware as a stack runs it (H4): the class or function, and the parameters its name gave.
@@ -62,7 +62,7 @@ export function resolveMiddleware(entries: readonly MiddlewareEntry[], names: Mi
 }
 
 // Runs a request through middleware, outermost first, to `core` at the middle, giving back the response the
-// outermost gives. Each middleware's answer, and the core's, become a Response (toResponse()), so each sees
+// outermost gives. Each middleware's answer, and the core's, become a Response (answerOf()), so each sees
 // one from next(); an error one throws is the app's ErrorHandler's to report and render there (H5), as
 // Laravel's pipeline does, so the middleware around it see its response. A class is made from the request's
 // scope if it's bound, otherwise with `new`; one with terminate() is kept in `terminable`, once, to be run when
@@ -80,20 +80,20 @@ export function runMiddleware(stack: readonly ResolvedMiddleware[], request: Req
     const middleware = stack[index];
 
     if(!middleware)
-      return toResponse(await core(current));
+      return answerOf(await core(current), current);
 
     const next: Next = nextRequest => run(index + 1, nextRequest);
     const { target, params } = middleware;
 
     if(!isMiddlewareClass(target))
-      return toResponse(await target(current, next, ...params));
+      return answerOf(await target(current, next, ...params), current);
 
     const instance = scope.has(target) ? scope.make(target) : new target();
 
     if(instance.terminate && !terminable.includes(instance))
       terminable.push(instance);
 
-    return toResponse(await instance.handle(current, next, ...params));
+    return answerOf(await instance.handle(current, next, ...params), current);
   };
 
   return run(0, request);
