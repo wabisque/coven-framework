@@ -1,6 +1,6 @@
 import type { ServerResponse } from "node:http";
 import type { CookieOptions, HeaderValue, ResponseOptions } from "#http";
-import { serializeCookie } from "#internal/http";
+import { serialiseCookie } from "#internal/http";
 
 // A response (H2): a status, headers and a body — text, bytes or none. A text body is HTML unless its headers
 // say otherwise, bytes are `application/octet-stream`, and text and JSON types get `charset=utf-8`.
@@ -44,14 +44,14 @@ export default class Response {
   header(name: string): HeaderValue | undefined;
   header(name: string, value: HeaderValue): this;
   header(name: string, value?: HeaderValue): HeaderValue | undefined | this {
-    const normalized = name.toLowerCase();
+    const normalised = name.toLowerCase();
 
     if(value === undefined)
-      return this.values.get(normalized);
+      return this.values.get(normalised);
 
-    this.values.set(normalized, value);
+    this.values.set(normalised, value);
 
-    if(normalized == "content-type")
+    if(normalised == "content-type")
       this.addCharset();
 
     return this;
@@ -65,7 +65,7 @@ export default class Response {
     if(value === undefined)
       return this.cookieValues.get(name)?.value;
 
-    this.cookieValues.set(name, { value, header: serializeCookie(name, value, options) });
+    this.cookieValues.set(name, { value, header: serialiseCookie(name, value, options) });
 
     return this;
   }
@@ -73,7 +73,7 @@ export default class Response {
   // Tells the browser to remove a cookie: set empty, and kept for no time. Its path and domain are those it
   // was set with.
   withoutCookie(name: string, options: Pick<CookieOptions, "path" | "domain"> = {}): this {
-    this.cookieValues.set(name, { value: "", header: serializeCookie(name, "", { ...options, minutes: 0 }) });
+    this.cookieValues.set(name, { value: "", header: serialiseCookie(name, "", { ...options, minutes: 0 }) });
 
     return this;
   }
@@ -115,7 +115,7 @@ export default class Response {
     const body = JSON.stringify(value);
 
     if(body === undefined)
-      throw new TypeError("The value cannot be serialized as JSON.");
+      throw new TypeError("The value cannot be serialised as JSON.");
 
     return new Response(body, {
       status,

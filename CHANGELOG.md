@@ -80,9 +80,9 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   handler gives one back.
 - `@hex-js/collections`: `Collection`, moved from `@hex-js/database`, which still exports it.
 - `@hex-js/http`'s `FormRequest`: `FormRequest.rules({ … })` to extend, `validated()` typed by the rules
-  everywhere; `authorize()`, `messages()`, `attributes()`, `prepareForValidation()`, `passedValidation()`,
-  `failedAuthorization()`; `request.merge()`; `Request` made from another request. `@hex-js/routing`: a
-  controller's `static requests` names the form request each method takes, made, authorized and validated
+  everywhere; `authorise()`, `messages()`, `attributes()`, `prepareForValidation()`, `passedValidation()`,
+  `failedAuthorisation()`; `request.merge()`; `Request` made from another request. `@hex-js/routing`: a
+  controller's `static requests` names the form request each method takes, made, authorised and validated
   before it runs, and given to it, the method checked against it.
 - `@hex-js/http`'s resources: `whenLoaded()`, typed by a model's relations through `@hex-js/hex`;
   `whenCounted()`, `when()`, `whenNotNull()`, `mergeWhen()`, `additional()`, `MissingValue`;
@@ -90,6 +90,10 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 - `@hex-js/testing`'s client keeps cookies as a browser does, sending XSRF-TOKEN back as X-XSRF-TOKEN;
   `withCookie()`, `withCookies()`, `withoutCookies()`, `cookies()`; `TestResponse`'s `cookie()`,
   `assertCookie()`, `assertCookieExpired()`, `assertCookieMissing()`.
+- `@hex-js/auth`: authorisation, as Laravel's Gate and policies, typed — `Policy.for(Model)`, abilities its
+  methods, `this.allow()` and `this.deny("…")`; HexAuth's `policies`; `Gate.policies()`, `authorise()`,
+  `allows()`, `denies()`, `inspect()`, `forUser()`, each checked against the model's policy;
+  `AuthorisationGate`, `AuthorisationResponse`, `AuthorisationError` (403).
 
 ### Changed
 

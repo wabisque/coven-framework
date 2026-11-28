@@ -33,7 +33,7 @@ export type ControllerClass = new (...args: never[]) => unknown;
 // A route's handler as a controller's method: the class, and the name of a method that takes the request and
 // the path's params, checked by TypeScript (`[InvoiceController, "show"]`). A method the class's `requests`
 // names a form request for (H24) — `static readonly requests = { store: LoginRequest }` — takes that form
-// request instead, made from the request, authorized and validated before it runs; a method that takes one
+// request instead, made from the request, authorised and validated before it runs; a method that takes one
 // it doesn't name isn't one a route can have.
 export type ControllerAction<TController extends ControllerClass, TParams> = readonly [
   TController,

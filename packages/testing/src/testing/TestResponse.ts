@@ -66,7 +66,7 @@ export default class TestResponse {
     return this.assertStatus(400);
   }
 
-  assertUnauthorized() {
+  assertUnauthorised() {
     return this.assertStatus(401);
   }
 

@@ -70,11 +70,11 @@ export function sameToken(given: string, expected: string) {
 
 // Whether a path is one of `except`'s: the whole path, or one starting with what's before a trailing `*`.
 export function excepted(path: string, except: readonly string[]) {
-  const normalized = trimSlashes(path);
+  const normalised = trimSlashes(path);
 
   return except.some((pattern) => pattern.endsWith("*")
-    ? normalized.startsWith(trimSlashes(pattern.slice(0, -1)))
-    : normalized == trimSlashes(pattern));
+    ? normalised.startsWith(trimSlashes(pattern.slice(0, -1)))
+    : normalised == trimSlashes(pattern));
 }
 
 function trimSlashes(path: string) {

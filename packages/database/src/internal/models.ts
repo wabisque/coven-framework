@@ -381,7 +381,7 @@ export function isModelQuery(value: unknown): value is ModelQuery<AnyModel> {
 }
 
 // Whether a loaded relation's value has a toJSON() of its own: a model, or a collection's array.
-export function isSerializable(value: unknown): value is { toJSON(): unknown } {
+export function isSerialisable(value: unknown): value is { toJSON(): unknown } {
   return typeof value == "object" && value !== null && "toJSON" in value && typeof value.toJSON == "function";
 }
 

@@ -1,10 +1,18 @@
+import type { Container } from "@hex-js/container";
 import type { AnyModel, ColumnOfModel, Model, ModelConstructor } from "@hex-js/database";
+import type AuthorisationResponse from "#auth/AuthorisationResponse";
+import type Policy from "#auth/Policy";
 
 export { default as Auth } from "#auth/Auth";
 export { default as AuthManager } from "#auth/AuthManager";
 export { default as AuthServiceProvider } from "#auth/AuthServiceProvider";
 export { default as Authenticate } from "#auth/Authenticate";
 export { default as AuthenticationError } from "#auth/AuthenticationError";
+export { default as AuthorisationError } from "#auth/AuthorisationError";
+export { default as AuthorisationGate } from "#auth/AuthorisationGate";
+export { default as AuthorisationResponse } from "#auth/AuthorisationResponse";
+export { default as Gate } from "#auth/Gate";
+export { default as Policy } from "#auth/Policy";
 export { default as EnsureEmailIsVerified } from "#auth/EnsureEmailIsVerified";
 export { default as EnsureGuest } from "#auth/EnsureGuest";
 export { default as DatabaseTokenRepository } from "#auth/DatabaseTokenRepository";
@@ -20,13 +28,71 @@ declare module "@hex-js/http" {
   }
 }
 
+// What an AuthorisationGate is made with (H25).
+export interface AuthorisationGateOptions {
+  // Where a policy bound is made from, outside a request; in one, the request's scope.
+  container: Container;
+  // The policies by their models, shared by a gate and those forUser() makes of it.
+  policies?: Map<unknown, PolicyClass>;
+  // Who's asking: the request's user unless said.
+  user?: () => Promise<AuthUser | null>;
+}
+
 // The app's users, declared once (`declare module "@hex-js/hex" { interface HexAuth { user: User } }`), as
 // HexConfig is: what request.user() and Auth.user() give, and what Auth.attempt() takes the columns of. It's
-// the model config/auth.ts's provider names.
+// the model config/auth.ts's provider names. Its `policies`, the app's policies (H25) — `policies:
+// [MembershipPolicy, OrganisationPolicy]` — are what the Gate checks abilities against.
 export interface HexAuth {}
 
 // The model HexAuth names; any model while it names none.
 export type AuthUser = HexAuth extends { user: infer TUser } ? TUser : AnyModel;
+
+// The policies HexAuth names, any of them; never while it names none.
+export type AuthPolicy = HexAuth extends { policies: infer TPolicies extends readonly Policy[] } ? TPolicies[number] : never;
+
+// What a policy's ability answers (H25): yes, no, or either saying why (`this.deny("…")`); awaited if it must be.
+export type PolicyResult = boolean | AuthorisationResponse;
+
+// What Policy.for(Membership) gives to extend: a policy for that model, the model recorded on the class too.
+export type PolicyBase<TModel extends AnyModel> = { readonly model: ModelConstructor<TModel> } & (abstract new () => ModelPolicy<TModel>);
+
+// A policy with its model given, as Policy.for() gives it — an interface, so TypeScript doesn't count `model`
+// abstract in the classes that extend it.
+export interface ModelPolicy<TModel extends AnyModel> extends Policy<TModel> {
+  readonly model: ModelConstructor<TModel>;
+}
+
+// A policy class, as Gate.policies() takes it: one HexAuth names, made with nothing unless the container has it
+// bound; any policy while HexAuth names none.
+export type PolicyClass = { readonly model: ModelConstructor<AnyModel> }
+  & (new () => [AuthPolicy] extends [never] ? Policy : AuthPolicy);
+
+// The policy HexAuth names for a model: the one whose model it is (or extends). Models' types carry their
+// table's name, so two are told apart however alike their columns.
+export type PolicyOf<TModel extends AnyModel> = PolicyFor<AuthPolicy, TModel>;
+
+type PolicyFor<TPolicy, TModel> = TPolicy extends Policy<infer TPolicyModel> ? TModel extends TPolicyModel ? TPolicy : never : never;
+
+// A function as a policy's ability is: given the user, the model, and anything more.
+type AbilityFunction<TModel, TRest extends readonly unknown[]> = (user: AuthUser, model: TModel, ...rest: TRest) => PolicyResult | Promise<PolicyResult>;
+
+// The abilities Gate.authorise() and its kin may ask of a model: its policy's methods given the user and it —
+// `"update" | "remove"` for a membership; none for a model with no policy; any name while HexAuth names no
+// policies.
+export type AbilityOf<TModel extends AnyModel> = [AuthPolicy] extends [never]
+  ? string
+  : [PolicyOf<TModel>] extends [never]
+    ? never
+    : {
+      [TKey in Exclude<keyof PolicyOf<TModel>, keyof Policy> & string]: PolicyOf<TModel>[TKey] extends AbilityFunction<TModel, infer _TRest> ? TKey : never;
+    }[Exclude<keyof PolicyOf<TModel>, keyof Policy> & string];
+
+// What an ability takes after the user and the model: `[organisation: Organisation]` if its method takes one.
+export type AbilityArguments<TModel extends AnyModel, TAbility extends string> = [AuthPolicy] extends [never]
+  ? unknown[]
+  : TAbility extends keyof PolicyOf<TModel>
+    ? PolicyOf<TModel>[TAbility] extends AbilityFunction<TModel, infer TRest> ? TRest : never
+    : never;
 
 // What finds a user: their columns' values (`{ email }`), the password aside.
 export type UserLookup = {

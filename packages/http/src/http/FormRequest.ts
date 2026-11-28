@@ -7,7 +7,7 @@ import Request from "#http/Request";
 // and what it must send. Its rules are the class it extends — `class LoginRequest extends
 // FormRequest.rules({ … })` — so validated() is typed from them everywhere, inside the class too; a
 // controller names it for a method (`static readonly requests = { store: LoginRequest }`), and the router
-// makes it from the request matched, checks authorize() (403 when it's false) and validates its input
+// makes it from the request matched, checks authorise() (403 when it's false) and validates its input
 // against the rules (422) before the method runs.
 export default abstract class FormRequest<TRules extends Rules = Rules> extends Request {
   private validatedData: Validated<TRules> | null = null;
@@ -33,7 +33,7 @@ export default abstract class FormRequest<TRules extends Rules = Rules> extends 
 
   // Whether the request may be made at all — `(await this.user())?.id == this.route("user")` — checked before
   // its input is; true unless said.
-  authorize(): boolean | Promise<boolean> {
+  authorise(): boolean | Promise<boolean> {
     return true;
   }
 
@@ -59,15 +59,15 @@ export default abstract class FormRequest<TRules extends Rules = Rules> extends 
     return key === undefined ? data : Reflect.get(data, key);
   }
 
-  // Makes ready, authorizes and validates the request, in Laravel's order, as the router does before the
-  // controller's method runs: prepareForValidation(), authorize() — failedAuthorization() when false — then
+  // Makes ready, authorises and validates the request, in Laravel's order, as the router does before the
+  // controller's method runs: prepareForValidation(), authorise() — failedAuthorisation() when false — then
   // the rules, then passedValidation().
   async validateResolved(): Promise<void> {
     await this.load();
     await this.prepareForValidation();
 
-    if(!await this.authorize())
-      this.failedAuthorization();
+    if(!await this.authorise())
+      this.failedAuthorisation();
 
     this.validatedData = await this.validate(this.rules(), { messages: this.messages(), attributes: this.attributes() });
     await this.passedValidation();
@@ -83,8 +83,8 @@ export default abstract class FormRequest<TRules extends Rules = Rules> extends 
     return undefined;
   }
 
-  // What's thrown when authorize() says no: a 403, "This action is unauthorized.", as Laravel's.
-  protected failedAuthorization(): never {
-    throw new HttpError(403, "This action is unauthorized.");
+  // What's thrown when authorise() says no: a 403, "This action is unauthorised.", as Laravel's.
+  protected failedAuthorisation(): never {
+    throw new HttpError(403, "This action is unauthorised.");
   }
 }

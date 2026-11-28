@@ -1,6 +1,6 @@
 # @hex-js/auth
 
-Authentication, as Laravel's `illuminate/auth`. Apps install [`@hex-js/hex`](../hex/README.md), which includes
+Authentication and authorisation, as Laravel's `illuminate/auth`. Apps install [`@hex-js/hex`](../hex/README.md), which includes
 this package.
 
 ```ts
@@ -34,4 +34,19 @@ Route.post("/login", [LoginController, "store"]).middleware("guest");
   so changing the password signs every other session out.
 - `auth` answers 401, `guest` 409, `verified` 403.
 
-See [Authentication](../hex/README.md#authentication) for more.
+```ts
+// A policy for a model, each ability a method
+export default class MembershipPolicy extends Policy.for(Membership) {
+  update(user: User, membership: Membership) {
+    return membership.role == "owner" ? this.deny("The owner's role can't change.") : true;
+  }
+}
+
+// HexAuth names them, beside the user; a provider's boot() registers them
+interface HexAuth { user: User; policies: [MembershipPolicy] }
+Gate.policies(MembershipPolicy);
+
+await Gate.authorise("update", membership);   // checked against MembershipPolicy; 403 in its words
+```
+
+See [Authentication](../hex/README.md#authentication) and [Authorisation](../hex/README.md#authorisation) for more.

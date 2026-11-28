@@ -49,7 +49,7 @@ import {
   isAttributeValue,
   isModelClass,
   isModelQuery,
-  isSerializable,
+  isSerialisable,
   keyQuery,
   listen,
   MODEL_EVENTS,
@@ -583,7 +583,7 @@ export default abstract class Model<TTable extends string = string, TOptions = u
       values[key] = Reflect.get(this, key);
 
     for(const [name, value] of modelState(this).relations)
-      values[name] = isSerializable(value) ? value.toJSON() : value;
+      values[name] = isSerialisable(value) ? value.toJSON() : value;
 
     return values;
   }

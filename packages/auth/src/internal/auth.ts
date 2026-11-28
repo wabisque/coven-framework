@@ -170,7 +170,7 @@ export function setAuthApplication(app: Container) {
 
 export function authApplication() {
   if(!facadeApp)
-    throw new Error("Password has no app to reset passwords for: register AuthServiceProvider with the app first.");
+    throw new Error("Password and Gate have no app to answer for: register AuthServiceProvider with the app first.");
 
   return facadeApp;
 }

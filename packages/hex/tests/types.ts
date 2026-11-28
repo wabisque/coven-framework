@@ -80,7 +80,7 @@ export function peopleCollection(people: Collection<Person>) {
 }
 
 class StorePersonRequest extends FormRequest.rules({ name: "required|string|max:255", team: "nullable|integer", role: "required|in:lead,member" }) {
-  override async authorize() {
+  override async authorise() {
     return (await this.user()) !== null && this.route("team") !== undefined;
   }
 

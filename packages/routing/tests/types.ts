@@ -59,7 +59,7 @@ class LoginRequest extends FormRequest.rules({ email: "required|string|email", p
 }
 
 class StoreLineRequest extends FormRequest.rules({ amount: "required|numeric" }) {
-  override async authorize() {
+  override async authorise() {
     return (await this.user()) !== null;
   }
 }

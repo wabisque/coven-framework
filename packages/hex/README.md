@@ -5,7 +5,7 @@ This package is all of Hex an app needs. It's being built: today it has the serv
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
 migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, the
-cache and rate limiting, authentication, mail, signed URLs, password resets, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`.
+cache and rate limiting, authentication, authorisation, mail, signed URLs, password resets, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`.
 
 ```sh
 npm install @hex-js/hex
@@ -140,7 +140,7 @@ see [Errors](#errors).
 `HEAD` sends the response headers without a body.
 
 `serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
-`app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behavior is used.
+`app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behaviour is used.
 
 ### API resources
 
@@ -261,7 +261,7 @@ export default class StoreInvoiceRequest extends FormRequest.rules({
   status: "required|in:draft,sent",
   "lines.*.amount": "required|decimal:0,2|min:0",
 }) {
-  override async authorize() {
+  override async authorise() {
     return (await this.user())?.current_organisation_id == Number(this.route("organisation"));
   }
 
@@ -290,8 +290,8 @@ class InvoiceController {
 Route.post("/organisations/{organisation}/invoices", [InvoiceController, "store"]);
 ```
 
-- **In order:** `prepareForValidation()`, then `authorize()` — false is a 403, "This action is unauthorized.",
-  or what `failedAuthorization()` throws — then the rules, a 422 as `request.validate()`'s, with `messages()`
+- **In order:** `prepareForValidation()`, then `authorise()` — false is a 403, "This action is unauthorised.",
+  or what `failedAuthorisation()` throws — then the rules, a 422 as `request.validate()`'s, with `messages()`
   and `attributes()`; then `passedValidation()`, then the method.
 - **The method's checked:** it must take the form request its controller names for it, and a method taking one
   its controller doesn't name can't be a route's. A method that takes a plain `Request` can be given any.
@@ -873,6 +873,68 @@ Laravel; outside a request it throws. The user is read once a request, by its fi
   signed in."), `verified` (403, unless the user's `hasVerifiedEmail()`, or its `email_verified_at`, says it's
   confirmed). `throttle` counts a signed-in user by their key.
 
+## Authorisation
+
+What someone may do is a model's **policy**, as in Laravel: a class for one model, each ability a method given
+the user and the model, answering `true`, `false`, or `this.deny("…")` — no, saying why:
+
+```ts
+// app/Policies/MembershipPolicy.ts
+import { Policy } from "@hex-js/hex";
+
+export default class MembershipPolicy extends Policy.for(Membership) {
+  async update(user: User, membership: Membership) {
+    if(membership.role == "owner")
+      return this.deny("The owner's role can't change: they'd transfer ownership.");
+
+    return membership.user_id != user.id;
+  }
+
+  // An ability may take more than its model.
+  move(user: User, membership: Membership, to: Organisation) { … }
+}
+```
+
+`Policy.for(Membership)` records the model, as `Model.table()` records a table. The app names its policies
+beside its user, and registers them — in a service provider's `boot()`:
+
+```ts
+declare module "@hex-js/hex" {
+  interface HexAuth {
+    user: User;
+    policies: [MembershipPolicy, OrganisationPolicy];
+  }
+}
+
+Gate.policies(MembershipPolicy, OrganisationPolicy);
+```
+
+Then the `Gate` asks the policy of whatever model it's given, for the request's user:
+
+```ts
+await Gate.authorise("update", membership);       // 403 in the policy's words if it says no
+await Gate.allows("move", membership, organisation);
+await Gate.denies("update", membership);
+const answer = await Gate.inspect("update", membership);  // answer.allowed(), answer.message()
+await Gate.forUser(someone).allows("update", membership);
+```
+
+TypeScript checks each against the model's policy: an ability it hasn't, arguments its method doesn't take, or a
+model with no policy is a type error. Models' types carry their table, so two alike aren't confused.
+
+- `Gate.authorise()` throws an `AuthorisationError` — 403, the policy's words, or "This action is
+  unauthorised." when it only said no — which the error handler answers and doesn't report.
+- A guest is refused without the policy being asked.
+- The policy is found by the model's class, or the nearest class it extends, never by its name; a model with
+  no policy, or an ability its policy hasn't, is an error. A model has one policy.
+- A policy is made for each check — from the request's container when it's bound there, so it can be given
+  what it needs.
+- A form request checks with it in `authorise()` — `await Gate.authorise("invite", organisation); return
+  true;` keeps the policy's words, where `return Gate.allows(…)` answers Laravel's.
+
+Not yet: `Gate.before()` and `after()`, abilities on no model (Laravel's `Gate::define()`), `can()` on a user or
+a route (which needs route-model binding).
+
 ## Mail
 
 `MailServiceProvider` gives an app Laravel's mail. A Mailable is written as Laravel's MailMessage: `build()` gives
@@ -985,7 +1047,7 @@ test("an email is required", async () => {
   `withHeaders()` adds headers to every request after; each also takes `{ headers }`. Redirects aren't
   followed.
 - Assertions, each giving the response back: `assertStatus()`, `assertOk()`, `assertCreated()`,
-  `assertAccepted()`, `assertNoContent()`, `assertBadRequest()`, `assertUnauthorized()`, `assertForbidden()`,
+  `assertAccepted()`, `assertNoContent()`, `assertBadRequest()`, `assertUnauthorised()`, `assertForbidden()`,
   `assertNotFound()`, `assertMethodNotAllowed()`, `assertConflict()`, `assertUnprocessable()`,
   `assertSuccessful()`, `assertServerError()`; `assertHeader()`, `assertHeaderMissing()`, `assertRedirect()`;
   `assertSee()`, `assertDontSee()`; `assertJson()` (what's expected among what's there), `assertExactJson()`,

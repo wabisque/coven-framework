@@ -1,20 +1,57 @@
 // What TypeScript makes of authentication (H20): request.user() and Auth.user() the model HexAuth names;
-// Auth.attempt() taking its columns and a password. Checked by `tsc -p packages/auth/tests`, never run.
-import { Auth, Password } from "@hex-js/auth";
+// Auth.attempt() taking its columns and a password; and of authorisation (H25): the Gate's abilities checked
+// against the policy HexAuth names for the model given, and what each takes. Checked by
+// `tsc -p packages/auth/tests`, never run.
+import type { AuthorisationResponse } from "@hex-js/auth";
+import { Auth, Gate, Password, Policy } from "@hex-js/auth";
 import { Model } from "@hex-js/database";
 import type { Request } from "@hex-js/http";
 
 class Member extends Model.table("members", { hidden: ["password"] }) {}
+// Two models alike but for their tables, so a policy for one isn't taken for the other's.
+class Team extends Model.table("teams") {}
+class Seat extends Model.table("seats") {}
+
+class SeatPolicy extends Policy.for(Seat) {
+  update(user: Member, seat: Seat) {
+    return seat.member_id == user.id ? this.deny("You can't change your own seat.") : true;
+  }
+
+  async remove(_user: Member, _seat: Seat) {
+    return false;
+  }
+}
+
+class TeamPolicy extends Policy.for(Team) {
+  invite(_user: Member, _team: Team) {
+    return true;
+  }
+
+  // An ability that takes more than its model.
+  transfer(_user: Member, _team: Team, _to: Seat) {
+    return this.allow();
+  }
+}
+
+// A policy HexAuth doesn't name.
+class MemberPolicy extends Policy.for(Member) {
+  view() {
+    return true;
+  }
+}
 
 declare module "@hex-js/auth" {
   interface HexAuth {
     user: Member;
+    policies: [SeatPolicy, TeamPolicy];
   }
 }
 
 declare module "@hex-js/database" {
   interface HexTables {
     members: { id: number; email: string; password: string; email_verified_at: string | null };
+    teams: { id: number; name: string };
+    seats: { id: number; team_id: number; member_id: number };
   }
 }
 
@@ -43,4 +80,35 @@ export async function auth(request: Request) {
   same<typeof status, "passwords.sent" | "passwords.throttled" | "passwords.user" | "passwords.token" | "passwords.reset">(true);
   // @ts-expect-error: a reset needs the token.
   await Password.reset({ email: "ama@mensah.test", password: "new" }, () => {});
+}
+
+export async function authorisation(seat: Seat, team: Team, member: Member) {
+  Gate.policies(SeatPolicy, TeamPolicy);
+  // @ts-expect-error: a policy HexAuth doesn't name.
+  Gate.policies(MemberPolicy);
+
+  same<Awaited<ReturnType<typeof Gate.authorise<Seat, "update">>>, AuthorisationResponse>(true);
+  same<Awaited<ReturnType<typeof Gate.allows<Seat, "update">>>, boolean>(true);
+
+  await Gate.authorise("update", seat);
+  await Gate.allows("remove", seat);
+  await Gate.denies("invite", team);
+  await Gate.inspect("transfer", team, seat);
+  await Gate.forUser(member).authorise("update", seat);
+  await Gate.forUser(null).allows("invite", team);
+
+  // @ts-expect-error: an ability the seat's policy hasn't.
+  await Gate.authorise("invite", seat);
+  // @ts-expect-error: nor the team's — the seat's ability isn't the team's.
+  await Gate.authorise("update", team);
+  // @ts-expect-error: a misspelled one.
+  await Gate.allows("updte", seat);
+  // @ts-expect-error: transferring needs whom to.
+  await Gate.allows("transfer", team);
+  // @ts-expect-error: a seat, not a team.
+  await Gate.allows("transfer", team, team);
+  // @ts-expect-error: a model with no policy named in HexAuth.
+  await Gate.allows("view", member);
+  // @ts-expect-error: the policy's own helpers aren't abilities.
+  await Gate.allows("deny", seat);
 }

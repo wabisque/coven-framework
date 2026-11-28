@@ -86,7 +86,7 @@ const COOKIE_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 
 // A Set-Cookie header's value: the value encoded (parseCookies() decodes it), then its attributes. A cookie
 // kept for no time at all, or less, is one the browser removes.
-export function serializeCookie(name: string, value: string, options: CookieOptions = {}): string {
+export function serialiseCookie(name: string, value: string, options: CookieOptions = {}): string {
   if(!COOKIE_NAME.test(name))
     throw new TypeError(`"${name}" can't be a cookie's name.`);
 

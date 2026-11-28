@@ -195,7 +195,7 @@ export function invokerOf<TPath extends string, TController extends ControllerCl
 
     let given: Request = request;
 
-    // The form request, made from the request, authorized and validated before the method runs, in its place.
+    // The form request, made from the request, authorised and validated before the method runs, in its place.
     if(FormRequestClass !== null) {
       const formRequest = new FormRequestClass(request);
 
