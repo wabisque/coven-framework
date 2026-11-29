@@ -13,8 +13,9 @@ import { check } from "@hex-js/suite/check";
 const { Application } = await import("@hex-js/foundation");
 const { ConsoleKernel } = await import("@hex-js/console");
 const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
+const { CacheManager, CacheServiceProvider } = await import("@hex-js/cache");
 const { Job, Queue, QueueFake, QueueManager, QueueServiceProvider, Worker, registerJobs } = await import("@hex-js/queue");
-const { payloadOf, queueConfigOf, serialise } = await import("@hex-js/queue/internal/queue");
+const { RESTART_KEY, payloadOf, queueConfigOf, serialise } = await import("@hex-js/queue/internal/queue");
 
 const realNow = Date.now;
 const later = seconds => {
@@ -344,6 +345,78 @@ const queueUrl = new URL("../build/index.js", import.meta.url).href;
   check("make:queue-table writes the jobs table's migration and the failed jobs'", made.code == 0 && files.length == 2 && /_create_jobs_table\.ts$/.test(files[0]) && /_create_failed_jobs_table\.ts$/.test(files[1]) && jobsStub.includes('table.unsignedBigInteger("available_at");'), made.out);
 }
 
+// ---------- Restarting ----------
+{
+  const withCache = (settings = config) => {
+    const restarting = new Application({ providers: [CacheServiceProvider, QueueServiceProvider], config: { ...settings, cache: { default: "array", stores: { array: { driver: "array" } } } } });
+
+    registerJobs(restarting, [...jobs, Signalling]);
+
+    return restarting;
+  };
+  const ask = restarting => restarting.make(CacheManager).store().forever(RESTART_KEY, `asked-${Math.random()}`);
+  let restartApp;
+
+  class Signalling extends Job {
+    handle() {
+      ran.push("signalled");
+
+      return ask(restartApp);
+    }
+  }
+
+  restartApp = withCache();
+  const restartQueue = restartApp.make(QueueManager);
+  const restartDriver = restartQueue.connection();
+
+  ran.length = 0;
+  await restartQueue.push(new Greet("before"));
+  await restartQueue.push(new Signalling());
+  await restartQueue.push(new Greet("after one"));
+  await restartQueue.push(new Greet("after two"));
+  const stoppedAt = await new Worker(restartApp).run({ stopWhenEmpty: true, sleep: 0.01 });
+  check("queue:restart: a worker stops between jobs once it's been asked, leaving what's left for the one that starts again", stoppedAt.restarted === true && stoppedAt.processed == 2 && ran.join() == "before,signalled" && await restartDriver.size("default") == 2, `${stoppedAt.processed} ${ran.join()}`);
+
+  const again = await new Worker(restartApp).run({ stopWhenEmpty: true, sleep: 0.01 });
+  check("…a worker that starts after a signal isn't stopped by it: it's the signal as it was when it started that counts", again.restarted === false && again.processed == 2 && ran.join() == "before,signalled,after one,after two", ran.join());
+
+  const idleApp = withCache();
+  const idle = new Worker(idleApp).run({ sleep: 0.05 });
+  const waited = Date.now();
+
+  await new Promise(resolve => setTimeout(resolve, 120));
+  await ask(idleApp);
+  const woke = await idle;
+  check("…one with nothing to run notices when it wakes, and stops", woke.restarted === true && woke.processed == 0 && Date.now() - waited < 1500, String(Date.now() - waited));
+
+  const sink = () => {
+    const stream = { text: "", write(chunk) { stream.text += chunk; } };
+
+    return stream;
+  };
+  const hex = async (application, argv) => {
+    const out = sink();
+    const code = await new ConsoleKernel(application, { stdout: out, stderr: out }).handle(argv);
+
+    return { code, out: out.text };
+  };
+  const commandApp = withCache();
+  const working = hex(commandApp, ["queue:work", "--sleep=0.05"]);
+
+  await new Promise(resolve => setTimeout(resolve, 150));
+  const restarted = await new ConsoleKernel(commandApp, { stdout: sink(), stderr: sink() }).call("queue:restart");
+  const ended = await working;
+  check("the commands: queue:restart asks, queue:work says it stopped for a restart, and ends with 0 for a supervisor to start again", restarted == 0 && ended.code == 0 && ended.out.includes("A restart was asked for: stopping.") && ended.out.includes("It stopped for a restart"), ended.out);
+
+  const asking = await hex(withCache(), ["queue:restart"]);
+  check("…queue:restart says what it did, and warns that the array cache is one process's", asking.code == 0 && asking.out.includes("Asked the workers to restart") && asking.out.includes("array store"), asking.out);
+  const bare = new Application({ providers: [QueueServiceProvider], config });
+  const none = await hex(bare, ["queue:restart"]);
+  check("…with no cache to carry it, it says so", none.code == 1 && none.out.includes("goes through the cache, and the app has none"), none.out);
+  const unreachable = await new Worker(bare).run({ stopWhenEmpty: true, sleep: 0.01 });
+  check("a worker with no cache never restarts: nothing could tell it to", unreachable.restarted === false);
+}
+
 // ---------- The configuration ----------
 const refusal = value => {
   try {
@@ -474,6 +547,29 @@ if(reachable !== true) {
     await liveWork();
     Date.now = realNow;
     check("…and run when its time comes, the table empty after", ran.join() == "db2 done" && await db.table("hex_jobs").count() == 0);
+
+    // Two processes, as two apps over the same cache table: one asks, the other's worker hears.
+    const cacheConfig = { database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "hex_restart_cache" } } }, queue: { default: "database", connections: { database: { driver: "database", table: "hex_jobs" } }, failed: { driver: "array" }, paths: [] } };
+    const workerApp = new Application({ providers: [DatabaseServiceProvider, CacheServiceProvider, QueueServiceProvider], config: cacheConfig });
+    const askerApp = new Application({ providers: [DatabaseServiceProvider, CacheServiceProvider, QueueServiceProvider], config: cacheConfig });
+    const cacheSchema = workerApp.make(DatabaseManager).connection().schema();
+
+    await cacheSchema.dropIfExists("hex_restart_cache");
+    await cacheSchema.create("hex_restart_cache", table => {
+      table.string("key").primary();
+      table.mediumText("value");
+      table.bigInteger("expiration").index();
+    });
+
+    const listening = new Worker(workerApp).run({ sleep: 0.05 });
+
+    await new Promise(resolve => setTimeout(resolve, 150));
+    await new ConsoleKernel(askerApp, { stdout: { write() {} }, stderr: { write() {} } }).call("queue:restart");
+    const heard = await listening;
+    await cacheSchema.dropIfExists("hex_restart_cache");
+    await workerApp.make(DatabaseManager).disconnect();
+    await askerApp.make(DatabaseManager).disconnect();
+    check("MySQL: queue:restart from one process stops a worker in another, through the database cache", heard.restarted === true);
 
     await hex.push(new Doomed("dd"));
     await liveWork();

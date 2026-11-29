@@ -113,3 +113,10 @@ export interface WorkerOptions {
   // Told what's happening, line by line.
   output?: (line: string) => void;
 }
+
+// How a worker's run ended: the jobs it ran and how many failed for good, and whether it stopped because `queue:restart` was asked for.
+export interface WorkerResult {
+  processed: number;
+  failed: number;
+  restarted: boolean;
+}

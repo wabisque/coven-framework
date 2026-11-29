@@ -2,7 +2,8 @@ import { Command } from "@hex-js/console";
 import Worker from "#queue/Worker";
 
 // `queue:work` (H28), as Laravel's: runs jobs from a connection's queues until it's told to stop. SIGINT and SIGTERM stop it
-// after the job it's on, so a deploy or a supervisor's restart never cuts a job short.
+// after the job it's on, so a deploy or a supervisor's restart never cuts a job short; so does `queue:restart`, from anywhere the cache
+// reaches, and a supervisor starts it again.
 export default class WorkCommand extends Command.signature(`queue:work
   {connection? : The connection to take jobs from, the default one unless named}
   {--queue= : The queues to take from, the first first, separated by commas}
@@ -25,7 +26,7 @@ export default class WorkCommand extends Command.signature(`queue:work
     this.info("Working. Press Ctrl+C to stop after the job it's on.");
 
     try {
-      const { processed, failed } = await worker.run({
+      const { processed, failed, restarted } = await worker.run({
         connection: this.argument("connection") ?? undefined,
         queues: typeof queue == "string" && queue ? queue.split(",").map((name) => name.trim()).filter(Boolean) : undefined,
         once: this.option("once"),
@@ -37,7 +38,7 @@ export default class WorkCommand extends Command.signature(`queue:work
         output: (line) => this.line(line),
       });
 
-      this.info(`Stopped after ${processed} ${processed == 1 ? "run" : "runs"} of jobs; ${failed} failed for good.`);
+      this.info(`Stopped after ${processed} ${processed == 1 ? "run" : "runs"} of jobs; ${failed} failed for good.${restarted ? " It stopped for a restart: started again, it has the code as it is now." : ""}`);
     } finally {
       process.off("SIGINT", stop);
       process.off("SIGTERM", stop);

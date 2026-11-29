@@ -1085,7 +1085,10 @@ hex queue:work --once --sleep=1 --tries=3 --max-jobs=1000 --max-time=3600
 It runs jobs one at a time. A job that throws is released to be tried again after its `backoff`; after its last try it fails for good — kept in
 `failed_jobs` with its error's stack, its `failed()` called — and `hex queue:failed` lists those, `queue:retry {id|uuid|all}` pushes them again,
 `queue:forget {id}` and `queue:flush` delete them. A job taken more times than it has tries (its worker died with it) fails at once. SIGINT and
-SIGTERM stop the worker after the job it's on, so a deploy never cuts a job short. A job that runs past its `timeout` is counted a failure and
+SIGTERM stop the worker after the job it's on, so a deploy never cuts a job short. **`hex queue:restart`** does the same to every worker, wherever
+it runs: it writes a new value to the cache, which each worker reads when it starts, before each job and each time it wakes, and the one that finds it
+changed stops (between jobs, never in one) and exits 0 — so a deploy runs `queue:restart` and the supervisor starts each worker again on the new code. It needs a
+cache every worker shares, the `database` store; with `array` it only reaches this process, and says so. A job that runs past its `timeout` is counted a failure and
 the worker goes on, but JavaScript can't stop what the job began, so give it a timeout it should never reach. What the worker does is logged
 (`Log`) when the app has logging: `info` for a job done, `warning` for one to be tried again, `error` for one failed for good.
 

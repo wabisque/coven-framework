@@ -1,15 +1,17 @@
 import { randomUUID } from "node:crypto";
 import type { Application } from "@hex-js/foundation";
 import { LogManager } from "@hex-js/log";
-import type { JobClass, JobPayload, ReservedJob, WorkerOptions } from "#queue";
+import type { JobClass, JobPayload, ReservedJob, WorkerOptions, WorkerResult } from "#queue";
 import QueueManager from "#queue/QueueManager";
-import { backoffFor, exceptionText, jobsOf, now, payloadOf, revive } from "#internal/queue";
+import { backoffFor, exceptionText, jobsOf, now, payloadOf, restartSignal, revive } from "#internal/queue";
 
 // A worker (H28), as Laravel's `queue:work`: it takes jobs off a connection's queues, the first queue first, runs each,
 // and deletes it when it's done. One that throws is released to be tried again after its backoff, until it has had its tries
 // (its own, else the worker's `--tries`, else 1); then it's failed — kept in the failed jobs, its failed() called — and
 // deleted. A job taken more often than it has tries (its worker died with it, `retryAfter` went by) is failed at once.
-// With nothing to run it sleeps, and stop() ends it after the job it's on: it's asked to by SIGTERM, as `queue:work` does.
+// With nothing to run it sleeps, and stop() ends it after the job it's on: it's asked to by SIGTERM, as `queue:work` does. `queue:restart`
+// does the same by the cache, so a deploy can reach every worker on every machine: each looks at what the signal is when it starts, and again
+// before each job and each time it wakes, and ends, between jobs, once it's different — Laravel's way; a supervisor starts it again, on the new code.
 //
 // A job that runs past its `timeout` is counted a failure and the worker goes on, but JavaScript can't stop what a job
 // began, so it may still be running: give a job only the timeout it should never reach.
@@ -29,21 +31,30 @@ export default class Worker {
   }
 
   // Works until it's stopped, or there's nothing to run (`stopWhenEmpty`), or one job's been run (`once`), or it's run `maxJobs`
-  // or for `maxTime` seconds: how many jobs it ran, and how many of them failed for good.
-  async run(options: WorkerOptions = {}): Promise<{ processed: number; failed: number }> {
+  // or for `maxTime` seconds, or a restart's been asked for: how many jobs it ran, how many of them failed for good, and whether it was
+  // a restart that ended it.
+  async run(options: WorkerOptions = {}): Promise<WorkerResult> {
     const manager = this.app.make(QueueManager);
     const connection = options.connection ?? manager.config.default;
     const driver = manager.connection(connection);
     const queues = options.queues?.length ? options.queues : [manager.queueOf(connection)];
     const known = await jobsOf(this.app, manager.config.paths);
     const started = now();
-    const result = { processed: 0, failed: 0 };
+    const result: WorkerResult = { processed: 0, failed: 0, restarted: false };
+    const asked = await restartSignal(this.app);
 
     this.stopping = false;
 
     while(!this.stopping) {
       if(options.maxTime && now() - started >= options.maxTime)
         break;
+
+      if(await restartSignal(this.app) !== asked) {
+        result.restarted = true;
+        options.output?.("A restart was asked for: stopping.");
+
+        break;
+      }
 
       let reserved: ReservedJob | null = null;
 

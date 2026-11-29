@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { CacheManager } from "@hex-js/cache";
 import { Config } from "@hex-js/config";
 import type { Application } from "@hex-js/foundation";
 import type { FailedConfig, JobClass, JobPayload, QueueConfig, QueueConnectionConfig } from "#queue";
@@ -328,3 +329,20 @@ export function exceptionText(error: unknown, depth = 0): string {
 
   return depth < 5 && error.cause !== undefined ? `${own}\nCaused by: ${exceptionText(error.cause, depth + 1)}` : own;
 }
+
+// What `queue:restart` writes to the cache and a worker reads: a value that's new each time one's asked for.
+export const RESTART_KEY = "hex:queue:restart";
+
+// What the restart signal is now: whatever `queue:restart` last wrote, or null if it never has, or the app has no cache to hear it by (or the
+// cache can't be reached just now, which mustn't stop a worker).
+export async function restartSignal(app: Application): Promise<unknown> {
+  if(!app.has(CacheManager))
+    return null;
+
+  try {
+    return await app.make(CacheManager).store().get(RESTART_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
