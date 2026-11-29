@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { Config } from "@hex-js/config";
 import { bindingKey } from "@hex-js/container";
 import type { Application } from "@hex-js/foundation";
 import type { HttpErrorOptions, HttpServer, RequestHandler, ServeOptions } from "#http";
@@ -10,6 +11,7 @@ import HttpKernel from "#http/HttpKernel";
 export const HTTP_HANDLER = bindingKey<RequestHandler>("http.handler");
 
 export { USER_RESOLVER } from "#internal/http";
+import { httpSettingsOf } from "#internal/http";
 
 // Stops a request with an HTTP error, as Laravel's abort(): `abort(404)`, `abort(403, "Not yours.")`.
 export function abort(status: number, message?: string, options: HttpErrorOptions = {}): never {
@@ -31,12 +33,23 @@ export async function serve(app: Application, options: ServeOptions): Promise<Ht
   if(!handler)
     throw new Error("serve() has nothing to answer requests with: register RoutingServiceProvider, or give it a handler.");
 
-  const kernel = new HttpKernel(app, handler, options);
+  // What's given here is checked before the application boots, as it always was; what the configuration says, once it has.
+  new HttpKernel(app, handler, options);
 
   await app.boot();
 
+  // What the app's configuration says (`config/http.ts`), under what's given here.
+  const settings = httpSettingsOf(app.has(Config) ? app.make(Config).get("http") : undefined);
+  const timeouts = { ...settings.timeouts, ...options.timeouts };
+  const kernel = new HttpKernel(app, handler, {
+    ...options,
+    maxBodyBytes: options.maxBodyBytes ?? settings.maxBodyBytes,
+    trustedProxies: options.trustedProxies ?? settings.trustedProxies,
+  });
+
   // A response that couldn't be sent at all leaves the connection broken; it's closed.
-  const server = createServer((incoming, outgoing) => {
+  const keepAlive = timeouts.keepAlive ?? 65_000;
+  const server = createServer({ maxHeaderSize: timeouts.maxHeaderBytes ?? 16_384, keepAliveTimeout: keepAlive, headersTimeout: Math.max(timeouts.headers ?? 66_000, keepAlive + 1000), requestTimeout: timeouts.request ?? 120_000 }, (incoming, outgoing) => {
     kernel.handle(incoming, outgoing).catch(error => {
       outgoing.destroy(error instanceof Error ? error : new Error("The response couldn't be sent."));
     });
@@ -59,10 +72,18 @@ export async function serve(app: Application, options: ServeOptions): Promise<Ht
 
   let closing: Promise<void> | null = null;
 
-  // Stops listening, closes idle connections at once, and waits for the requests being answered.
+  // Stops listening, closes idle connections at once and as each becomes idle, and waits for the requests being answered — up to `timeouts.shutdown` (25 s), then cuts what's left
+  // (a supervisor's own wait is longer, so the server ends as it says rather than being killed).
   const close = () => {
     closing ??= new Promise<void>((resolve, reject) => {
-      server.close(error => error ? reject(error) : resolve());
+      const sweep = setInterval(() => server.closeIdleConnections(), 250);
+      const cut = setTimeout(() => server.closeAllConnections(), timeouts.shutdown ?? 25_000);
+
+      server.close(error => {
+        clearInterval(sweep);
+        clearTimeout(cut);
+        error ? reject(error) : resolve();
+      });
       server.closeIdleConnections();
     });
 

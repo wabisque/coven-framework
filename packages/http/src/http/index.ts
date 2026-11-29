@@ -28,9 +28,15 @@ export interface RulesRequest<TRules extends Rules> extends FormRequest<TRules> 
   rules(): TRules;
 }
 
+// The proxies whose `X-Forwarded-*` headers are believed (H42): none (the default), a list of addresses and subnets (`"10.0.0.0/8"`, `"loopback"`, `"private"`), or `"*"`.
+export type ProxySetting = "*" | readonly string[];
+
 export interface HttpKernelOptions {
   // The most bytes a body may have; 1 MB unless said.
   maxBodyBytes?: number;
+  // Which proxies in front of the server are trusted to say who the client is and whether it was HTTPS (`config("http.trustedProxies")` unless said). None unless said:
+  // `request.ip()` is then the connection's own address, which behind a proxy is the proxy's.
+  trustedProxies?: ProxySetting;
 }
 
 export interface ServeOptions extends HttpKernelOptions {
@@ -40,6 +46,19 @@ export interface ServeOptions extends HttpKernelOptions {
   host?: string;
   // The port to listen on, 3000 unless said; 0 for a free one.
   port?: number;
+  // The server's time limits and size limits (H42), each from `config("http.timeouts")` unless said here.
+  timeouts?: HttpTimeouts;
+}
+
+// How long a server waits, in milliseconds: for a request's headers (`headers`, 66 s — more than `keepAlive`, as Node needs), for a whole request (`request`, 2 minutes), for an
+// idle connection to be used again (`keepAlive`, 65 s: more than a proxy's 60, so the proxy never uses a connection just as it closes), and for the requests being answered when
+// the server stops, before their connections are cut (`shutdown`, 25 s). `maxHeaderBytes` caps the headers (16 KB).
+export interface HttpTimeouts {
+  headers?: number;
+  request?: number;
+  keepAlive?: number;
+  shutdown?: number;
+  maxHeaderBytes?: number;
 }
 
 // A server serve() started: the port it listens on, and close(), which stops it (once, however often it's

@@ -2,11 +2,13 @@ import type { Container } from "@hex-js/container";
 import type { FormRequestClass, Request, Response } from "@hex-js/http";
 import type RouteDefinition from "#routing/RouteDefinition";
 
+export { default as Cors } from "#routing/Cors";
 export { default as Route } from "#routing/Route";
 export { default as RouteDefinition } from "#routing/RouteDefinition";
 export { default as RouteGroup } from "#routing/RouteGroup";
 export { default as Router } from "#routing/Router";
 export { default as RoutingServiceProvider } from "#routing/RoutingServiceProvider";
+export { default as SecureHeaders } from "#routing/SecureHeaders";
 export { default as URL } from "#routing/URL";
 export { default as ValidateSignature } from "#routing/ValidateSignature";
 
@@ -104,4 +106,27 @@ export interface RouteDefinitionOptions {
   where: Readonly<Record<string, string>>;
   // Called when the route is named, so the router can find it by its name.
   named: (route: RouteDefinition, name: string) => void;
+}
+
+// What a response's security headers are (H42), as `config("security.headers")` makes them: each text, an object for HSTS, or false for none.
+export interface HeaderSettings {
+  readonly hsts: false | { readonly maxAge: number; readonly includeSubDomains: boolean; readonly preload: boolean };
+  readonly contentTypeOptions: boolean;
+  readonly frameOptions: false | string;
+  readonly referrerPolicy: false | string;
+  readonly permissionsPolicy: false | string;
+  readonly crossOriginOpenerPolicy: false | string;
+  readonly contentSecurityPolicy: false | string;
+}
+
+// What the browsers of other origins may do with the API (H42): `config("cors")`, checked.
+export interface CorsSettings {
+  readonly paths: readonly string[];
+  readonly origins: readonly string[];
+  readonly patterns: readonly RegExp[];
+  readonly methods: readonly string[];
+  readonly headers: readonly string[];
+  readonly exposed: readonly string[];
+  readonly maxAge: number;
+  readonly credentials: boolean;
 }

@@ -4,7 +4,7 @@ import { Config } from "@hex-js/config";
 import type { Container } from "@hex-js/container";
 import { bindingKey } from "@hex-js/container";
 import { LogManager } from "@hex-js/log";
-import type { CookieOptions, RequestLogSettings, RequestSession, UserResolver, QueryValue } from "#http";
+import type { CookieOptions, HttpTimeouts, ProxySetting, RequestLogSettings, RequestSession, UserResolver, QueryValue } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
 import JsonResource from "#http/JsonResource";
@@ -467,5 +467,51 @@ export function dispositionOf(filename: string, inline: boolean): string {
   const utf8 = encodeURIComponent(clean).replace(/['()*]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
 
   return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${utf8}`;
+}
+
+// What `config("http")` says (H42): `maxBodyBytes`, `trustedProxies` and `timeouts`, each checked — a wrong one is an error naming it, at boot, not a surprise in production.
+export function httpSettingsOf(value: unknown): { maxBodyBytes?: number; trustedProxies?: ProxySetting; timeouts: HttpTimeouts } {
+  if(value === undefined || value === null)
+    return { timeouts: {} };
+
+  if(typeof value != "object" || Array.isArray(value))
+    throw new Error("The http configuration must be an object: config/http.ts's default export.");
+
+  const { maxBodyBytes, trustedProxies, timeouts = {} } = value as Record<string, unknown>;
+  const settings: { maxBodyBytes?: number; trustedProxies?: ProxySetting; timeouts: HttpTimeouts } = { timeouts: {} };
+
+  if(maxBodyBytes !== undefined) {
+    if(typeof maxBodyBytes != "number" || !Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 0)
+      throw new Error("The http configuration's maxBodyBytes must be a whole number of bytes, 0 or more.");
+
+    settings.maxBodyBytes = maxBodyBytes;
+  }
+
+  if(trustedProxies !== undefined && trustedProxies !== null && trustedProxies !== "" && !(Array.isArray(trustedProxies) && trustedProxies.length == 0)) {
+    const list = typeof trustedProxies == "string" ? (trustedProxies == "*" ? "*" : trustedProxies.split(",").map(entry => entry.trim()).filter(Boolean)) : trustedProxies;
+
+    if(list !== "*" && (!Array.isArray(list) || list.some(entry => typeof entry != "string")))
+      throw new Error('The http configuration\'s trustedProxies must be "*", or a list of addresses and subnets: ["127.0.0.1", "10.0.0.0/8", "loopback"].');
+
+    settings.trustedProxies = list as ProxySetting;
+  }
+
+  if(typeof timeouts != "object" || timeouts === null || Array.isArray(timeouts))
+    throw new Error("The http configuration's timeouts must be an object.");
+
+  for(const [name, given] of Object.entries(timeouts as Record<string, unknown>)) {
+    if(!["headers", "request", "keepAlive", "shutdown", "maxHeaderBytes"].includes(name))
+      throw new Error(`The http configuration's timeouts has no "${name}": headers, request, keepAlive, shutdown (milliseconds) and maxHeaderBytes.`);
+
+    const number = given === undefined || given === null || given === "" ? undefined : Number(given);
+
+    if(number !== undefined && (!Number.isFinite(number) || number < 0))
+      throw new Error(`The http configuration's timeouts.${name} must be a number, 0 or more.`);
+
+    if(number !== undefined)
+      (settings.timeouts as Record<string, number>)[name] = number;
+  }
+
+  return settings;
 }
 

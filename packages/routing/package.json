@@ -24,6 +24,10 @@
     ".": {
       "types": "./build/index.d.ts",
       "default": "./build/index.js"
+    },
+    "./internal/security": {
+      "types": "./build/internal/security.d.ts",
+      "default": "./build/internal/security.js"
     }
   },
   "scripts": {

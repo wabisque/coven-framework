@@ -154,3 +154,6 @@ export default class extends Migration {
   }
 }
 `;
+
+// When each process last beat (H42), so it's written no more than every 15 seconds.
+export const BEATS = new Map<string, number>();

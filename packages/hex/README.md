@@ -1262,6 +1262,84 @@ export default class InvoicePaid {                        // or an event that sa
 - `Broadcast.fake()` keeps what's pushed: `assertBroadcast("InvoicePaid")`, `assertBroadcastOn("private-user.7")`, `assertBroadcastTimes()`, `assertNothingBroadcast()`.
 - Run `websockets:start` under a supervisor in production, with the reverse proxy passing `/ws` through as a WebSocket (`Upgrade`) and ending TLS.
 
+## Behind a proxy
+
+In production Hex sits behind a reverse proxy (nginx) that ends TLS. Say which proxies to believe, in `config/http.ts`:
+
+```ts
+export default {
+  trustedProxies: env("TRUSTED_PROXIES", ""),     // "loopback", "10.0.0.5", "10.0.0.0/8", "loopback,10.0.0.5", or "*" — none by default
+  maxBodyBytes: 1_048_576,
+  timeouts: { headers: 66_000, request: 120_000, keepAlive: 65_000, shutdown: 25_000, maxHeaderBytes: 16_384 },   // milliseconds
+};
+```
+
+- From a connection of a trusted proxy, `request.ip()` is the address in `X-Forwarded-For` **read from the right** — the one nearest the server that isn't itself a trusted proxy's: a client can add
+  addresses to the left of the chain, never to the right, so it can't choose its own. `request.ips()` is the chain, `scheme()` and `secure()` follow `X-Forwarded-Proto`, `host()` and `origin()` `X-Forwarded-Host`
+  (a "host" that isn't a hostname is left out). From any other connection those headers are the client's say, and ignored. **Without it, behind nginx, every client is 127.0.0.1** to the login throttle, the rate
+  limiter and the log. `"*"` trusts every connection: only for a server nothing but its proxy can reach.
+- The server's own limits: `keepAlive` is longer than the proxy's (nginx's is 60 s), so the proxy never reuses a connection as the server closes it. On SIGTERM `close()` stops listening, closes idle
+  connections at once, gives the requests being answered `shutdown` milliseconds, then cuts them. Every value is checked when the app boots: a wrong one is an error naming it.
+- `${APP_PORT}` and `${APP_PORT:-7777}` in `.env` values are filled in, as Laravel's: by the real environment's value, or an earlier one in the files, or the default, or nothing.
+
+## Security headers and CORS
+
+```ts
+router.globalMiddleware(Cors, SecureHeaders);     // around everything, a refused or unmatched request too
+```
+
+`SecureHeaders` adds, unless the response set it already: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone,
+geolocation, payment off), `Cross-Origin-Opener-Policy: same-origin`; a `Content-Security-Policy` if `config/security.ts` gives one (text, or directives `{ "default-src": ["'none'"] }`); and
+`Strict-Transport-Security` **only on a request that came by HTTPS** (HSTS over HTTP means nothing, and a browser told so by a wrong one would be locked out). `headers.hsts: false`, or any header `false`, turns it off.
+
+`Cors` allows no other origin until `config/cors.ts` lists it (`allowedOrigins`, `allowedOriginsPatterns`; `paths: ["api/*"]`, `allowedMethods`, `allowedHeaders`, `exposedHeaders`, `maxAge`,
+`supportsCredentials`). It answers a preflight (204), gives back the request's own origin (never `*` with credentials: `"*"` with `supportsCredentials` is refused when the app boots, as it would let any site
+act as the signed-in user), and sets `Vary: Origin`. A request with no `Origin` is untouched. Ledger's pages and API share an origin and need none of it.
+
+## Health and the audit
+
+```ts
+export default { token: env("HEALTH_TOKEN", null), checks: { websockets: false }, thresholds: { workerAge: 120, scheduleAge: 180, backupAge: 93_600, queueBacklog: 300, failedJobs: 50 } };   // config/health.ts
+
+Health.check("payments", async () => ({ status: "warn", message: "sandbox" }), { critical: false, timeout: 2000 });    // an app's own check
+```
+
+`HealthServiceProvider` adds two routes — **`GET /up`**: the process answers (a supervisor's or load balancer's liveness; nothing is run, so a database that's down doesn't have it restarted for nothing) — and **`GET /health`**:
+the checks run together, each with its own time limit, and a report `{ status, checks, checkedAt }` — `fail` (**503**) if a *critical* check failed (the database, cache and storage are: without them it can't serve),
+`degraded` (200) if anything else isn't ok (a worker gone quiet, a late backup), else `ok`. Anyone sees each check's status; the words — what is wrong, where — are for a caller with `HEALTH_TOKEN`
+(`Authorization: Bearer …` or `X-Health-Token`, 16 characters or more, compared in constant time), or any caller while `APP_DEBUG`.
+
+Built in, from what the app has: `database`, `cache` (a value written and read back), `storage` (writable), `queue` (the oldest waiting job, failed jobs), `worker` and `schedule` (they **report in** — `Heartbeat.beat()`
+into the shared cache, at most every 15 seconds — and one silent for too long has stopped or hung, which "the supervisor says it's running" doesn't tell you; the scheduler's only where `routes/console.ts` is),
+`websockets` (its `/health`), `backup` (`latest.json`). `config("health").checks` turns any off.
+
+`hex health:check` runs them at a prompt (`--wait=60` tries again until healthy, for a deploy; `--strict` counts a warning; `--json`) and ends 1 if the app can't serve.
+
+**`hex doctor`** is the other half: not whether the app is working but whether it's **set up to be run** — debug on, the tests' own `APP_KEY` (it knows it), a key that isn't 32 bytes, non-https URLs, a session cookie that isn't
+Secure or sessions in memory, no trusted proxy behind https, `"*"` as proxies or CORS origins, an API listening on every interface behind a proxy, MySQL as root or with no password, migrations pending, the
+cache, queue, mail or log being the development ones, debug-level logging, `.env` readable by other users, an unwritable `storage/`, no backup or a stale one. Each finding says what to do; it ends 1 on a failure
+(`--strict`: on a warning). An app adds its own: `app.make(HealthManager).rule("payments", (app) => [{ rule: "payments", status: "warn", message: "sandbox keys" }])`.
+
+## Backups
+
+```ts
+// config/backup.ts: where, and how many
+export default { path: env("BACKUP_PATH", "storage/backups"), keep: env("BACKUP_KEEP", 14) };
+// routes/console.ts
+schedule.command("backup:run").dailyAt("02:00").onOneServer().withoutOverlapping(180);
+```
+
+- **`hex backup:run`** dumps the database with `mysqldump` (installed with the MySQL client tools): `--single-transaction` (consistent while the app runs, no locks), routines, events, triggers, hex blobs, utf8mb4.
+  It's compressed as it comes and written to a `.partial` file, **moved into place only when the program ended 0, the dump has its own closing line (one cut short lacks it) and the file reads back whole as
+  gzip** — so a half-written file never has a good one's name. The newest `keep` of *this database's* dumps are kept; another's, or anything else in the folder, isn't touched. `latest.json` says how the last went (`health`
+  reads it: a dump over 26 hours old, or one that failed, is a failing check).
+- **The password is never on a command line** (where every user's `ps` shows it): it goes to the MySQL programs in a `0600` options file in a `0700` folder, removed when they're done. A program that takes
+  longer than `timeout` (an hour) is killed, with whatever it started.
+- `hex backup:list`, `backup:clean [--keep=7]`, and **`backup:restore [name] --force`**: loads a dump into the database, over what's there (a dump has `DROP TABLE` for each). It does nothing without `--force`,
+  checks the file reads back whole first, and takes only a name a backup would have made — `../../etc/passwd` is no name. It was tried against a real MySQL: dropped, restored, every table, row, view and
+  trigger back byte for byte.
+- **They're on the same disk as the database.** Copy them off the machine (`rsync`, `rclone`): the guide in hex-project's `deploy/README.md` has the lines.
+
 ## CSV and Excel
 
 `@hex-js/spreadsheets` writes the files accountants ask for, with nothing installed. A download from a route is `Response.download(content, "name.ext")`: its type from the extension,

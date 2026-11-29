@@ -3,6 +3,7 @@ import type { AnyModel, LoadedRelations } from "@hex-js/database";
 
 export * from "@hex-js/auth";
 export * from "@hex-js/broadcasting";
+export * from "@hex-js/backup";
 export * from "@hex-js/cache";
 export * from "@hex-js/collections";
 export * from "@hex-js/config";
@@ -12,6 +13,7 @@ export * from "@hex-js/database";
 export * from "@hex-js/events";
 export * from "@hex-js/foundation";
 export * from "@hex-js/hashing";
+export * from "@hex-js/health";
 export * from "@hex-js/http";
 export * from "@hex-js/log";
 export * from "@hex-js/pdf";

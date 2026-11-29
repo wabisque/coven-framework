@@ -4,6 +4,7 @@ import { Config } from "@hex-js/config";
 import type { Application } from "@hex-js/foundation";
 import type { HttpKernelOptions, RequestHandler, RequestLogSettings } from "#http";
 import Request from "#http/Request";
+import TrustedProxies from "#http/TrustedProxies";
 import type Response from "#http/Response";
 import { answerOf, errorHandlerOf, logRequest, requestLogOf, runWithRequest, terminatorsOf } from "#internal/http";
 
@@ -18,11 +19,13 @@ export default class HttpKernel {
   private readonly handler: RequestHandler;
   private readonly maxBodyBytes: number;
   private requestLog: RequestLogSettings | null = null;
+  private readonly proxies: TrustedProxies | null;
 
   constructor(app: Application, handler: RequestHandler, options: HttpKernelOptions = {}) {
     this.app = app;
     this.handler = handler;
     this.maxBodyBytes = options.maxBodyBytes ?? 1_048_576;
+    this.proxies = options.trustedProxies === undefined ? null : new TrustedProxies(options.trustedProxies);
 
     if(!Number.isSafeInteger(this.maxBodyBytes) || this.maxBodyBytes < 0)
       throw new RangeError("maxBodyBytes must be a non-negative safe integer.");
@@ -37,6 +40,8 @@ export default class HttpKernel {
 
     try {
       const current = new Request(incoming);
+
+      current.trust(this.proxies);
 
       request = current;
       await current.load(this.maxBodyBytes);

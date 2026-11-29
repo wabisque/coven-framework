@@ -65,3 +65,35 @@ check("a missing config/ is no configuration", await new Application({ basePath:
 check("a config file whose default export isn't an object: an error naming it", (await failure(() => new Application({ basePath: fixture("broken") }).boot()))?.message == "config/broken.js must export an object as its default export.");
 check("…two files of one name, likewise", (await failure(() => new Application({ basePath: fixture("twice") }).boot()))?.message == 'config/ has two files for "app"; keep one.');
 check("configPath: config files elsewhere (a built app's)", await new Application({ basePath: fixture("nowhere"), configPath: `${fixture("app")}config` }).boot().then(() => config("mail.from")) == "books@ledger.test");
+
+// ---------- Variables in .env (H42) ----------
+{
+  const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { loadEnvironment, expandVariables } = await import("@hex-js/config/internal/config");
+  const folder = await mkdtemp(join(tmpdir(), "env-"));
+  const names = ["EX_PORT", "EX_URL", "EX_DEFAULTED", "EX_UNSET", "EX_CHAIN", "EX_SELF", "EX_A", "EX_B", "EX_SHELL", "EX_FROM_SHELL", "EX_QUOTED", "EX_DOLLAR"];
+
+  for(const name of names)
+    delete process.env[name];
+
+  process.env.EX_SHELL = "from the shell";
+  await writeFile(join(folder, ".env"), [
+    "EX_PORT=7777", "EX_URL=http://localhost:${EX_PORT}", "EX_DEFAULTED=${EX_MISSING:-fallback}:${EX_PORT:-1}", "EX_UNSET=a${EX_NOPE}b", "EX_CHAIN=${EX_URL}/api",
+    "EX_SELF=x${EX_SELF}y", "EX_A=${EX_B}", "EX_B=${EX_A}", "EX_FROM_SHELL=${EX_SHELL}!", 'EX_QUOTED="${EX_PORT} in quotes"', "EX_DOLLAR=cost $5 and {braces}",
+  ].join("\n"));
+  const before = process.env.APP_ENV;
+
+  delete process.env.APP_ENV;
+  loadEnvironment(folder);
+  process.env.APP_ENV = before;
+  check("a variable in .env's values is filled in: from another in the file, from the real environment, by a default after :-, by nothing if it's not there", process.env.EX_URL == "http://localhost:7777" && process.env.EX_DEFAULTED == "fallback:7777" && process.env.EX_UNSET == "ab" && process.env.EX_FROM_SHELL == "from the shell!" && process.env.EX_QUOTED == "7777 in quotes", [process.env.EX_URL, process.env.EX_DEFAULTED, process.env.EX_UNSET].join());
+  check("…through a chain of them; a variable that refers to itself, or round a ring, is nothing rather than endless; a $ that isn't ${NAME} is left as it is", process.env.EX_CHAIN == "http://localhost:7777/api" && process.env.EX_SELF == "xy" && !process.env.EX_A?.includes("$") && process.env.EX_DOLLAR == "cost $5 and {braces}", [process.env.EX_CHAIN, process.env.EX_SELF, process.env.EX_A, process.env.EX_DOLLAR].join());
+  check("what the real environment already had is left as it was, whatever the file says", (() => { process.env.EX_PORT = "9000"; process.env.EX_URL = "set: ${EX_PORT}"; return expandVariables("a ${EX_PORT} ${EX_NOPE:-d}", new Set()) == "a 9000 d" && process.env.EX_URL == "set: ${EX_PORT}"; })());
+
+  for(const name of names)
+    delete process.env[name];
+
+  await rm(folder, { recursive: true });
+}

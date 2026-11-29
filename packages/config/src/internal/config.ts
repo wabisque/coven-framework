@@ -62,14 +62,49 @@ export function dataSet(target: object, path: string, value: unknown) {
 // Loads the environment from `.env` files in `directory`, as Laravel does, with Node's own reader
 // (process.loadEnvFile()): `.env.{APP_ENV}` first, when APP_ENV is set and the file is there, then `.env`.
 // Neither overrides what the environment already has, so the real environment wins, then the specific
-// file, then the general one. A file that isn't there is skipped.
+// file, then the general one. A file that isn't there is skipped. What a file sets may refer to another
+// variable, `APP_URL=http://localhost:${APP_PORT}` or `${APP_PORT:-7777}`, which is filled in once they're all loaded (H42):
+// by the real environment's value, or the file's, or the default after `:-`, or nothing.
 export function loadEnvironment(directory: string) {
   const specific = process.env["APP_ENV"];
   const files = [specific ? `.env.${specific}` : null, ".env"].flatMap(name => name ? [join(directory, name)] : []);
+  const before = new Set(Object.keys(process.env));
+  const loaded = new Set<string>();
 
-  for(const file of files)
-    if(existsSync(file))
-      process.loadEnvFile(file);
+  for(const file of files) {
+    if(!existsSync(file))
+      continue;
+
+    const known = new Set(Object.keys(process.env));
+
+    process.loadEnvFile(file);
+
+    for(const key of Object.keys(process.env))
+      if(!known.has(key) && !before.has(key))
+        loaded.add(key);
+  }
+
+  for(const key of loaded) {
+    const value = process.env[key];
+
+    if(value !== undefined && value.includes("${"))
+      process.env[key] = expandVariables(value, new Set([key]));
+  }
+}
+
+// `${NAME}` and `${NAME:-default}` in a value, replaced by the variable's value — itself expanded, a variable that refers back to itself (or round a ring) being nothing.
+export function expandVariables(value: string, seen: Set<string>): string {
+  return value.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_, name: string, fallback: string | undefined) => {
+    if(seen.has(name))
+      return fallback ?? "";
+
+    const found = process.env[name];
+
+    if(found === undefined || found === "")
+      return fallback ?? "";
+
+    return found.includes("${") ? expandVariables(found, new Set([...seen, name])) : found;
+  });
 }
 
 // The extensions a config file can have; a `.d.ts` is a declaration, not one.

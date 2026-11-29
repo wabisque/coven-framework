@@ -8,6 +8,7 @@ export { default as CacheRateLimiter } from "#cache/CacheRateLimiter";
 export { default as CacheRepository } from "#cache/CacheRepository";
 export { default as CacheServiceProvider } from "#cache/CacheServiceProvider";
 export { default as DatabaseStore } from "#cache/DatabaseStore";
+export { default as Heartbeat } from "#cache/Heartbeat";
 export { default as Limit } from "#cache/Limit";
 export { default as RateLimiter } from "#cache/RateLimiter";
 export { default as ThrottleRequests } from "#cache/ThrottleRequests";

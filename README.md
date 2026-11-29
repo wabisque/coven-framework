@@ -22,6 +22,8 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 | [`websockets`](packages/websockets) | WebSockets (RFC 6455): the handshake, frames, connections | — |
 | [`spreadsheets`](packages/spreadsheets) | CSV and Excel (.xlsx) files: `Csv`, `Workbook` | — |
 | [`pdf`](packages/pdf) | PDF documents: a builder and HTML with CSS, fonts, pictures | — |
+| [`health`](packages/health) | `/up` and `/health`, health checks and `hex doctor`, the audit | cache, config, console, container, database, foundation, http, log, queue, routing |
+| [`backup`](packages/backup) | Database backups with `mysqldump`: run, list, clean, restore | config, console, foundation |
 | [`broadcasting`](packages/broadcasting) | Pushing to open pages: channels, the WebSocket server, `websockets:start`, the `Broadcast` facade | config, console, container, events, foundation, http, log, queue, routing, websockets |
 | [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation, validation |
 | [`validation`](packages/validation) | Laravel's validation rules, the validated data typed from them | — |

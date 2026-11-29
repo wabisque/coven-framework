@@ -95,6 +95,12 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   (`Pdf.html()`, `document.html()`: a tolerant parser, the cascade, `@media print` and `@page`, tables, lists, flex rows, pictures, links) laid out on pages; the standard fonts and TrueType
   families registered with `registerFont()`, embedded in part, with fallback for characters a face lacks; JPEG and PNG.
 - `@hex-js/http`'s `Response.download()`: a file for the browser to save, its type by extension, its name in ASCII and UTF-8 in `Content-Disposition`.
+- `@hex-js/health`: `GET /up` and `GET /health` (503 when a check the app can't serve without fails; the detail only for a token's holder), checks for the database, cache, storage,
+  queue, a worker and the scheduler (by `Heartbeat`), the WebSocket server and the last backup, `Health.check()` for an app's own; `hex health:check` and `hex doctor`, the audit of how an app is set up to run.
+- `@hex-js/backup`: `backup:run` (`mysqldump`, compressed, checked, the newest kept, `latest.json`), `backup:list`, `backup:clean`, `backup:restore`; the password in a private options file, not on a command line.
+- `@hex-js/http`: `trustedProxies` — `request.ip()` from `X-Forwarded-For` read from the right, `scheme()`, `secure()`, `host()`, `origin()`; `config/http.ts`'s timeouts and a graceful `close()`.
+- `@hex-js/routing`'s `SecureHeaders` (HSTS only over HTTPS) and `Cors`, global middleware configured by `config("security")` and `config("cors")`.
+- `@hex-js/cache`'s `Heartbeat`; `@hex-js/config`'s `${VAR}` and `${VAR:-default}` in `.env` files.
 - `@hex-js/mail`: `MailMessage`, a Mailable written inline.
 - `@hex-js/schedule`: Laravel's task scheduler — `routes/console.ts` defining commands, jobs and functions with Laravel's frequencies (`daily()`,
   `weeklyOn()`, `at()`, `weekdays()`, `cron()`) narrowed by times of day, environments and conditions, in a time zone; `hex schedule:run` (a cron

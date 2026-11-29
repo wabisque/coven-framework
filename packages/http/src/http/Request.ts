@@ -4,6 +4,7 @@ import type { Rules, Validated, ValidatorOptions } from "@hex-js/validation";
 import { validate } from "@hex-js/validation";
 import type { QueryValue, RequestSession, RequestUser } from "#http";
 import HttpError from "#http/HttpError";
+import TrustedProxies from "#http/TrustedProxies";
 import { dataGet, dataSet, nullObject, parseCookies, originOf, readBody, requestScope, requestSession, routeParameters, safeValue, setOrigin, USER_RESOLVER, FALSE_TEXT, TRUE_TEXT, gather, jsonValues } from "#internal/http";
 
 // A request (H2), over node:http's IncomingMessage, with Laravel's conveniences. Its body is read before the
@@ -21,6 +22,7 @@ export default class Request {
   // The query with the body over it, made once the body is read: what input() and all() read.
   private values: Readonly<Record<string, unknown>>;
   private loading: Promise<void> | null = null;
+  private proxies: TrustedProxies | null = null;
 
   // Made from node:http's IncomingMessage, or from another request (H24): a form request is a copy of the one
   // the route matched, with its input, and its route parameters, session and scope, which stay that request's.
@@ -33,6 +35,7 @@ export default class Request {
       this.id = incoming.id;
       this.queryValues = incoming.queryValues;
       this.values = incoming.values;
+      this.proxies = incoming.proxies;
       setOrigin(this, incoming);
       return;
     }
@@ -196,8 +199,79 @@ export default class Request {
     return routeParameters(this)[name];
   }
 
+  // Says which proxies to believe about the client (H42); the kernel does it for each request.
+  trust(proxies: TrustedProxies | null): void {
+    this.proxies = proxies;
+  }
+
+  // The client's address: the connection's own, unless it came from a trusted proxy, and then the address in `X-Forwarded-For` nearest the server that isn't a trusted proxy's
+  // (a client can add to the left of the chain, never to the right). An IPv4 address is plain (`1.2.3.4`, not `::ffff:1.2.3.4`).
   ip(): string | undefined {
-    return this.incoming.socket.remoteAddress;
+    const chain = this.ips();
+    let at = chain.length - 1;
+
+    while(this.proxies && at > 0 && this.proxies.trusts(chain[at]))
+      at--;
+
+    return chain[at];
+  }
+
+  // Every address the request came through: what a trusted proxy's `X-Forwarded-For` lists, the client first as far as the chain says, then the connection's own. Without a trusted
+  // proxy, only the connection's: the header is the client's say, and is ignored.
+  ips(): string[] {
+    const socket = TrustedProxies.plain(this.incoming.socket.remoteAddress);
+    const chain: string[] = [];
+
+    if(this.proxies?.trusts(socket)) {
+      const given = this.header("x-forwarded-for");
+
+      for(const part of (Array.isArray(given) ? given.join(",") : given ?? "").split(",")) {
+        const plain = TrustedProxies.plain(part);
+
+        if(plain)
+          chain.push(plain);
+      }
+    }
+
+    if(socket)
+      chain.push(socket);
+
+    return chain;
+  }
+
+  // `https` if the request came by TLS, or by a trusted proxy that says it did (`X-Forwarded-Proto`); `http` otherwise.
+  scheme(): "http" | "https" {
+    if((this.incoming.socket as { encrypted?: boolean }).encrypted)
+      return "https";
+
+    if(this.proxies?.trusts(this.incoming.socket.remoteAddress)) {
+      const proto = this.header("x-forwarded-proto");
+      const first = (Array.isArray(proto) ? proto[0] : proto)?.split(",")[0]?.trim().toLowerCase();
+
+      return first == "https" ? "https" : "http";
+    }
+
+    return "http";
+  }
+
+  secure(): boolean {
+    return this.scheme() == "https";
+  }
+
+  // The host the client asked for: `Host`, or, from a trusted proxy, `X-Forwarded-Host`. What's neither a hostname nor an address with a port is left out.
+  host(): string | undefined {
+    const forwarded = this.proxies?.trusts(this.incoming.socket.remoteAddress) ? this.header("x-forwarded-host") : undefined;
+    const given = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim() ?? this.header("host");
+    const host = Array.isArray(given) ? given[0] : given;
+
+    return host && /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:\d{1,5})?$/i.test(host) ? host.toLowerCase() : undefined;
+  }
+
+  // Where the client says it is: `https://ledger.example`.
+  origin(): string | undefined {
+    const host = this.host();
+
+    return host ? `${this.scheme()}://${host}` : undefined;
   }
 
   // Whether the client asked for JSON (`Accept: application/json`, or a `+json` type).

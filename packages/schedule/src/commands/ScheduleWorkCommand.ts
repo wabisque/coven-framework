@@ -1,3 +1,4 @@
+import { Heartbeat } from "@hex-js/cache";
 import { Command } from "@hex-js/console";
 import ScheduleRunner from "#schedule/ScheduleRunner";
 
@@ -22,6 +23,7 @@ export default class ScheduleWorkCommand extends Command.signature("schedule:wor
     process.on("SIGTERM", stop);
 
     this.info("The schedule is running, each minute. Press Ctrl+C to stop.");
+    await Heartbeat.beat(this.app, "schedule");
 
     try {
       while(!stopping) {
@@ -43,6 +45,8 @@ export default class ScheduleWorkCommand extends Command.signature("schedule:wor
 
         if(stopping)
           break;
+
+        await Heartbeat.beat(this.app, "schedule");
 
         const tick = runner
           .run({ date: new Date(minute), runCommand: (name, args) => this.call(name, args), output: (line) => this.line(line) })

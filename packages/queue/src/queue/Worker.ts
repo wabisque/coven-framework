@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Heartbeat } from "@hex-js/cache";
 import type { Application } from "@hex-js/foundation";
 import { LogManager } from "@hex-js/log";
 import type { JobClass, JobPayload, ReservedJob, WorkerOptions, WorkerResult } from "#queue";
@@ -46,6 +47,8 @@ export default class Worker {
     this.stopping = false;
 
     while(!this.stopping) {
+      await Heartbeat.beat(this.app, "queue");
+
       if(options.maxTime && now() - started >= options.maxTime)
         break;
 
