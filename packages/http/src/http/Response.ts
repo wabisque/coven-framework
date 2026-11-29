@@ -1,6 +1,6 @@
 import type { ServerResponse } from "node:http";
 import type { CookieOptions, HeaderValue, ResponseOptions } from "#http";
-import { serialiseCookie, validateStatus } from "#internal/http";
+import { dispositionOf, mimeOf, serialiseCookie, validateStatus } from "#internal/http";
 
 // A response (H2): a status, headers and a body — text, bytes or none. A text body is HTML unless its headers
 // say otherwise, bytes are `application/octet-stream`, and text and JSON types get `charset=utf-8`.
@@ -120,6 +120,19 @@ export default class Response {
     return new Response(body, {
       status,
       headers: { "content-type": "application/json; charset=utf-8" }
+    });
+  }
+
+  // A file for the browser to save (H41), as Laravel's `response()->download()`: its bytes or text, and the name it's saved under — its type from the name's extension (`.xlsx`,
+  // `.pdf`, `.csv`), unless `type` says; `inline` shows it in the browser instead where it can. Not kept by shared caches, and not for the browser to guess a type of.
+  static download(content: string | Uint8Array, filename: string, options: { type?: string; inline?: boolean } = {}): Response {
+    return new Response(content, {
+      headers: {
+        "content-type": options.type ?? mimeOf(filename),
+        "content-disposition": dispositionOf(filename, options.inline ?? false),
+        "cache-control": "private, no-cache",
+        "x-content-type-options": "nosniff",
+      },
     });
   }
 

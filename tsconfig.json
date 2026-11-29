@@ -9,6 +9,12 @@
       "path": "./packages/websockets"
     },
     {
+      "path": "./packages/spreadsheets"
+    },
+    {
+      "path": "./packages/pdf"
+    },
+    {
       "path": "./packages/broadcasting"
     },
     {

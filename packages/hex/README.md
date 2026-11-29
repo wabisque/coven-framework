@@ -1262,6 +1262,106 @@ export default class InvoicePaid {                        // or an event that sa
 - `Broadcast.fake()` keeps what's pushed: `assertBroadcast("InvoicePaid")`, `assertBroadcastOn("private-user.7")`, `assertBroadcastTimes()`, `assertNothingBroadcast()`.
 - Run `websockets:start` under a supervisor in production, with the reverse proxy passing `/ws` through as a WebSocket (`Upgrade`) and ending TLS.
 
+## CSV and Excel
+
+`@hex-js/spreadsheets` writes the files accountants ask for, with nothing installed. A download from a route is `Response.download(content, "name.ext")`: its type from the extension,
+the name in ASCII and in UTF-8, shown as a download, not kept by shared caches.
+
+```ts
+import { Csv, Response, Workbook } from "@hex-js/hex";
+
+// CSV
+const csv = Csv.table({
+  columns: [{ header: "Number", key: "number" }, { header: "Total", value: (invoice) => invoice.total / 100 }],
+  rows: invoices,                                  // any iterable
+}, { bom: true });                                 // so Excel reads UTF-8
+return Response.download(csv, "invoices.csv");
+
+// Excel
+const book = new Workbook({ creator: "Ledger", title: "Invoices" });
+book.sheet("Invoices")
+  .columns([
+    { header: "Number", key: "number" },                                       // "auto" width, bold heading, frozen
+    { header: "Issued", key: "issued", format: "date" },
+    { header: "Total (GHS)", key: "total", format: "money", style: { align: "right" } },
+  ], { filter: true, headerStyle: { fill: "1F4E79", colour: "FFFFFF", bold: true } })
+  .rows(invoices)                                  // each a record by the columns' keys, or an array
+  .row(["Total", null, { formula: "SUM(C2:C99)", result: 4210 }], { bold: true, border: { top: "thin" } });
+return Response.download(book.toBuffer(), "invoices.xlsx");
+
+Workbook.table(invoices, columns, { sheet: "Invoices" });   // the same, for a table
+```
+
+- **CSV** is RFC 4180: CRLF lines, a field quoted when it holds the delimiter, a quote, a line break or edge spaces. `{ delimiter: ";", eol, quote: "all", bom: true }`. `Csv.parse(text)`
+  reads it back. **Text that starts with `=`, `+`, `-` or `@` is written with a leading quote mark** — a customer named `=HYPERLINK(…)` would otherwise run as a formula in Excel (CSV injection) — unless
+  `guardFormulas: false`; a number as text (`-12.5`) is left alone.
+- **A cell** is text, a number, a bigint, a boolean, a date (Excel's serial number, formatted as a date, or a date and time if it has one), `{ formula: "SUM(B2:B9)", result }` (Excel works it
+  out; `result` is what a viewer that doesn't shows), `null`, or `{ value, style }`. A number Excel can't hold (NaN, Infinity), a date before 1900 and text over 32,767 characters are errors naming the cell.
+- **A style** — `bold`, `italic`, `underline`, `strike`, `size`, `font`, `colour`, `fill`, `align` (`left`, `centre`, `right`, `justify`), `vertical`, `wrap`, `indent`, `border` (a line for all sides, or
+  `{ top, right, bottom, left }`, each `thin`, `medium`, `thick`, `dashed`, `dotted`, `double`, `hair`, or `{ style, colour }`), `format` — is kept once and shared by the cells that ask for it.
+  Formats are Excel's codes (`#,##0.00`, `0.0%`, `yyyy-mm-dd`) or names: `text`, `integer`, `number`, `money`, `percent`, `date`, `datetime`, `time`. Colours are `RRGGBB`.
+- **A sheet**: `row()`, `rows()`, `set("B2", value, style)`, `columns()` (headings, widths in characters or `"auto"`, formats, styles), `merge("A1:D1")`, `freeze({ rows, columns })`, `filter("A1:F1")`, `width()`,
+  `height()`, `print({ orientation, fitToWidth, paper })`; `workbook.sheet(name, { tabColour, gridlines, zoom })` — names are up to 31 characters, none of `: \ / ? * [ ]`, each its own.
+- Money is stored in minor units; divide by 100 (or the currency's) for a cell and give it the `money` format, or the sums in the sheet are 100 times too big.
+
+## PDF
+
+`@hex-js/pdf` makes PDF documents, with nothing installed, in two ways that mix in one document: a builder, and HTML with CSS. Both are laid out on pages the same way: blocks one under another,
+margins collapsing, text broken into lines, boxes that continue on each page they run onto, tables with their heading rows set again at the top of each page.
+
+```ts
+import { Pdf, Response } from "@hex-js/hex";
+
+const pdf = Pdf.document({ size: "A4", margin: 48, title: "Invoice INV-0001", author: "Ledger" })
+  .header("Mensah & Sons Trading")
+  .footer("Page {page} of {pages}")
+  .heading("Invoice INV-0001")
+  .paragraph(["Billed to ", { text: "Accra Wholesale", bold: true }, ", due 2 Dec 2026."])
+  .table({
+    columns: [{ header: "Item", key: "item" }, { header: "Qty", key: "qty", width: 50 }, { header: "Total", key: "total", width: 90, format: (v) => (v as number).toFixed(2) }],
+    rows: lines, zebra: true,                      // numbers are right-aligned, heading too; the heading repeats on each page
+  })
+  .list(["Payment within 30 days", ["Questions: ", { text: "accounts@mensah.test", link: "mailto:accounts@mensah.test" }]])
+  .box({ padding: 8, background: "#FFF2CC", border: { width: 1, colour: "#BF9000" } }, (note) => note.text("Thank you."))
+  .image(logoPng, { width: 80 });                  // JPEG or PNG: bytes or a path
+return Response.download(pdf.toBuffer(), "INV-0001.pdf");
+
+// or from HTML and CSS
+return Response.download(Pdf.html(template, { author: "Ledger" }).toBuffer(), "INV-0001.pdf");
+```
+
+- **The builder:** `heading(text, level)`, `text(text, options)` (a `"\n"` is a line break), `paragraph(runs, options)` (runs: text, or `{ text, bold, italic, underline, strike, size, colour, font, link }`),
+  `list(items, { ordered, start })`, `table({ columns, rows, header, grid, headerFill, headerColour, zebra, padding, size, width })`, `rule()`, `space(points)`, `image(bytes or path, { width, height, align })`,
+  `box({ padding, margin, background, border, width, align }, build)`, `pageBreak()`, `header()`, `footer()` (`{page}` and `{pages}`, or a function of them), `html(markup, options)`. Sizes are points (72 to the
+  inch); paper is `A3`, `A4`, `A5`, `B5`, `letter`, `legal` or `[width, height]`, `orientation: "landscape"`. Colours are `#rgb`, `#rrggbb`, `rgb(r, g, b)` or a name.
+- **Fonts.** Helvetica, Times and Courier (each with bold, italic and bold italic) are in every viewer and cost nothing in the file; `font: "Arial"` and `"sans-serif"` are Helvetica, `"Times New Roman"` and
+  `"serif"` Times, `"Courier New"` and `"monospace"` Courier. They're set in WinAnsi: Western European letters, usual punctuation, `€`. **For anything else — ɛ, ɔ, ŋ and the other Akan and Ewe letters, other
+  scripts — register a TrueType font file (`.ttf`, or a face of a `.ttc`; not OpenType with PostScript outlines) and Hex embeds the glyphs the document uses:**
+
+  ```ts
+  pdf.registerFont("Noto Sans", { regular: "fonts/NotoSans-Regular.ttf", bold: "fonts/NotoSans-Bold.ttf" }, { fallback: true });
+  ```
+
+  `fallback: true` makes it the face for any character the face asked for lacks, in the same line; without it, a character no face has is a `?`. A variant not given is the regular face, not an imitation.
+  Hex ships no font files: licensing them is the app's. Text can still be searched and copied.
+- **HTML and CSS:** `Pdf.html(markup, options)` (or `document.html(markup, options)`) — `options` are the document's and `{ fontSize (12), font, colour, css, resolveImage }`. On a document with
+  nothing in it, `@page { size: A4 landscape; margin: 15mm }` sets the paper and margins (unless the document was given them) and `<title>` the title.
+
+  | Read | |
+  | --- | --- |
+  | **HTML** | tolerantly: any case, unclosed `p`, `li`, `td`, `tr`, entities, comments, `<style>`, `style=""`; `div`, `p`, `h1`–`h6`, `span`, `a`, `b`/`strong`, `i`/`em`, `u`, `s`/`del`, `small`, `big`, `code`, `pre`, `blockquote`, `br`, `hr`, `ul`/`ol`/`li` (`start`, `value`, `type`), `dl`, `table` with `thead`/`tbody`/`tfoot`, `tr`, `th`/`td` (`colspan`, `rowspan`), `caption`, `img`, `center`, `font`; the old attributes `align`, `valign`, `bgcolor`, `width`, `height`, `border`, `cellpadding` |
+  | **Selectors** | type, `*`, `.class`, `#id`, `[attr]`, `[attr=v]` (`^=`, `$=`, `*=`, `~=`), `:first-child`, `:last-child`, `:only-child`, `:nth-child(odd, even, 2n+1, 3)`, `:not()`, descendant, `>`, `+`, `~`, comma lists; specificity, source order, `!important`, `style=""` |
+  | **At-rules** | `@media print` and `all` (screen and width queries are left out), `@page` (`size`, `margin`) |
+  | **Properties** | `color`, `background(-color)`, `font` (+ `-family`, `-size`, `-weight`, `-style`), `line-height`, `text-align`, `text-indent`, `text-transform`, `text-decoration`, `white-space` (`pre` and `pre-wrap` keep spaces and breaks; lines still wrap), `margin`, `padding`, `border` (+ sides, width, style, colour), `width`, `max-width`, `height` (a minimum), `border-collapse`, `vertical-align` in cells, `list-style(-type)`, `display` (`none`, `block`, `inline`, `inline-block`, `list-item`, `table*`, `flex`), `page-break-before/after/inside`, `break-before/after/inside` |
+  | **Units** | `px` (3/4 pt), `pt`, `pc`, `in`, `cm`, `mm`, `em`, `rem`, `%`, and the font-size keywords |
+
+  **Not a browser, and says so:** no `float`, `position`, `grid`, transforms, shadows, rounded corners, gradients, pseudo-elements (`::before`), `@font-face` (register fonts with the document), CSS variables
+  or `calc()`, scripts, forms, SVG. `display: flex` is a row of cells (children side by side, the whole width); `inline-block` is inline text; a `rowspan` is the spanned cell and empty ones under it — use
+  tables for layout, as invoice templates do. Anything it doesn't read is left out, not an error; each of the above is tested not to throw.
+- **Pictures in HTML are never fetched or read from disk:** `<img src>` takes a `data:` address, and for any other `src` only what the app's `resolveImage(src)` returns — bytes, a path, or `null` (the
+  `alt` text shows instead). A template with user content can't make the PDF read `/etc/passwd`. JPEG goes in as it is; PNG as pixels (grey, colour, palette, alpha, 1–16 bits; not interlaced).
+- Not done: forms, encryption, bookmarks, PDF/A, accessibility tags, text shaping (Arabic and Indic scripts), right-to-left, kerning, OpenType/CFF fonts, GIF and WebP.
+
 ## Scheduling
 
 `ScheduleServiceProvider` gives an app Laravel's task scheduler: what it does on its own, and when, written in one place,

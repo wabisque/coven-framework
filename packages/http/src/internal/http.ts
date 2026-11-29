@@ -434,3 +434,38 @@ export function validateStatus(status: number): void {
   if(!Number.isInteger(status) || status < 200 || status > 599)
     throw new RangeError("status must be an integer between 200 and 599.");
 }
+
+// What a file's type is by its extension, for a download; bytes of a kind not listed are `application/octet-stream`.
+const MIME_TYPES: Readonly<Record<string, string>> = {
+  csv: "text/csv; charset=utf-8",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  pdf: "application/pdf",
+  txt: "text/plain; charset=utf-8",
+  json: "application/json; charset=utf-8",
+  xml: "application/xml; charset=utf-8",
+  html: "text/html; charset=utf-8",
+  zip: "application/zip",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+};
+
+export function mimeOf(filename: string): string {
+  return MIME_TYPES[filename.slice(filename.lastIndexOf(".") + 1).toLowerCase()] ?? "application/octet-stream";
+}
+
+// A Content-Disposition for a file (RFC 6266): `attachment`, or `inline` to show in the browser, with the name twice — in ASCII for what can't read the second (accents
+// dropped, the rest an underscore) and in UTF-8 (RFC 5987) as it is. Quotes, slashes, semicolons and line breaks are taken out of a name, so one can't end the header or
+// name a path.
+export function dispositionOf(filename: string, inline: boolean): string {
+  const clean = filename.replace(/[\u0000-\u001F\u007F"\\/;]/g, "").trim() || "download";
+  const ascii = clean.normalize("NFKD").replace(/[\u0300-\u036F]/g, "").replace(/[^\x20-\x7E]/g, "_");
+  const utf8 = encodeURIComponent(clean).replace(/['()*]/g, character => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+
+  return `${inline ? "inline" : "attachment"}; filename="${ascii}"; filename*=UTF-8''${utf8}`;
+}
+

@@ -89,6 +89,12 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   channels, a private one signed by the app (`Broadcast.routes()`, `Broadcast.channel("user.{id}", …)` in `routes/channels.ts`); `Broadcast.event()` and
   events with `broadcastOn()` pushed through the queue to a signed `POST /apps/events`; the `websockets`, `log`, `array` and `null` connections; `Broadcast.fake()`.
 - `@hex-js/notifications`'s `broadcast` channel: `toBroadcast()` (or `toDatabase()`, `toArray()`) as the event `notification` on the notifiable's private channel.
+- `@hex-js/spreadsheets`: `Csv` (RFC 4180 `stringify`, `table`, `parse`; a byte order mark, delimiters, and a leading quote mark on text a spreadsheet would run as a formula) and `Workbook` /
+  `Worksheet` (an .xlsx with its own ZIP: shared strings, numbers, dates, formulas, styles and number formats, column widths, merged cells, frozen headings, filters, printing; `Workbook.table()`).
+- `@hex-js/pdf`: `Pdf` and `PdfDocument` — a builder (headings, text, runs, lists, tables with repeating headings, rules, images, boxes, headers and footers, page breaks) and HTML with CSS
+  (`Pdf.html()`, `document.html()`: a tolerant parser, the cascade, `@media print` and `@page`, tables, lists, flex rows, pictures, links) laid out on pages; the standard fonts and TrueType
+  families registered with `registerFont()`, embedded in part, with fallback for characters a face lacks; JPEG and PNG.
+- `@hex-js/http`'s `Response.download()`: a file for the browser to save, its type by extension, its name in ASCII and UTF-8 in `Content-Disposition`.
 - `@hex-js/mail`: `MailMessage`, a Mailable written inline.
 - `@hex-js/schedule`: Laravel's task scheduler — `routes/console.ts` defining commands, jobs and functions with Laravel's frequencies (`daily()`,
   `weeklyOn()`, `at()`, `weekdays()`, `cron()`) narrowed by times of day, environments and conditions, in a time zone; `hex schedule:run` (a cron
