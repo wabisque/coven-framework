@@ -1,6 +1,8 @@
 import type { Application } from "@hex-js/foundation";
 import { Config } from "@hex-js/config";
-import type { Address, AddressLike, MailConfig, MailContent, MailerConfig } from "#mail";
+import { readFile } from "node:fs/promises";
+import { basename, extname } from "node:path";
+import type { Address, AddressLike, MailAttachment, MailAttachmentFile, MailConfig, MailContent, MailerConfig } from "#mail";
 import { isLocal } from "#internal/smtp";
 
 let facadeApp: Application | null = null;
@@ -49,7 +51,61 @@ export function emptyContent(): MailContent {
     html: null,
     from: null,
     replyTo: null,
+    attachments: [],
   };
+}
+
+// What a message may carry in files: 10 MiB in all, before base64. A mail server refuses more (many at 25 MB, after the encoding
+// has added a third), and a queued message holds its files in its payload.
+export const MOST_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+const TYPES: Readonly<Record<string, string>> = {
+  ".pdf": "application/pdf",
+  ".csv": "text/csv",
+  ".txt": "text/plain",
+  ".html": "text/html",
+  ".json": "application/json",
+  ".zip": "application/zip",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+};
+
+// A file's type, by its extension; bytes of no kind Hex knows are `application/octet-stream`.
+export function typeOfName(name: string): string {
+  return TYPES[extname(name).toLowerCase()] ?? "application/octet-stream";
+}
+
+// A file to send, checked: a name of one line (it goes into a header), no path in it, and a type of the form a header can hold.
+export function attachmentOf(name: string, data: string | Uint8Array, type: string | null): MailAttachment {
+  if(!name || /[\r\n\0/\\]/.test(name))
+    throw new Error(`An attachment's name must be a file's name, on one line and with no path in it: ${JSON.stringify(name)}.`);
+
+  if(type !== null && !/^[\w.+-]+\/[\w.+-]+$/.test(type))
+    throw new Error(`The type of the attachment ${name} must be as "application/pdf": ${JSON.stringify(type)}.`);
+
+  return { name, type: type ?? typeOfName(name), content: Buffer.from(data).toString("base64") };
+}
+
+// A Mailable's files as attachments: those it gave bytes of, and those it gave a path to, read now. Too much to send is an error here,
+// not a mail server's, minutes later.
+export async function attachmentsOf(items: readonly (MailAttachment | MailAttachmentFile)[]): Promise<MailAttachment[]> {
+  const attachments: MailAttachment[] = [];
+
+  for(const item of items)
+    attachments.push("path" in item ? attachmentOf(item.name ?? basename(item.path), await readFile(item.path), item.type) : item);
+
+  const bytes = attachments.reduce((total, { content }) => total + Buffer.byteLength(content, "base64"), 0);
+
+  if(bytes > MOST_ATTACHMENT_BYTES)
+    throw new Error(`The attachments come to ${(bytes / 1024 / 1024).toFixed(1)} MiB; a mail may carry ${MOST_ATTACHMENT_BYTES / 1024 / 1024} MiB at most. Send a link instead.`);
+
+  return attachments;
 }
 
 // A Mailable's text body: its own, or its lines as Laravel's MailMessage writes them — the greeting, the lines, the

@@ -65,6 +65,7 @@ export default class Mailer {
       subject: rendered.subject,
       text: rendered.text,
       html: rendered.html,
+      attachments: rendered.attachments,
       mailable,
     };
   }

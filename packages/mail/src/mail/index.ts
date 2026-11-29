@@ -23,6 +23,21 @@ export interface Address {
 // What a recipient can be given as: an address, an Address, or anything with an `email` (and a `name`) — a user.
 export type AddressLike = string | Address | { readonly email: string; readonly name?: string | null };
 
+// A file sent with a mail (H44): its name as the reader sees it, its type, and its bytes in base64 — text, so a queued message
+// (a JSON payload) carries it as it is.
+export interface MailAttachment {
+  readonly name: string;
+  readonly type: string;
+  readonly content: string;
+}
+
+// A file a Mailable asked to attach by its path, read when the mail is built.
+export interface MailAttachmentFile {
+  readonly path: string;
+  readonly name: string | null;
+  readonly type: string | null;
+}
+
 // A message as it's sent (H21): from, to, its subject, and its body as text and as HTML; the Mailable it was
 // made from.
 export interface Message {
@@ -37,6 +52,7 @@ export interface Message {
   readonly subject: string;
   readonly text: string;
   readonly html: string;
+  readonly attachments: readonly MailAttachment[];
   readonly mailable: Mailable | null;
 }
 
@@ -92,4 +108,5 @@ export interface MailContent {
   html: string | null;
   from: Address | null;
   replyTo: Address | null;
+  attachments: (MailAttachment | MailAttachmentFile)[];
 }

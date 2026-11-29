@@ -68,12 +68,24 @@ function base64(text: string): string {
   return (Buffer.from(text).toString("base64").match(/.{1,76}/g) ?? []).join("\r\n");
 }
 
+// A file's name in a header: as it is, quoted, if it's plain; if it isn't, as RFC 2231 gives it (`filename*=UTF-8''…`) alone — mail clients that
+// read the starred form read it first, and a plain form beside it is what some of them show instead.
+function filename(parameter: string, name: string): string {
+  if(isAscii(name))
+    return `${parameter}="${name.replace(/(["\\])/g, "\\$1")}"`;
+
+  return `${parameter}*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+}
+
 // A message as it goes after DATA: its headers, then its text and its HTML as the two sides of a
-// multipart/alternative, each in base64, so what's in them (any language, any length of line) arrives as written. A
-// Bcc is not among the headers: the envelope is who it goes to, and a header would tell the others.
+// multipart/alternative, each in base64, so what's in them (any language, any length of line) arrives as written — and, if it
+// carries files, that inside a multipart/mixed with each file after it, in base64. A Bcc is not among the headers: the envelope
+// is who it goes to, and a header would tell the others.
 export function mime(message: Message, domain: string, now = new Date()): string {
   const boundary = `=_hex_${randomBytes(12).toString("hex")}`;
+  const outer = `=_hex_${randomBytes(12).toString("hex")}`;
   const sender = message.from.address;
+  const mixed = message.attachments.length > 0;
   const headers = [
     header("Date", now.toUTCString().replace("GMT", "+0000")),
     header("Message-ID", `<${randomBytes(16).toString("hex")}@${sender.slice(sender.lastIndexOf("@") + 1) || domain}>`),
@@ -83,11 +95,24 @@ export function mime(message: Message, domain: string, now = new Date()): string
     ...message.replyTo ? [header("Reply-To", mailbox(message.replyTo))] : [],
     header("Subject", isAscii(message.subject) ? message.subject : encodeWords(message.subject)),
     "MIME-Version: 1.0",
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    `Content-Type: ${mixed ? "multipart/mixed" : "multipart/alternative"}; boundary="${mixed ? outer : boundary}"`,
   ];
   const part = (type: string, body: string) => [`--${boundary}`, `Content-Type: ${type}; charset=utf-8`, "Content-Transfer-Encoding: base64", "", base64(body)].join("\r\n");
+  const bodies = [part("text/plain", message.text), part("text/html", message.html), `--${boundary}--`];
 
-  return [headers.join("\r\n"), "", part("text/plain", message.text), part("text/html", message.html), `--${boundary}--`, ""].join("\r\n");
+  if(!mixed)
+    return [headers.join("\r\n"), "", ...bodies, ""].join("\r\n");
+
+  const files = message.attachments.map(({ name, type, content }) => [
+    `--${outer}`,
+    `Content-Type: ${type}; ${filename("name", name)}`,
+    "Content-Transfer-Encoding: base64",
+    `Content-Disposition: attachment; ${filename("filename", name)}`,
+    "",
+    (content.match(/.{1,76}/g) ?? []).join("\r\n"),
+  ].join("\r\n"));
+
+  return [headers.join("\r\n"), "", `--${outer}`, `Content-Type: multipart/alternative; boundary="${boundary}"`, "", ...bodies, ...files, `--${outer}--`, ""].join("\r\n");
 }
 
 // A message as sent after DATA: a line that starts with a dot gets another, so the server doesn't take it for the

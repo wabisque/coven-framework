@@ -612,6 +612,22 @@ Str.isUuid(value); Str.isUlid(value);
 - Validation has `uuid` and `ulid`; a route's `whereUuid()` and `whereUlid()` keep a parameter to one.
 - A notification's id is an ordered UUID, made for each notifiable it goes to (`notification.id`).
 
+### Work on threads
+
+Work that takes seconds — a PDF of thousands of rows, a big workbook, a hash of a large file — blocks the thread that answers requests while it runs. `Threads.run()` runs it on a worker thread instead, as a module whose default export is a function of its input:
+
+```ts
+// app/Exports/tasks/reportFile.ts
+export default function(task: { sheet: Sheet; fonts: FontFiles | null }): Uint8Array { … }
+
+const bytes = await Threads.run<Task, Uint8Array>(new URL("./tasks/reportFile.ts", import.meta.url), task, { timeout: 90_000, memory: 1536 });
+```
+
+- The input and the answer are **copied** between threads (plain data, arrays, dates, bytes — not models, functions or a connection). A worker has **no app**: nothing is booted, so `config()` and the database are the caller's to pass in as input.
+- Each run starts a worker of its own, which ends with it: nothing leaks from one run to the next. One that passes `timeout` (milliseconds, 60,000 unless said) or `memory` (megabytes of heap, 1,024) is stopped, and the run fails with a `ThreadError` whose `reason` is `timeout`, `memory`, `failed` (the task threw: its message, name and stack) or `exited`.
+- At most `Threads.limit()` run at once (one fewer than the cores, between 1 and 4, unless `Threads.limit(2)` says); the rest wait, and the wait isn't counted against a task's time.
+- The task may be TypeScript: Node runs it as it is.
+
 ### Relations
 
 A model declares its relations in `relations` with its own `belongsTo()`, `hasOne()`, `hasMany()` and
@@ -1006,6 +1022,21 @@ export default {
   from: { address: env("MAIL_FROM_ADDRESS", "hello@example.com"), name: env("MAIL_FROM_NAME", "Hex") },
 };
 ```
+
+### Files with a mail
+
+A Mailable attaches files in `build()`, as Laravel's `attach()` and `attachData()`:
+
+```ts
+build() {
+  this.subject(`Invoice ${this.number}`)
+    .line("It's attached.")
+    .attachData(pdfBytes, `${this.number}.pdf`)                       // bytes made here (a Uint8Array, or text)
+    .attach("/srv/ledger/terms.pdf", { as: "Terms.pdf" });          // a file, read from its path when the mail is built
+}
+```
+
+The type comes from the extension (`application/pdf`, `text/csv`, `.xlsx`, images, …; `application/octet-stream` otherwise) unless `{ mime }` says. A mail with files is a `multipart/mixed`: the text and HTML bodies together as before, then each file in base64 with a `Content-Disposition: attachment`; a name that isn't ASCII is written as RFC 2231 (`filename*=UTF-8''…`). A name with a line break or a path in it, a type that isn't one, or **more than 10 MiB in all** is an error when the mail is built, not a mail server's minutes later. A queued mail (`Mail.to(…).queue(mail)`) carries its files in its payload, as base64 text, so keep them small — a link is better for anything large. `message.attachments` is `{ name, type, content }` (base64), what `Mail.fake()` and the `array` transport keep; the `log` transport writes the names and sizes, not the bytes.
 
 ### Sending for real (SMTP)
 

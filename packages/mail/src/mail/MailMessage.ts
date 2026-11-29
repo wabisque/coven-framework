@@ -68,4 +68,16 @@ export default class MailMessage extends Mailable {
 
     return this;
   }
+
+  override attach(path: string, options: { readonly as?: string; readonly mime?: string } = {}): this {
+    this.steps.push(() => super.attach(path, options));
+
+    return this;
+  }
+
+  override attachData(data: string | Uint8Array, name: string, options: { readonly mime?: string } = {}): this {
+    this.steps.push(() => super.attachData(data, name, options));
+
+    return this;
+  }
 }

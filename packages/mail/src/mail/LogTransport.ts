@@ -18,6 +18,7 @@ export default class LogTransport implements MailTransport {
       ...message.bcc.length ? [`Bcc: ${message.bcc.map(formatAddress).join(", ")}`] : [],
       ...message.replyTo ? [`Reply-To: ${formatAddress(message.replyTo)}`] : [],
       `Subject: ${message.subject}`,
+      ...message.attachments.length ? [`Attachments: ${message.attachments.map(({ name, type, content }) => `${name} (${type}, ${Buffer.byteLength(content, "base64")} bytes)`).join(", ")}`] : [],
     ];
 
     this.write(`---- Mail (${message.name}) ----\n${headers.join("\n")}\n\n${message.text}---- End of mail ----\n`);

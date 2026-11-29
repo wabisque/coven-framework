@@ -13,3 +13,4 @@ Str.isUuid(value); Str.isUlid(value);
 - A model takes one for its key: `Model.table("orders", { keyType: "uuid" })` (or `"ulid"`), made when it's created.
 
 See [UUIDs and ULIDs](../hex/README.md#uuids-and-ulids) for more.
+- `Threads.run(task, input, { timeout, memory })` runs a module's default function on a worker thread, so seconds of work don't block requests; `Threads.limit()` is how many at once. See [Work on threads](../hex/README.md#work-on-threads).

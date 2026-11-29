@@ -1,5 +1,5 @@
-import type { Address, AddressLike, MailContent } from "#mail";
-import { addressOf, emptyContent, renderHtml, renderText } from "#internal/mail";
+import type { Address, AddressLike, MailAttachment, MailContent } from "#mail";
+import { addressOf, attachmentOf, attachmentsOf, emptyContent, renderHtml, renderText } from "#internal/mail";
 
 // An email (H21), as Laravel's Mailable, written as its MailMessage is: build() gives its subject and its lines —
 // a greeting, lines, a button, more lines, a salutation — which Hex lays out as text and HTML; or text() and
@@ -52,7 +52,7 @@ export default abstract class Mailable {
   }
 
   // Its subject, text, HTML, and who it's from and to reply to, if it says: build() run afresh.
-  async render(appName = "Hex"): Promise<{ subject: string; text: string; html: string; from: Address | null; replyTo: Address | null }> {
+  async render(appName = "Hex"): Promise<{ subject: string; text: string; html: string; from: Address | null; replyTo: Address | null; attachments: MailAttachment[] }> {
     this.content = emptyContent();
     await this.build();
 
@@ -70,6 +70,7 @@ export default abstract class Mailable {
       html: renderHtml(this.content, appName),
       from: this.content.from,
       replyTo: this.content.replyTo,
+      attachments: await attachmentsOf(this.content.attachments),
     };
   }
 
@@ -129,6 +130,21 @@ export default abstract class Mailable {
 
   protected replyTo(address: AddressLike): this {
     this.content.replyTo = addressOf(address);
+
+    return this;
+  }
+
+  // A file to send with it, as Laravel's attach(): read from its path when the mail is built, named as it is there unless `as` says,
+  // its type from its extension unless `mime` says.
+  protected attach(path: string, options: { readonly as?: string; readonly mime?: string } = {}): this {
+    this.content.attachments.push({ path, name: options.as ?? null, type: options.mime ?? null });
+
+    return this;
+  }
+
+  // Bytes made here, sent as a file of this name — an invoice's PDF, a report's CSV — as Laravel's attachData().
+  protected attachData(data: string | Uint8Array, name: string, options: { readonly mime?: string } = {}): this {
+    this.content.attachments.push(attachmentOf(name, data, options.mime ?? null));
 
     return this;
   }
