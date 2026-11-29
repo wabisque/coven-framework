@@ -13,8 +13,8 @@ import { httpStatusOf, toResponse } from "#internal/http";
 //
 // Reporting: an error of a class dontReport() lists (HttpError and ValidationError always), or one that says
 // its status (`httpStatus`, as a model not found does), isn't reported; one with a report() method of its own reports itself; otherwise each reportable() callback for its
-// class runs, in order, until one gives back false, and then it's logged — written to the console until Hex has
-// logging, unless `log` says otherwise.
+// class runs, in order, until one gives back false, and then it's logged — to the app's log (H27) if it has one, with
+// the request's method and path; otherwise written to the console, unless `log` says otherwise.
 //
 // Rendering, always as JSON: the first renderable() callback for its class, or its own render(request), that
 // gives back something; otherwise an HttpError is its status, `{ message }` and headers, an error with an
@@ -23,14 +23,14 @@ import { httpStatusOf, toResponse } from "#internal/http";
 // Error" }`, or, with `debug` on, its message, class and stack.
 export default class ErrorHandler {
   private readonly debug: boolean;
-  private readonly log: (error: unknown) => void;
+  private readonly log: (error: unknown, context: Readonly<Record<string, unknown>>) => void;
   private readonly reporters: { type: ErrorClass<unknown>; reporter: (error: unknown) => unknown }[] = [];
   private readonly renderers: { type: ErrorClass<unknown>; renderer: (error: unknown, request: Request) => unknown }[] = [];
   private readonly quiet: ErrorClass<unknown>[] = [HttpError, ValidationError];
 
   constructor(options: ErrorHandlerOptions = {}) {
     this.debug = options.debug ?? false;
-    this.log = options.log ?? (error => console.error(error));
+    this.log = options.log ?? ((error) => console.error(error));
   }
 
   // Runs `reporter` for errors of that class (subclasses too) when they're reported; giving back false stops
@@ -60,8 +60,8 @@ export default class ErrorHandler {
     return httpStatusOf(error) === null && !this.quiet.some(type => error instanceof type);
   }
 
-  // Reports an error (see above). A reporter that fails is logged too, rather than lost.
-  report(error: unknown) {
+  // Reports an error (see above). A reporter that fails is logged too, rather than lost. `context` is logged with it.
+  report(error: unknown, context: Readonly<Record<string, unknown>> = {}) {
     if(!this.shouldReport(error))
       return;
 
@@ -77,10 +77,10 @@ export default class ErrorHandler {
         if(error instanceof type && reporter(error) === false)
           return;
     } catch(failure) {
-      this.log(failure);
+      this.log(failure, context);
     }
 
-    this.log(error);
+    this.log(error, context);
   }
 
   // The response for an error (see above). `request` is null when the error came before there was one; then
@@ -136,12 +136,14 @@ export default class ErrorHandler {
 
   // Reports an error, then renders it; if rendering fails, that's reported too, and the answer is a plain 500.
   handle(error: unknown, request: Request | null): Response {
-    this.report(error);
+    const context = request ? { method: request.method, path: request.path } : {};
+
+    this.report(error, context);
 
     try {
       return this.render(error, request);
     } catch(failure) {
-      this.report(failure);
+      this.report(failure, context);
 
       return Response.json({ message: "Internal Server Error" }, 500);
     }

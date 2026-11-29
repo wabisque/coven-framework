@@ -3,6 +3,7 @@ import type { IncomingMessage } from "node:http";
 import { Config } from "@hex-js/config";
 import type { Container } from "@hex-js/container";
 import { bindingKey } from "@hex-js/container";
+import { LogManager } from "@hex-js/log";
 import type { CookieOptions, RequestSession, UserResolver } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
@@ -126,7 +127,16 @@ export function errorHandlerOf(container: Container): ErrorHandler {
     return container.make(ErrorHandler);
 
   const config = container.has(Config) ? container.make(Config) : new Config();
-  const handler = DEFAULT_HANDLERS.get(config) ?? new ErrorHandler({ debug: config.get("app.debug") === true });
+  const handler = DEFAULT_HANDLERS.get(config) ?? new ErrorHandler({
+    debug: config.get("app.debug") === true,
+    // To the app's log (H27) when it's set one up — looked for as each error comes, so provider order doesn't matter.
+    log: (error, context) => {
+      if(container.has(LogManager))
+        container.make(LogManager).channel().error(error instanceof Error ? error : String(error), context);
+      else
+        console.error(error);
+    },
+  });
 
   DEFAULT_HANDLERS.set(config, handler);
 

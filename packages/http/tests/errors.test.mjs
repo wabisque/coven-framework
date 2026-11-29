@@ -143,6 +143,17 @@ console.error = silence;
 await Promise.all([quietServer.close(), debugServer.close()]);
 check("without a handler bound, the default one shows a 500's details when the configuration's app.debug is true", quietBody.message == "Internal Server Error" && debugBody.message == "configured detail" && debugBody.error == "TypeError");
 
+// ---------- The default handler writes to the app's log, when it has one (H27) ----------
+const { LogManager, LogServiceProvider } = await import("@hex-js/log");
+const logging = new Application({ providers: [LogServiceProvider], config: { app: { env: "testing" }, logging: { default: "array", channels: { array: { driver: "array" } } } } });
+const loggingServer = await serve(logging, { port: 0, handler: () => {
+  throw new TypeError("went wrong");
+} });
+await fetch(`http://127.0.0.1:${loggingServer.port}/api/invoices?token=secret`, { method: "POST" });
+await loggingServer.close();
+const [record, ...others] = logging.make(LogManager).channel().records;
+check("…an error reported goes to it as an error, with the request's method and path — and never its query, which may hold a token", others.length == 0 && record?.level == "error" && record.message == "went wrong" && record.context.exception instanceof TypeError && record.context.method == "POST" && record.context.path == "/api/invoices" && !JSON.stringify(record.context).includes("secret"), JSON.stringify(record));
+
 // ---------- request.validate() (H7) ----------
 const validating = new Application({ config: {} });
 const validatingServer = await serve(validating, { port: 0, handler: async request => request.validate({ email: "required|email", age: "nullable|integer|min:18" }) });

@@ -11,6 +11,7 @@ export * from "@hex-js/database";
 export * from "@hex-js/foundation";
 export * from "@hex-js/hashing";
 export * from "@hex-js/http";
+export * from "@hex-js/log";
 export * from "@hex-js/mail";
 export * from "@hex-js/routing";
 export * from "@hex-js/session";

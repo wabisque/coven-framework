@@ -1015,6 +1015,67 @@ mail.assertSentTimes(ResetPasswordMail, 1);
 mail.assertNothingSent();
 ```
 
+## Logging
+
+`LogServiceProvider` gives an app Laravel's logging: the `Log` facade, channels from `config/logging.ts`, and the eight levels
+of PSR-3 as methods, `emergency` the most serious and `debug` the least.
+
+```ts
+Log.info("Invoice issued", { invoice: 12 });
+Log.error("The confirmation mail wasn't sent", { user: user.id, exception: error });
+Log.error(error);                       // an error as the message: its message, and itself as the exception
+Log.channel("single").warning("…");     // a channel by name
+Log.stack(["daily", "stderr"]).error("…");
+```
+
+A record is written as Laravel's line — the time in UTC, the app's environment, the level, the message, the context as JSON —
+and an `exception` in the context isn't in the JSON but written after it with its stack, and what caused it (`Caused by:`):
+
+```
+[2026-11-29 04:50:07] production.ERROR: The confirmation mail wasn't sent {"user":7}
+Error: Couldn't connect to smtp.example.com:587: connect ECONNREFUSED …
+    at SmtpConnection.open (…)
+Caused by: Error: connect ECONNREFUSED …
+```
+
+A line break in a message is written as `\n`, so what someone typed can't pass for lines of its own. Don't log secrets: nothing is
+removed from the context for you.
+
+`config/logging.ts` names the channels, as Laravel's:
+
+```ts
+export default {
+  default: env("LOG_CHANNEL", "stack"),
+  channels: {
+    stack: { driver: "stack", channels: ["daily", "stderr"] },
+    daily: { driver: "daily", path: "storage/logs/hex.log", days: 14, level: env("LOG_LEVEL", "debug") },
+    single: { driver: "single", path: "storage/logs/hex.log" },
+    stderr: { driver: "stderr" },
+    array: { driver: "array" },      // kept in memory, for tests
+    null: { driver: "null" },
+  },
+};
+```
+
+- `stack` writes to the channels it names, each by its own `level`; `single` to one file; `daily` to a file for each day,
+  `storage/logs/hex-2026-11-29.log` (UTC), removing those more than `days` old when a day's first record is written; `stderr` to the
+  console; `array` keeps records for a test to read (`Log.channel().records`); `null` drops them. A path is from the app's base
+  path. `level` is the least serious a channel writes (`debug`, everything, unless it says).
+- Files are written as it's logged, synchronously, so a crash loses nothing and lines are in order. A destination that fails
+  (a full disk) is written about on the console and never thrown: logging can't be what breaks a request.
+- **Errors an app doesn't handle** are logged by the default error handler to the app's log as `error` records, with the
+  request's `method` and `path` (never its query, which may hold a token), once `LogServiceProvider` is registered;
+  without it they're written to the console. One bound to `ErrorHandler` says where its own go: `new ErrorHandler({ log })`.
+- In a test, `Log.fake()` keeps what's logged instead:
+
+```ts
+const log = Log.fake();
+// … a request that logs …
+log.assertLogged("error", (record) => record.context["user"] === 7);
+log.assertLoggedTimes("error", 1);
+log.assertNothingLogged();
+```
+
 ## Signed URLs
 
 The app's key (`config("app.key")`, from APP_KEY, which `hex key:generate` sets) signs URLs, as Laravel's:

@@ -113,8 +113,9 @@ export interface ErrorHandlerOptions {
   // Whether a 500 shows the error's message, class and stack; off unless said. The default handler sets it from
   // the configuration's `app.debug` (H6); a handler an app binds says so itself: `debug: config("app.debug")`.
   debug?: boolean;
-  // Where reported errors go; the console unless said, until Hex has logging.
-  log?: (error: unknown) => void;
+  // Where reported errors go, with what's known of where they came from (a request's `method` and `path`, never its query,
+  // which may hold a token); the console unless said. The default handler writes them to the app's log (H27) when it has one.
+  log?: (error: unknown, context: Readonly<Record<string, unknown>>) => void;
 }
 
 // An error's class, as the error handler is taught it: any class, abstract ones too.

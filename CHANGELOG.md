@@ -73,6 +73,9 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `USER_RESOLVER`. `throttle` counts a signed-in user by their key.
 - `@hex-js/mail`: `Mailable`, written as Laravel's MailMessage and laid out as text and HTML; the `Mail` facade,
   `log` and `array` transports, `Mail.fake()` and its assertions.
+- `@hex-js/log`: Laravel's `Log` — the eight levels of PSR-3, channels from `config/logging.ts` (`stack`, `single`,
+  `daily` with old files removed, `stderr`, `array`, `null`), Laravel's text lines with an error's stack and causes,
+  `Log.fake()` and its assertions. The default error handler logs the errors it reports to it, with the request's method and path.
 - `@hex-js/mail`'s `smtp` transport: Hex's own SMTP client (Node's `net` and `tls`, no dependency) — TLS from the
   first byte or STARTTLS, `AUTH PLAIN` or `LOGIN`, a `multipart/alternative` message with encoded words for what
   isn't ASCII; `SmtpError`, with the server's code and whether it may pass.
