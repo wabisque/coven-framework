@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import type { Connection } from "@hex-js/database";
+import { Str } from "@hex-js/support";
 import type { Notifiable, NotificationChannel } from "#notifications";
 import type Notification from "#notifications/Notification";
 import { identityOf, utcText } from "#internal/notifications";
@@ -25,7 +25,7 @@ export default class DatabaseChannel implements NotificationChannel {
     const now = utcText(new Date());
 
     await this.connection.table(this.table).insert({
-      id: randomUUID(),
+      id: notification.id ?? Str.orderedUuid(),
       type: notification.constructor.name,
       notifiable_type: type,
       notifiable_id: id,

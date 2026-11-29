@@ -58,6 +58,24 @@ export default class Blueprint {
     return column;
   }
 
+  // A UUID column for a key of another table's whose key is a UUID, which constrained() makes a foreign key (H37).
+  foreignUuid(name: string): ForeignIdColumnDefinition {
+    const column = new ForeignIdColumnDefinition(this.table, name, (key) => this.foreignKeys.push(key), "uuid");
+
+    this.columns.push(column);
+
+    return column;
+  }
+
+  // The same for a ULID.
+  foreignUlid(name: string): ForeignIdColumnDefinition {
+    const column = new ForeignIdColumnDefinition(this.table, name, (key) => this.foreignKeys.push(key), "ulid");
+
+    this.columns.push(column);
+
+    return column;
+  }
+
   // ---------- Numbers ----------
 
   bigInteger(name: string): ColumnDefinition {

@@ -58,6 +58,8 @@ Route.post("/invoices", request => ({ created: request.input("number") }));
 Route.match(["PUT", "PATCH"], "/invoices/{invoice}", (request, { invoice }) => ({ updated: invoice, method: request.method }));
 Route.delete("/invoices/{invoice}", () => null);
 Route.get("/orders/{order}", (request, { order }) => ({ order })).where("order", "[0-9]+");
+Route.get("/notes/{note}", (request, { note }) => ({ note })).whereUuid("note");
+Route.get("/tickets/{ticket}", (request, { ticket }) => ({ ticket })).whereUlid("ticket");
 Route.any("/anything", request => ({ method: request.method }));
 
 // A controller the app binds is made by the request's scope; one it doesn't (InvoiceController), with `new`.
@@ -96,6 +98,7 @@ check("a GET route answers HEAD, with no body", head.status == 200 && await head
 // ---------- When nothing fits ----------
 const notFound = await get("/nowhere");
 check("a path no route has: 404", notFound.status == 404 && (await notFound.json()).message == "Not Found");
+check("whereUuid() and whereUlid(): only an id of that kind matches, in either case; another kind, or a number, is a 404", (await json("/notes/0191a2b4-7c3d-7e5f-8a9b-0c1d2e3f4a5b")).note == "0191a2b4-7c3d-7e5f-8a9b-0c1d2e3f4a5b" && (await get("/notes/01ARZ3NDEKTSV4RRFFQ69G5FAV")).status == 404 && (await get("/notes/12")).status == 404 && (await json("/tickets/01ARZ3NDEKTSV4RRFFQ69G5FAV")).ticket == "01ARZ3NDEKTSV4RRFFQ69G5FAV" && (await json("/tickets/01arz3ndektsv4rrffq69g5fav")).ticket == "01arz3ndektsv4rrffq69g5fav" && (await get("/tickets/8ZZZZZZZZZZZZZZZZZZZZZZZZZ")).status == 404 && (await get("/tickets/0191a2b4-7c3d-7e5f-8a9b-0c1d2e3f4a5b")).status == 404);
 check("a param its constraint turns down doesn't match: 404", (await get("/orders/abc")).status == 404 && (await json("/orders/12")).order == "12");
 const notAllowed = await get("/", { method: "POST" });
 check("a path some route has, by a method none has: 405, with what's allowed", notAllowed.status == 405 && notAllowed.headers.get("allow") == "GET, HEAD, OPTIONS");

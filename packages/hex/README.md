@@ -591,6 +591,27 @@ await invoice.delete();
 - A `Collection` is an `Array` with Laravel's methods: `pluck()`, `keyBy()`, `groupBy()`, `sum()`, `avg()`,
   `where()`, `firstWhere()`, `sortBy()`, `unique()`, `chunk()` and the rest.
 
+### UUIDs and ULIDs
+
+A model's key needn't be a number: `keyType` makes it a UUID or a ULID, made when the model is created, if one isn't given.
+
+```ts
+export default class Order extends Model.table("orders", { keyType: "uuid" }) {}   // or "ulid"
+
+Schema.create("order_lines", (table) => {
+  table.foreignUuid("order_id").constrained().cascadeOnDelete();                   // char(36); foreignUlid() is char(26)
+});
+
+Str.uuid();          // random (version 4)
+Str.orderedUuid();   // version 7: sorts by when it was made, so the table's index isn't scattered (what the model makes)
+Str.ulid();          // 26 characters, sorts as text by when it was made
+Str.isUuid(value); Str.isUlid(value);
+```
+
+- A key of either kind doesn't increment. Ordered UUIDs and ULIDs made in one millisecond keep the order they were made in.
+- Validation has `uuid` and `ulid`; a route's `whereUuid()` and `whereUlid()` keep a parameter to one.
+- A notification's id is an ordered UUID, made for each notifiable it goes to (`notification.id`).
+
 ### Relations
 
 A model declares its relations in `relations` with its own `belongsTo()`, `hasOne()`, `hasMany()` and
@@ -1189,9 +1210,57 @@ await Notifications.send(user, new InviteeJoined("Ivy", "Mensah & Sons"));   // 
   `migrate`), at once. `Notifications.for(user)` reads them: `list({ page, perPage, unread })` (newest first, with the total and how many are unread),
   `unreadCount()`, `find(id)`, `markAsRead(id)`, `markAllAsRead()`, `delete(id)` — each only that user's own. `config("notifications")` can name another
   table or database connection.
+- **`broadcast`** (H38) pushes `toBroadcast()` (else `toDatabase()` or `toArray()`) with the notification's `id` and class name, as the event `notification`, to the
+  notifiable's private channel — `private-user.7`: its class's name lowercased, and its `id` — or the channels `broadcastOn(notifiable)` names; queued like mail
+  unless `queued` is false. See [Broadcasting](#broadcasting).
 - **Other channels:** `Notifications.extend("sms", { send(notifiable, notification) { … } })`, then `via()` can name it.
 - In a test, `Notifications.fake()` keeps what's sent, with the channels it would have gone by, and sends nothing:
   `assertSentTo(user, InviteeJoined, (notification, channels) => …)`, `assertSentTimes()`, `assertNotSentTo()`, `assertNothingSent()`.
+
+## Broadcasting
+
+`BroadcastServiceProvider` pushes what happens in the app to the pages that are open, as Laravel's broadcasting does, over a WebSocket server of Hex's own: a
+process of its own, `hex websockets:start`, which pages connect to (`/ws`, behind your reverse proxy, or Vite's while developing). The app and its queue
+workers publish to it with a signed request; the server holds no sessions and reads no database.
+
+```ts
+// config/broadcasting.ts
+export default {
+  default: env("BROADCAST_CONNECTION", "null"),          // null pushes nothing; websockets, log, array
+  connections: {
+    websockets: { driver: "websockets", key: "ledger", port: env("BROADCAST_PORT", 7778), allowedOrigins: [env("FRONTEND_URL", "http://localhost:5173")] },
+    array: { driver: "array" },
+    null: { driver: "null" },
+  },
+  channels: "routes/channels.ts",
+};
+
+// routes/channels.ts: who may listen to a private channel (its name starts private-)
+export default function(broadcast: BroadcastManager) {
+  broadcast.channel("user.{id}", (user: User, id) => String(user.id) === id);
+}
+
+// routes/api.ts, in the `auth` group: the page asks here, with its session, to listen
+Broadcast.routes();                                       // POST /broadcasting/auth → { auth: "key:signature" }
+
+// anywhere: through the queue, so a slow or down socket server doesn't hold up what's being done
+await Broadcast.event(["private-user.7", "orders"], "InvoicePaid", { id: 4 });
+
+export default class InvoicePaid {                        // or an event that says where it goes: pushed whenever it's dispatched
+  constructor(readonly invoice: number, readonly owner: number) {}
+  broadcastOn() { return [`private-user.${this.owner}`]; }
+  // broadcastAs() the name (the class's, otherwise); broadcastWith() what it carries (its properties, otherwise)
+}
+```
+
+- **Channels:** public ones (`orders`) anyone connected may listen to; private ones (`private-…`) need the app's say, which is a signature of the socket's id and the
+  channel (`HMAC-SHA256`), answered by `Broadcast.routes()` to a signed-in user the channel's authoriser accepts. No presence channels.
+- **The secret** the server and the app share is the connection's `secret`, or one derived from `APP_KEY`. The app publishes with `POST /apps/events`, signed with it and
+  stamped (five minutes of tolerance); `GET /health` says the server is up. `websockets:start --host --port` overrides the configuration.
+- **The protocol** (JSON, `{ event, channel?, data }`): the server says `hex:connection_established` (the socket's id and the seconds it may be silent); the page sends
+  `hex:subscribe` (`{ channel, auth? }`), `hex:unsubscribe` and `hex:ping`; what's pushed is its own event on its channel. A connection silent for twice the timeout is closed.
+- `Broadcast.fake()` keeps what's pushed: `assertBroadcast("InvoicePaid")`, `assertBroadcastOn("private-user.7")`, `assertBroadcastTimes()`, `assertNothingBroadcast()`.
+- Run `websockets:start` under a supervisor in production, with the reverse proxy passing `/ws` through as a WebSocket (`Upgrade`) and ending TLS.
 
 ## Scheduling
 

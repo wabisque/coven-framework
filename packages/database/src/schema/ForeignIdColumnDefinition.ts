@@ -8,8 +8,8 @@ export default class ForeignIdColumnDefinition extends ColumnDefinition {
   private readonly table: string;
   private readonly addForeign: (key: ForeignKeyDefinition) => void;
 
-  constructor(table: string, name: string, addForeign: (key: ForeignKeyDefinition) => void) {
-    super(name, "bigInteger", { unsigned: true });
+  constructor(table: string, name: string, addForeign: (key: ForeignKeyDefinition) => void, type: "bigInteger" | "uuid" | "ulid" = "bigInteger") {
+    super(name, type, type == "bigInteger" ? { unsigned: true } : {});
     this.table = table;
     this.addForeign = addForeign;
   }

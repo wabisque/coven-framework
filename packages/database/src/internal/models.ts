@@ -1,3 +1,4 @@
+import { Str } from "@hex-js/support";
 import type Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
 import type { AnyModel, Cast, CastName, ModelEvent, ModelOptions, ModelTable } from "#models";
@@ -10,6 +11,7 @@ export interface ModelDefinition {
   readonly table: string;
   readonly primaryKey: string;
   readonly incrementing: boolean;
+  readonly keyType: "int" | "uuid" | "ulid";
   readonly timestamps: boolean;
   readonly casts: Readonly<Record<string, CastName | Cast<unknown>>>;
   readonly hidden: readonly string[];
@@ -36,7 +38,8 @@ export function defineModel(model: object, table: string, options: ModelOptions<
   definitions.set(model, {
     table,
     primaryKey: options.primaryKey ?? "id",
-    incrementing: options.incrementing ?? true,
+    incrementing: options.incrementing ?? options.keyType === undefined,
+    keyType: options.keyType ?? "int",
     timestamps,
     casts: { ...timestamps ? { created_at: "datetime", updated_at: "datetime" } : {}, ...options.casts },
     hidden: options.hidden ?? [],
@@ -323,6 +326,10 @@ export async function insertModel(model: AnyModel): Promise<boolean> {
     state.attributes["updated_at"] ??= now;
     state.attributes["created_at"] ??= now;
   }
+
+  // A UUID or ULID key is made here, by the model, so it's known before the row is (H37).
+  if(definition.keyType != "int" && (state.attributes[definition.primaryKey] ?? null) === null)
+    state.attributes[definition.primaryKey] = definition.keyType == "uuid" ? Str.orderedUuid() : Str.ulid();
 
   const values = Object.fromEntries(Object.entries(state.attributes).filter(([, value]) => value !== undefined));
   const query = connectionOf(definition).table(definition.table);

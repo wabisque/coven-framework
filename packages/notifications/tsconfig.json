@@ -12,6 +12,9 @@
   ],
   "references": [
     {
+      "path": "../broadcasting"
+    },
+    {
       "path": "../config"
     },
     {
@@ -28,6 +31,9 @@
     },
     {
       "path": "../mail"
+    },
+    {
+      "path": "../support"
     }
   ]
 }

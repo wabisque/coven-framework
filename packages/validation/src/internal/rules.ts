@@ -35,6 +35,7 @@ const NUMBER_TEXT = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 const INTEGER_TEXT = /^[+-]?\d+$/;
 const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
+const ULID = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 const ACCEPTED = [true, 1, "1", "yes", "on", "true"];
 const DECLINED = [false, 0, "0", "no", "off", "false"];
@@ -308,4 +309,5 @@ export const RULES: Readonly<Record<string, RuleDefinition>> = {
     }),
   },
   uuid: { passes: text(value => UUID.test(value)) },
+  ulid: { passes: text(value => ULID.test(value)) },
 };

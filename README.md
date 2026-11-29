@@ -18,6 +18,9 @@ Each is in `packages/`, published under `@hex-js`, and all of them are released 
 | [`routing`](packages/routing) | The router, the `Route` facade, controllers and middleware | container, foundation, http |
 | [`database`](packages/database) | Connections to MySQL, raw queries, transactions, the typed query builder, the schema builder, migrations and their commands, models, relations, collections and factories | config, console, foundation, `mysql2` |
 | [`hashing`](packages/hashing) | Password hashing with scrypt, Node's own | — |
+| [`support`](packages/support) | `Str`: UUIDs and ULIDs, random and ordered | — |
+| [`websockets`](packages/websockets) | WebSockets (RFC 6455): the handshake, frames, connections | — |
+| [`broadcasting`](packages/broadcasting) | Pushing to open pages: channels, the WebSocket server, `websockets:start`, the `Broadcast` facade | config, console, container, events, foundation, http, log, queue, routing, websockets |
 | [`http`](packages/http) | Requests, responses, errors and the HTTP server | config, container, foundation, validation |
 | [`validation`](packages/validation) | Laravel's validation rules, the validated data typed from them | — |
 | [`console`](packages/console) | The command line: commands with Laravel's signatures, typed, and the kernel an app's `hex.ts` runs | foundation |

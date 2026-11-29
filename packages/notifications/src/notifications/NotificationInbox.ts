@@ -24,7 +24,7 @@ export default class NotificationInbox {
     const perPage = Math.max(1, options.perPage ?? 25);
     const page = Math.max(1, options.page ?? 1);
     const total = await this.query(options.unread).count();
-    const rows = await this.query(options.unread).orderByDesc("created_at").orderBy("id").limit(perPage).offset((page - 1) * perPage).get();
+    const rows = await this.query(options.unread).orderByDesc("created_at").orderByDesc("id").limit(perPage).offset((page - 1) * perPage).get();
 
     return { notifications: rows.flatMap((row) => storedOf(row) ?? []), total, unread: await this.unreadCount() };
   }

@@ -2,6 +2,7 @@
 import type { AnyModel, LoadedRelations } from "@hex-js/database";
 
 export * from "@hex-js/auth";
+export * from "@hex-js/broadcasting";
 export * from "@hex-js/cache";
 export * from "@hex-js/collections";
 export * from "@hex-js/config";
@@ -19,7 +20,9 @@ export * from "@hex-js/notifications";
 export * from "@hex-js/routing";
 export * from "@hex-js/schedule";
 export * from "@hex-js/session";
+export * from "@hex-js/support";
 export * from "@hex-js/validation";
+export * from "@hex-js/websockets";
 
 // A resource's model's relations (H24), for JsonResource's whenLoaded(): @hex-js/http can't know models, nor
 // @hex-js/database resources, so the package that has both says.

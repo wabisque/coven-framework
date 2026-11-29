@@ -82,6 +82,7 @@
     "@hex-js/config": "0.1.0",
     "@hex-js/console": "0.1.0",
     "@hex-js/foundation": "0.1.0",
+    "@hex-js/support": "0.1.0",
     "mysql2": "3.24.6"
   }
 }

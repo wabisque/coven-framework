@@ -46,6 +46,7 @@
   "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/hex#readme",
   "dependencies": {
     "@hex-js/auth": "0.1.0",
+    "@hex-js/broadcasting": "0.1.0",
     "@hex-js/cache": "0.1.0",
     "@hex-js/collections": "0.1.0",
     "@hex-js/config": "0.1.0",
@@ -62,8 +63,10 @@
     "@hex-js/notifications": "0.1.0",
     "@hex-js/routing": "0.1.0",
     "@hex-js/schedule": "0.1.0",
+    "@hex-js/support": "0.1.0",
     "@hex-js/session": "0.1.0",
-    "@hex-js/validation": "0.1.0"
+    "@hex-js/validation": "0.1.0",
+    "@hex-js/websockets": "0.1.0"
   },
   "devDependencies": {
     "@hex-js/suite": "0.0.0"

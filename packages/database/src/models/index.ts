@@ -33,6 +33,10 @@ export interface ModelOptions<TTable extends ModelTable> {
   // said.
   readonly primaryKey?: keyof TableOf<TTable> & string;
   readonly incrementing?: boolean;
+  // A key that's a UUID or a ULID, not a number the database counts up (H37): `uuid` is an ordered one (version 7, which sorts by when it was
+  // made, so it's kind to an index), `ulid` a ULID; either is made when the model is created and has none, and the model is not incrementing.
+  // The column is `table.uuid("id").primary()` or `table.ulid("id").primary()`, and the model's `id` text.
+  readonly keyType?: "uuid" | "ulid";
   // Whether `created_at` and `updated_at` are set as it's saved; they are unless said.
   readonly timestamps?: boolean;
   // The connection it's on; the default unless said.

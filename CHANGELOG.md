@@ -81,6 +81,14 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   data), an app's `listen()` map in an `EventServiceProvider`, `Event.fake()` and its assertions.
 - `@hex-js/notifications`: Laravel's notifications — `Notification`, `Notifications.send()`, the `mail` channel (built when sent, queued) and the `database`
   channel (`Notifications.for(user)`: list, unread count, mark read, delete), `extend()` for more, `make:notifications-table`, `Notifications.fake()`.
+- `@hex-js/support`: `Str` — `uuid()` (v4), `orderedUuid()` (v7, sorting by when it was made, kept in order within a millisecond), `ulid()`, `isUuid()` and
+  `isUlid()`. The database's models take `keyType: "uuid" | "ulid"` (the key made when it's created), the schema `foreignUuid()` and `foreignUlid()`,
+  validation a `ulid` rule, routes `whereUlid()`; a notification has an id, an ordered UUID, for each notifiable it goes to.
+- `@hex-js/websockets`: RFC 6455 on Node's `net` and `crypto` — the handshake (origin checks), the frame codec, and `WebSocketConnection`.
+- `@hex-js/broadcasting`: Laravel's broadcasting, with a WebSocket server of its own — `hex websockets:start`, Hex's small JSON protocol, public and private
+  channels, a private one signed by the app (`Broadcast.routes()`, `Broadcast.channel("user.{id}", …)` in `routes/channels.ts`); `Broadcast.event()` and
+  events with `broadcastOn()` pushed through the queue to a signed `POST /apps/events`; the `websockets`, `log`, `array` and `null` connections; `Broadcast.fake()`.
+- `@hex-js/notifications`'s `broadcast` channel: `toBroadcast()` (or `toDatabase()`, `toArray()`) as the event `notification` on the notifiable's private channel.
 - `@hex-js/mail`: `MailMessage`, a Mailable written inline.
 - `@hex-js/schedule`: Laravel's task scheduler — `routes/console.ts` defining commands, jobs and functions with Laravel's frequencies (`daily()`,
   `weeklyOn()`, `at()`, `weekdays()`, `cron()`) narrowed by times of day, environments and conditions, in a time zone; `hex schedule:run` (a cron

@@ -53,7 +53,7 @@ export default class RouteDefinition {
     return this;
   }
 
-  // Constrains params to digits, letters, either, or a UUID, as Laravel's whereNumber() and the rest.
+  // Constrains params to digits, letters, either, a UUID or a ULID, as Laravel's whereNumber() and the rest.
   whereNumber(...names: string[]) {
     return this.where(Object.fromEntries(names.map(name => [name, "[0-9]+"])));
   }
@@ -64,6 +64,11 @@ export default class RouteDefinition {
 
   whereAlphaNumeric(...names: string[]) {
     return this.where(Object.fromEntries(names.map(name => [name, "[a-zA-Z0-9]+"])));
+  }
+
+  // A ULID: 26 characters of Crockford's base32, the first no more than 7 (H37).
+  whereUlid(...names: string[]) {
+    return this.where(Object.fromEntries(names.map(name => [name, "[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}"])));
   }
 
   whereUuid(...names: string[]) {

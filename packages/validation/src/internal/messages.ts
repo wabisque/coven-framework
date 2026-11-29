@@ -87,6 +87,7 @@ export const MESSAGES: Readonly<Record<string, string | Readonly<Record<"numeric
   uppercase: "The :attribute field must be uppercase.",
   url: "The :attribute field must be a valid URL.",
   uuid: "The :attribute field must be a valid UUID.",
+  ulid: "The :attribute field must be a valid ULID.",
 };
 
 // The rules whose first parameter is another field, which messages call `:other`.

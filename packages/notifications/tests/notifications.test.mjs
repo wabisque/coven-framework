@@ -11,6 +11,7 @@ import { check } from "@hex-js/suite/check";
 
 const { Application } = await import("@hex-js/foundation");
 const { ConsoleKernel } = await import("@hex-js/console");
+const { ArrayBroadcaster, Broadcast, BroadcastManager, BroadcastServiceProvider } = await import("@hex-js/broadcasting");
 const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
 const { MailManager, MailMessage, MailServiceProvider } = await import("@hex-js/mail");
 const { Notification, NotificationManager, Notifications, NotificationServiceProvider } = await import("@hex-js/notifications");
@@ -138,7 +139,82 @@ const make = (settings = config, providers = []) => new Application({ providers:
   await hex.send([ama, new User(8, "Kofi Boateng", "kofi@mensah.test")], new InvitationAccepted("Ivy", ["mail"]));
   check("sent to several notifiables, each its own mail", queue.jobs.length == 2 && queue.jobs.map(job => JSON.parse(job.payload).data.message.to[0].address).join() == "ama@mensah.test,kofi@mensah.test");
 
-  check("what's refused: a mail with no toMail(), a notifiable with no email, a channel there isn't, said by name", await throws(() => hex.send(ama, new NoMail())) == "NoMail goes by mail, but has no toMail() to say what the mail is." && await throws(() => hex.send(new Anonymous(), new InvitationAccepted("x", ["mail"]))) == "Anonymous has no email to send a InvitationAccepted to: give it an email, or a routeNotificationForMail()." && (await throws(() => hex.send(ama, new Unknown()))).startsWith("There's no notification channel named sms: Hex has mail and database;"));
+  check("what's refused: a mail with no toMail(), a notifiable with no email, a channel there isn't, said by name", await throws(() => hex.send(ama, new NoMail())) == "NoMail goes by mail, but has no toMail() to say what the mail is." && await throws(() => hex.send(new Anonymous(), new InvitationAccepted("x", ["mail"]))) == "Anonymous has no email to send a InvitationAccepted to: give it an email, or a routeNotificationForMail()." && (await throws(() => hex.send(ama, new Unknown()))).startsWith("There's no notification channel named sms: Hex has mail, database and broadcast;"));
+}
+
+// ---------- Broadcast ----------
+{
+  const settings = { ...config, broadcasting: { default: "array", connections: { array: { driver: "array" } } } };
+  const app = make(settings, [BroadcastServiceProvider]);
+  const queue = app.make(QueueManager).connection();
+  const hex = app.make(NotificationManager);
+  class Pushed extends Notification {
+    constructor(via = ["broadcast"], where) {
+      super();
+      this.channels = via;
+      this.where = where;
+    }
+
+    via() {
+      return this.channels;
+    }
+
+    toBroadcast() {
+      return { message: "Ivy joined" };
+    }
+
+    broadcastOn() {
+      return this.where;
+    }
+  }
+
+  class FromDatabase extends Notification {
+    via() {
+      return ["broadcast"];
+    }
+
+    toDatabase() {
+      return { message: "from the database's" };
+    }
+  }
+
+  class Nothing extends Notification {
+    via() {
+      return ["broadcast"];
+    }
+  }
+
+  await hex.send(ama, new Pushed());
+  const [queued] = queue.jobs;
+  const array = app.make(BroadcastManager).connection();
+  check("by broadcast: queued for a worker, as mail is — nothing pushed yet", queue.jobs.length == 1 && JSON.parse(queued.payload).job == "BroadcastEvent" && array.broadcasts.length == 0);
+  await new Worker(app).run({ stopWhenEmpty: true, sleep: 0.01 });
+  const [pushed] = array.broadcasts;
+  check("…the worker pushes it to its notifiable's private channel (class lowercased, id), as the event notification, with its id and class", pushed?.event == "notification" && pushed.channels.join() == "private-user.7" && pushed.data.message == "Ivy joined" && pushed.data.type == "Pushed" && /^[0-9a-f-]{36}$/.test(pushed.data.id), JSON.stringify(pushed));
+
+  const fake = Broadcast.fake();
+
+  const live = new Pushed(["broadcast"]);
+
+  live.queued = false;
+  await hex.send(ama, live);
+  const direct = fake.sent("notification")[0];
+  check("queued = false: pushed at once, under the id the notification has", queue.jobs.length == 0 && direct?.data.id == live.id && live.id !== null);
+
+  const team = new Pushed(["broadcast"], ["private-team.3", "orders"]);
+
+  team.queued = false;
+  await hex.send(ama, team);
+  check("broadcastOn(): the channels it names, instead of the notifiable's own", fake.sent("notification")[1]?.channels.join() == "private-team.3,orders");
+
+  const database = new FromDatabase();
+
+  database.queued = false;
+  await hex.send(ama, database);
+  check("with no toBroadcast(), what toDatabase() says", fake.sent("notification")[2]?.data.message == "from the database's");
+  check("what's refused: nothing to say by broadcast, said", await throws(() => hex.send(ama, new Nothing())) == "Nothing goes by broadcast, but has no toBroadcast() to say what's pushed.");
+  fake.restore();
+  check("Broadcast.fake() put the app's own broadcasting back: the array connection", app.make(BroadcastManager).connection() instanceof ArrayBroadcaster);
 }
 
 // ---------- A channel of one's own ----------
@@ -232,6 +308,7 @@ if(reachable !== true) {
 
     const mine = await Notifications.for(ama).list();
     check("MySQL: kept for the notifiable by the database channel — its class, its data as JSON, unread — newest first, each its notifiable's own", mine.total == 2 && mine.unread == 2 && mine.notifications.map(each => each.type).join() == "OnlyArray,InvitationAccepted" && mine.notifications[1].data.message == "Ivy accepted your invitation." && mine.notifications[0].data.kind == "array" && mine.notifications.every(each => each.readAt === null && each.createdAt instanceof Date && /^[0-9a-f-]{36}$/.test(each.id)), JSON.stringify(mine.notifications.map(each => each.type)));
+    check("…each under an ordered UUID — they sort as they were made, which is what puts two sent in one millisecond in order", mine.notifications.every(each => /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab]/.test(each.id)) && mine.notifications[0].id > mine.notifications[1].id);
     check("…and not another's", (await Notifications.for(kofi).list()).total == 1 && (await Notifications.for(new User(99, "No one", "x")).list()).total == 0);
 
     const [newest, oldest] = mine.notifications;

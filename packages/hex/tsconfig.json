@@ -54,6 +54,15 @@
       "path": "../schedule"
     },
     {
+      "path": "../support"
+    },
+    {
+      "path": "../websockets"
+    },
+    {
+      "path": "../broadcasting"
+    },
+    {
       "path": "../routing"
     },
     {

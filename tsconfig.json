@@ -3,6 +3,15 @@
   "files": [],
   "references": [
     {
+      "path": "./packages/support"
+    },
+    {
+      "path": "./packages/websockets"
+    },
+    {
+      "path": "./packages/broadcasting"
+    },
+    {
       "path": "./packages/config"
     },
     {

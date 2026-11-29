@@ -5,6 +5,9 @@
   "description": "Hex's packages: npm workspaces, built together and released together",
   "type": "module",
   "workspaces": [
+    "packages/support",
+    "packages/websockets",
+    "packages/broadcasting",
     "packages/collections",
     "packages/config",
     "packages/container",
@@ -32,7 +35,7 @@
     "prebuild": "node --eval \"const { readdirSync, rmSync } = require('node:fs'); for(const name of readdirSync('packages')) for(const path of ['build', 'tsconfig.tsbuildinfo']) rmSync('packages/' + name + '/' + path, { recursive: true, force: true })\"",
     "build": "tsc -b",
     "dev": "tsc -b --watch",
-    "pretest": "npm run build && tsc -p packages/config/tests && tsc -p packages/container/tests && tsc -p packages/foundation/tests && tsc -p packages/http/tests && tsc -p packages/routing/tests && tsc -p packages/validation/tests && tsc -p packages/testing/tests && tsc -p packages/database/tests && tsc -p packages/console/tests && tsc -p packages/session/tests && tsc -p packages/cache/tests && tsc -p packages/auth/tests && tsc -p packages/mail/tests && tsc -p packages/log/tests && tsc -p packages/queue/tests && tsc -p packages/events/tests && tsc -p packages/notifications/tests && tsc -p packages/schedule/tests && tsc -p packages/hex/tests",
+    "pretest": "npm run build && tsc -p packages/config/tests && tsc -p packages/container/tests && tsc -p packages/foundation/tests && tsc -p packages/http/tests && tsc -p packages/routing/tests && tsc -p packages/validation/tests && tsc -p packages/testing/tests && tsc -p packages/database/tests && tsc -p packages/console/tests && tsc -p packages/session/tests && tsc -p packages/cache/tests && tsc -p packages/auth/tests && tsc -p packages/mail/tests && tsc -p packages/log/tests && tsc -p packages/queue/tests && tsc -p packages/events/tests && tsc -p packages/notifications/tests && tsc -p packages/support/tests && tsc -p packages/websockets/tests && tsc -p packages/broadcasting/tests && tsc -p packages/schedule/tests && tsc -p packages/hex/tests",
     "test": "node --test \"packages/*/tests/**/*.test.mjs\""
   },
   "engines": {

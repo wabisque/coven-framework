@@ -1,0 +1,45 @@
+// @hex-js/broadcasting: built by `tsc -b` (from the repository's root, or here), after the packages it imports.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "./build",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "./tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "./src/**/*"
+  ],
+  "references": [
+    {
+      "path": "../config"
+    },
+    {
+      "path": "../console"
+    },
+    {
+      "path": "../container"
+    },
+    {
+      "path": "../events"
+    },
+    {
+      "path": "../foundation"
+    },
+    {
+      "path": "../http"
+    },
+    {
+      "path": "../log"
+    },
+    {
+      "path": "../queue"
+    },
+    {
+      "path": "../routing"
+    },
+    {
+      "path": "../websockets"
+    }
+  ]
+}

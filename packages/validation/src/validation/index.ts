@@ -32,7 +32,7 @@ export interface ValidatorOptions {
 // makes `lines` an array of `{ amount }` — typed by its rules. A field is there for sure with `required`,
 // `accepted`, `declined` or `present`, and may be left out otherwise; `nullable` adds null. `boolean`,
 // `accepted` and `declined` make a boolean; `integer`, `numeric` and `decimal` a number; `array` an array;
-// `in:draft,sent` "draft" | "sent"; `string`, `email`, `url`, `uuid`, `date` and the rest of the text rules a
+// `in:draft,sent` "draft" | "sent"; `string`, `email`, `url`, `uuid`, `ulid`, `date` and the rest of the text rules a
 // string; nothing that says, `unknown`.
 export type Validated<TRules extends Rules> = Shape<TRules>;
 
@@ -46,7 +46,7 @@ type Has<TList, TNames extends string> = [Extract<RuleName<RuleStrings<TList>>, 
 type InValues<TList> = RuleStrings<TList> extends infer IRule ? IRule extends `in:${infer IValues}` ? SplitComma<IValues> : never : never;
 type SplitComma<TText extends string> = TText extends `${infer IHead},${infer IRest}` ? IHead | SplitComma<IRest> : TText;
 
-type TextRule = "string" | "email" | "url" | "uuid" | "ip" | "json" | "date" | "date_format" | "alpha" | "alpha_num" | "alpha_dash"
+type TextRule = "string" | "email" | "url" | "uuid" | "ulid" | "ip" | "json" | "date" | "date_format" | "alpha" | "alpha_num" | "alpha_dash"
   | "regex" | "starts_with" | "ends_with" | "lowercase" | "uppercase" | "confirmed";
 
 type Scalar<TList> =

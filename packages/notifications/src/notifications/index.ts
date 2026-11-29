@@ -1,3 +1,4 @@
+export { default as BroadcastChannel } from "#notifications/BroadcastChannel";
 export { default as DatabaseChannel } from "#notifications/DatabaseChannel";
 export { default as MailChannel } from "#notifications/MailChannel";
 export { default as Notification } from "#notifications/Notification";
@@ -16,7 +17,7 @@ export interface Notifiable {
   routeNotificationForMail?(): string | undefined | null;
 }
 
-// A way a notification is delivered, by name in a notification's `via()`: `mail` and `database` are Hex's; `extend()` adds more.
+// A way a notification is delivered, by name in a notification's `via()`: `mail`, `database` and `broadcast` are Hex's; `extend()` adds more.
 export interface NotificationChannel {
   send(notifiable: Notifiable, notification: import("#notifications/Notification").default): Promise<void>;
 }
