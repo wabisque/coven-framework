@@ -100,6 +100,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 - `@hex-js/backup`: `backup:run` (`mysqldump`, compressed, checked, the newest kept, `latest.json`), `backup:list`, `backup:clean`, `backup:restore`; the password in a private options file, not on a command line.
 - `@hex-js/http`: `trustedProxies` — `request.ip()` from `X-Forwarded-For` read from the right, `scheme()`, `secure()`, `host()`, `origin()`; `config/http.ts`'s timeouts and a graceful `close()`.
 - `@hex-js/routing`'s `SecureHeaders` (HSTS only over HTTPS) and `Cors`, global middleware configured by `config("security")` and `config("cors")`.
+- `@hex-js/testing`'s `TestResponse.bytes()`: a download's own bytes, which `body`, as text, can't be.
 - `@hex-js/cache`'s `Heartbeat`; `@hex-js/config`'s `${VAR}` and `${VAR:-default}` in `.env` files.
 - `@hex-js/mail`: `MailMessage`, a Mailable written inline.
 - `@hex-js/schedule`: Laravel's task scheduler — `routes/console.ts` defining commands, jobs and functions with Laravel's frequencies (`daily()`,

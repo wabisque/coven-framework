@@ -1602,6 +1602,8 @@ signs the user's other sessions out.
 `@hex-js/testing` (a dev dependency) gives HTTP tests as Laravel's, on Node's own test runner: each test file
 serves the app on a free port, makes requests of it, and asserts on the responses.
 
+A file the app sends (a PDF, a workbook) is read back with `response.bytes()`: its own bytes, where `response.body` is only their text.
+
 ```ts
 import { after, test } from "node:test";
 import { createTestClient } from "@hex-js/testing";

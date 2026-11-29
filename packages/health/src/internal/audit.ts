@@ -1,4 +1,4 @@
-import { constants } from "node:fs";
+import { constants, existsSync } from "node:fs";
 import { access, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Config } from "@hex-js/config";
@@ -26,6 +26,7 @@ export function auditRules(): [string, AuditRule][] {
     ["log", log],
     ["broadcasting", broadcasting],
     ["files", files],
+    ["pdf", pdf],
     ["backup", backup],
   ];
 }
@@ -247,6 +248,27 @@ const files: AuditRule = async app => {
   }
 
   return out;
+};
+
+// A PDF with names in it needs a font with their letters (ɛ, ɔ, ŋ, ₵): `config("pdf")` gives its file, or places to look; with none found those letters print as question marks.
+const pdf: AuditRule = app => {
+  const rule = "pdf";
+  const settings = record(get(app, "pdf"));
+
+  if(Object.keys(settings).length == 0)
+    return [];
+
+  const named = typeof settings.font == "string" && settings.font ? settings.font : null;
+  const candidates = Array.isArray(settings.candidates) ? settings.candidates.filter((path): path is string => typeof path == "string") : [];
+
+  if(named)
+    return existsSync(named) ? [found(rule, "ok", `PDFs use the font ${named} for the letters Helvetica lacks.`)] : [found(rule, "fail", `PDF_FONT names ${named}, which isn't there: PDFs would print ɛ, ɔ, ŋ and ₵ as question marks.`, "Fix PDF_FONT, or install a font: `apt-get install fonts-dejavu-core`.")];
+
+  const have = candidates.find(path => existsSync(path));
+
+  return have
+    ? [found(rule, "ok", `PDFs use the font ${have} for the letters Helvetica lacks.`)]
+    : [found(rule, "warn", "No font for PDFs is installed: ɛ, ɔ, ŋ and ₵ in a customer's name or address would print as question marks.", "Install one: `apt-get install fonts-dejavu-core`, or set PDF_FONT to a .ttf file.")];
 };
 
 const backup: AuditRule = async app => {

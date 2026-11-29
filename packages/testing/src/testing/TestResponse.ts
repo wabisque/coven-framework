@@ -11,11 +11,18 @@ export default class TestResponse {
   readonly status: number;
   readonly headers: Headers;
   readonly body: string;
+  private readonly raw: Buffer;
 
-  constructor(status: number, headers: Headers, body: string) {
+  constructor(status: number, headers: Headers, body: string, bytes?: Buffer) {
     this.status = status;
     this.headers = headers;
     this.body = body;
+    this.raw = bytes ?? Buffer.from(body, "utf8");
+  }
+
+  // The body's own bytes: a download (a PDF, a workbook) read back whole, which `body`, as text, can't be.
+  bytes(): Buffer {
+    return this.raw;
   }
 
   // The body as JSON, or what a dot path reaches in it (`json("errors.email.0")`); text that isn't JSON fails.

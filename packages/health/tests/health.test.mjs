@@ -227,6 +227,7 @@ const goodKey = "base64:" + Buffer.alloc(32, 7).toString("base64");
   const everyone = await auditOf({ http: { trustedProxies: "*" }, cors: { allowedOrigins: ["*"] } });
 
   check("a proxy in front of an API that listens on every interface: reachable around it, said; on 127.0.0.1 it's fine", has(await auditOf({ http: { trustedProxies: ["loopback"] } }), "http", "warn", "listens on every interface") && !has(await auditOf({ http: { trustedProxies: ["loopback"] }, app: { host: "127.0.0.1" } }), "http", "warn", "listens on every interface") && !has(await auditOf({}), "http", "warn", "listens on every interface"));
+check("a PDF font: none installed is a warning that names the letters and what to install; one named that isn't there is a failure; one that is, fine; no pdf configuration, nothing", has(await auditOf({ pdf: { font: null, candidates: ["/nowhere/font.ttf"] } }), "pdf", "warn", "ɛ, ɔ, ŋ and ₵") && has(await auditOf({ pdf: { font: "/nowhere/font.ttf", candidates: [] } }), "pdf", "fail", "isn't there") && has(await auditOf({ pdf: { font: null, candidates: ["/nowhere/font.ttf", process.execPath] } }), "pdf", "ok", "PDFs use the font") && !(await auditOf({})).some(finding => finding.rule == "pdf"));
 check("behind https with no trusted proxy: request.ip() is the proxy's, said; \"*\" as proxies and as CORS origins are warnings", has(behind, "http", "warn", "every client is 127.0.0.1") && has(everyone, "http", "warn", 'Every connection is trusted') && has(everyone, "http", "warn", "any site can call the API"));
 }
 

@@ -17,6 +17,7 @@ Route.post("/form", request => ({ seen: request.all(), type: request.header("con
 Route.delete("/invoices/{invoice}", () => null);
 Route.get("/old", () => Response.redirect("/new", 301));
 Route.get("/page", () => "<h1>Invoices</h1>");
+Route.get("/file", () => Response.download(Buffer.from([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0xfe, 0x80, 0xc3, 0x28]), "a.pdf"));
 Route.get("/cookies/set", request => Response.json({ sent: request.cookies(), xsrf: request.header("x-xsrf-token") ?? null }).cookie("theme", "dark mode", { minutes: 5 }).cookie("XSRF-TOKEN", "abc", { httpOnly: false }));
 Route.get("/cookies/clear", request => Response.json({ sent: request.cookies() }).withoutCookie("theme"));
 Route.get("/boom", () => {
@@ -80,6 +81,8 @@ const cleared = await client.getJson("/cookies/clear");
 const after = await client.withCookie("lang", "tw").getJson("/cookies/clear");
 check("…one removed is forgotten (assertCookieExpired()); withCookie() adds one; withoutCookies() forgets all", !throws(() => cleared.assertCookieExpired("theme")) && after.json("sent.theme") === undefined && after.json("sent.lang") == "tw" && Object.keys(client.withoutCookies().cookies()).length == 0, after.body);
 
+const file = await client.getJson("/file");
+check("bytes(): a download that isn't text comes back whole — every byte, as it was; body is only its text", file.bytes().equals(Buffer.from([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0xfe, 0x80, 0xc3, 0x28])) && file.headers.get("content-type") == "application/pdf" && (await client.getJson("/page")).bytes().toString() == "<h1>Invoices</h1>");
 await client.close();
 console.error = silence;
 check("close(): the app's no longer served", await client.getJson("/invoices").then(() => false, () => true));

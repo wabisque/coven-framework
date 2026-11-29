@@ -136,7 +136,10 @@ export default class TestClient {
         this.jar.set(set.name, set.value);
     }
 
-    return new TestResponse(response.status, response.headers, await response.text());
+    // Read as bytes once: `body` is their text, and `bytes()` the bytes themselves, for a file that isn't text (a PDF, a workbook).
+    const bytes = Buffer.from(await response.arrayBuffer());
+
+    return new TestResponse(response.status, response.headers, bytes.toString("utf8"), bytes);
   }
 
   // Stops serving the app.
