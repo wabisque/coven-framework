@@ -2,7 +2,7 @@
 // what caused it; the levels and what a channel wants; files, one or a day's, the old days removed; stacks; the
 // configuration; the Log facade and Log.fake(); a destination that fails not breaking the caller.
 import { AssertionError } from "node:assert";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -72,6 +72,14 @@ check("…an `exception` in the context: not in the JSON but its stack on the li
   handler.handle(record("error", "first"));
   handler.handle(record("info", "second"));
   check("a single file: it and its folder made when first written, each record a line after the last", readFileSync(single, "utf8") == "[2026-11-29 04:50:07] local.ERROR: first\n[2026-11-29 04:50:07] local.INFO: second\n");
+
+  // Its folder taken away while it's running, as a clean-up or a rotation might: made again, and the line written.
+  const clearing = new FileHandler(join(folder, "cleared", "app.log"));
+
+  clearing.handle(record("error", "before"));
+  rmSync(join(folder, "cleared"), { recursive: true });
+  clearing.handle(record("error", "after"));
+  check("a file whose folder is removed while it's in use is written to all the same: the folder made again", readFileSync(join(folder, "cleared", "app.log"), "utf8") == "[2026-11-29 04:50:07] local.ERROR: after\n");
 
   const daily = join(folder, "daily", "hex.log");
 

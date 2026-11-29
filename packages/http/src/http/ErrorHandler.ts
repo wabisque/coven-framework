@@ -14,7 +14,7 @@ import { httpStatusOf, toResponse } from "#internal/http";
 // Reporting: an error of a class dontReport() lists (HttpError and ValidationError always), or one that says
 // its status (`httpStatus`, as a model not found does), isn't reported; one with a report() method of its own reports itself; otherwise each reportable() callback for its
 // class runs, in order, until one gives back false, and then it's logged — to the app's log (H27) if it has one, with
-// the request's method and path; otherwise written to the console, unless `log` says otherwise.
+// the request's method, path and id; otherwise written to the console, unless `log` says otherwise.
 //
 // Rendering, always as JSON: the first renderable() callback for its class, or its own render(request), that
 // gives back something; otherwise an HttpError is its status, `{ message }` and headers, an error with an
@@ -136,7 +136,7 @@ export default class ErrorHandler {
 
   // Reports an error, then renders it; if rendering fails, that's reported too, and the answer is a plain 500.
   handle(error: unknown, request: Request | null): Response {
-    const context = request ? { method: request.method, path: request.path } : {};
+    const context = request ? { method: request.method, path: request.path, request: request.id } : {};
 
     this.report(error, context);
 

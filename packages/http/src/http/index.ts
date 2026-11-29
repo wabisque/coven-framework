@@ -109,6 +109,16 @@ export type UserResolver = (request: Request) => Promise<RequestUser | null>;
 // A query string's value: a key given more than once is an array.
 export type QueryValue = string | string[];
 
+// What `config("logging.requests")` says of logging each request (H34), as the HTTP kernel reads it: a line when the response has gone —
+// `POST /api/register 201 34ms`, the request's id and IP — `info` for a success or a redirect, `notice` for a refusal (4xx), `error` for a
+// failure (5xx), and at least `warning` for one that took `slow` milliseconds or more. `except` are paths to leave out: exact, or ending in `*`
+// for a prefix (the one that sets a cookie on every page load, a health check). Off unless `enabled`.
+export interface RequestLogSettings {
+  readonly enabled: boolean;
+  readonly except: readonly string[];
+  readonly slow: number | null;
+}
+
 export interface ErrorHandlerOptions {
   // Whether a 500 shows the error's message, class and stack; off unless said. The default handler sets it from
   // the configuration's `app.debug` (H6); a handler an app binds says so itself: `debug: config("app.debug")`.

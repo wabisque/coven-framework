@@ -1286,6 +1286,18 @@ export default {
   `Log.handleUncaught()`, called where the process starts (`server.ts`, `hex.ts`), and then the process ends with code 1, for a supervisor to
   start it again clean: after one the process may be in a state no one meant, and Node ends it anyway unless something's listening, so this
   puts the reason in the log first. It gives back a way to take its handlers off.
+- **A line for each request** (H34), once it's been answered, if `config/logging.ts` has `requests: { enabled: true }`:
+
+  ```
+  [2026-11-29 07:49:16] production.INFO: POST /api/login 200 198ms {"request":"60eba27a9e7e","ip":"127.0.0.1"}
+  [2026-11-29 07:49:16] production.NOTICE: GET /api/nowhere 404 1ms {"request":"27ca2230b570","ip":"127.0.0.1"}
+  ```
+
+  `info` for a success or a redirect, `notice` for a refusal (4xx), `error` for a failure (5xx), and `warning` for one that took `slow` milliseconds or
+  more. Never the query string, which may hold a token. `except` leaves paths out — exact, or ending in `*` for a prefix (`"/api/csrf-cookie"`, a health
+  check). **Every request has an id**, in the line, in the response as `X-Request-Id`, and on the record of any error it caused, so a user's "it
+  failed" and its stack are found together: the id the request came with (from a proxy or a client, if it's up to 64 letters, digits, `.`, `_` or `-`)
+  or one made for it (`request.id`). Without a `LogServiceProvider` there's nowhere to write, and nothing is.
 - In a test, `Log.fake()` keeps what's logged instead:
 
 ```ts

@@ -4,7 +4,7 @@ import { Config } from "@hex-js/config";
 import type { Container } from "@hex-js/container";
 import { bindingKey } from "@hex-js/container";
 import { LogManager } from "@hex-js/log";
-import type { CookieOptions, RequestSession, UserResolver } from "#http";
+import type { CookieOptions, RequestLogSettings, RequestSession, UserResolver } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
 import JsonResource from "#http/JsonResource";
@@ -337,3 +337,48 @@ export function httpStatusOf(error: unknown): number | null {
 
   return typeof status == "number" && Number.isInteger(status) && status >= 400 && status <= 599 ? status : null;
 }
+
+// The request log's settings, from `config("logging.requests")` (H34), checked: off if there are none.
+export function requestLogOf(value: unknown): RequestLogSettings {
+  if(value === undefined || value === null)
+    return { enabled: false, except: [], slow: null };
+
+  if(typeof value != "object" || Array.isArray(value))
+    throw new Error("The logging configuration's requests must be an object: { enabled, except, slow }.");
+
+  const { enabled = false, except = [], slow = null } = value as Record<string, unknown>;
+
+  if(typeof enabled != "boolean")
+    throw new Error("The logging configuration's requests.enabled must be true or false.");
+
+  if(!Array.isArray(except) || except.some((path) => typeof path != "string"))
+    throw new Error("The logging configuration's requests.except must be a list of paths, each exact or ending in * for a prefix.");
+
+  const milliseconds = slow === null || slow === "" || slow === 0 ? null : Number(slow);
+
+  if(milliseconds !== null && (!Number.isFinite(milliseconds) || milliseconds < 0))
+    throw new Error("The logging configuration's requests.slow must be the milliseconds a request takes to count as slow, or null for none.");
+
+  return { enabled, except: except.filter((path): path is string => typeof path == "string"), slow: milliseconds };
+}
+
+// Whether a path is one the request log leaves out.
+export function isExcluded(path: string, except: readonly string[]): boolean {
+  return except.some((pattern) => pattern.endsWith("*") ? path.startsWith(pattern.slice(0, -1)) : path == pattern);
+}
+
+// One line for a request that's been answered (H34), if the app logs requests and has somewhere to: its method and path — never its query,
+// which may hold a token — its status and how long it took, with the request's id and the client's address. The level follows the status.
+export function logRequest(container: Container, settings: RequestLogSettings, request: Request, status: number, milliseconds: number): void {
+  if(!settings.enabled || !container.has(LogManager) || isExcluded(request.path, settings.except))
+    return;
+
+  const logger = container.make(LogManager).channel();
+  const level = status >= 500 ? "error" : status >= 400 ? "notice" : "info";
+  const slow = settings.slow !== null && milliseconds >= settings.slow;
+  const message = `${request.method} ${request.path} ${status} ${milliseconds}ms`;
+  const context = { request: request.id, ip: request.ip()?.replace(/^::ffff:/, "") ?? null };
+
+  logger.log(slow && (level == "info" || level == "notice") ? "warning" : level, message, slow ? { ...context, slow: true } : context);
+}
+

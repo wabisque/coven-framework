@@ -1,20 +1,23 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { finished } from "node:stream/promises";
+import { Config } from "@hex-js/config";
 import type { Application } from "@hex-js/foundation";
-import type { HttpKernelOptions, RequestHandler } from "#http";
+import type { HttpKernelOptions, RequestHandler, RequestLogSettings } from "#http";
 import Request from "#http/Request";
 import type Response from "#http/Response";
-import { answerOf, errorHandlerOf, runWithRequest, terminatorsOf } from "#internal/http";
+import { answerOf, errorHandlerOf, logRequest, requestLogOf, runWithRequest, terminatorsOf } from "#internal/http";
 
 // Answers each request (H2): a container scope of its own, its Request read and bound in it, the handler
 // run — as the current request (H20), which currentRequest() finds through whatever it awaits — and what it
 // gives back sent. An error that reaches it is the app's ErrorHandler's to report and
-// render (H5) — the router's middleware stack renders its own before they get here. Once the response has
-// gone, what was asked to run then (terminable middleware, H4) runs, each error reported.
+// render (H5) — the router's middleware stack renders its own before they get here. Every response carries the request's id (`X-Request-Id`, H34),
+// and once it has gone, one line is logged for it if `logging.requests` says to: its method, path, status and time. Then what was asked to
+// run then (terminable middleware, H4) runs, each error reported.
 export default class HttpKernel {
   private readonly app: Application;
   private readonly handler: RequestHandler;
   private readonly maxBodyBytes: number;
+  private requestLog: RequestLogSettings | null = null;
 
   constructor(app: Application, handler: RequestHandler, options: HttpKernelOptions = {}) {
     this.app = app;
@@ -26,6 +29,7 @@ export default class HttpKernel {
   }
 
   async handle(incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> {
+    const started = performance.now();
     const scope = this.app.scope();
     const errorHandler = errorHandlerOf(scope);
     let request: Request | null = null;
@@ -44,6 +48,9 @@ export default class HttpKernel {
       response = errorHandler.handle(error, request);
     }
 
+    if(request)
+      response.header("X-Request-Id", request.id);
+
     try {
       response.send(outgoing, incoming.method);
     } catch(error) {
@@ -55,7 +62,20 @@ export default class HttpKernel {
     }
 
     if(request)
+      this.log(scope, request, response.status(), Math.round(performance.now() - started));
+
+    if(request)
       await this.terminate(request, outgoing, error => errorHandler.report(error));
+  }
+
+  // The request's line, if the app logs them; a failure to log is the log's, never the response's, which has gone.
+  private log(scope: Application | ReturnType<Application["scope"]>, request: Request, status: number, milliseconds: number): void {
+    try {
+      this.requestLog ??= requestLogOf(this.app.has(Config) ? this.app.make(Config).get("logging.requests") : undefined);
+      logRequest(scope, this.requestLog, request, status, milliseconds);
+    } catch(error) {
+      process.stderr.write(`The request wasn't logged: ${error instanceof Error ? error.message : String(error)}\n`);
+    }
   }
 
   // Runs what was to run once the response had gone, in order, after it has (or the connection closed).

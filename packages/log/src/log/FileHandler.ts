@@ -27,6 +27,15 @@ export default class FileHandler implements LogHandler {
       this.made = true;
     }
 
-    appendFileSync(file, text);
+    try {
+      appendFileSync(file, text);
+    } catch(error) {
+      // Its folder's gone — cleared out, or rotated away by something else — so make it again, once, and write.
+      if(!(error instanceof Error && "code" in error && error.code == "ENOENT"))
+        throw error;
+
+      mkdirSync(dirname(file), { recursive: true });
+      appendFileSync(file, text);
+    }
   }
 }

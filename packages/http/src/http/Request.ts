@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import type { Rules, Validated, ValidatorOptions } from "@hex-js/validation";
 import { validate } from "@hex-js/validation";
@@ -28,6 +29,9 @@ const FALSE_TEXT = ["0", "false", "off", "no"];
 export default class Request {
   readonly method: string;
   readonly path: string;
+  // What names this request in the log and the response (H34): the `X-Request-Id` it came with, from a proxy or a client, if it's
+  // short and plain; otherwise one made for it. An error's record and the request's own line have it, so they can be found together.
+  readonly id: string;
   readonly url: URL;
   private readonly incoming: IncomingMessage;
   private readonly queryValues: Readonly<Record<string, QueryValue>>;
@@ -43,6 +47,7 @@ export default class Request {
       this.method = incoming.method;
       this.url = incoming.url;
       this.path = incoming.path;
+      this.id = incoming.id;
       this.queryValues = incoming.queryValues;
       this.values = incoming.values;
       setOrigin(this, incoming);
@@ -54,6 +59,9 @@ export default class Request {
     // The URL against a fixed origin: `incoming.url` is only the path and query, and Host is the client's say.
     this.url = new URL(incoming.url ?? "/", "http://localhost");
     this.path = this.url.pathname;
+    const given = incoming.headers["x-request-id"];
+
+    this.id = typeof given == "string" && /^[A-Za-z0-9._-]{1,64}$/.test(given) ? given : randomBytes(6).toString("hex");
     this.queryValues = Object.freeze(gather(this.url.searchParams));
     this.values = this.queryValues;
   }
