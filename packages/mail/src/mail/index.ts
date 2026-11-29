@@ -9,6 +9,8 @@ export { default as MailFake } from "#mail/MailFake";
 export { default as MailManager } from "#mail/MailManager";
 export { default as MailServiceProvider } from "#mail/MailServiceProvider";
 export { default as PendingMail } from "#mail/PendingMail";
+export { default as SmtpError } from "#mail/SmtpError";
+export { default as SmtpTransport } from "#mail/SmtpTransport";
 
 // An email address, with the name shown beside it.
 export interface Address {
@@ -33,7 +35,7 @@ export interface Message {
   readonly mailable: Mailable;
 }
 
-// What sends messages: "log" writes them out, "array" keeps them. SMTP comes before Ledger goes live.
+// What sends messages: "log" writes them out, "array" keeps them, "smtp" sends them to a mail server.
 export interface MailTransport {
   send(message: Message): Promise<void>;
 }
@@ -42,8 +44,31 @@ export interface MailTransport {
 // mailer's transport, and who mail is from unless a Mailable says.
 export interface MailConfig {
   default: string;
-  mailers: Readonly<Record<string, { transport: "log" | "array" }>>;
+  mailers: Readonly<Record<string, MailerConfig>>;
   from: Address;
+}
+
+// A mailer's settings, checked, those left out filled in: the "smtp" one's host and port, how its connection is
+// kept private (`tls` from the first byte, as port 465; `starttls` moved into it after greeting, as 587; or
+// `none`), who signs in (`username`, `password`, null for no one), how long it waits on the server, the name it
+// gives itself (null, this computer's), and whether the server's certificate is checked.
+export type MailerConfig = { transport: "log" } | { transport: "array" } | ({ transport: "smtp" } & SmtpConfig);
+
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  encryption: "tls" | "starttls" | "none";
+  username: string | null;
+  password: string | null;
+  timeout: number;
+  localDomain: string | null;
+  verifyPeer: boolean;
+}
+
+// A server's reply: its code, and the words after it, a line each.
+export interface SmtpReply {
+  code: number;
+  lines: string[];
 }
 
 // A Mailable's content, as its build() gives it: Laravel's MailMessage lines — a greeting, lines, a button, more

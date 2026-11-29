@@ -73,6 +73,9 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `USER_RESOLVER`. `throttle` counts a signed-in user by their key.
 - `@hex-js/mail`: `Mailable`, written as Laravel's MailMessage and laid out as text and HTML; the `Mail` facade,
   `log` and `array` transports, `Mail.fake()` and its assertions.
+- `@hex-js/mail`'s `smtp` transport: Hex's own SMTP client (Node's `net` and `tls`, no dependency) — TLS from the
+  first byte or STARTTLS, `AUTH PLAIN` or `LOGIN`, a `multipart/alternative` message with encoded words for what
+  isn't ASCII; `SmtpError`, with the server's code and whether it may pass.
 - `@hex-js/routing`: the `URL` facade and signed URLs (`signedRoute()`, `temporarySignedRoute()`), the `signed`
   middleware. `@hex-js/console`: `hex key:generate`, the app's key.
 - `@hex-js/auth`: password resets — `PasswordBroker`, the `Password` facade, tokens kept as their SHA-256.

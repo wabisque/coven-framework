@@ -24,7 +24,7 @@ await Mail.to(user).send(new ResetPasswordMail(url));
 ```
 
 - A Mailable's lines are laid out as text and as HTML, with a button; `text()` and `html()` give bodies of its own.
-- Transports: `log` (written out, for development) and `array` (kept). SMTP comes later.
+- Transports: `log` (written out, for development), `array` (kept) and `smtp` (sent to a mail server: TLS or STARTTLS, `PLAIN` or `LOGIN`).
 - `Mail.fake()` keeps what's sent, and asserts on it: `assertSent(ResetPasswordMail, (mail) => …)`.
 
 See [Mail](../hex/README.md#mail) for more.

@@ -964,15 +964,46 @@ await Mail.to("ama@mensah.test").cc("books@mensah.test").send(mail);
 ```
 
 `text()` and `html()` give a Mailable bodies of its own; `from()` and `replyTo()` who it's from. `config/mail.ts`
-names the mailers — `log` writes mail out (for development), `array` keeps it — and who mail is from:
+names the mailers — `log` writes mail out (for development), `array` keeps it, `smtp` sends it to a mail server —
+and who mail is from:
 
 ```ts
 export default {
   default: env("MAIL_MAILER", "log"),
-  mailers: { log: { transport: "log" }, array: { transport: "array" } },
+  mailers: {
+    log: { transport: "log" },
+    array: { transport: "array" },
+    smtp: {
+      transport: "smtp",
+      host: env("MAIL_HOST", "127.0.0.1"),
+      port: env("MAIL_PORT", 587),
+      encryption: env("MAIL_ENCRYPTION", null),   // "tls", "starttls" or "none"; by the port if it's null
+      username: env("MAIL_USERNAME", null),
+      password: env("MAIL_PASSWORD", null),
+    },
+  },
   from: { address: env("MAIL_FROM_ADDRESS", "hello@example.com"), name: env("MAIL_FROM_NAME", "Hex") },
 };
 ```
+
+### Sending for real (SMTP)
+
+The `smtp` mailer is Hex's own client, using only Node's `net` and `tls`. For each message it connects, greets the
+server, moves into TLS if it's `starttls` (or has been in it from the first byte, `tls`), signs in (`PLAIN`, else
+`LOGIN`) if there's a `username`, says who it's from and to, sends the message and says goodbye. The message is
+`multipart/alternative`, its text and its HTML in base64, with a `Date`, a `Message-ID`, and names and subjects
+that aren't ASCII as encoded words; a `Bcc` goes in the envelope and never in the headers.
+
+- `encryption` is by the port unless it's given: 465 is `tls`, 587 `starttls`, and any other `starttls` if there's a
+  `username` (Mailtrap's 2525) or `none` if there isn't (a local mail catcher's 1025). A `starttls` mailer refuses a server that doesn't offer it rather than send in the clear, and a
+  mailer with a `username` and no encryption is refused unless the server is this computer's.
+- The server's certificate is checked (`verifyPeer`, true unless it's set to `false`, for a server of your own with a
+  certificate of your own).
+- `timeout` (seconds, 30) is how long it waits on the server, to connect and for each answer.
+- A refusal is an `SmtpError` with the server's `code` and words ("The server answered 550 5.1.1 No such user to
+  RCPT"); `temporary` is true for a 4xx, or for no answer, which may pass, and false for a 5xx, which won't.
+- Mail is sent when `send()` is awaited; it isn't queued, so a slow server slows the request that sends. (Queues are
+  a later step.)
 
 In a test, `Mail.fake()` keeps what's sent instead:
 

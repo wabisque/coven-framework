@@ -85,7 +85,7 @@ const configRefusal = value => {
   }
 };
 check("the configuration: a log mailer and an array one, with none", JSON.stringify(mailConfigOf(undefined)) == '{"default":"log","mailers":{"log":{"transport":"log"},"array":{"transport":"array"}},"from":{"address":"hello@example.com","name":"Hex"}}');
-check("…what it can't be: said", configRefusal({ mailers: { smtp: { transport: "smtp" } } }) == `The mail configuration's mailers.smtp.transport must be "log" or "array", the ones there are for now.` && configRefusal({ default: "ses" }) == "The mail configuration's default must name one of its mailers (log, array).");
+check("…what it can't be: said", configRefusal({ mailers: { ses: { transport: "ses" } } }) == `The mail configuration's mailers.ses.transport must be "log", "array" or "smtp".` && configRefusal({ default: "ses" }) == "The mail configuration's default must name one of its mailers (log, array).");
 
 function throwsAssertion(run) {
   try {

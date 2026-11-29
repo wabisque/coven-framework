@@ -1,5 +1,6 @@
 import type { Application } from "@hex-js/foundation";
-import type { Address, AddressLike, MailConfig, MailContent } from "#mail";
+import type { Address, AddressLike, MailConfig, MailContent, MailerConfig } from "#mail";
+import { isLocal } from "#internal/smtp";
 
 let facadeApp: Application | null = null;
 
@@ -123,16 +124,10 @@ export function mailConfigOf(value: unknown): MailConfig {
   if(!isRecord(mailers))
     throw new Error("The mail configuration's mailers must be an object of each mailer's settings.");
 
-  const checked: Record<string, { transport: "log" | "array" }> = {};
+  const checked: Record<string, MailerConfig> = {};
 
-  for(const [key, settings] of Object.entries(mailers)) {
-    const transport = isRecord(settings) ? settings.transport : undefined;
-
-    if(transport !== "log" && transport !== "array")
-      throw new Error(`The mail configuration's mailers.${key}.transport must be "log" or "array", the ones there are for now.`);
-
-    checked[key] = { transport };
-  }
+  for(const [key, settings] of Object.entries(mailers))
+    checked[key] = mailerConfigOf(key, settings);
 
   if(typeof name != "string" || !(name in checked))
     throw new Error(`The mail configuration's default must name one of its mailers (${Object.keys(checked).join(", ")}).`);
@@ -141,6 +136,60 @@ export function mailConfigOf(value: unknown): MailConfig {
     throw new Error("The mail configuration's from must be { address, name }, who mail is from.");
 
   return { default: name, mailers: checked, from: addressOf({ address: from.address, name: from.name ?? null }) };
+}
+
+// A mailer's settings, checked: "log" and "array" need none; "smtp" needs a host, and has defaults for the rest.
+function mailerConfigOf(key: string, settings: unknown): MailerConfig {
+  const transport = isRecord(settings) ? settings.transport : undefined;
+
+  if(!isRecord(settings) || (transport !== "log" && transport !== "array" && transport !== "smtp"))
+    throw new Error(`The mail configuration's mailers.${key}.transport must be "log", "array" or "smtp".`);
+
+  if(transport != "smtp")
+    return { transport };
+
+  const at = `The mail configuration's mailers.${key}`;
+  const text = (name: string, value: unknown): string | null => {
+    if(value === undefined || value === null || value === "")
+      return null;
+
+    if(typeof value != "string")
+      throw new Error(`${at}.${name} must be text.`);
+
+    return value;
+  };
+  const host = text("host", settings.host);
+
+  if(host === null)
+    throw new Error(`${at}.host is needed: the mail server's, as smtp.example.com.`);
+
+  const port = settings.port === undefined || settings.port === null || settings.port === "" ? 587 : Number(settings.port);
+
+  if(!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error(`${at}.port must be a port, 1 to 65535.`);
+
+  const given = text("encryption", settings.encryption);
+
+  if(given !== null && given != "tls" && given != "starttls" && given != "none")
+    throw new Error(`${at}.encryption must be "tls", "starttls" or "none".`);
+
+  const username = text("username", settings.username);
+  // By the port unless it's said: 465 is TLS; with a password to send, any other is STARTTLS (Mailtrap's 2525, 587, 25);
+  // without one, 587 is and any other isn't (a mail catcher's 1025).
+  const encryption = given ?? (port == 465 ? "tls" : port == 587 || username !== null ? "starttls" : "none");
+  const password = text("password", settings.password);
+  const timeout = settings.timeout === undefined || settings.timeout === null || settings.timeout === "" ? 30 : Number(settings.timeout);
+
+  if(!Number.isFinite(timeout) || timeout <= 0)
+    throw new Error(`${at}.timeout must be the seconds to wait on the server, more than 0.`);
+
+  if(settings.verifyPeer !== undefined && typeof settings.verifyPeer != "boolean")
+    throw new Error(`${at}.verifyPeer must be true or false.`);
+
+  if(username !== null && encryption == "none" && !isLocal(host))
+    throw new Error(`${at} would send its password to ${host} with no encryption: set encryption to "starttls" or "tls".`);
+
+  return { transport, host, port, encryption, username, password: username === null ? null : password ?? "", timeout: timeout * 1000, localDomain: text("localDomain", settings.localDomain), verifyPeer: settings.verifyPeer ?? true };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
