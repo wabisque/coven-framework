@@ -9,6 +9,8 @@ import { check } from "@hex-js/suite/check";
 
 const { Application } = await import("@hex-js/foundation");
 const { ConsoleKernel } = await import("@hex-js/console");
+const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
+const { test } = await import("node:test");
 const { CacheServiceProvider } = await import("@hex-js/cache");
 const { Job, QueueManager, QueueServiceProvider, registerJobs } = await import("@hex-js/queue");
 const { Schedule, ScheduledTask, ScheduleRunner, ScheduleServiceProvider } = await import("@hex-js/schedule");
@@ -156,6 +158,36 @@ check("a command with no way to run one is a failure that says so; nothing due, 
   check("…a closure without a name can't be kept from overlapping, said when it's written", throws(() => call().withoutOverlapping()) == "A scheduled closure needs a name() to be kept from overlapping: call name() first.");
 }
 
+// One server of several (H35).
+{
+  const shared = make();
+  const counted = [];
+  const first = new ScheduleRunner(shared);
+  const second = new ScheduleRunner(shared);
+
+  shared.make(Schedule).call(() => { counted.push("single"); }).name("single").everyMinute().onOneServer();
+  shared.make(Schedule).call(() => { counted.push("each"); }).name("each").everyMinute();
+
+  const output = [];
+  const both = await Promise.all([first.run({ date: at(when), output: line => output.push(line) }), second.run({ date: at(when), output: line => output.push(line) })]);
+  const results = both.flat();
+  check("onOneServer(): two runners over one cache, the same minute — the task runs once, the other skips it, saying why; a task that isn't kept to one runs for each", counted.filter(each => each == "single").length == 1 && counted.filter(each => each == "each").length == 2 && results.filter(result => result.status == "skipped" && result.reason == "another-server").length == 1 && output.includes("Skipping:   single (another server has it)"), `${counted.join()} | ${output.join(" | ")}`);
+  await first.run({ date: at(when) });
+  check("…and the same minute again, from the same server too: skipped, the minute's taken", counted.filter(each => each == "single").length == 1);
+  await Promise.all([first.run({ date: at("2026-11-29T08:01:00Z") }), second.run({ date: at("2026-11-29T08:01:00Z") })]);
+  check("…the next minute it's due, once more", counted.filter(each => each == "single").length == 2);
+
+  const both2 = make();
+  let overlapping = 0;
+
+  both2.make(Schedule).call(async () => { overlapping++; await new Promise(resolve => setTimeout(resolve, 20)); }).name("both").everyMinute().onOneServer().withoutOverlapping();
+  const together = await Promise.all([new ScheduleRunner(both2).run({ date: at(when) }), new ScheduleRunner(both2).run({ date: at(when) })]);
+  const again2 = await new ScheduleRunner(both2).run({ date: at("2026-11-29T08:01:00Z") });
+  check("…with withoutOverlapping() too: one runs, the other skips it as another server's; its overlap lock freed after, so the next minute runs", overlapping == 2 && together.flat().filter(result => result.status == "done").length == 1 && again2[0].status == "done");
+
+  check("a closure needs a name() to be done on one server, said when it's written", throws(() => call().onOneServer()) == "A scheduled closure needs a name() to be done on one server: call name() first.");
+}
+
 // The time zone, from the configuration.
 check("the schedule's time zone: schedule.timezone, else app.timezone, else UTC", new ScheduleRunner(make({ ...config, schedule: { timezone: "Asia/Kolkata" }, app: { timezone: "America/New_York" } })).timeZone == "Asia/Kolkata" && new ScheduleRunner(make({ ...config, app: { timezone: "America/New_York" } })).timeZone == "America/New_York" && new ScheduleRunner(make()).timeZone == "UTC");
 
@@ -206,6 +238,11 @@ check("…one that doesn't export a function, an error saying what it should", w
 
   const listed = await hex(ranApp, ["schedule:list"]);
   check("schedule:list: each task's expression, name and when it's next due", listed.code == 0 && listed.out.includes("0 8 * * *") && listed.out.includes("invoices:remind --dry-run") && listed.out.includes("hourly one") && /\d{4}-\d\d-\d\d \d\d:\d\d UTC/.test(listed.out), listed.out);
+  const noted = make(config, commandBase);
+
+  await noted.make(Schedule).call(() => {}).name("notes").daily().onOneServer().withoutOverlapping();
+  const notedList = await hex(noted, ["schedule:list"]);
+  check("…a Notes column says what's said of a task: done on one server, kept from overlapping", /Notes/.test(notedList.out) && /notes\s+\|[^|]+\|\s+one server, no overlap\s+\|/.test(notedList.out), notedList.out);
   check("…none, said so", (await hex(make(config, emptyBase), ["schedule:list"])).out.includes("No scheduled tasks have been defined."));
 
   const working = hex(make(config, emptyBase), ["schedule:work"]);
@@ -225,5 +262,50 @@ check("…one that doesn't export a function, an error saying what it should", w
 
   const stopped = await working;
   check("schedule:work waits for the minute, and stops when it's told to — at once, not at the next minute", stopped.code == 0 && stopped.out.includes("The schedule is running, each minute.") && stopped.out.includes("The schedule has stopped."), stopped.out);
+}
+
+// ---------- On MySQL, when there's MySQL at DB_HOST ----------
+const connection = {
+  driver: "mysql",
+  host: process.env.DB_HOST ?? "127.0.0.1",
+  port: process.env.DB_PORT ?? "3306",
+  database: process.env.DB_DATABASE ?? "hex_test",
+  username: process.env.DB_USERNAME ?? "root",
+  password: process.env.DB_PASSWORD ?? "",
+};
+const probe = new DatabaseManager({ default: "mysql", connections: { mysql: connection } });
+const reachable = await probe.select("select 1").then(() => true, error => error);
+
+await probe.disconnect();
+
+if(reachable !== true) {
+  test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
+} else {
+  const cacheConfig = { app: { env: "production" }, database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "hex_schedule_cache" } } }, queue: config.queue };
+  const servers = Array.from({ length: 4 }, () => new Application({ providers: [DatabaseServiceProvider, CacheServiceProvider, QueueServiceProvider, ScheduleServiceProvider], config: cacheConfig }));
+  const cacheSchema = servers[0].make(DatabaseManager).connection().schema();
+  const ranOn = [];
+
+  await cacheSchema.dropIfExists("hex_schedule_cache");
+  await cacheSchema.create("hex_schedule_cache", table => {
+    table.string("key").primary();
+    table.mediumText("value");
+    table.bigInteger("expiration").index();
+  });
+
+  try {
+    servers.forEach((server, index) => server.make(Schedule).call(() => { ranOn.push(index); }).name("nightly").everyMinute().onOneServer());
+
+    const settled = (await Promise.all(servers.map(server => new ScheduleRunner(server).run({ date: at(when) })))).flat();
+    check("MySQL: four servers over one database cache, the same minute, all at once: the task ran on exactly one", ranOn.length == 1 && settled.filter(result => result.status == "done").length == 1 && settled.filter(result => result.reason == "another-server").length == 3, `${ranOn.join()} ${settled.map(result => result.status).join()}`);
+    ranOn.length = 0;
+    await Promise.all(servers.map(server => new ScheduleRunner(server).run({ date: at("2026-11-29T08:01:00Z") })));
+    check("…and the next minute, on exactly one again", ranOn.length == 1);
+  } finally {
+    await cacheSchema.dropIfExists("hex_schedule_cache");
+
+    for(const server of servers)
+      await server.make(DatabaseManager).disconnect();
+  }
 }
 

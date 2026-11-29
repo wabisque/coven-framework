@@ -73,6 +73,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `USER_RESOLVER`. `throttle` counts a signed-in user by their key.
 - `@hex-js/mail`: `Mailable`, written as Laravel's MailMessage and laid out as text and HTML; the `Mail` facade,
   `log` and `array` transports, `Mail.fake()` and its assertions.
+- `@hex-js/schedule`'s `onOneServer()`: of the servers that run the schedule, one runs a task each minute it's due, by a lock in the shared cache; `schedule:list` has a Notes column.
 - `@hex-js/http`: a request's id (`request.id`, `X-Request-Id` on every response, and on an error's record), and a line in the log for each request once it's answered —
   method, path (never the query), status, time, client — at the level its status calls for, `logging.requests` in the configuration.
 - `@hex-js/queue`'s `queue:restart`: asks every worker, in any process or machine sharing the cache, to stop after its job, for a supervisor to start again.

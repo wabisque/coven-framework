@@ -58,6 +58,9 @@ later(31);
 const afterAdd = await cache.add("lock", "c", 30);
 Date.now = realNow;
 check("add(): only when there's none, or it has expired", firstAdd && !secondAdd && afterAdd && await cache.get("lock") == "c");
+const racing = await Promise.all(Array.from({ length: 8 }, () => cache.add("race", "x", 60)));
+const counting = await Promise.all(Array.from({ length: 10 }, () => cache.increment("race-count")));
+check("the array store's add() and increment() as one step, as the database's are: of eight adds at once, one wins; ten increments at once each count", racing.filter(Boolean).length == 1 && counting.sort((one, other) => one - other).join() == "1,2,3,4,5,6,7,8,9,10", `${racing.join()} | ${counting.join()}`);
 
 check("increment() and decrement(): none counting as 0", await cache.increment("hits") == 1 && await cache.increment("hits", 4) == 5 && await cache.decrement("hits") == 4 && await cache.get("hits") == 4);
 await cache.put("word", "x");

@@ -15,6 +15,7 @@ export default class ScheduledTask {
   private label: string | null = null;
   private zone: string | null = null;
   private overlap: number | null = null;
+  private single = false;
   private readonly whens: (() => unknown)[] = [];
   private readonly skips: (() => unknown)[] = [];
   private readonly ranges: { from: number; to: number; negate: boolean }[] = [];
@@ -247,6 +248,22 @@ export default class ScheduledTask {
     this.overlap = minutes;
 
     return this;
+  }
+
+  // Done by one server of several that run the schedule (H35), as Laravel's: each minute it's due, whichever server's runner takes its lock in the
+  // shared cache first runs it, and the others skip it. Every server runs `schedule:run` (or `schedule:work`) at the same minute, so it needs
+  // their clocks to agree to the minute, and a cache they share — the database store; a closure needs a `name()`, as for overlapping.
+  onOneServer(): this {
+    if(!this.hasName)
+      throw new Error("A scheduled closure needs a name() to be done on one server: call name() first.");
+
+    this.single = true;
+
+    return this;
+  }
+
+  get runsOnOneServer(): boolean {
+    return this.single;
   }
 
   get overlapMinutes(): number | null {

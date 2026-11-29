@@ -25,6 +25,8 @@ export interface TaskResult {
   readonly status: "done" | "failed" | "skipped";
   readonly milliseconds: number;
   readonly error?: unknown;
+  // Why a task was skipped: a run of it was still going (`withoutOverlapping()`), or another server had taken the minute (`onOneServer()`).
+  readonly reason?: "still-running" | "another-server";
 }
 
 export interface ScheduleRunOptions {

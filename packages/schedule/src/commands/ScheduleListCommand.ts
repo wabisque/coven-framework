@@ -4,8 +4,8 @@ import ScheduleRunner from "#schedule/ScheduleRunner";
 import { formatIn, nextMatch, parseCron } from "#internal/schedule";
 import { loadSchedule } from "#utilities/schedule";
 
-// `schedule:list` (H30): the tasks, their cron expressions, and when each is next due by its expression (a condition it has, or the
-// times of day it's confined to, may keep it from running then).
+// `schedule:list` (H30): the tasks, their cron expressions, when each is next due by its expression, and what's said of it (done on one
+// server, kept from overlapping); a condition it has, or the times of day it's confined to, may keep it from running then.
 export default class ScheduleListCommand extends Command.signature("schedule:list") {
   override readonly description = "List the scheduled tasks";
 
@@ -23,11 +23,13 @@ export default class ScheduleListCommand extends Command.signature("schedule:lis
     const runner = new ScheduleRunner(this.app);
     const now = new Date();
 
-    this.table(["Expression", "Task", "Next due"], tasks.map((task) => {
+    this.table(["Expression", "Task", "Next due", "Notes"], tasks.map((task) => {
       const zone = task.timeZone ?? runner.timeZone;
       const next = nextMatch(parseCron(task.expression), now, zone);
 
-      return [task.expression, task.displayName, next ? `${formatIn(next, zone)} ${zone}` : "never"];
+      const notes = [...task.runsOnOneServer ? ["one server"] : [], ...task.overlapMinutes === null ? [] : ["no overlap"]].join(", ");
+
+      return [task.expression, task.displayName, next ? `${formatIn(next, zone)} ${zone}` : "never", notes];
     }));
 
     return 0;

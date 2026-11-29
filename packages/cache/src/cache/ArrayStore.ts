@@ -7,6 +7,12 @@ export default class ArrayStore implements CacheStore {
   private readonly values = new Map<string, { value: string; expiresAt: number | null }>();
 
   async get(key: string): Promise<string | null> {
+    return this.read(key);
+  }
+
+  // What's kept under a key, an expired value forgotten as it's looked for. Synchronous, so what reads and then writes (add(), increment())
+  // does both before anything else can run: of two at once, one wins, as the interface says.
+  private read(key: string): string | null {
     const kept = this.values.get(key);
 
     if(kept === undefined)
@@ -26,16 +32,16 @@ export default class ArrayStore implements CacheStore {
   }
 
   async add(key: string, value: string, expiresAt: number | null): Promise<boolean> {
-    if(await this.get(key) !== null)
+    if(this.read(key) !== null)
       return false;
 
-    await this.put(key, value, expiresAt);
+    this.values.set(key, { value, expiresAt });
 
     return true;
   }
 
   async increment(key: string, by: number): Promise<number> {
-    const kept = await this.get(key);
+    const kept = this.read(key);
     const next = (kept === null ? 0 : numberOf(key, kept)) + by;
 
     const expiresAt = kept === null ? null : this.values.get(key)?.expiresAt ?? null;

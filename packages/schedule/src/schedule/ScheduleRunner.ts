@@ -13,7 +13,8 @@ import { loadSchedule } from "#utilities/schedule";
 // Runs what's due (H30), as Laravel's `schedule:run`: the tasks due at a minute, all at once, each on its own — one that fails
 // is reported and the others go on — and what became of each.
 //
-// A task with `withoutOverlapping()` takes a lock in the cache first, and is skipped if one's held (a run from before, or from
+// A task with `onOneServer()` takes a lock for the minute first (`hex-schedule-server-…-202611290800`, an hour in the cache): of the servers that
+// run the schedule, the one that takes it runs the task, and the rest skip it. Then a task with `withoutOverlapping()` takes a lock in the cache first, and is skipped if one's held (a run from before, or from
 // another process); the lock is freed when the task ends, however it ends.
 export default class ScheduleRunner {
   private readonly app: Application;
@@ -44,20 +45,27 @@ export default class ScheduleRunner {
     const date = minuteOf(options.date ?? new Date());
     const due = await schedule.due({ date, environment: this.environment, timeZone: this.timeZone });
 
-    return Promise.all(due.map((task) => this.runTask(task, options)));
+    return Promise.all(due.map((task) => this.runTask(task, options, date)));
   }
 
-  private async runTask(task: ScheduledTask, options: ScheduleRunOptions): Promise<TaskResult> {
+  private async runTask(task: ScheduledTask, options: ScheduleRunOptions, date: Date): Promise<TaskResult> {
     const output = options.output ?? (() => {});
     const started = Date.now();
     const name = task.displayName;
     const lock = task.overlapMinutes === null ? null : this.lockKey(task);
 
+    if(task.runsOnOneServer && !await this.cache().add(this.serverKey(task, date), "1", 3600)) {
+      output(`Skipping:   ${name} (another server has it)`);
+      this.log("info", `Scheduled task skipped, another server has it: ${name}`, { task: name });
+
+      return { task, status: "skipped", milliseconds: 0, reason: "another-server" };
+    }
+
     if(lock !== null && !await this.cache().add(lock, "1", (task.overlapMinutes ?? 1) * 60)) {
       output(`Skipping:   ${name} (still running)`);
       this.log("info", `Scheduled task skipped, still running: ${name}`, { task: name });
 
-      return { task, status: "skipped", milliseconds: 0 };
+      return { task, status: "skipped", milliseconds: 0, reason: "still-running" };
     }
 
     output(`Running:    ${name}`);
@@ -129,6 +137,11 @@ export default class ScheduleRunner {
 
   private cache() {
     return this.app.make(CacheManager).store();
+  }
+
+  // What the minute's lock for a task is kept under: its name and expression, and the minute (UTC).
+  private serverKey(task: ScheduledTask, date: Date): string {
+    return `hex-schedule-server-${createHash("sha1").update(`${task.displayName}|${task.expression}`).digest("hex")}-${date.toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
   }
 
   // What a task's lock is kept under: its name and when it's due, so two tasks of one name at other times don't hold each other.

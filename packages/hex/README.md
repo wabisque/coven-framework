@@ -1228,7 +1228,12 @@ the others go on, and `schedule:run` exits 1. A command runs through the console
 a function is called by the process running the schedule. What happens is logged (`Log`) when the app has logging.
 `withoutOverlapping(minutes = 1440)` takes a lock in the cache before the task starts and skips it if one's held — a run from before, or from
 another process — and frees it when the task ends however it ends; the lock lapses after `minutes` if its process died with it. It needs a cache every
-process shares, so the `database` store, not `array`; a closure needs a `name()` for it. `before()`, `after()`, `onSuccess()` and
+process shares, so the `database` store, not `array`; a closure needs a `name()` for it.
+**`onOneServer()`** is for an app that runs on several servers, each with the schedule running (a cron entry or `schedule:work` on each): the minute a
+task is due, the runner that first takes a lock in the shared cache for it runs it and the others skip it — "Skipping: name (another server has it)" — whichever
+server that is, so there's no leader to keep up. It needs the servers' clocks to agree to the minute (the lock is for the minute), the `database` cache they
+share, and a `name()` for a closure; `schedule:list` marks it "one server". The lock is kept an hour, so a task that fails isn't tried again by another server
+in the same minute. `before()`, `after()`, `onSuccess()` and
 `onFailure(error => …)` run around a task.
 
 ## Logging
