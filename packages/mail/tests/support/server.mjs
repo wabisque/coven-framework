@@ -153,7 +153,7 @@ export async function mailServer(behave = {}) {
   };
   const server = behave.tls ? createTlsServer({ key, cert }, serve) : createServer(serve);
 
-  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  await new Promise(resolve => server.listen(behave.port ?? 0, "127.0.0.1", resolve));
 
   return { port: server.address().port, received, close: () => new Promise(resolve => { server.close(resolve); server.closeAllConnections?.(); }) };
 }
