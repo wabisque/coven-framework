@@ -73,6 +73,11 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `USER_RESOLVER`. `throttle` counts a signed-in user by their key.
 - `@hex-js/mail`: `Mailable`, written as Laravel's MailMessage and laid out as text and HTML; the `Mail` facade,
   `log` and `array` transports, `Mail.fake()` and its assertions.
+- `@hex-js/queue`: Laravel's queues — `Job` (kept as JSON, made again by a worker), `Job.dispatch()`, the `Queue` facade, `sync`, `array`
+  and `database` connections (one worker takes a job, whatever the number), `hex queue:work` with tries, backoff, a timeout and a
+  graceful stop, failed jobs (`queue:failed`, `queue:retry`, `queue:forget`, `queue:flush`), `make:queue-table`, `Queue.fake()`.
+- `@hex-js/mail`: `Mail.to(user).queue(mail)` — built now, sent by a worker, tried three times — and `Mail.fake()`'s queued mail and
+  assertions.
 - `@hex-js/log`: Laravel's `Log` — the eight levels of PSR-3, channels from `config/logging.ts` (`stack`, `single`,
   `daily` with old files removed, `stderr`, `array`, `null`), Laravel's text lines with an error's stack and causes,
   `Log.fake()` and its assertions. The default error handler logs the errors it reports to it, with the request's method and path.

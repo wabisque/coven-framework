@@ -5,6 +5,7 @@ export { default as LogTransport } from "#mail/LogTransport";
 export { default as Mail } from "#mail/Mail";
 export { default as Mailable } from "#mail/Mailable";
 export { default as Mailer } from "#mail/Mailer";
+export { default as SendQueuedMessage } from "#mail/SendQueuedMessage";
 export { default as MailFake } from "#mail/MailFake";
 export { default as MailManager } from "#mail/MailManager";
 export { default as MailServiceProvider } from "#mail/MailServiceProvider";
@@ -24,6 +25,9 @@ export type AddressLike = string | Address | { readonly email: string; readonly 
 // A message as it's sent (H21): from, to, its subject, and its body as text and as HTML; the Mailable it was
 // made from.
 export interface Message {
+  // The Mailable's class's name, for a log to say what was sent; the Mailable itself, none once it's been queued, since it
+  // went as the message it made.
+  readonly name: string;
   readonly from: Address;
   readonly replyTo: Address | null;
   readonly to: readonly Address[];
@@ -32,8 +36,11 @@ export interface Message {
   readonly subject: string;
   readonly text: string;
   readonly html: string;
-  readonly mailable: Mailable;
+  readonly mailable: Mailable | null;
 }
+
+// A message as it's queued (H28): what a worker sends, the Mailable already built.
+export type QueuedMessage = Omit<Message, "mailable">;
 
 // What sends messages: "log" writes them out, "array" keeps them, "smtp" sends them to a mail server.
 export interface MailTransport {

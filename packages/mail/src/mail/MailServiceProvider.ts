@@ -1,6 +1,8 @@
 import { Config } from "@hex-js/config";
 import { ServiceProvider } from "@hex-js/foundation";
+import { registerJobs } from "@hex-js/queue";
 import MailManager from "#mail/MailManager";
+import SendQueuedMessage from "#mail/SendQueuedMessage";
 import { mailConfigOf, setMailApplication } from "#internal/mail";
 
 // An app's mail (H21): the MailManager, made once from `config("mail")` (a "log" mailer unless it says
@@ -15,5 +17,6 @@ export default class MailServiceProvider extends ServiceProvider {
       return new MailManager(mailConfigOf(app.make(Config).get("mail")), typeof name == "string" && name ? name : "Hex");
     });
     setMailApplication(app);
+    registerJobs(app, [SendQueuedMessage]);
   }
 }

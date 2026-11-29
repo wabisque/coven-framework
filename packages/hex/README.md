@@ -1015,6 +1015,99 @@ mail.assertSentTimes(ResetPasswordMail, 1);
 mail.assertNothingSent();
 ```
 
+## Queues
+
+`QueueServiceProvider` gives an app Laravel's queues: work done later, by a worker, not in the request.
+
+```ts
+// app/Jobs/SendReminder.ts: the worker finds the jobs in app/Jobs
+export default class SendReminder extends Job {
+  readonly invoice: number;
+
+  constructor(invoice: number) {
+    super();
+    this.invoice = invoice;
+    this.tries = 3;               // how many times it may run, retries included (the worker's --tries, 1, unless it says)
+    this.backoff = [30, 120];     // seconds to wait before each retry
+    this.timeout = 60;            // seconds it may run
+  }
+
+  async handle() {
+    // does the work; a throw is a failure
+  }
+
+  failed(error: Error) {
+    // after its last try: tell someone, undo what it began
+  }
+}
+
+await SendReminder.dispatch(12);                                // makes the job and pushes it
+await Queue.push(new SendReminder(12).onQueue("mail").delay(60)); // a queue by name, after 60 seconds
+await Queue.later(60, new SendReminder(12));
+```
+
+**What a job keeps.** Its own properties, as JSON (but `tries`, `backoff` and `timeout`, which are the job's own), and a worker
+makes it again from them with its constructor *not* run, as PHP's `unserialize` does. So keep what it needs as ids and plain values
+and find the rest in `handle()` — a `Date` and a `bigint` are kept as themselves, but a model, a `Map` or a function is refused when
+it's pushed, naming where: `SendReminder.customer is a Customer, which can't be queued as JSON: keep what it's from (its id) …`.
+
+**Connections**, in `config/queue.ts`, `QUEUE_CONNECTION` choosing:
+
+```ts
+export default {
+  default: env("QUEUE_CONNECTION", "sync"),
+  connections: {
+    sync: { driver: "sync" },
+    database: { driver: "database", table: "jobs", queue: "default", retryAfter: 90 },
+    array: { driver: "array" },
+  },
+  failed: { driver: "database", table: "failed_jobs" },
+  paths: ["app/Jobs"],
+};
+```
+
+- `sync` runs a job as it's pushed, in the request: nothing to set up, a throw reaches whoever pushed it (after its `failed()`).
+- `database` keeps jobs in the `jobs` table (`hex make:queue-table`, then `hex migrate`), to be run by a worker. A job is taken by one
+  update that only holds if no one else has taken it, so any number of workers can run at once, each job one worker's. One taken
+  longer ago than `retryAfter` seconds (its worker died) is ready again — set it higher than the longest job's `timeout`.
+- `array` keeps jobs in memory, for tests.
+
+**The worker**, `hex queue:work`, is a process of its own, run beside the server (and, in production, under a supervisor that restarts
+it):
+
+```
+hex queue:work                       # the default connection's default queue
+hex queue:work --queue=high,default  # the first queue first
+hex queue:work --stop-when-empty     # for a cron job, or a deploy
+hex queue:work --once --sleep=1 --tries=3 --max-jobs=1000 --max-time=3600
+```
+
+It runs jobs one at a time. A job that throws is released to be tried again after its `backoff`; after its last try it fails for good — kept in
+`failed_jobs` with its error's stack, its `failed()` called — and `hex queue:failed` lists those, `queue:retry {id|uuid|all}` pushes them again,
+`queue:forget {id}` and `queue:flush` delete them. A job taken more times than it has tries (its worker died with it) fails at once. SIGINT and
+SIGTERM stop the worker after the job it's on, so a deploy never cuts a job short. A job that runs past its `timeout` is counted a failure and
+the worker goes on, but JavaScript can't stop what the job began, so give it a timeout it should never reach. What the worker does is logged
+(`Log`) when the app has logging: `info` for a job done, `warning` for one to be tried again, `error` for one failed for good.
+
+**Mail** is the first thing queued: `Mail.to(user).queue(mail)`, or `.queue(mail, 60)` after 60 seconds. The mail is *built when it's queued* —
+its subject, text, HTML and links — and the job carries the finished message, so the worker sends it as it is and needs nothing of the
+Mailable's class. It's tried three times, after 10 seconds and then 60; one that still fails is kept with the failed jobs. In a test,
+`Mail.fake()` keeps queued mail apart from sent: `assertQueued(ResetPasswordMail, (mail, message) => …)`, `assertQueuedTimes()`,
+`assertNotQueued()`, `assertNothingQueued()`.
+
+**Your own jobs elsewhere** than `app/Jobs`: `registerJobs(app, [SendReminder])` in a provider's `register()`, as a package's provider does.
+Two jobs with one name are an error: rename one, or give it a `static get jobName()`.
+
+In a test, `Queue.fake()` keeps what's pushed instead:
+
+```ts
+const queue = Queue.fake();
+// … a request that dispatches …
+queue.assertPushed(SendReminder, (job, queueName) => job.invoice == 12 && queueName == "mail");
+queue.assertPushedTimes(SendReminder, 1);
+queue.assertNothingPushed();
+```
+
 ## Logging
 
 `LogServiceProvider` gives an app Laravel's logging: the `Log` facade, channels from `config/logging.ts`, and the eight levels

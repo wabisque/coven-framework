@@ -20,6 +20,6 @@ export default class LogTransport implements MailTransport {
       `Subject: ${message.subject}`,
     ];
 
-    this.write(`---- Mail (${message.mailable.constructor.name}) ----\n${headers.join("\n")}\n\n${message.text}---- End of mail ----\n`);
+    this.write(`---- Mail (${message.name}) ----\n${headers.join("\n")}\n\n${message.text}---- End of mail ----\n`);
   }
 }

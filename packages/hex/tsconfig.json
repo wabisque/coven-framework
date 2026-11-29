@@ -42,6 +42,9 @@
       "path": "../log"
     },
     {
+      "path": "../queue"
+    },
+    {
       "path": "../routing"
     },
     {

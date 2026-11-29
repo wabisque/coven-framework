@@ -1,5 +1,5 @@
 import { AssertionError } from "node:assert";
-import type { MailConfig, Message } from "#mail";
+import type { MailConfig, Message, QueuedMessage } from "#mail";
 import ArrayTransport from "#mail/ArrayTransport";
 import type Mailable from "#mail/Mailable";
 import Mailer from "#mail/Mailer";
@@ -14,8 +14,17 @@ export default class MailFake extends MailManager {
     super(config, appName);
   }
 
+  // What was queued, not sent: the Mailable, the message it made, and the seconds it was told to wait.
+  readonly queuedMail: { mailable: Mailable; message: QueuedMessage; delay: number }[] = [];
+
   override mailer(name: string = this.config.default): Mailer {
-    return new Mailer(name, this.transport, this.config.from, this.appName);
+    const queuedMail = this.queuedMail;
+
+    return new class extends Mailer {
+      protected override async queuer(mailable: Mailable, message: QueuedMessage, delay: number): Promise<void> {
+        queuedMail.push({ mailable, message, delay });
+      }
+    }(name, this.transport, this.config.from, this.appName);
   }
 
   // What was sent, as messages.
@@ -54,6 +63,41 @@ export default class MailFake extends MailManager {
   assertNothingSent(): this {
     if(this.transport.messages.length)
       throw new AssertionError({ message: `Expected nothing to be sent; ${this.transport.messages.length} were.` });
+
+    return this;
+  }
+
+  // The Mailables of a class queued (H28), and that the check holds of, if one's given.
+  queued<TMailable extends Mailable>(mailable: abstract new (...args: never[]) => TMailable, check: (mail: TMailable, message: QueuedMessage) => boolean = () => true): TMailable[] {
+    return this.queuedMail.flatMap((each) => each.mailable instanceof mailable && check(each.mailable, each.message) ? [each.mailable] : []);
+  }
+
+  assertQueued<TMailable extends Mailable>(mailable: abstract new (...args: never[]) => TMailable, check?: (mail: TMailable, message: QueuedMessage) => boolean): this {
+    if(!this.queued(mailable, check).length)
+      throw new AssertionError({ message: `Expected ${mailable.name} to be queued${check ? " as checked" : ""}; it wasn't.` });
+
+    return this;
+  }
+
+  assertQueuedTimes<TMailable extends Mailable>(mailable: abstract new (...args: never[]) => TMailable, times: number): this {
+    const count = this.queued(mailable).length;
+
+    if(count != times)
+      throw new AssertionError({ message: `Expected ${mailable.name} to be queued ${times} times; it was ${count}.` });
+
+    return this;
+  }
+
+  assertNotQueued<TMailable extends Mailable>(mailable: abstract new (...args: never[]) => TMailable, check?: (mail: TMailable, message: QueuedMessage) => boolean): this {
+    if(this.queued(mailable, check).length)
+      throw new AssertionError({ message: `Expected ${mailable.name} not to be queued${check ? " as checked" : ""}; it was.` });
+
+    return this;
+  }
+
+  assertNothingQueued(): this {
+    if(this.queuedMail.length)
+      throw new AssertionError({ message: `Expected nothing to be queued; ${this.queuedMail.length} were.` });
 
     return this;
   }
