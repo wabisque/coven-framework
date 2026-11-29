@@ -3,6 +3,7 @@
 // configuration; the Log facade and Log.fake(); a destination that fails not breaking the caller.
 import { AssertionError } from "node:assert";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -141,6 +142,63 @@ check("a file's path is from the app's base path", /^\[\d{4}-\d\d-\d\d \d\d:\d\d
   check("…what's logged kept, by every channel, nothing written", fake.logged().length == 3 && fake.logged("error").length == 2 && manager.channel("file").records.length == 0 && !readFileSync(join(base, "storage", "logs", "app.log"), "utf8").includes("kept, not written"));
   check("…assertLogged(), with a check; assertLoggedTimes(); assertNotLogged()", !throwsAssertion(() => fake.assertLogged("info", each => each.context.id === 1)) && !throwsAssertion(() => fake.assertLoggedTimes("error", 2)) && !throwsAssertion(() => fake.assertNotLogged("critical")));
   check("…each failing, as node:assert's AssertionError, when it doesn't hold", throwsAssertion(() => fake.assertLogged("critical")) && throwsAssertion(() => fake.assertLogged("info", each => each.context.id === 2)) && throwsAssertion(() => fake.assertLoggedTimes("error", 1)) && throwsAssertion(() => fake.assertNotLogged("info")) && throwsAssertion(() => fake.assertNothingLogged()));
+}
+
+// What nothing caught (H29).
+{
+  const fake = Log.fake();
+  const exits = [];
+  // The test runner listens for these too, and would take what's emitted here for a failure of its own: put aside while they are.
+  const aside = ["unhandledRejection", "uncaughtException"].map(event => [event, process.listeners(event)]);
+
+  for(const [event] of aside)
+    process.removeAllListeners(event);
+
+  const before = process.listenerCount("unhandledRejection");
+  const uninstall = Log.handleUncaught({ exit: code => exits.push(code) });
+
+  process.emit("unhandledRejection", new RangeError("forgotten await"), Promise.resolve());
+  process.emit("uncaughtException", new Error("a second one, while ending"), "uncaughtException");
+  const [critical, ...rest] = fake.logged("critical");
+  check("an unhandled rejection is logged as critical, with its stack and which kind it was, and the process told to end with 1 — once, a second while ending ignored", rest.length == 0 && critical?.message == "forgotten await" && critical.context.type == "unhandledRejection" && critical.context.exception instanceof RangeError && exits.join() == "1", JSON.stringify(exits));
+  uninstall();
+  check("…taken off, its listeners gone", process.listenerCount("unhandledRejection") == before && process.listenerCount("uncaughtException") == 0);
+
+  const second = Log.handleUncaught({ exit: code => exits.push(code) });
+
+  process.emit("uncaughtException", new Error("thrown in a timer"), "uncaughtException");
+  process.emit("unhandledRejection", "just text", Promise.resolve());
+  second();
+
+  const third = Log.handleUncaught({ exit: code => exits.push(code) });
+
+  process.emit("unhandledRejection", "just text", Promise.resolve());
+  third();
+
+  for(const [event, listeners] of aside)
+    for(const listener of listeners)
+      process.on(event, listener);
+
+  const [, exception, text] = fake.logged("critical");
+  check("…an uncaught exception the same; a rejection that isn't an error, said as what it is", exception?.message == "thrown in a timer" && exception.context.type == "uncaughtException" && text?.message == "Unhandled promise rejection: just text" && text.context.exception === undefined, JSON.stringify(fake.logged("critical").map(each => each.message)));
+}
+{
+  const dir = mkdtempSync(join(tmpdir(), "hex-log-uncaught-"));
+  const script = `
+    import { Application } from ${JSON.stringify(import.meta.resolve("@hex-js/foundation"))};
+    import { Log, LogServiceProvider } from ${JSON.stringify(import.meta.resolve("@hex-js/log"))};
+    new Application({ basePath: ${JSON.stringify(dir)}, providers: [LogServiceProvider], config: { app: { env: "production" }, logging: { default: "single", channels: { single: { driver: "single", path: "storage/logs/app.log" } } } } });
+    Log.handleUncaught();
+    if(process.env.KIND == "rejection") Promise.reject(new Error("forgot to await"));
+    else setTimeout(() => { throw new Error("thrown in a timer"); }, 10);
+    setTimeout(() => console.log("still running"), 600);
+  `;
+  const run = kind => spawnSync(process.execPath, ["--input-type=module", "--eval", script], { encoding: "utf8", env: { ...process.env, KIND: kind } });
+  const rejected = run("rejection");
+  const thrown = run("exception");
+  const written = readFileSync(join(dir, "storage", "logs", "app.log"), "utf8");
+  check("in a real process: a promise nobody awaited is logged to the file as critical with its stack, and the process ends with 1, not carrying on", rejected.status == 1 && !rejected.stdout.includes("still running") && /\] production\.CRITICAL: forgot to await \{"type":"unhandledRejection"\}\nError: forgot to await\n    at /.test(written), `${rejected.status} ${rejected.stderr.slice(0, 200)} ${written.slice(0, 300)}`);
+  check("…an exception thrown in a timer the same", thrown.status == 1 && !thrown.stdout.includes("still running") && /production\.CRITICAL: thrown in a timer \{"type":"uncaughtException"\}\nError: thrown in a timer\n    at /.test(written), `${thrown.status} ${thrown.stderr.slice(0, 200)}`);
 }
 
 // The configuration.

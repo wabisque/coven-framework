@@ -19,6 +19,44 @@ export function logApplication() {
   return facadeApp;
 }
 
+let uninstallUncaught: (() => void) | null = null;
+
+// Writes what nothing caught to the log, then ends the process (H29): `report` is given the error and which kind it was, `exit`
+// the code to end with. Installed once for a process — a second call replaces the first — and given back, a way to take it off.
+export function installUncaughtHandlers(report: (error: unknown, type: "unhandledRejection" | "uncaughtException") => void, exit: (code: number) => void): () => void {
+  uninstallUncaught?.();
+
+  let ending = false;
+  const handle = (type: "unhandledRejection" | "uncaughtException") => (error: unknown) => {
+    // One that's reported while it's being reported (the log failing) mustn't loop.
+    if(ending)
+      return;
+
+    ending = true;
+
+    try {
+      report(error, type);
+    } catch(failure) {
+      process.stderr.write(`Logging an uncaught error failed: ${failure instanceof Error ? failure.message : String(failure)}\n${error instanceof Error ? error.stack ?? error.message : String(error)}\n`);
+    }
+
+    exit(1);
+  };
+  const rejection = handle("unhandledRejection");
+  const exception = handle("uncaughtException");
+
+  process.on("unhandledRejection", rejection);
+  process.on("uncaughtException", exception);
+
+  uninstallUncaught = () => {
+    process.off("unhandledRejection", rejection);
+    process.off("uncaughtException", exception);
+    uninstallUncaught = null;
+  };
+
+  return uninstallUncaught;
+}
+
 // Whether a level is at least as severe as the least a channel wants.
 export function atLeast(level: LogLevel, least: LogLevel): boolean {
   return LOG_LEVELS.indexOf(level) <= LOG_LEVELS.indexOf(least);

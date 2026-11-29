@@ -18,6 +18,9 @@
       "path": "./packages/queue"
     },
     {
+      "path": "./packages/schedule"
+    },
+    {
       "path": "./packages/validation"
     },
     {

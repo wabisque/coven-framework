@@ -73,6 +73,10 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
   `USER_RESOLVER`. `throttle` counts a signed-in user by their key.
 - `@hex-js/mail`: `Mailable`, written as Laravel's MailMessage and laid out as text and HTML; the `Mail` facade,
   `log` and `array` transports, `Mail.fake()` and its assertions.
+- `@hex-js/schedule`: Laravel's task scheduler — `routes/console.ts` defining commands, jobs and functions with Laravel's frequencies (`daily()`,
+  `weeklyOn()`, `at()`, `weekdays()`, `cron()`) narrowed by times of day, environments and conditions, in a time zone; `hex schedule:run` (a cron
+  entry every minute), `schedule:work` and `schedule:list`; each task on its own, `withoutOverlapping()` through the cache, hooks.
+- `@hex-js/log`'s `Log.handleUncaught()`: an unhandled rejection or an uncaught exception written as `critical`, then the process ends with 1.
 - `@hex-js/queue`: Laravel's queues — `Job` (kept as JSON, made again by a worker), `Job.dispatch()`, the `Queue` facade, `sync`, `array`
   and `database` connections (one worker takes a job, whatever the number), `hex queue:work` with tries, backoff, a timeout and a
   graceful stop, failed jobs (`queue:failed`, `queue:retry`, `queue:forget`, `queue:flush`), `make:queue-table`, `Queue.fake()`.

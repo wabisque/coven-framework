@@ -1108,6 +1108,44 @@ queue.assertPushedTimes(SendReminder, 1);
 queue.assertNothingPushed();
 ```
 
+## Scheduling
+
+`ScheduleServiceProvider` gives an app Laravel's task scheduler: what it does on its own, and when, written in one place,
+`routes/console.ts` (`schedule.path` in the configuration says another file):
+
+```ts
+export default function(schedule: Schedule) {
+  schedule.command("invoices:remind --dry-run").dailyAt("08:00").weekdays();   // a console command, as typed
+  schedule.job(new PruneInvitations()).hourly();                                // pushed to the queue
+  schedule.call(() => tidy()).name("tidy").everyFiveMinutes().withoutOverlapping();   // a function
+}
+```
+
+**When.** A task's schedule is a cron expression, which the frequency methods write: `everyMinute()`, `everyFiveMinutes()`,
+`hourly()`, `hourlyAt(15)`, `daily()`, `dailyAt("13:30")`, `twiceDaily(1, 13)`, `weekly()`, `weeklyOn("friday", "8:15")`, `monthly()`,
+`monthlyOn(15, "6:00")`, `quarterly()`, `yearly()`, or `cron("*/10 8-17 * * mon-fri")` itself (five fields; ranges, steps and
+names; a day of the month and a day of the week both given match either, as cron's do). `at("8:30")`, `weekdays()`, `weekends()`,
+`mondays()` … `sundays()` and `days(1, 3)` change a part and keep the rest, so `weekly().at("8:30").fridays()` is Fridays at 8:30.
+It can be narrowed by `between("8:00", "17:00")` (the end included; one that ends before it starts runs through midnight),
+`unlessBetween()`, `environments("production")`, and `when(() => …)` and `skip(() => …)`, which may be async.
+
+**Time zones.** Times are in `config("schedule.timezone")`, else `config("app.timezone")`, else UTC; a task says its own with
+`timezone("Africa/Accra")`.
+
+**Running it.** `hex schedule:run` runs the tasks due this minute and ends; a cron entry calls it every minute —
+`* * * * * cd /path/to/app && npm run hex schedule:run >> /dev/null 2>&1`. `hex schedule:work` does that itself at the start of each minute,
+as a process of its own like `queue:work` (for development, or a server under a supervisor): a minute's tasks don't hold up the next
+minute's, and SIGINT and SIGTERM end it once the tasks running have. `hex schedule:list` shows each task, its expression and when it's next due
+by it. `schedule:run --at=2026-11-29T08:00:00Z` runs what would be due then.
+
+**What happens.** The tasks due run all at once, each on its own: one that fails (a command that ends with a code but 0 counts) is reported,
+the others go on, and `schedule:run` exits 1. A command runs through the console, a job is pushed to the queue (a worker runs it),
+a function is called by the process running the schedule. What happens is logged (`Log`) when the app has logging.
+`withoutOverlapping(minutes = 1440)` takes a lock in the cache before the task starts and skips it if one's held — a run from before, or from
+another process — and frees it when the task ends however it ends; the lock lapses after `minutes` if its process died with it. It needs a cache every
+process shares, so the `database` store, not `array`; a closure needs a `name()` for it. `before()`, `after()`, `onSuccess()` and
+`onFailure(error => …)` run around a task.
+
 ## Logging
 
 `LogServiceProvider` gives an app Laravel's logging: the `Log` facade, channels from `config/logging.ts`, and the eight levels
@@ -1159,6 +1197,10 @@ export default {
 - **Errors an app doesn't handle** are logged by the default error handler to the app's log as `error` records, with the
   request's `method` and `path` (never its query, which may hold a token), once `LogServiceProvider` is registered;
   without it they're written to the console. One bound to `ErrorHandler` says where its own go: `new ErrorHandler({ log })`.
+- **What nothing caught** — an unhandled promise rejection, an uncaught exception — is written as `critical`, with its stack, by
+  `Log.handleUncaught()`, called where the process starts (`server.ts`, `hex.ts`), and then the process ends with code 1, for a supervisor to
+  start it again clean: after one the process may be in a state no one meant, and Node ends it anyway unless something's listening, so this
+  puts the reason in the log first. It gives back a way to take its handlers off.
 - In a test, `Log.fake()` keeps what's logged instead:
 
 ```ts

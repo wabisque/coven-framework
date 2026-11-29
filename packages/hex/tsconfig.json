@@ -45,6 +45,9 @@
       "path": "../queue"
     },
     {
+      "path": "../schedule"
+    },
+    {
       "path": "../routing"
     },
     {

@@ -1,0 +1,17 @@
+// What TypeScript itself checks of @hex-js/schedule's types: tests/types.ts, by `npm test`'s pretest.
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "checkJs": false,
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": [
+    "./**/*.ts"
+  ],
+  "references": [
+    {
+      "path": ".."
+    }
+  ]
+}

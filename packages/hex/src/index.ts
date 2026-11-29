@@ -15,6 +15,7 @@ export * from "@hex-js/log";
 export * from "@hex-js/queue";
 export * from "@hex-js/mail";
 export * from "@hex-js/routing";
+export * from "@hex-js/schedule";
 export * from "@hex-js/session";
 export * from "@hex-js/validation";
 

@@ -3,7 +3,7 @@ import type { LogLevel, LogMessage } from "#log";
 import LogFake from "#log/LogFake";
 import type Logger from "#log/Logger";
 import LogManager from "#log/LogManager";
-import { logApplication } from "#internal/log";
+import { installUncaughtHandlers, logApplication } from "#internal/log";
 
 // The Log facade (H27), as Laravel's: the default channel of the app that last registered LogServiceProvider —
 // `Log.error("The mail wasn't sent", { user: 7, exception: error })` — `Log.channel("daily")` for another,
@@ -51,6 +51,18 @@ export default class Log {
 
   static log(level: LogLevel, message: LogMessage, context?: Readonly<Record<string, unknown>>): void {
     Log.channel().log(level, message, context);
+  }
+
+  // Has what nothing caught — an unhandled promise rejection, an uncaught exception — written to the log as `critical`, with its
+  // stack, and then the process end with code 1, so a supervisor starts it again clean (H29): after one the process may be in a
+  // state no one meant, and Node ends it anyway unless something's listening. Called where the process starts (server.ts, hex.ts), once;
+  // it gives back a way to take the handlers off. `exit` is what ends the process, for a test to say otherwise.
+  static handleUncaught(options: { exit?: (code: number) => void } = {}): () => void {
+    return installUncaughtHandlers((error, type) => {
+      const message = error instanceof Error ? error : `${type == "unhandledRejection" ? "Unhandled promise rejection" : "Uncaught exception"}: ${String(error)}`;
+
+      Log.channel().critical(message, { type });
+    }, options.exit ?? ((code) => process.exit(code)));
   }
 
   // Keeps what the app logs from now on instead of writing it, and gives what keeps it, to assert on.
