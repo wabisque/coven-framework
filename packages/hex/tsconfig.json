@@ -45,6 +45,12 @@
       "path": "../queue"
     },
     {
+      "path": "../events"
+    },
+    {
+      "path": "../notifications"
+    },
+    {
       "path": "../schedule"
     },
     {

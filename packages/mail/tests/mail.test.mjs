@@ -7,7 +7,7 @@ import { AssertionError } from "node:assert";
 import { check } from "@hex-js/suite/check";
 
 const { Application } = await import("@hex-js/foundation");
-const { LogTransport, Mail, Mailable, MailManager, MailServiceProvider } = await import("@hex-js/mail");
+const { LogTransport, Mail, Mailable, MailManager, MailMessage, MailServiceProvider } = await import("@hex-js/mail");
 const { mailConfigOf } = await import("@hex-js/mail/internal/mail");
 
 class ResetPasswordMail extends Mailable {
@@ -75,6 +75,13 @@ await Mail.mailer("log").to(ama).send(new ResetPasswordMail("https://ledger.test
 check("…what's sent kept, by every mailer, nothing written out", fake.messages.length == 2 && fake.sent(ResetPasswordMail).map(mail => mail.url).join() == "https://ledger.test/r?token=1,https://ledger.test/r?token=2");
 check("…assertSent(), with a check of the Mailable and its message", !throwsAssertion(() => fake.assertSent(ResetPasswordMail, (mail, message) => mail.url.endsWith("token=2") && message.to[0].address == "ama@mensah.test").assertSentTimes(ResetPasswordMail, 2).assertNotSent(ReceiptMail)));
 check("…each failing, as node:assert's AssertionError, when it doesn't hold", throwsAssertion(() => fake.assertSent(ReceiptMail)) && throwsAssertion(() => fake.assertNothingSent()) && throwsAssertion(() => fake.assertSentTimes(ResetPasswordMail, 1)) && throwsAssertion(() => fake.assertNotSent(ResetPasswordMail, mail => mail.url.endsWith("1"))));
+
+const inline = new MailMessage().subject("Ivy accepted").greeting("Hello Ama,").line("Ivy joined <Mensah>.").action("See members", "https://ledger.test/members").line("That's all.");
+const first = await inline.render("Ledger");
+const again = await inline.render("Ledger");
+check("a MailMessage is a Mailable written inline: its builders public, rendered as any is, and again each time", first.subject == "Ivy accepted" && first.text == "Hello Ama,\n\nIvy joined <Mensah>.\n\nSee members: https://ledger.test/members\n\nThat's all.\n\nRegards,\nLedger\n" && first.html.includes("Ivy joined &lt;Mensah&gt;.") && again.text == first.text && again.subject == first.subject);
+await Mail.to(ama).send(new MailMessage().subject("Sent inline").line("Hello"));
+check("…sent through Mail like any", app.make(MailManager).mailer().transport.messages.at(-1).subject == "Sent inline" && app.make(MailManager).mailer().transport.messages.at(-1).name == "MailMessage");
 
 const configRefusal = value => {
   try {

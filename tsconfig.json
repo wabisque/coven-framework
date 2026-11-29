@@ -18,6 +18,12 @@
       "path": "./packages/queue"
     },
     {
+      "path": "./packages/events"
+    },
+    {
+      "path": "./packages/notifications"
+    },
+    {
       "path": "./packages/schedule"
     },
     {

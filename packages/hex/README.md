@@ -963,7 +963,7 @@ await Mail.to(user).send(new ResetPasswordMail(url));    // a user, an address, 
 await Mail.to("ama@mensah.test").cc("books@mensah.test").send(mail);
 ```
 
-`text()` and `html()` give a Mailable bodies of its own; `from()` and `replyTo()` who it's from. `config/mail.ts`
+`MailMessage` is a Mailable written where it's wanted — `new MailMessage().subject("…").line("…").action("…", url)` — as in a notification's `toMail()`. `text()` and `html()` give a Mailable bodies of its own; `from()` and `replyTo()` who it's from. `config/mail.ts`
 names the mailers — `log` writes mail out (for development), `array` keeps it, `smtp` sends it to a mail server —
 and who mail is from:
 
@@ -1107,6 +1107,88 @@ queue.assertPushed(SendReminder, (job, queueName) => job.invoice == 12 && queueN
 queue.assertPushedTimes(SendReminder, 1);
 queue.assertNothingPushed();
 ```
+
+## Events
+
+`EventServiceProvider` gives an app Laravel's events: something happened, and what should follow is written elsewhere. An event is a plain
+class carrying what happened; listeners are given it.
+
+```ts
+export default class InvitationAccepted {
+  readonly organisation: number;
+  readonly inviter: number | null;
+  readonly user: number;
+
+  constructor(organisation: number, inviter: number | null, user: number) { … }
+}
+
+await Event.dispatch(new InvitationAccepted(organisation.id, inviter.id, user.id));
+```
+
+An app says what listens to what in a provider of its own, as Laravel's `$listen`, registered with the others:
+
+```ts
+export default class AppEventServiceProvider extends EventServiceProvider {
+  override listen(): ListenMap {
+    return [[InvitationAccepted, [NotifyInviter, (event) => audit(event)]]];
+  }
+}
+```
+
+- **A listener** is a function, given the event; a class with a `handle(event)`, made for each event; or a **queued listener**. They're
+  called in order, each awaited. One that returns `false` stops the ones after it; an error one throws stops them and reaches whoever dispatched.
+  An event goes to the listeners of its class and of the classes it extends.
+- **A queued listener** extends `QueuedListener<TEvent>`: it's pushed to the queue (it *is* a job, H28) with the event's data when the event is
+  dispatched, and a worker calls its `handleEvent(data)` — with its tries and backoff, failing as a job does. It's given the event's *data*, its
+  properties, not the event, since a worker makes it from JSON: keep ids and plain values in an event, not models (a `Date` is kept as itself), and
+  find the rest in `handleEvent()`. It's found by the worker where jobs are (`app/Jobs`, or a folder in `queue.paths`; hex-project's are in
+  `app/Listeners`) and takes no arguments to make.
+
+  ```ts
+  export default class NotifyInviter extends QueuedListener<InvitationAccepted> {
+    async handleEvent({ inviter, user }: EventData<InvitationAccepted>) {
+      await Notifications.send(await User.findOrFail(inviter), new InviteeJoined(…));
+    }
+  }
+  ```
+- In a test, `Event.fake()` keeps what's dispatched and calls no listener: `assertDispatched(InvitationAccepted, (event) => event.user == 7)`,
+  `assertDispatchedTimes()`, `assertNotDispatched()`, `assertNothingDispatched()`; `restore()` puts the app's own dispatcher back.
+- Model events (`creating`, `saved`…, H13) are the database's own and don't go through the dispatcher.
+
+## Notifications
+
+`NotificationServiceProvider` gives an app Laravel's notifications: something to tell a user, by the channels it names.
+
+```ts
+export default class InviteeJoined extends Notification {
+  readonly name: string;
+  readonly organisation: string;
+
+  constructor(name: string, organisation: string) { super(); … }
+
+  via() { return ["mail", "database"]; }
+
+  toMail() {
+    return new MailMessage().subject(`${this.name} joined ${this.organisation}`).greeting("Hello,").line(`${this.name} accepted your invitation.`).action("See the members", url);
+  }
+
+  toDatabase() { return { message: `${this.name} accepted your invitation.` }; }
+}
+
+await Notifications.send(user, new InviteeJoined("Ivy", "Mensah & Sons"));   // or an array of users
+```
+
+- **Who it's for** is any object with an `id` (a user, an organisation) and, to be mailed, an `email` (and a `name`); `routeNotificationForMail()` says
+  where its mail goes instead.
+- **`mail`** builds `toMail()` — a `MailMessage` written there (a Mailable whose builders are public), or a Mailable — *when the notification is sent*
+  and queues the finished mail for a worker (H28), so what it says is what was true then; `queued = false` sends it in the request, `delay = 60` waits.
+- **`database`** keeps what `toDatabase()` (or `toArray()`) gives, as JSON, in the `notifications` table (`hex make:notifications-table`, then
+  `migrate`), at once. `Notifications.for(user)` reads them: `list({ page, perPage, unread })` (newest first, with the total and how many are unread),
+  `unreadCount()`, `find(id)`, `markAsRead(id)`, `markAllAsRead()`, `delete(id)` — each only that user's own. `config("notifications")` can name another
+  table or database connection.
+- **Other channels:** `Notifications.extend("sms", { send(notifiable, notification) { … } })`, then `via()` can name it.
+- In a test, `Notifications.fake()` keeps what's sent, with the channels it would have gone by, and sends nothing:
+  `assertSentTo(user, InviteeJoined, (notification, channels) => …)`, `assertSentTimes()`, `assertNotSentTo()`, `assertNothingSent()`.
 
 ## Scheduling
 

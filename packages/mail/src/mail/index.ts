@@ -4,6 +4,7 @@ export { default as ArrayTransport } from "#mail/ArrayTransport";
 export { default as LogTransport } from "#mail/LogTransport";
 export { default as Mail } from "#mail/Mail";
 export { default as Mailable } from "#mail/Mailable";
+export { default as MailMessage } from "#mail/MailMessage";
 export { default as Mailer } from "#mail/Mailer";
 export { default as SendQueuedMessage } from "#mail/SendQueuedMessage";
 export { default as MailFake } from "#mail/MailFake";
