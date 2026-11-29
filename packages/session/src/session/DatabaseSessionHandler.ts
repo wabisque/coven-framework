@@ -1,5 +1,6 @@
 import type { Connection } from "@hex-js/database";
 import type { SessionHandler, SessionMeta } from "#session";
+import { now } from "#internal/session";
 
 // Sessions kept in a table (the "database" driver, H16), as Laravel's DatabaseSessionHandler: `id`, `user_id`,
 // `ip_address`, `user_agent`, `payload` and `last_activity` (seconds since 1970), as `make:session-table`
@@ -47,6 +48,3 @@ export default class DatabaseSessionHandler implements SessionHandler {
   }
 }
 
-function now() {
-  return Math.floor(Date.now() / 1000);
-}

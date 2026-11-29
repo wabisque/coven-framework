@@ -1,4 +1,5 @@
 import type { Application } from "@hex-js/foundation";
+import { Config } from "@hex-js/config";
 import type { Address, AddressLike, MailConfig, MailContent, MailerConfig } from "#mail";
 import { isLocal } from "#internal/smtp";
 
@@ -194,4 +195,10 @@ function mailerConfigOf(key: string, settings: unknown): MailerConfig {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value == "object" && value !== null && !Array.isArray(value);
+}
+
+export function appNameOf(config: Config) {
+  const name = config.get("app.name");
+
+  return typeof name == "string" && name ? name : "Hex";
 }

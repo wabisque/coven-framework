@@ -49,3 +49,9 @@ export async function resolved(value: unknown, request: Request): Promise<unknow
 
   return value;
 }
+
+// A value given as a function, to be called only when it's used — as Laravel's value(), so a value that is a
+// function is given as one that gives it.
+export function isProducer<TValue>(value: TValue | (() => TValue)): value is () => TValue {
+  return typeof value == "function";
+}

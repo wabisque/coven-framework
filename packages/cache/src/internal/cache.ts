@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import type { Application } from "@hex-js/foundation";
 import type { CacheConfig, StoreConfig, Ttl } from "#cache";
+import CacheRateLimiter from "#cache/CacheRateLimiter";
 
 let facadeApp: Application | null = null;
 
@@ -113,3 +115,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function describe(value: unknown) {
   return typeof value == "string" ? JSON.stringify(value) : String(value);
 }
+
+// A value as the JSON a store keeps; one JSON can't write (undefined, a function) is a TypeError.
+export function textOf(value: unknown) {
+  const text = JSON.stringify(value);
+
+  if(text === undefined)
+    throw new TypeError("The value can't be cached: it can't be written as JSON.");
+
+  return text;
+}
+
+// When a value kept for good expires, in the table's `expiration` column: the end of year 9999.
+export const FOREVER = 253402300799;
+
+export function limiter() {
+  return cacheApplication().make(CacheRateLimiter);
+}
+
+export function sha1(text: string) {
+  return createHash("sha1").update(text).digest("hex");
+}
+
+// What the migration makes: Laravel's cache table, its expiration a BIGINT so it lasts past 2038.
+export const STUB = `import { Migration, Schema } from "@hex-js/hex";
+
+export default class extends Migration {
+  async up() {
+    await Schema.create("cache", (table) => {
+      table.string("key").primary();
+      table.mediumText("value");
+      table.bigInteger("expiration").index();
+    });
+  }
+
+  async down() {
+    await Schema.dropIfExists("cache");
+  }
+}
+`;

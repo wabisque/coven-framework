@@ -1,5 +1,5 @@
-import type Job from "#queue/Job";
 import type { PushedJob, QueueDriver, ReservedJob } from "#queue";
+import { run } from "#internal/queue";
 
 // Runs a job as it's pushed (the "sync" driver, H28), as Laravel's: nothing waits, nothing's kept, and a job that throws
 // has its failed() called and the error thrown to whoever pushed it. For development, and for tests that want the work done.
@@ -20,12 +20,3 @@ export default class SyncQueue implements QueueDriver {
   }
 }
 
-async function run(job: Job): Promise<void> {
-  try {
-    await job.handle();
-  } catch(error) {
-    await job.failed?.(error instanceof Error ? error : new Error(String(error)));
-
-    throw error;
-  }
-}

@@ -1,5 +1,6 @@
 import type { Application } from "@hex-js/foundation";
-import type { Notifiable, NotificationsConfig } from "#notifications";
+import type { Notifiable, NotificationsConfig, StoredNotification } from "#notifications";
+import type Notification from "#notifications/Notification";
 
 let facadeApp: Application | null = null;
 
@@ -57,4 +58,53 @@ export function notificationsConfigOf(value: unknown): NotificationsConfig {
     throw new Error("The notifications configuration's connection must be a database connection's name, or null for the default one.");
 
   return { table, connection: connection || null };
+}
+
+// What the migration makes: Laravel's notifications table, its id a UUID, its data JSON text, its times to the millisecond.
+export const STUB = `import { Migration, Schema } from "@hex-js/hex";
+
+export default class extends Migration {
+  async up() {
+    await Schema.create("notifications", (table) => {
+      table.uuid("id").primary();
+      table.string("type");
+      table.string("notifiable_type");
+      table.unsignedBigInteger("notifiable_id");
+      table.text("data");
+      table.timestamp("read_at", 3).nullable();
+      table.timestamp("created_at", 3);
+      table.timestamp("updated_at", 3);
+      table.index(["notifiable_type", "notifiable_id"]);
+    });
+  }
+
+  async down() {
+    await Schema.dropIfExists("notifications");
+  }
+}
+`;
+
+export type NotificationClass<TNotification extends Notification> = abstract new (...args: never[]) => TNotification;
+
+// The same notifiable: the one object, or one of its class and id.
+export function same(first: Notifiable, second: Notifiable): boolean {
+  if(first === second)
+    return true;
+
+  const one = identityOf(first);
+  const other = identityOf(second);
+
+  return one.type == other.type && one.id == other.id;
+}
+
+export function storedOf(row: Record<string, unknown>): StoredNotification | null {
+  const { id, type, data, read_at: readAt, created_at: createdAt } = row;
+  const created = dateOf(createdAt);
+
+  if(typeof id != "string" || typeof type != "string" || created === null)
+    return null;
+
+  const parsed: unknown = typeof data == "string" ? JSON.parse(data) : data;
+
+  return { id, type, data: typeof parsed == "object" && parsed !== null && !Array.isArray(parsed) ? Object.fromEntries(Object.entries(parsed)) : {}, readAt: dateOf(readAt), createdAt: created };
 }

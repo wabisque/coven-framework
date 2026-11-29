@@ -24,9 +24,9 @@
       "types": "./build/index.d.ts",
       "default": "./build/index.js"
     },
-    "./internal/*": {
-      "types": "./build/internal/*.d.ts",
-      "default": "./build/internal/*.js"
+    "./internal/auth": {
+      "types": "./build/internal/auth.d.ts",
+      "default": "./build/internal/auth.js"
     }
   },
   "scripts": {

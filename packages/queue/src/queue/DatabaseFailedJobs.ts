@@ -1,5 +1,6 @@
 import type { Connection } from "@hex-js/database";
 import type { FailedJob, FailedJobStore } from "#queue";
+import { failedOf } from "#internal/queue";
 
 // Failed jobs kept in a table (the "database" driver, H28), as Laravel's: `uuid`, `connection`, `queue`, `payload`, the
 // `exception` (its stack and causes) and `failed_at` (seconds since 1970), as `make:queue-table` makes it.
@@ -39,11 +40,3 @@ export default class DatabaseFailedJobs implements FailedJobStore {
   }
 }
 
-function failedOf(row: Record<string, unknown>): FailedJob | null {
-  const { id, uuid, connection, queue, payload, exception, failed_at: failedAt } = row;
-
-  if(typeof id != "number" || typeof uuid != "string" || typeof connection != "string" || typeof queue != "string" || typeof payload != "string" || typeof exception != "string" || typeof failedAt != "number")
-    return null;
-
-  return { id, uuid, connection, queue, payload, exception, failedAt };
-}

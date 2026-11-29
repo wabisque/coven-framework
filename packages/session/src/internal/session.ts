@@ -171,3 +171,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function describe(value: unknown) {
   return typeof value == "string" ? JSON.stringify(value) : String(value);
 }
+
+export function now() {
+  return Math.floor(Date.now() / 1000);
+}
+
+// A record without a prototype, so a key like `constructor` is only ever its own.
+export function copyOf(values: Readonly<Record<string, unknown>>): Record<string, unknown> {
+  const copy: Record<string, unknown> = Object.create(null);
+
+  for(const [key, value] of Object.entries(values))
+    if(key != "__proto__")
+      copy[key] = value;
+
+  return copy;
+}
+
+// The methods that only read, which CSRF can't misuse.
+export const READING = ["GET", "HEAD", "OPTIONS"];
+
+// What the migration makes: Laravel's sessions table.
+export const STUB = `import { Migration, Schema } from "@hex-js/hex";
+
+export default class extends Migration {
+  async up() {
+    await Schema.create("sessions", (table) => {
+      table.string("id").primary();
+      table.foreignId("user_id").nullable().index();
+      table.string("ip_address", 45).nullable();
+      table.text("user_agent").nullable();
+      table.longText("payload");
+      table.integer("last_activity").index();
+    });
+  }
+
+  async down() {
+    await Schema.dropIfExists("sessions");
+  }
+}
+`;

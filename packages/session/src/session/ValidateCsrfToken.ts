@@ -3,10 +3,7 @@ import { HttpError } from "@hex-js/http";
 import type { Next } from "@hex-js/routing";
 import type { ValidateCsrfTokenOptions } from "#session";
 import type SessionManager from "#session/SessionManager";
-import { excepted, requestToken, sameToken } from "#internal/session";
-
-// The methods that only read, which CSRF can't misuse.
-const READING = ["GET", "HEAD", "OPTIONS"];
+import { excepted, requestToken, sameToken, READING } from "#internal/session";
 
 // Middleware refusing a request another site made a signed-in browser send (CSRF, H17), as Laravel's
 // ValidateCsrfToken: a request that changes something must send its session's token — the `_token` input, or

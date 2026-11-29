@@ -1,5 +1,6 @@
 import type { Application } from "@hex-js/foundation";
 import type { ConnectionConfig, DatabaseConfig, DriverClient } from "#database";
+import DatabaseManager from "#database/DatabaseManager";
 
 // The app the DB facade queries through: the last to register DatabaseServiceProvider (H9), as the Route
 // facade's is (H3).
@@ -121,4 +122,8 @@ export interface TransactionFrame {
   readonly level: number;
   ended: boolean;
   nesting: boolean;
+}
+
+export function manager() {
+  return databaseApplication().make(DatabaseManager);
 }

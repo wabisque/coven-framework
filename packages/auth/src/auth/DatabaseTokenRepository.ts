@@ -1,5 +1,6 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Connection } from "@hex-js/database";
+import { createdAt, hashOf, utcText } from "#internal/auth";
 
 // Password reset tokens kept in a table (H22), as Laravel's DatabaseTokenRepository: one an email, `email`,
 // `token` and `created_at`. The token itself is 32 random bytes — too many to guess — so only its SHA-256 is
@@ -63,17 +64,3 @@ export default class DatabaseTokenRepository {
   }
 }
 
-function hashOf(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-// A time as a DATETIME or TIMESTAMP holds it: the session's time zone is UTC (H9).
-function utcText(date: Date) {
-  return date.toISOString().slice(0, 19).replace("T", " ");
-}
-
-function createdAt(value: unknown): number | null {
-  const time = typeof value == "string" ? Date.parse(`${value.replace(" ", "T")}Z`) : Number.NaN;
-
-  return Number.isNaN(time) ? null : time;
-}

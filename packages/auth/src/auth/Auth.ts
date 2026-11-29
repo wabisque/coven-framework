@@ -1,8 +1,7 @@
 import type { AnyModel } from "@hex-js/database";
-import { currentRequest } from "@hex-js/http/internal/http";
 import type { AuthUser, Credentials } from "#auth";
-import AuthManager from "#auth/AuthManager";
 import type SessionGuard from "#auth/SessionGuard";
+import { manager } from "#internal/auth";
 
 // The Auth facade (H20), as Laravel's: the default guard of the request being answered — the kernel runs each
 // in its own async context, so it's found wherever it's awaited — `await Auth.attempt({ email, password })`,
@@ -53,12 +52,3 @@ export default class Auth {
   }
 }
 
-function manager() {
-  const current = currentRequest();
-
-  if(!current)
-    throw new Error("Auth answers for the request being answered, and there's none here: "
-      + "use it in a route, a controller or middleware.");
-
-  return current.scope.make(AuthManager);
-}

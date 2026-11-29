@@ -1,6 +1,6 @@
 import type { ServerResponse } from "node:http";
 import type { CookieOptions, HeaderValue, ResponseOptions } from "#http";
-import { serialiseCookie } from "#internal/http";
+import { serialiseCookie, validateStatus } from "#internal/http";
 
 // A response (H2): a status, headers and a body — text, bytes or none. A text body is HTML unless its headers
 // say otherwise, bytes are `application/octet-stream`, and text and JSON types get `charset=utf-8`.
@@ -147,8 +147,3 @@ export default class Response {
   }
 }
 
-// A status a handler can answer with: 200 to 599 (1xx are node:http's own).
-function validateStatus(status: number): void {
-  if(!Number.isInteger(status) || status < 200 || status > 599)
-    throw new RangeError("status must be an integer between 200 and 599.");
-}

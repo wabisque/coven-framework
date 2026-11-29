@@ -1,5 +1,5 @@
 import type { CacheStore, Ttl } from "#cache";
-import { expiresAt, isCachedAs } from "#internal/cache";
+import { expiresAt, isCachedAs, textOf } from "#internal/cache";
 
 // A store, with Laravel's Cache methods (H18): what `Cache` and `Cache.store("array")` give. Values are kept as
 // JSON, so they come back as JSON gives them — a Date as its text — and read as `unknown`, except through
@@ -101,12 +101,3 @@ export default class CacheRepository {
   }
 }
 
-// A value as the JSON a store keeps; one JSON can't write (undefined, a function) is a TypeError.
-function textOf(value: unknown) {
-  const text = JSON.stringify(value);
-
-  if(text === undefined)
-    throw new TypeError("The value can't be cached: it can't be written as JSON.");
-
-  return text;
-}

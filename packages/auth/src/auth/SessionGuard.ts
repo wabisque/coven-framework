@@ -2,7 +2,7 @@ import type { AnyModel } from "@hex-js/database";
 import type { Request } from "@hex-js/http";
 import type { AuthUser, Credentials } from "#auth";
 import type ModelUserProvider from "#auth/ModelUserProvider";
-import { fingerprintOf, isAuthUser } from "#internal/auth";
+import { fingerprintOf, isAuthUser, keyOf } from "#internal/auth";
 
 // Signing in by the session (the "session" guard, H20), as Laravel's SessionGuard, for one request: the
 // signed-in user's key kept in the session (`login_{guard}`), with a fingerprint of their password hash
@@ -141,12 +141,3 @@ export default class SessionGuard {
   }
 }
 
-// A user's key, as the session keeps it.
-function keyOf(user: AnyModel): number | string {
-  const key = user.getKey();
-
-  if(typeof key != "number" && typeof key != "string")
-    throw new TypeError("A user's key must be a number or a string to sign them in.");
-
-  return key;
-}

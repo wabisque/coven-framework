@@ -4,7 +4,7 @@ import { Config } from "@hex-js/config";
 import type { Container } from "@hex-js/container";
 import { bindingKey } from "@hex-js/container";
 import { LogManager } from "@hex-js/log";
-import type { CookieOptions, RequestLogSettings, RequestSession, UserResolver } from "#http";
+import type { CookieOptions, RequestLogSettings, RequestSession, UserResolver, QueryValue } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
 import JsonResource from "#http/JsonResource";
@@ -382,3 +382,55 @@ export function logRequest(container: Container, settings: RequestLogSettings, r
   logger.log(slow && (level == "info" || level == "notice") ? "warning" : level, message, slow ? { ...context, slow: true } : context);
 }
 
+// What boolean() reads as true and as false, in any case.
+export const TRUE_TEXT = ["1", "true", "on", "yes"];
+
+export const FALSE_TEXT = ["0", "false", "off", "no"];
+
+// A query string's or a form's values: a key given more than once is an array.
+export function gather(parameters: URLSearchParams): Record<string, QueryValue> {
+  const values = nullObject<QueryValue>();
+
+  for(const [key, value] of parameters) {
+    const current = values[key];
+
+    if(key == "__proto__")
+      continue;
+
+    if(current === undefined)
+      values[key] = value;
+    else if(typeof current == "string")
+      values[key] = [current, value];
+    else
+      current.push(value);
+  }
+
+  return values;
+}
+
+// A JSON body's values: an object's, or an array's by index; anything else isn't input.
+export function jsonValues(bytes: Buffer): Record<string, unknown> {
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(bytes.toString("utf8"));
+  } catch(error) {
+    if(error instanceof SyntaxError)
+      throw new HttpError(400, "Bad Request");
+
+    throw error;
+  }
+
+  const safe = safeValue(parsed);
+
+  if(typeof safe != "object" || safe === null)
+    throw new HttpError(400, "Bad Request");
+
+  return Object.assign(nullObject(), safe);
+}
+
+// A status a handler can answer with: 200 to 599 (1xx are node:http's own).
+export function validateStatus(status: number): void {
+  if(!Number.isInteger(status) || status < 200 || status > 599)
+    throw new RangeError("status must be an integer between 200 and 599.");
+}

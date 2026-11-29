@@ -230,3 +230,11 @@ export function commandAction(command: string, args: readonly string[]): TaskAct
 
   return { kind: "command", name: split.name, args: [...split.args, ...args] };
 }
+
+export const DAY_NUMBERS = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 } as const;
+
+export function minutesOf(time: string): number {
+  const { hour, minute } = timeOf(time);
+
+  return hour * 60 + minute;
+}

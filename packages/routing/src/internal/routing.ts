@@ -1,7 +1,8 @@
 import type { Application } from "@hex-js/foundation";
 import type { FormRequestClass, Request } from "@hex-js/http";
 import { FormRequest, HttpError } from "@hex-js/http";
-import type { ControllerClass, RouteAction, RouteInvoker, RouteParams } from "#routing";
+import type { ControllerClass, RouteAction, RouteInvoker, RouteParams, HttpMethod, MiddlewareEntry } from "#routing";
+import Router from "#routing/Router";
 
 // A path segment that's a param, Laravel's way, as Mana's router reads it: `{id}`, or `{id?}` when it may be
 // left out.
@@ -226,3 +227,19 @@ function formRequestOf(Controller: ControllerClass, method: string): FormRequest
 function isFormRequestClass(value: unknown): value is FormRequestClass<FormRequest> {
   return typeof value == "function" && value.prototype instanceof FormRequest;
 }
+
+export function router() {
+  return routeApplication().make(Router);
+}
+
+// What a group stack gives the routes added inside it: every group's options, merged.
+export interface GroupState {
+  readonly prefix: string;
+  readonly name: string;
+  readonly middleware: readonly MiddlewareEntry[];
+  readonly where: Readonly<Record<string, string>>;
+}
+
+export const ALL_METHODS: readonly HttpMethod[] = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+
+export const TOP: GroupState = { prefix: "", name: "", middleware: [], where: {} };

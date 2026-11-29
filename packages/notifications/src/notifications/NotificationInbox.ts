@@ -1,6 +1,6 @@
 import type { Connection } from "@hex-js/database";
 import type { Notifiable, StoredNotification } from "#notifications";
-import { dateOf, identityOf, utcText } from "#internal/notifications";
+import { identityOf, utcText, storedOf } from "#internal/notifications";
 
 // A notifiable's notifications in the database (H32), as Laravel's `$user->notifications`: the newest first, the unread, how many are
 // unread, marking one or all of them read, deleting one. Each is its own to read: asking for another's id is none.
@@ -60,14 +60,3 @@ export default class NotificationInbox {
   }
 }
 
-function storedOf(row: Record<string, unknown>): StoredNotification | null {
-  const { id, type, data, read_at: readAt, created_at: createdAt } = row;
-  const created = dateOf(createdAt);
-
-  if(typeof id != "string" || typeof type != "string" || created === null)
-    return null;
-
-  const parsed: unknown = typeof data == "string" ? JSON.parse(data) : data;
-
-  return { id, type, data: typeof parsed == "object" && parsed !== null && !Array.isArray(parsed) ? Object.fromEntries(Object.entries(parsed)) : {}, readAt: dateOf(readAt), createdAt: created };
-}

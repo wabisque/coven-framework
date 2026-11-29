@@ -3,7 +3,10 @@ import type { Container } from "@hex-js/container";
 import type { AnyModel } from "@hex-js/database";
 import { Model } from "@hex-js/database";
 import { Hash } from "@hex-js/hashing";
+import { currentRequest } from "@hex-js/http/internal/http";
 import type { AuthConfig, AuthUser, GuardConfig, PasswordsConfig, ProviderConfig, UserModelClass } from "#auth";
+import AuthManager from "#auth/AuthManager";
+import AuthorisationGate from "#auth/AuthorisationGate";
 
 // The user a provider found, as the app's type (HexAuth): the provider's model is the one HexAuth names, as
 // config/auth.ts and the declaration name the same class — the one thing TypeScript can't see across them.
@@ -177,4 +180,43 @@ export function authApplication() {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value == "object" && value !== null && !Array.isArray(value);
+}
+
+export function manager() {
+  const current = currentRequest();
+
+  if(!current)
+    throw new Error("Auth answers for the request being answered, and there's none here: "
+      + "use it in a route, a controller or middleware.");
+
+  return current.scope.make(AuthManager);
+}
+
+export function hashOf(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+// A time as a DATETIME or TIMESTAMP holds it: the session's time zone is UTC (H9).
+export function utcText(date: Date) {
+  return date.toISOString().slice(0, 19).replace("T", " ");
+}
+
+export function createdAt(value: unknown): number | null {
+  const time = typeof value == "string" ? Date.parse(`${value.replace(" ", "T")}Z`) : Number.NaN;
+
+  return Number.isNaN(time) ? null : time;
+}
+
+export function gate() {
+  return authApplication().make(AuthorisationGate);
+}
+
+// A user's key, as the session keeps it.
+export function keyOf(user: AnyModel): number | string {
+  const key = user.getKey();
+
+  if(typeof key != "number" && typeof key != "string")
+    throw new TypeError("A user's key must be a number or a string to sign them in.");
+
+  return key;
 }

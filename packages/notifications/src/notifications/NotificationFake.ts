@@ -3,9 +3,8 @@ import type { Application } from "@hex-js/foundation";
 import type { Notifiable, NotificationsConfig } from "#notifications";
 import type Notification from "#notifications/Notification";
 import NotificationManager from "#notifications/NotificationManager";
-import { identityOf } from "#internal/notifications";
-
-type NotificationClass<TNotification extends Notification> = abstract new (...args: never[]) => TNotification;
+import { same } from "#internal/notifications";
+import type { NotificationClass } from "#internal/notifications";
 
 // What Notifications.fake() puts in the app's NotificationManager's place (H32), as Laravel's: notifications are kept, with the channels they
 // would have gone by, and not sent, and the assertions say what was — each a node:assert AssertionError when it wasn't.
@@ -57,13 +56,3 @@ export default class NotificationFake extends NotificationManager {
   }
 }
 
-// The same notifiable: the one object, or one of its class and id.
-function same(first: Notifiable, second: Notifiable): boolean {
-  if(first === second)
-    return true;
-
-  const one = identityOf(first);
-  const other = identityOf(second);
-
-  return one.type == other.type && one.id == other.id;
-}

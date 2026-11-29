@@ -1,10 +1,9 @@
-import { createHash } from "node:crypto";
 import type { Request } from "@hex-js/http";
 import { HttpError, Response } from "@hex-js/http";
 import type { Next } from "@hex-js/routing";
 import type CacheRateLimiter from "#cache/CacheRateLimiter";
 import Limit from "#cache/Limit";
-import { now } from "#internal/cache";
+import { now, sha1 } from "#internal/cache";
 
 // The `throttle` middleware (H18), as Laravel's ThrottleRequests: `throttle:6,1` — 6 attempts a minute, each
 // request one, counted by the client — or `throttle:login`, a limiter RateLimiter.for() named, whose limits
@@ -81,6 +80,3 @@ export default class ThrottleRequests {
   }
 }
 
-function sha1(text: string) {
-  return createHash("sha1").update(text).digest("hex");
-}

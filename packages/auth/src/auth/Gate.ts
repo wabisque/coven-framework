@@ -2,7 +2,7 @@ import type { AnyModel } from "@hex-js/database";
 import type { AbilityArguments, AbilityOf, AuthUser, PolicyClass } from "#auth";
 import AuthorisationGate from "#auth/AuthorisationGate";
 import type AuthorisationResponse from "#auth/AuthorisationResponse";
-import { authApplication } from "#internal/auth";
+import { gate } from "#internal/auth";
 
 // The Gate facade (H25), as Laravel's: the gate of the app that last registered AuthServiceProvider, asking for
 // the request's user unless forUser() names another.
@@ -39,6 +39,3 @@ export default class Gate {
   }
 }
 
-function gate() {
-  return authApplication().make(AuthorisationGate);
-}

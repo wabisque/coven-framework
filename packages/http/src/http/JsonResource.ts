@@ -3,7 +3,7 @@ import type AnonymousResourceCollection from "#http/AnonymousResourceCollection"
 import MissingValue from "#http/MissingValue";
 import type Request from "#http/Request";
 import Response from "#http/Response";
-import { anonymousCollection, resolved } from "#internal/resources";
+import { anonymousCollection, resolved, isProducer } from "#internal/resources";
 
 // What a model, or anything, is as an API answers with it (H23, H24), as Laravel's API resources: a subclass's
 // toArray() says — the keys it chooses, worked out as it likes, awaited if it must be — and a handler gives the
@@ -120,8 +120,3 @@ export default class JsonResource<TResource> {
   }
 }
 
-// A value given as a function, to be called only when it's used — as Laravel's value(), so a value that is a
-// function is given as one that gives it.
-function isProducer<TValue>(value: TValue | (() => TValue)): value is () => TValue {
-  return typeof value == "function";
-}

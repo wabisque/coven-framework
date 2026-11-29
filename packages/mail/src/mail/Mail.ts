@@ -5,7 +5,7 @@ import type Mailer from "#mail/Mailer";
 import MailFake from "#mail/MailFake";
 import MailManager from "#mail/MailManager";
 import type PendingMail from "#mail/PendingMail";
-import { mailApplication } from "#internal/mail";
+import { mailApplication, appNameOf } from "#internal/mail";
 
 // The Mail facade (H21), as Laravel's: the default mailer of the app that last registered MailServiceProvider —
 // `await Mail.to(user).send(new ResetPasswordMail(url))` — `Mail.mailer("array")` for another, and
@@ -43,8 +43,3 @@ export default class Mail {
   }
 }
 
-function appNameOf(config: Config) {
-  const name = config.get("app.name");
-
-  return typeof name == "string" && name ? name : "Hex";
-}

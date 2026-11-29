@@ -1,23 +1,6 @@
 import { Command } from "@hex-js/console";
 import { writeMigration } from "@hex-js/database/internal/migrations";
-
-// What the migration makes: Laravel's cache table, its expiration a BIGINT so it lasts past 2038.
-const STUB = `import { Migration, Schema } from "@hex-js/hex";
-
-export default class extends Migration {
-  async up() {
-    await Schema.create("cache", (table) => {
-      table.string("key").primary();
-      table.mediumText("value");
-      table.bigInteger("expiration").index();
-    });
-  }
-
-  async down() {
-    await Schema.dropIfExists("cache");
-  }
-}
-`;
+import { STUB } from "#internal/cache";
 
 // `make:cache-table` (H18): a migration making the table the "database" cache store keeps values in.
 export default class MakeCacheTableCommand extends Command.signature("make:cache-table") {

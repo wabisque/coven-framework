@@ -1,6 +1,6 @@
 import type { ControllerClass, HttpMethod, MiddlewareEntry, RouteAction, RouteGroupOptions, RouteParams } from "#routing";
 import Router from "#routing/Router";
-import { routeApplication } from "#internal/routing";
+import { router } from "#internal/routing";
 
 // The Route facade (H3), as Laravel's: `Route.get("/invoices/{invoice}", [InvoiceController, "show"])
 // .name("invoices.show")`. It adds to the router of the app that last registered RoutingServiceProvider, so a
@@ -63,6 +63,3 @@ export default class Route {
   }
 }
 
-function router() {
-  return routeApplication().make(Router);
-}

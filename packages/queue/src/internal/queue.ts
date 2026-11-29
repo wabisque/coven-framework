@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { CacheManager } from "@hex-js/cache";
 import { Config } from "@hex-js/config";
 import type { Application } from "@hex-js/foundation";
-import type { FailedConfig, JobClass, JobPayload, QueueConfig, QueueConnectionConfig } from "#queue";
+import type { FailedConfig, JobClass, JobPayload, QueueConfig, QueueConnectionConfig, FailedJob } from "#queue";
 import Job from "#queue/Job";
 
 let facadeApp: Application | null = null;
@@ -346,3 +346,64 @@ export async function restartSignal(app: Application): Promise<unknown> {
   }
 }
 
+// What the migrations make: Laravel's jobs and failed jobs tables, its times seconds since 1970 in BIGINTs so they last past 2038.
+export const JOBS = `import { Migration, Schema } from "@hex-js/hex";
+
+export default class extends Migration {
+  async up() {
+    await Schema.create("jobs", (table) => {
+      table.id();
+      table.string("queue").index();
+      table.longText("payload");
+      table.unsignedTinyInteger("attempts");
+      table.unsignedBigInteger("reserved_at").nullable();
+      table.unsignedBigInteger("available_at");
+      table.unsignedBigInteger("created_at");
+    });
+  }
+
+  async down() {
+    await Schema.dropIfExists("jobs");
+  }
+}
+`;
+
+export const FAILED = `import { Migration, Schema } from "@hex-js/hex";
+
+export default class extends Migration {
+  async up() {
+    await Schema.create("failed_jobs", (table) => {
+      table.id();
+      table.string("uuid").unique();
+      table.text("connection");
+      table.text("queue");
+      table.longText("payload");
+      table.longText("exception");
+      table.unsignedBigInteger("failed_at");
+    });
+  }
+
+  async down() {
+    await Schema.dropIfExists("failed_jobs");
+  }
+}
+`;
+
+export function failedOf(row: Record<string, unknown>): FailedJob | null {
+  const { id, uuid, connection, queue, payload, exception, failed_at: failedAt } = row;
+
+  if(typeof id != "number" || typeof uuid != "string" || typeof connection != "string" || typeof queue != "string" || typeof payload != "string" || typeof exception != "string" || typeof failedAt != "number")
+    return null;
+
+  return { id, uuid, connection, queue, payload, exception, failedAt };
+}
+
+export async function run(job: Job): Promise<void> {
+  try {
+    await job.handle();
+  } catch(error) {
+    await job.failed?.(error instanceof Error ? error : new Error(String(error)));
+
+    throw error;
+  }
+}

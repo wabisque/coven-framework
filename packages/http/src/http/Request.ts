@@ -4,24 +4,7 @@ import type { Rules, Validated, ValidatorOptions } from "@hex-js/validation";
 import { validate } from "@hex-js/validation";
 import type { QueryValue, RequestSession, RequestUser } from "#http";
 import HttpError from "#http/HttpError";
-import {
-  dataGet,
-  dataSet,
-  nullObject,
-  parseCookies,
-  originOf,
-  readBody,
-  requestScope,
-  requestSession,
-  routeParameters,
-  safeValue,
-  setOrigin,
-  USER_RESOLVER,
-} from "#internal/http";
-
-// What boolean() reads as true and as false, in any case.
-const TRUE_TEXT = ["1", "true", "on", "yes"];
-const FALSE_TEXT = ["0", "false", "off", "no"];
+import { dataGet, dataSet, nullObject, parseCookies, originOf, readBody, requestScope, requestSession, routeParameters, safeValue, setOrigin, USER_RESOLVER, FALSE_TEXT, TRUE_TEXT, gather, jsonValues } from "#internal/http";
 
 // A request (H2), over node:http's IncomingMessage, with Laravel's conveniences. Its body is read before the
 // handler runs (load(), which the kernel awaits), so reading input is synchronous. Input is `unknown`: the
@@ -265,44 +248,3 @@ export default class Request {
   }
 }
 
-// A query string's or a form's values: a key given more than once is an array.
-function gather(parameters: URLSearchParams): Record<string, QueryValue> {
-  const values = nullObject<QueryValue>();
-
-  for(const [key, value] of parameters) {
-    const current = values[key];
-
-    if(key == "__proto__")
-      continue;
-
-    if(current === undefined)
-      values[key] = value;
-    else if(typeof current == "string")
-      values[key] = [current, value];
-    else
-      current.push(value);
-  }
-
-  return values;
-}
-
-// A JSON body's values: an object's, or an array's by index; anything else isn't input.
-function jsonValues(bytes: Buffer): Record<string, unknown> {
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(bytes.toString("utf8"));
-  } catch(error) {
-    if(error instanceof SyntaxError)
-      throw new HttpError(400, "Bad Request");
-
-    throw error;
-  }
-
-  const safe = safeValue(parsed);
-
-  if(typeof safe != "object" || safe === null)
-    throw new HttpError(400, "Bad Request");
-
-  return Object.assign(nullObject(), safe);
-}

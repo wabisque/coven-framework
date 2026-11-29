@@ -1,7 +1,5 @@
 import type { Day, DueContext, TaskAction } from "#schedule";
-import { cronMatches, parseCron, partsIn, timeOf } from "#internal/schedule";
-
-const DAY_NUMBERS = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 } as const;
+import { cronMatches, parseCron, partsIn, timeOf, DAY_NUMBERS, minutesOf } from "#internal/schedule";
 
 // One task on the schedule (H30), as Laravel's Event: what it does, when it's due — a cron expression, built by `daily()`,
 // `everyFiveMinutes()`, `weeklyOn()`, `at("8:00")` and the rest, narrowed by days, times of day, environments and conditions —
@@ -333,8 +331,3 @@ export default class ScheduledTask {
   }
 }
 
-function minutesOf(time: string): number {
-  const { hour, minute } = timeOf(time);
-
-  return hour * 60 + minute;
-}

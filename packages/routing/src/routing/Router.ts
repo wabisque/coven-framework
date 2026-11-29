@@ -17,18 +17,8 @@ import RouteDefinition from "#routing/RouteDefinition";
 import RouteGroup from "#routing/RouteGroup";
 import type { MiddlewareNames } from "#internal/middleware";
 import { resolveMiddleware, runMiddleware } from "#internal/middleware";
-import { buildPath, invokerOf, joinPaths, matchPath } from "#internal/routing";
-
-// What a group stack gives the routes added inside it: every group's options, merged.
-interface GroupState {
-  readonly prefix: string;
-  readonly name: string;
-  readonly middleware: readonly MiddlewareEntry[];
-  readonly where: Readonly<Record<string, string>>;
-}
-
-const ALL_METHODS: readonly HttpMethod[] = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
-const TOP: GroupState = { prefix: "", name: "", middleware: [], where: {} };
+import { buildPath, invokerOf, joinPaths, matchPath, ALL_METHODS, TOP } from "#internal/routing";
+import type { GroupState } from "#internal/routing";
 
 // The router (H3): routes by method and path, tried in the order they were added, each running a function or
 // a controller's method with the request and the path's params, typed from the path. A GET route answers HEAD

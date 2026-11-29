@@ -25,9 +25,9 @@
       "types": "./build/index.d.ts",
       "default": "./build/index.js"
     },
-    "./internal/*": {
-      "types": "./build/internal/*.d.ts",
-      "default": "./build/internal/*.js"
+    "./internal/session": {
+      "types": "./build/internal/session.d.ts",
+      "default": "./build/internal/session.js"
     }
   },
   "scripts": {

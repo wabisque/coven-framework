@@ -62,8 +62,7 @@ import {
 } from "#internal/models";
 import { emptyState } from "#internal/query";
 import { eagerLoad, isConstraint, pivotColumns, pivotState, resolveRelation } from "#internal/relations";
-
-declare const modelTypes: unique symbol;
+import type { modelTypes } from "#internal/models";
 
 // An Eloquent model (H10), typed through: a class of a table, its attributes properties typed by the table's
 // columns (`database/tables.d.ts`) and the casts it's given —

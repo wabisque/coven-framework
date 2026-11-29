@@ -25,9 +25,9 @@
       "types": "./build/index.d.ts",
       "default": "./build/index.js"
     },
-    "./internal/*": {
-      "types": "./build/internal/*.d.ts",
-      "default": "./build/internal/*.js"
+    "./internal/http": {
+      "types": "./build/internal/http.d.ts",
+      "default": "./build/internal/http.js"
     }
   },
   "scripts": {

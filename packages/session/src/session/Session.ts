@@ -1,5 +1,5 @@
 import type { HexSession, SessionHandler, SessionMeta, SessionValue } from "#session";
-import { isSessionValue, randomString } from "#internal/session";
+import { isSessionValue, randomString, copyOf } from "#internal/session";
 
 // A session (H16), as Laravel's: what's kept for one browser between its requests, by an id its cookie holds.
 // StartSession starts it before the route, `request.session()` reads it, and it's saved after. Its values are
@@ -119,13 +119,3 @@ export default class Session {
   }
 }
 
-// A record without a prototype, so a key like `constructor` is only ever its own.
-function copyOf(values: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const copy: Record<string, unknown> = Object.create(null);
-
-  for(const [key, value] of Object.entries(values))
-    if(key != "__proto__")
-      copy[key] = value;
-
-  return copy;
-}

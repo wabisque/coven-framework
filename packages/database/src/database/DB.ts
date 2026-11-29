@@ -1,10 +1,9 @@
 import type { Binding, QueryListener, Row, TransactionCallback, WriteResult } from "#database";
 import type Connection from "#database/Connection";
-import DatabaseManager from "#database/DatabaseManager";
 import type { ScopeOf, Selectable, TableName, TableOf, TableRef } from "#query";
 import Expression from "#query/Expression";
 import type QueryBuilder from "#query/QueryBuilder";
-import { databaseApplication } from "#internal/database";
+import { manager } from "#internal/database";
 
 // The DB facade (H9), as Laravel's: the database manager of the app that last registered
 // DatabaseServiceProvider, so `await DB.select("select * from users where id = ?", [id])` needs nothing handed
@@ -65,6 +64,3 @@ export default class DB {
   }
 }
 
-function manager() {
-  return databaseApplication().make(DatabaseManager);
-}

@@ -1,6 +1,5 @@
 import type { LimiterCallback } from "#cache";
-import CacheRateLimiter from "#cache/CacheRateLimiter";
-import { cacheApplication } from "#internal/cache";
+import { limiter } from "#internal/cache";
 
 // The RateLimiter facade (H18), as Laravel's: the CacheRateLimiter of the app that last registered
 // CacheServiceProvider. `RateLimiter.for("login", (request) => Limit.perMinute(5).by(request.ip() ?? ""))` in a
@@ -47,6 +46,3 @@ export default class RateLimiter {
   }
 }
 
-function limiter() {
-  return cacheApplication().make(CacheRateLimiter);
-}

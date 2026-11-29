@@ -403,3 +403,5 @@ export function isAttributeValue<TValue>(_value: unknown): _value is TValue {
 export function isModelClass<TClass>(value: unknown): value is TClass {
   return typeof value == "function";
 }
+
+export declare const modelTypes: unique symbol;

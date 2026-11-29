@@ -129,6 +129,9 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Changed
 
+- Class files hold only their class: their constants, helpers and types are in each package's `src/internal/`. A package's `exports` names the internal modules others import
+  (`@hex-js/database/internal/migrations` and a few more) instead of `./internal/*`, so the rest are private.
+
 - `@hex-js/http`'s `JsonResource.collection()` gives an `AnonymousResourceCollection`, not an array; it still
   answers as one.
 

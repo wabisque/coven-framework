@@ -1,4 +1,5 @@
 import type { SessionHandler } from "#session";
+import { now } from "#internal/session";
 
 // Sessions kept in memory (the "array" driver), as Laravel's ArraySessionHandler: for tests, and for an app
 // run as one process that may lose its sessions when it stops.
@@ -32,6 +33,3 @@ export default class ArraySessionHandler implements SessionHandler {
   }
 }
 
-function now() {
-  return Math.floor(Date.now() / 1000);
-}

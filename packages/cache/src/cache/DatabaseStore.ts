@@ -1,9 +1,6 @@
 import type { Connection } from "@hex-js/database";
 import type { CacheStore } from "#cache";
-import { now, numberOf } from "#internal/cache";
-
-// When a value kept for good expires, in the table's `expiration` column: the end of year 9999.
-const FOREVER = 253402300799;
+import { now, numberOf, FOREVER } from "#internal/cache";
 
 // Values kept in a table (the "database" driver, H18), as Laravel's DatabaseStore: `key`, `value` (JSON) and
 // `expiration` (seconds since 1970), as `make:cache-table` makes it. A value expired reads as none, and is
