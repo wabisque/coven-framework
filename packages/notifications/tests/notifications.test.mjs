@@ -7,16 +7,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { ArrayBroadcaster, Broadcast, BroadcastManager, BroadcastServiceProvider } = await import("@hex-js/broadcasting");
-const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
-const { MailManager, MailMessage, MailServiceProvider } = await import("@hex-js/mail");
-const { Notification, NotificationManager, Notifications, NotificationServiceProvider } = await import("@hex-js/notifications");
-const { QueueManager, QueueServiceProvider, Worker } = await import("@hex-js/queue");
-const { dateOf, notificationsConfigOf, utcText } = await import("@hex-js/notifications/internal/notifications");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { ArrayBroadcaster, Broadcast, BroadcastManager, BroadcastServiceProvider } = await import("@coven-js/broadcasting");
+const { DatabaseManager, DatabaseServiceProvider } = await import("@coven-js/database");
+const { MailManager, MailMessage, MailServiceProvider } = await import("@coven-js/mail");
+const { Notification, NotificationManager, Notifications, NotificationServiceProvider } = await import("@coven-js/notifications");
+const { QueueManager, QueueServiceProvider, Worker } = await import("@coven-js/queue");
+const { dateOf, notificationsConfigOf, utcText } = await import("@coven-js/notifications/internal/notifications");
 
 class User {
   constructor(id, name, email) {
@@ -108,9 +108,9 @@ const make = (settings = config, providers = []) => new Application({ providers:
   const app = make();
   const transport = app.make(MailManager).mailer().transport;
   const queue = app.make(QueueManager).connection();
-  const hex = app.make(NotificationManager);
+  const coven = app.make(NotificationManager);
 
-  await hex.send(ama, new InvitationAccepted("Ivy", ["mail"]));
+  await coven.send(ama, new InvitationAccepted("Ivy", ["mail"]));
   check("by mail: toMail() built when it's sent, the finished mail queued for a worker — nothing sent yet", transport.messages.length == 0 && queue.jobs.length == 1 && JSON.parse(queue.jobs[0].payload).job == "SendQueuedMessage");
   await new Worker(app).run({ stopWhenEmpty: true, sleep: 0.01 });
   const [mail] = transport.messages;
@@ -120,26 +120,26 @@ const make = (settings = config, providers = []) => new Application({ providers:
   const notification = new InvitationAccepted("Esi", ["mail"]);
 
   notification.queued = false;
-  await hex.send(ama, notification);
+  await coven.send(ama, notification);
   check("…a notification that says it isn't queued is sent at once", transport.messages.length == 1 && queue.jobs.length == 0 && transport.messages[0].subject == "Esi joined");
 
   transport.flush();
   const delayed = new InvitationAccepted("Kofi", ["mail"]);
 
   delayed.delay = 60;
-  await hex.send(ama, delayed);
+  await coven.send(ama, delayed);
   check("…or after a delay", queue.jobs.length == 1 && queue.jobs[0].availableAt > Math.floor(Date.now() / 1000) + 50);
   queue.jobs.length = 0;
 
-  await hex.send(new Team(3), new InvitationAccepted("Yaw", ["mail"]));
+  await coven.send(new Team(3), new InvitationAccepted("Yaw", ["mail"]));
   const routed = JSON.parse(queue.jobs[0].payload).data.message;
   check("a notifiable's routeNotificationForMail() says where its mail goes, and it has no name to be addressed by", routed.to[0].address == "team@mensah.test" && routed.to[0].name === null, JSON.stringify(routed.to));
   queue.jobs.length = 0;
 
-  await hex.send([ama, new User(8, "Kofi Boateng", "kofi@mensah.test")], new InvitationAccepted("Ivy", ["mail"]));
+  await coven.send([ama, new User(8, "Kofi Boateng", "kofi@mensah.test")], new InvitationAccepted("Ivy", ["mail"]));
   check("sent to several notifiables, each its own mail", queue.jobs.length == 2 && queue.jobs.map(job => JSON.parse(job.payload).data.message.to[0].address).join() == "ama@mensah.test,kofi@mensah.test");
 
-  check("what's refused: a mail with no toMail(), a notifiable with no email, a channel there isn't, said by name", await throws(() => hex.send(ama, new NoMail())) == "NoMail goes by mail, but has no toMail() to say what the mail is." && await throws(() => hex.send(new Anonymous(), new InvitationAccepted("x", ["mail"]))) == "Anonymous has no email to send a InvitationAccepted to: give it an email, or a routeNotificationForMail()." && (await throws(() => hex.send(ama, new Unknown()))).startsWith("There's no notification channel named sms: Hex has mail, database and broadcast;"));
+  check("what's refused: a mail with no toMail(), a notifiable with no email, a channel there isn't, said by name", await throws(() => coven.send(ama, new NoMail())) == "NoMail goes by mail, but has no toMail() to say what the mail is." && await throws(() => coven.send(new Anonymous(), new InvitationAccepted("x", ["mail"]))) == "Anonymous has no email to send a InvitationAccepted to: give it an email, or a routeNotificationForMail()." && (await throws(() => coven.send(ama, new Unknown()))).startsWith("There's no notification channel named sms: Coven has mail, database and broadcast;"));
 }
 
 // ---------- Broadcast ----------
@@ -147,7 +147,7 @@ const make = (settings = config, providers = []) => new Application({ providers:
   const settings = { ...config, broadcasting: { default: "array", connections: { array: { driver: "array" } } } };
   const app = make(settings, [BroadcastServiceProvider]);
   const queue = app.make(QueueManager).connection();
-  const hex = app.make(NotificationManager);
+  const coven = app.make(NotificationManager);
   class Pushed extends Notification {
     constructor(via = ["broadcast"], where) {
       super();
@@ -184,7 +184,7 @@ const make = (settings = config, providers = []) => new Application({ providers:
     }
   }
 
-  await hex.send(ama, new Pushed());
+  await coven.send(ama, new Pushed());
   const [queued] = queue.jobs;
   const array = app.make(BroadcastManager).connection();
   check("by broadcast: queued for a worker, as mail is — nothing pushed yet", queue.jobs.length == 1 && JSON.parse(queued.payload).job == "BroadcastEvent" && array.broadcasts.length == 0);
@@ -197,22 +197,22 @@ const make = (settings = config, providers = []) => new Application({ providers:
   const live = new Pushed(["broadcast"]);
 
   live.queued = false;
-  await hex.send(ama, live);
+  await coven.send(ama, live);
   const direct = fake.sent("notification")[0];
   check("queued = false: pushed at once, under the id the notification has", queue.jobs.length == 0 && direct?.data.id == live.id && live.id !== null);
 
   const team = new Pushed(["broadcast"], ["private-team.3", "orders"]);
 
   team.queued = false;
-  await hex.send(ama, team);
+  await coven.send(ama, team);
   check("broadcastOn(): the channels it names, instead of the notifiable's own", fake.sent("notification")[1]?.channels.join() == "private-team.3,orders");
 
   const database = new FromDatabase();
 
   database.queued = false;
-  await hex.send(ama, database);
+  await coven.send(ama, database);
   check("with no toBroadcast(), what toDatabase() says", fake.sent("notification")[2]?.data.message == "from the database's");
-  check("what's refused: nothing to say by broadcast, said", await throws(() => hex.send(ama, new Nothing())) == "Nothing goes by broadcast, but has no toBroadcast() to say what's pushed.");
+  check("what's refused: nothing to say by broadcast, said", await throws(() => coven.send(ama, new Nothing())) == "Nothing goes by broadcast, but has no toBroadcast() to say what's pushed.");
   fake.restore();
   check("Broadcast.fake() put the app's own broadcasting back: the array connection", app.make(BroadcastManager).connection() instanceof ArrayBroadcaster);
 }
@@ -252,7 +252,7 @@ check("a time as the table keeps it (UTC, milliseconds) and as it's read: the te
 
 // ---------- The command ----------
 {
-  const base = await mkdtemp(join(tmpdir(), "hex-notifications-"));
+  const base = await mkdtemp(join(tmpdir(), "coven-notifications-"));
 
   await mkdir(join(base, "database", "migrations"), { recursive: true });
 
@@ -269,7 +269,7 @@ const connection = {
   driver: "mysql",
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -281,12 +281,12 @@ await probe.disconnect();
 if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
 } else {
-  const live = make({ ...config, database: { default: "mysql", connections: { mysql: connection } }, notifications: { table: "hex_notifications" } }, [DatabaseServiceProvider]);
+  const live = make({ ...config, database: { default: "mysql", connections: { mysql: connection } }, notifications: { table: "coven_notifications" } }, [DatabaseServiceProvider]);
   const db = live.make(DatabaseManager);
   const schema = db.connection().schema();
 
-  await schema.dropIfExists("hex_notifications");
-  await schema.create("hex_notifications", table => {
+  await schema.dropIfExists("coven_notifications");
+  await schema.create("coven_notifications", table => {
     table.uuid("id").primary();
     table.string("type");
     table.string("notifiable_type");
@@ -318,7 +318,7 @@ if(reachable !== true) {
 
     check("what a notifiable with no id is refused, said", await throws(() => Notifications.send(new Anonymous(), new OnlyArray())) == "Anonymous has no id to keep a notification under: it needs an id, a number or text." && await throws(() => Notifications.send(ama, new NoDatabase())) == "NoDatabase goes by the database, but has no toDatabase() to say what's kept.");
   } finally {
-    await schema.dropIfExists("hex_notifications");
+    await schema.dropIfExists("coven_notifications");
     await db.disconnect();
   }
 }

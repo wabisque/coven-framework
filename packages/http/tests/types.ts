@@ -1,11 +1,11 @@
 // What TypeScript makes of the HTTP API (H2, H5): input stays unknown; typed getters, handlers and the error
 // handler's callbacks are usable.
-import { Container } from "@hex-js/container";
-import { Application } from "@hex-js/foundation";
-import type { Collection } from "@hex-js/collections";
-import type { AnonymousResourceCollection, HttpServer, RequestHandler } from "@hex-js/http";
-import { abort, ErrorHandler, HttpError, JsonResource, Request, Response, serve } from "@hex-js/http";
-import { ValidationError } from "@hex-js/validation";
+import { Container } from "@coven-js/container";
+import { Application } from "@coven-js/foundation";
+import type { Collection } from "@coven-js/collections";
+import type { AnonymousResourceCollection, HttpServer, RequestHandler } from "@coven-js/http";
+import { abort, ErrorHandler, HttpError, JsonResource, Request, Response, serve } from "@coven-js/http";
+import { ValidationError } from "@coven-js/validation";
 
 declare const request: Request;
 declare const app: Application;

@@ -1,10 +1,10 @@
 import { constants, existsSync } from "node:fs";
 import { access, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { CacheManager, Heartbeat } from "@hex-js/cache";
-import { Config } from "@hex-js/config";
-import { DatabaseManager } from "@hex-js/database";
-import type { Application } from "@hex-js/foundation";
+import { CacheManager, Heartbeat } from "@coven-js/cache";
+import { Config } from "@coven-js/config";
+import { DatabaseManager } from "@coven-js/database";
+import type { Application } from "@coven-js/foundation";
 import type { HealthCheckFunction, HealthConfig } from "#health";
 import { identifier } from "#internal/health";
 
@@ -15,7 +15,7 @@ function settings(config: { get(key: string): unknown }, key: string): Record<st
   return typeof value == "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
-// The checks Hex has for an app (H42): the database answers, the cache keeps what it's given, the queue isn't piling up and hasn't failed too many, a worker and the scheduler have reported
+// The checks Coven has for an app (H42): the database answers, the cache keeps what it's given, the queue isn't piling up and hasn't failed too many, a worker and the scheduler have reported
 // lately (the scheduler's only where the app defines a schedule: routes/console.ts), the WebSocket server answers, the storage folder is writable and the last backup is recent. The database, cache and storage are critical: without them the app can't serve.
 // The others are what a person should hear of, and don't take the app out of service.
 export function builtInChecks(app: Application, config: HealthConfig): Record<string, { run: HealthCheckFunction; critical: boolean }> {
@@ -33,7 +33,7 @@ export function builtInChecks(app: Application, config: HealthConfig): Record<st
       critical: true,
       run: async () => {
         const store = app.make(CacheManager).store();
-        const key = "hex:health:probe";
+        const key = "coven:health:probe";
 
         await store.put(key, "ok", 60);
 

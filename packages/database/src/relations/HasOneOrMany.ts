@@ -1,4 +1,4 @@
-import { Collection } from "@hex-js/collections";
+import { Collection } from "@coven-js/collections";
 import type Connection from "#database/Connection";
 import type { AnyModel, ModelConstructor } from "#models";
 import ModelQuery from "#models/ModelQuery";

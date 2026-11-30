@@ -8,17 +8,17 @@ import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { test } from "node:test";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
-const { Backups, BackupServiceProvider } = await import("@hex-js/backup");
-const { backupConfigOf, fileNameOf, isBackupName, withCredentials } = await import("@hex-js/backup/internal/backup");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { DatabaseManager, DatabaseServiceProvider } = await import("@coven-js/database");
+const { Backups, BackupServiceProvider } = await import("@coven-js/backup");
+const { backupConfigOf, fileNameOf, isBackupName, withCredentials } = await import("@coven-js/backup/internal/backup");
 
 const throws = async run => run().then(() => null, error => error.message);
 const root = await mkdtemp(join(tmpdir(), "backup-"));
-const connection = { driver: "mysql", host: process.env.DB_HOST ?? "127.0.0.1", port: process.env.DB_PORT ?? "3306", database: "hex_backup_test", username: process.env.DB_USERNAME ?? "root", password: process.env.DB_PASSWORD ?? "" };
+const connection = { driver: "mysql", host: process.env.DB_HOST ?? "127.0.0.1", port: process.env.DB_PORT ?? "3306", database: "coven_backup_test", username: process.env.DB_USERNAME ?? "root", password: process.env.DB_PASSWORD ?? "" };
 const make = (backup = {}, database = connection) => new Application({ basePath: root, providers: [BackupServiceProvider], config: { database: { default: "mysql", connections: { mysql: database } }, backup: { path: join(root, "dumps"), ...backup } } });
 const tool = name => { try { return execFileSync("which", [name], { encoding: "utf8" }).trim(); } catch { return null; } };
 const run = async (app, args) => { const out = { text: "", write(chunk) { out.text += chunk; } }; const code = await new ConsoleKernel(app, { stdout: out, stderr: out }).handle(args); return { code, text: out.text }; };
@@ -58,10 +58,10 @@ check("credentials are in a file only this user can read — not on any command 
   const missing = await make({ mysqldump: "/nowhere/mysqldump" }).make(Backups).run();
   check("a program that isn't there says to install the client tools or name it", !missing.ok && missing.error.includes("isn't installed") && missing.error.includes("mysqldump"));
   const ok = await make({ mysqldump: good }).make(Backups).run();
-  check("a good one is gzip, named by the database and the time, mode 0600, with its size, in a folder only its user may enter", ok.ok && /^hex_backup_test-\d{8}-\d{6}\.sql\.gz$/.test(ok.file) && gunzipSync(await readFile(join(folder, ok.file))).toString().includes("-- a dump") && ((await stat(join(folder, ok.file))).mode & 0o777) == 0o600 && ((await stat(folder)).mode & 0o777) == 0o700 && ok.bytes > 0);
+  check("a good one is gzip, named by the database and the time, mode 0600, with its size, in a folder only its user may enter", ok.ok && /^coven_backup_test-\d{8}-\d{6}\.sql\.gz$/.test(ok.file) && gunzipSync(await readFile(join(folder, ok.file))).toString().includes("-- a dump") && ((await stat(join(folder, ok.file))).mode & 0o777) == 0o600 && ((await stat(folder)).mode & 0o777) == 0o700 && ok.bytes > 0);
   const hasPassword = await make({ mysqldump: argumentsSeen }, { ...connection, password: "hunter2-secret" }).make(Backups).run();
   const args = await readFile(join(root, "args.txt"), "utf8");
-  check("what mysqldump is given: a single transaction, routines, events, triggers, no tablespaces, hex blobs, utf8mb4, the database by name — and the password nowhere in it", hasPassword.ok && ["--single-transaction", "--routines", "--events", "--triggers", "--no-tablespaces", "--hex-blob", "--default-character-set=utf8mb4", "--databases", "hex_backup_test"].every(argument => args.includes(argument)) && !args.includes("hunter2") && /--defaults-extra-file=/.test(args), args);
+  check("what mysqldump is given: a single transaction, routines, events, triggers, no tablespaces, hex blobs, utf8mb4, the database by name — and the password nowhere in it", hasPassword.ok && ["--single-transaction", "--routines", "--events", "--triggers", "--no-tablespaces", "--hex-blob", "--default-character-set=utf8mb4", "--databases", "coven_backup_test"].every(argument => args.includes(argument)) && !args.includes("hunter2") && /--defaults-extra-file=/.test(args), args);
   const timed = await make({ mysqldump: slow, timeout: 1 }).make(Backups).run();
   check("a dump that takes longer than its time is killed and reported", !timed.ok && timed.seconds < 10 && timed.error.includes("took longer than 1 seconds"), JSON.stringify(timed));
   const odd = await throws(() => make({}, { ...connection, database: "a; drop database x" }).make(Backups).run());
@@ -77,13 +77,13 @@ check("credentials are in a file only this user can read — not on any command 
 
   await mkdir(folder, { recursive: true });
 
-  for(const [index, name] of ["hex_backup_test-20260101-020000", "hex_backup_test-20260102-020000", "hex_backup_test-20260103-020000", "hex_backup_test-20260104-020000", "hex_backup_test-20260105-020000"].entries())
+  for(const [index, name] of ["coven_backup_test-20260101-020000", "coven_backup_test-20260102-020000", "coven_backup_test-20260103-020000", "coven_backup_test-20260104-020000", "coven_backup_test-20260105-020000"].entries())
     await writeFile(join(folder, `${name}.sql.gz`), gzipSync(`dump ${index}`));
 
   await writeFile(join(folder, "notes.txt"), "mine");
   await writeFile(join(folder, "other-db-20250101-020000.sql.gz"), gzipSync("another database's, but a backup's name"));
   const list = await backups.list();
-  check("list(): this database's dumps, newest first — not another's, not anything else in the folder", list.length == 5 && list[0].name.includes("20260105") && list.every(file => file.name.startsWith("hex_backup_test-")) && !list.some(file => file.name == "notes.txt" || file.name.startsWith("other-db")), list.map(file => file.name).join());
+  check("list(): this database's dumps, newest first — not another's, not anything else in the folder", list.length == 5 && list[0].name.includes("20260105") && list.every(file => file.name.startsWith("coven_backup_test-")) && !list.some(file => file.name == "notes.txt" || file.name.startsWith("other-db")), list.map(file => file.name).join());
   const result = await backups.run();
   check("after a good run only the newest `keep` (3) remain — the one just made among them — and files that aren't this database's dumps are left alone", result.ok && (await backups.list()).length == 3 && (await readdir(folder)).includes("notes.txt") && (await readdir(folder)).includes("other-db-20250101-020000.sql.gz") && (await backups.list())[0].name == result.file, (await readdir(folder)).join());
   check("clean(): never removes the newest, even for keep 0; gives the names removed", (await backups.clean(0)).length == 2 && (await backups.list()).length == 1 && (await backups.clean()).length == 0);
@@ -97,12 +97,12 @@ check("credentials are in a file only this user can read — not on any command 
   const backups = make({ path: folder }).make(Backups);
 
   await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, "hex_backup_test-20260101-020000.sql.gz"), gzipSync("a"));
-  await writeFile(join(folder, "hex_backup_test-20260102-020000.sql.gz"), gzipSync("b"));
-  await writeFile(join(folder, "hex_backup_test-20260103-020000.sql.gz"), "not gzip at all");
-  check("find(): the newest if no name; a name that's there", (await backups.find()).name.includes("20260103") && (await backups.find("hex_backup_test-20260101-020000.sql.gz")).name.includes("20260101"));
-  check("…a name that isn't a backup's — a path, a traversal, another file — is refused as no name; one that isn't there is said; none at all is said", (await throws(() => backups.find("../../etc/passwd"))).includes("isn't the name of a backup") && (await throws(() => backups.find("latest.json"))).includes("isn't the name of a backup") && (await throws(() => backups.find("hex_backup_test-20200101-000000.sql.gz"))).includes("no backup named") && (await throws(() => make({ path: join(root, "none") }).make(Backups).find())).includes("There are no backups"));
-  check("verify(): a damaged file fails before anything depends on it", (await throws(() => backups.verify({ path: join(folder, "hex_backup_test-20260103-020000.sql.gz") }))) !== null && (await throws(() => backups.verify({ path: join(folder, "hex_backup_test-20260101-020000.sql.gz") }))) === null);
+  await writeFile(join(folder, "coven_backup_test-20260101-020000.sql.gz"), gzipSync("a"));
+  await writeFile(join(folder, "coven_backup_test-20260102-020000.sql.gz"), gzipSync("b"));
+  await writeFile(join(folder, "coven_backup_test-20260103-020000.sql.gz"), "not gzip at all");
+  check("find(): the newest if no name; a name that's there", (await backups.find()).name.includes("20260103") && (await backups.find("coven_backup_test-20260101-020000.sql.gz")).name.includes("20260101"));
+  check("…a name that isn't a backup's — a path, a traversal, another file — is refused as no name; one that isn't there is said; none at all is said", (await throws(() => backups.find("../../etc/passwd"))).includes("isn't the name of a backup") && (await throws(() => backups.find("latest.json"))).includes("isn't the name of a backup") && (await throws(() => backups.find("coven_backup_test-20200101-000000.sql.gz"))).includes("no backup named") && (await throws(() => make({ path: join(root, "none") }).make(Backups).find())).includes("There are no backups"));
+  check("verify(): a damaged file fails before anything depends on it", (await throws(() => backups.verify({ path: join(folder, "coven_backup_test-20260103-020000.sql.gz") }))) !== null && (await throws(() => backups.verify({ path: join(folder, "coven_backup_test-20260101-020000.sql.gz") }))) === null);
   await rm(folder, { recursive: true });
 }
 
@@ -113,23 +113,23 @@ check("credentials are in a file only this user can read — not on any command 
   const refusing = make({ path: join(root, "refusing"), mysqldump: await fake("dump-no.sh", "exit 1") });
 
   const ran = await run(app, ["backup:run"]);
-  check("backup:run: says where it went and how big; ends 0", ran.code == 0 && /Backed up to .*hex_backup_test-\d{8}-\d{6}\.sql\.gz \(\d+\.\d KB/.test(ran.text), ran.text);
+  check("backup:run: says where it went and how big; ends 0", ran.code == 0 && /Backed up to .*coven_backup_test-\d{8}-\d{6}\.sql\.gz \(\d+\.\d KB/.test(ran.text), ran.text);
   const failed = await run(refusing, ["backup:run"]);
   check("…ends 1 with the reason when it failed", failed.code == 1 && failed.text.includes("The backup failed") && failed.text.includes("code 1"), failed.text);
   const listed = await run(app, ["backup:list"]);
-  check("backup:list: a table of the dumps, and the last run", listed.code == 0 && listed.text.includes("hex_backup_test-") && listed.text.includes("KB") && listed.text.includes("The last run") && listed.text.includes("fine"), listed.text);
+  check("backup:list: a table of the dumps, and the last run", listed.code == 0 && listed.text.includes("coven_backup_test-") && listed.text.includes("KB") && listed.text.includes("The last run") && listed.text.includes("fine"), listed.text);
   check("backup:list with none says so", (await run(make({ path: join(root, "nothing") }), ["backup:list"])).text.includes("There are no backups"));
   const dry = await run(app, ["backup:restore"]);
   check("backup:restore without --force does nothing and says what it would do; ends 1", dry.code == 1 && dry.text.includes("replaces the database") && dry.text.includes("--force") && !(await readFile(join(root, "restored.sql"), "utf8").then(() => true, () => false)));
-  await writeFile(join(folder, "hex_backup_test-20200101-000000.sql.gz"), gzipSync("-- old dump\nSELECT 1;"));
-  const restored = await run(app, ["backup:restore", "hex_backup_test-20200101-000000.sql.gz", "--force"]);
+  await writeFile(join(folder, "coven_backup_test-20200101-000000.sql.gz"), gzipSync("-- old dump\nSELECT 1;"));
+  const restored = await run(app, ["backup:restore", "coven_backup_test-20200101-000000.sql.gz", "--force"]);
   check("backup:restore NAME --force: the dump, decompressed, is what mysql is fed; ends 0", restored.code == 0 && (await readFile(join(root, "restored.sql"), "utf8")).includes("-- old dump") && restored.text.includes("Restored from"), restored.text);
   const bad = await run(app, ["backup:restore", "../../etc/passwd", "--force"]);
   check("a name that's a path is refused, nothing run", bad.code != 0 && bad.text.includes("isn't the name of a backup"));
-  await writeFile(join(folder, "hex_backup_test-20300101-000000.sql.gz"), "damaged");
+  await writeFile(join(folder, "coven_backup_test-20300101-000000.sql.gz"), "damaged");
   const damaged = await run(app, ["backup:restore", "--force"]);
   check("a damaged newest dump is found out before mysql is fed anything", damaged.code != 0 && damaged.text.includes("The restore failed"), damaged.text);
-  await rm(join(folder, "hex_backup_test-20300101-000000.sql.gz"));
+  await rm(join(folder, "coven_backup_test-20300101-000000.sql.gz"));
   const cleaned = await run(app, ["backup:clean", "--keep=1"]);
   check("backup:clean --keep=1: removes the older ones", cleaned.code == 0 && cleaned.text.includes("Removed") && (await readdir(folder)).filter(name => name.endsWith(".gz")).length == 1, cleaned.text);
   check("backup:clean with nothing over says so", (await run(app, ["backup:clean"])).text.includes("Nothing to remove"));
@@ -144,8 +144,8 @@ const reachable = mysqldump && mysql ? await admin.select("select 1").then(() =>
 if(reachable !== true) {
   test(`MySQL: skipped, as it can't be used: ${reachable.message}`, { skip: true }, () => {});
 } else {
-  await admin.statement("drop database if exists hex_backup_test");
-  await admin.statement("create database hex_backup_test character set utf8mb4");
+  await admin.statement("drop database if exists coven_backup_test");
+  await admin.statement("create database coven_backup_test character set utf8mb4");
   const data = new DatabaseManager({ default: "mysql", connections: { mysql: connection } });
   const db = data.connection();
 
@@ -185,7 +185,7 @@ if(reachable !== true) {
   const wrongPassword = await make({ path: join(root, "real2"), mysqldump, mysql }, { ...connection, password: "not-the-password" }).make(Backups).run();
   check("with the wrong password the dump fails with MySQL's own words, and no file is left", (connection.password === "" ? true : !wrongPassword.ok) && (await readdir(join(root, "real2")).catch(() => [])).filter(name => name.includes("sql.gz")).length == (wrongPassword.ok ? 1 : 0));
 
-  await admin.statement("drop database hex_backup_test");
+  await admin.statement("drop database coven_backup_test");
   await data.disconnect();
 }
 

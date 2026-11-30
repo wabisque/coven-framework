@@ -1,6 +1,6 @@
 // What TypeScript makes of the container's types (H1): make() typed by its key, without a cast, and what
 // it won't take. Checked by `tsc -p packages/container/tests`, never run.
-import { bindingKey, Container } from "@hex-js/container";
+import { bindingKey, Container } from "@coven-js/container";
 
 class Transport {
   send(to: string) {

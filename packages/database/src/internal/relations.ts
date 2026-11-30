@@ -1,4 +1,4 @@
-import { Collection } from "@hex-js/collections";
+import { Collection } from "@coven-js/collections";
 import type { AnyModel, ModelConstructor } from "#models";
 import ModelQuery from "#models/ModelQuery";
 import type { CompiledQuery } from "#query";
@@ -152,12 +152,12 @@ export function pivotState(relation: Extract<ResolvedRelation, { kind: "belongsT
   return state;
 }
 
-// The columns a belongs-to-many selects: the related model's, and the pivot's as `hex_pivot_…`.
+// The columns a belongs-to-many selects: the related model's, and the pivot's as `coven_pivot_…`.
 export function pivotColumns(relation: Extract<ResolvedRelation, { kind: "belongsToMany" }>) {
   const pivot = relation.pivot;
   const columns = [...new Set([pivot.foreignPivotKey, pivot.relatedPivotKey, ...pivot.columns, ...pivot.timestamps ? ["created_at", "updated_at"] : []])];
 
-  return [`${relation.table}.*`, ...columns.map((column) => `${pivot.table}.${column} as hex_pivot_${column}`)];
+  return [`${relation.table}.*`, ...columns.map((column) => `${pivot.table}.${column} as coven_pivot_${column}`)];
 }
 
 // ---------- Eager loading ----------
@@ -277,7 +277,7 @@ export function pivotOf(model: AnyModel): Readonly<Record<string, unknown>> {
 export function relationSubquery(model: ModelConstructor<AnyModel>, name: string, constraint: Constraint | null, count: boolean): CompiledQuery {
   const relation = resolveRelation(model, name);
   const outer = relation.parent.table;
-  const alias = relation.table == outer ? "hex_related" : relation.table;
+  const alias = relation.table == outer ? "coven_related" : relation.table;
   let state: QueryState;
 
   if(relation.kind == "belongsToMany") {

@@ -1,4 +1,4 @@
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import { migrationStub, writeMigration } from "#internal/migrations";
 
 // `make:migration` (H12): a new migration in `database/migrations/`, as Laravel's — one creating a table for

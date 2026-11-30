@@ -3,10 +3,10 @@
 // driver, its SQL checked — then the same on MySQL, when there's MySQL at DB_HOST (as database.test.mjs says),
 // skipped otherwise.
 import { test } from "node:test";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Collection, DatabaseManager, DatabaseServiceProvider, Model, ModelNotFoundError, ModelQuery, Schema } = await import("@hex-js/database");
+const { Application } = await import("@coven-js/foundation");
+const { Collection, DatabaseManager, DatabaseServiceProvider, Model, ModelNotFoundError, ModelQuery, Schema } = await import("@coven-js/database");
 
 const rejection = promise => promise.then(() => null, error => error);
 const settings = { driver: "mysql", host: "127.0.0.1", port: 3306, database: "ledger", username: "root", password: "" };
@@ -145,7 +145,7 @@ const connection = {
   ...settings,
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -156,8 +156,8 @@ if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
   await live.terminate();
 } else {
-  await Schema.dropIfExists("hex_model_invoices");
-  await Schema.create("hex_model_invoices", table => {
+  await Schema.dropIfExists("coven_model_invoices");
+  await Schema.create("coven_model_invoices", table => {
     table.id();
     table.string("number", 20).unique();
     table.enum("status", ["draft", "sent", "paid"]).default("draft");
@@ -168,7 +168,7 @@ if(reachable !== true) {
     table.timestamps();
   });
 
-  class Bill extends Model.table("hex_model_invoices", { casts: { archived: "boolean", sent_at: "datetime" } }) {}
+  class Bill extends Model.table("coven_model_invoices", { casts: { archived: "boolean", sent_at: "datetime" } }) {}
 
   const bill = await Bill.create({ number: "B-1", total: 1250, meta: { lines: [1, 2] }, sent_at: new Date(Date.UTC(2026, 10, 21, 9, 30, 15)) });
   check("MySQL: create() inserts, and gives the model with its key", bill instanceof Bill && bill.id > 0 && bill.exists);
@@ -206,6 +206,6 @@ if(reachable !== true) {
 
   check("MySQL: destroy(): each deleted", await Bill.destroy(bill.id, other.id, 999) == 2 && await Bill.count() == 0);
 
-  await Schema.drop("hex_model_invoices");
+  await Schema.drop("coven_model_invoices");
   await live.terminate();
 }

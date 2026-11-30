@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { CacheManager } from "@hex-js/cache";
-import { Config } from "@hex-js/config";
-import type { Application } from "@hex-js/foundation";
+import { CacheManager } from "@coven-js/cache";
+import { Config } from "@coven-js/config";
+import type { Application } from "@coven-js/foundation";
 import type { FailedConfig, JobClass, JobPayload, QueueConfig, QueueConnectionConfig, FailedJob } from "#queue";
 import Job from "#queue/Job";
 
@@ -331,7 +331,7 @@ export function exceptionText(error: unknown, depth = 0): string {
 }
 
 // What `queue:restart` writes to the cache and a worker reads: a value that's new each time one's asked for.
-export const RESTART_KEY = "hex:queue:restart";
+export const RESTART_KEY = "coven:queue:restart";
 
 // What the restart signal is now: whatever `queue:restart` last wrote, or null if it never has, or the app has no cache to hear it by (or the
 // cache can't be reached just now, which mustn't stop a worker).
@@ -347,7 +347,7 @@ export async function restartSignal(app: Application): Promise<unknown> {
 }
 
 // What the migrations make: Laravel's jobs and failed jobs tables, its times seconds since 1970 in BIGINTs so they last past 2038.
-export const JOBS = `import { Migration, Schema } from "@hex-js/hex";
+export const JOBS = `import { Migration, Schema } from "@coven-js/coven";
 
 export default class extends Migration {
   async up() {
@@ -368,7 +368,7 @@ export default class extends Migration {
 }
 `;
 
-export const FAILED = `import { Migration, Schema } from "@hex-js/hex";
+export const FAILED = `import { Migration, Schema } from "@coven-js/coven";
 
 export default class extends Migration {
   async up() {

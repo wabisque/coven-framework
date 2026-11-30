@@ -1,8 +1,8 @@
 // What TypeScript makes of validation (H7): the validated data typed from the rule strings — required or
 // not, nullable, the type rules, `in`, nested keys and `*` — and rule objects in arrays. Checked by
 // `tsc -p packages/validation/tests`, never run.
-import type { ValidationRule } from "@hex-js/validation";
-import { validate, Validator } from "@hex-js/validation";
+import type { ValidationRule } from "@coven-js/validation";
+import { validate, Validator } from "@coven-js/validation";
 
 const unique: ValidationRule = {
   async validate(_attribute, value, fail) {

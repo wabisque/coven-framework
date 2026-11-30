@@ -1,4 +1,4 @@
-import type { Connection } from "@hex-js/database";
+import type { Connection } from "@coven-js/database";
 import type { SessionHandler, SessionMeta } from "#session";
 import { now } from "#internal/session";
 

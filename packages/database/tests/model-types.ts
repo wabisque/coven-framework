@@ -2,8 +2,8 @@
 // casts, statics giving back the model's own class, queries typed by its table, creates by its columns'
 // markers, events and observers by the model, and collections by its attributes. Checked by
 // `tsc -p packages/database/tests`, never run.
-import type { Cast, Collection } from "@hex-js/database";
-import { Model, ModelQuery } from "@hex-js/database";
+import type { Cast, Collection } from "@coven-js/database";
+import { Model, ModelQuery } from "@coven-js/database";
 
 type Equal<TFirst, TSecond> = (<T>() => T extends TFirst ? 1 : 2) extends (<T>() => T extends TSecond ? 1 : 2) ? true : false;
 const same = <TFirst, TSecond>(_check: Equal<TFirst, TSecond>) => {};

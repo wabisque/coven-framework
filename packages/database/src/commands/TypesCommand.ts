@@ -1,4 +1,4 @@
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import { commandConnection, writeTableTypes } from "#internal/migrations";
 
 // `db:types` (H12): writes the tables' types, as migrate does after migrating.

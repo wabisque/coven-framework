@@ -1,6 +1,6 @@
 // What TypeScript makes of the schedule (H30): a day is a number from 0 to 6 or its name, a task's builders chain, a closure's
 // failure hook is given the error. Checked by `tsc -p packages/schedule/tests`, never run.
-import type { Schedule } from "@hex-js/schedule";
+import type { Schedule } from "@coven-js/schedule";
 
 export function definitions(schedule: Schedule) {
   schedule.command("invoices:remind --dry-run").dailyAt("08:00").weekdays().withoutOverlapping();

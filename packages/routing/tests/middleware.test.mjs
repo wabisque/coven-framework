@@ -1,11 +1,11 @@
 // Middleware (H4): Laravel's onion — global, by group and per route, by alias with parameters, as classes or
 // functions — each getting the rest as a Response from next(), and terminable ones run once the response
 // has gone.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ErrorHandler, HttpError, Response, serve } = await import("@hex-js/http");
-const { Route, Router, RoutingServiceProvider } = await import("@hex-js/routing");
+const { Application } = await import("@coven-js/foundation");
+const { ErrorHandler, HttpError, Response, serve } = await import("@coven-js/http");
+const { Route, Router, RoutingServiceProvider } = await import("@coven-js/routing");
 
 const steps = [];
 const reported = [];
@@ -179,7 +179,7 @@ const twice = noting("twice");
 once.aliasMiddleware("twice", twice).middlewareGroup("both", ["twice", twice]);
 once.get("/", () => null).middleware("both", "twice", "twice:1");
 steps.length = 0;
-await once.handle(Object.assign(Object.create((await import("@hex-js/http")).Request.prototype), { method: "GET", path: "/" }), new Application().scope());
+await once.handle(Object.assign(Object.create((await import("@coven-js/http")).Request.prototype), { method: "GET", path: "/" }), new Application().scope());
 check("the same middleware with the same parameters runs once; with others, again", steps.join(" ") == "twice> twice(1)> <twice <twice", steps.join(" "));
 
 await server.close();

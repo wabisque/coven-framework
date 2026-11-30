@@ -1,0 +1,78 @@
+{
+  "name": "@coven-js/coven",
+  "version": "0.1.0",
+  "description": "A framework for web server applications on Node, in the spirit of Laravel",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "directory": "packages/coven"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "framework",
+    "web",
+    "server",
+    "backend",
+    "laravel"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/coven#readme",
+  "dependencies": {
+    "@coven-js/auth": "0.1.0",
+    "@coven-js/broadcasting": "0.1.0",
+    "@coven-js/cache": "0.1.0",
+    "@coven-js/collections": "0.1.0",
+    "@coven-js/config": "0.1.0",
+    "@coven-js/console": "0.1.0",
+    "@coven-js/container": "0.1.0",
+    "@coven-js/database": "0.1.0",
+    "@coven-js/events": "0.1.0",
+    "@coven-js/foundation": "0.1.0",
+    "@coven-js/backup": "0.1.0",
+    "@coven-js/hashing": "0.1.0",
+    "@coven-js/health": "0.1.0",
+    "@coven-js/http": "0.1.0",
+    "@coven-js/log": "0.1.0",
+    "@coven-js/queue": "0.1.0",
+    "@coven-js/mail": "0.1.0",
+    "@coven-js/notifications": "0.1.0",
+    "@coven-js/routing": "0.1.0",
+    "@coven-js/schedule": "0.1.0",
+    "@coven-js/support": "0.1.0",
+    "@coven-js/pdf": "0.1.0",
+    "@coven-js/session": "0.1.0",
+    "@coven-js/spreadsheets": "0.1.0",
+    "@coven-js/validation": "0.1.0",
+    "@coven-js/websockets": "0.1.0"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.0.0"
+  }
+}

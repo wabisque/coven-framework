@@ -1,4 +1,4 @@
-import { Collection } from "@hex-js/collections";
+import { Collection } from "@coven-js/collections";
 import type Connection from "#database/Connection";
 import type { AnyModel, KeyOfModel, ModelConstructor, ScopeOfModel, TableOfModel } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
@@ -21,7 +21,7 @@ export default class ModelQuery<TModel extends AnyModel> extends QueryBuilder<Sc
   readonly model: ModelConstructor<TModel>;
   // The relations to load onto what it reads.
   private readonly eager: readonly EagerLoad[];
-  // Whether its rows hold a belongs-to-many's pivot columns (`hex_pivot_…`), to read into each model's `pivot`.
+  // Whether its rows hold a belongs-to-many's pivot columns (`coven_pivot_…`), to read into each model's `pivot`.
   private readonly pivot: boolean;
 
   constructor(connection: Connection, state: QueryState, model: ModelConstructor<TModel>, options: { eager?: readonly EagerLoad[]; pivot?: boolean } = {}) {
@@ -176,8 +176,8 @@ export default class ModelQuery<TModel extends AnyModel> extends QueryBuilder<Sc
       const attributes: Record<string, unknown> = {};
 
       for(const [key, value] of Object.entries(row)) {
-        if(key.startsWith("hex_pivot_"))
-          pivot[key.slice("hex_pivot_".length)] = value;
+        if(key.startsWith("coven_pivot_"))
+          pivot[key.slice("coven_pivot_".length)] = value;
         else
           attributes[key] = value;
       }

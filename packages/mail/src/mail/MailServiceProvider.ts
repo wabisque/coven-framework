@@ -1,6 +1,6 @@
-import { Config } from "@hex-js/config";
-import { ServiceProvider } from "@hex-js/foundation";
-import { registerJobs } from "@hex-js/queue";
+import { Config } from "@coven-js/config";
+import { ServiceProvider } from "@coven-js/foundation";
+import { registerJobs } from "@coven-js/queue";
 import MailManager from "#mail/MailManager";
 import SendQueuedMessage from "#mail/SendQueuedMessage";
 import { mailConfigOf, setMailApplication } from "#internal/mail";
@@ -14,7 +14,7 @@ export default class MailServiceProvider extends ServiceProvider {
     app.singleton(MailManager, () => {
       const name = app.make(Config).get("app.name");
 
-      return new MailManager(mailConfigOf(app.make(Config).get("mail")), typeof name == "string" && name ? name : "Hex");
+      return new MailManager(mailConfigOf(app.make(Config).get("mail")), typeof name == "string" && name ? name : "Coven");
     });
     setMailApplication(app);
     registerJobs(app, [SendQueuedMessage]);

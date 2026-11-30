@@ -1,10 +1,10 @@
 {
-  "name": "@hex-js/collections",
+  "name": "@coven-js/collections",
   "version": "0.1.0",
-  "description": "Laravel's collections for Hex: an Array with their methods, typed",
+  "description": "Laravel's collections for Coven: an Array with their methods, typed",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
     "directory": "packages/collections"
   },
   "type": "module",
@@ -33,20 +33,20 @@
     "node": ">=22"
   },
   "keywords": [
-    "hex",
+    "coven",
     "collections"
   ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "restricted"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/collections#readme",
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/collections#readme",
   "devDependencies": {
-    "@hex-js/suite": "0.0.0"
+    "@coven-js/suite": "0.0.0"
   }
 }

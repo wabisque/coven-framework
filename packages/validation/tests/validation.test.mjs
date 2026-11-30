@@ -1,8 +1,8 @@
 // Validation (H7): Laravel's rules and their messages, how a field's rules run, wildcards, the app's messages,
 // names and rules, and the validated data — only the fields with rules, typed as their rules say.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { validate, ValidationError, Validator } = await import("@hex-js/validation");
+const { validate, ValidationError, Validator } = await import("@coven-js/validation");
 
 // The messages for one field, or none.
 const messagesOf = async (rules, data, field = Object.keys(rules)[0]) => (await new Validator(data, rules).errors())[field] ?? [];

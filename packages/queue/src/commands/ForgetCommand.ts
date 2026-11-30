@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import QueueManager from "#queue/QueueManager";
 
 // `queue:forget` (H28): deletes a failed job, by id or uuid.

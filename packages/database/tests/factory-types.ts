@@ -1,8 +1,8 @@
 // What TypeScript makes of factories (H14): definition() checked against what the model's create() takes,
 // states typed by its attributes, and make() and create() giving a model, or a collection after count() —
 // through the factory's own state methods too. Checked by `tsc -p packages/database/tests`, never run.
-import type { Collection } from "@hex-js/database";
-import { Factory, Model } from "@hex-js/database";
+import type { Collection } from "@coven-js/database";
+import { Factory, Model } from "@coven-js/database";
 
 type Equal<TFirst, TSecond> = (<T>() => T extends TFirst ? 1 : 2) extends (<T>() => T extends TSecond ? 1 : 2) ? true : false;
 const same = <TFirst, TSecond>(_check: Equal<TFirst, TSecond>) => {};

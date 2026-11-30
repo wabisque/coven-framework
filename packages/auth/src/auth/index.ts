@@ -1,5 +1,5 @@
-import type { Container } from "@hex-js/container";
-import type { AnyModel, ColumnOfModel, Model, ModelConstructor } from "@hex-js/database";
+import type { Container } from "@coven-js/container";
+import type { AnyModel, ColumnOfModel, Model, ModelConstructor } from "@coven-js/database";
 import type AuthorisationResponse from "#auth/AuthorisationResponse";
 import type Policy from "#auth/Policy";
 
@@ -21,8 +21,8 @@ export { default as Password } from "#auth/Password";
 export { default as PasswordBroker } from "#auth/PasswordBroker";
 export { default as SessionGuard } from "#auth/SessionGuard";
 
-declare module "@hex-js/http" {
-  // A request's user(): the model HexAuth names.
+declare module "@coven-js/http" {
+  // A request's user(): the model CovenAuth names.
   interface RequestServices {
     user: AuthUser;
   }
@@ -38,17 +38,17 @@ export interface AuthorisationGateOptions {
   user?: () => Promise<AuthUser | null>;
 }
 
-// The app's users, declared once (`declare module "@hex-js/hex" { interface HexAuth { user: User } }`), as
-// HexConfig is: what request.user() and Auth.user() give, and what Auth.attempt() takes the columns of. It's
+// The app's users, declared once (`declare module "@coven-js/coven" { interface CovenAuth { user: User } }`), as
+// CovenConfig is: what request.user() and Auth.user() give, and what Auth.attempt() takes the columns of. It's
 // the model config/auth.ts's provider names. Its `policies`, the app's policies (H25) — `policies:
 // [MembershipPolicy, OrganisationPolicy]` — are what the Gate checks abilities against.
-export interface HexAuth {}
+export interface CovenAuth {}
 
-// The model HexAuth names; any model while it names none.
-export type AuthUser = HexAuth extends { user: infer TUser } ? TUser : AnyModel;
+// The model CovenAuth names; any model while it names none.
+export type AuthUser = CovenAuth extends { user: infer TUser } ? TUser : AnyModel;
 
-// The policies HexAuth names, any of them; never while it names none.
-export type AuthPolicy = HexAuth extends { policies: infer TPolicies extends readonly Policy[] } ? TPolicies[number] : never;
+// The policies CovenAuth names, any of them; never while it names none.
+export type AuthPolicy = CovenAuth extends { policies: infer TPolicies extends readonly Policy[] } ? TPolicies[number] : never;
 
 // What a policy's ability answers (H25): yes, no, or either saying why (`this.deny("…")`); awaited if it must be.
 export type PolicyResult = boolean | AuthorisationResponse;
@@ -62,12 +62,12 @@ export interface ModelPolicy<TModel extends AnyModel> extends Policy<TModel> {
   readonly model: ModelConstructor<TModel>;
 }
 
-// A policy class, as Gate.policies() takes it: one HexAuth names, made with nothing unless the container has it
-// bound; any policy while HexAuth names none.
+// A policy class, as Gate.policies() takes it: one CovenAuth names, made with nothing unless the container has it
+// bound; any policy while CovenAuth names none.
 export type PolicyClass = { readonly model: ModelConstructor<AnyModel> }
   & (new () => [AuthPolicy] extends [never] ? Policy : AuthPolicy);
 
-// The policy HexAuth names for a model: the one whose model it is (or extends). Models' types carry their
+// The policy CovenAuth names for a model: the one whose model it is (or extends). Models' types carry their
 // table's name, so two are told apart however alike their columns.
 export type PolicyOf<TModel extends AnyModel> = PolicyFor<AuthPolicy, TModel>;
 
@@ -77,7 +77,7 @@ type PolicyFor<TPolicy, TModel> = TPolicy extends Policy<infer TPolicyModel> ? T
 type AbilityFunction<TModel, TRest extends readonly unknown[]> = (user: AuthUser, model: TModel, ...rest: TRest) => PolicyResult | Promise<PolicyResult>;
 
 // The abilities Gate.authorise() and its kin may ask of a model: its policy's methods given the user and it —
-// `"update" | "remove"` for a membership; none for a model with no policy; any name while HexAuth names no
+// `"update" | "remove"` for a membership; none for a model with no policy; any name while CovenAuth names no
 // policies.
 export type AbilityOf<TModel extends AnyModel> = [AuthPolicy] extends [never]
   ? string

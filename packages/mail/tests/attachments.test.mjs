@@ -4,16 +4,16 @@
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
 import { mailServer } from "./support/server.mjs";
 
-const { Mailable, MailMessage, MailManager, LogTransport } = await import("@hex-js/mail");
-const { mailConfigOf, MOST_ATTACHMENT_BYTES, typeOfName } = await import("@hex-js/mail/internal/mail");
+const { Mailable, MailMessage, MailManager, LogTransport } = await import("@coven-js/mail");
+const { mailConfigOf, MOST_ATTACHMENT_BYTES, typeOfName } = await import("@coven-js/mail/internal/mail");
 
 const ama = { email: "ama@mensah.test", name: "Ama Mensah" };
 const pdf = Buffer.from("%PDF-1.4\n% a stand-in\nÿ\u0000\u0001 binary \n%%EOF\n", "latin1");
-const folder = await mkdtemp(join(tmpdir(), "hex-mail-"));
+const folder = await mkdtemp(join(tmpdir(), "coven-mail-"));
 await writeFile(join(folder, "statement.csv"), "Code,Account\r\n1000,Cash\r\n");
 
 class Invoice extends Mailable {
@@ -97,7 +97,7 @@ const mailerFor = (server, config = {}) => new MailManager(mailConfigOf({ defaul
   check("the array transport keeps them with the message", kept.length == 1 && kept[0].attachments.length == 2);
 
   const queued = [];
-  const queuing = new (class extends (await import("@hex-js/mail")).Mailer {
+  const queuing = new (class extends (await import("@coven-js/mail")).Mailer {
     queuer(mailable, message) { queued.push(message); return Promise.resolve(); }
   })("array", mailers.mailer("array").transport, { address: "hello@ledger.test", name: "Ledger" }, "Ledger");
 

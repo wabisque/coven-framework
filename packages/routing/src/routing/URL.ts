@@ -1,4 +1,4 @@
-import type { Request } from "@hex-js/http";
+import type { Request } from "@coven-js/http";
 import Router from "#routing/Router";
 import { routeApplication } from "#internal/routing";
 import { appKey, signPath, validSignature } from "#internal/signing";

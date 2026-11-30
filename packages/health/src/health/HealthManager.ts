@@ -1,12 +1,12 @@
-import type { Application } from "@hex-js/foundation";
-import { Config } from "@hex-js/config";
+import type { Application } from "@coven-js/foundation";
+import { Config } from "@coven-js/config";
 import type { AuditFinding, AuditRule, HealthCheckFunction, HealthCheckOptions, HealthConfig, HealthReport, HealthResult } from "#health";
 import { auditRules } from "#internal/audit";
 import { builtInChecks } from "#internal/checks";
 import { healthConfigOf, timed } from "#internal/health";
 
 // An app's health (H42): its checks — each a function that says the part of the app it's for is working — run together, each with a time limit, into a report of what they found.
-// The ones Hex knows (the database, the cache, the queue's backlog and failed jobs, a worker and a scheduler that have reported lately, the WebSocket server, the storage
+// The ones Coven knows (the database, the cache, the queue's backlog and failed jobs, a worker and a scheduler that have reported lately, the WebSocket server, the storage
 // folder, the last backup) are added from what the app has and `config("health")` allows; an app adds its own with `check()`. `audit()` is the other half: not whether the app is
 // working but whether it's set up to be run for real.
 export default class HealthManager {
@@ -68,7 +68,7 @@ export default class HealthManager {
     return this;
   }
 
-  // The audit (`hex doctor`): what's wrong, or risky, about how the app is set up to run — its environment, session, HTTP and proxy settings, database, cache, queue, mail, log, files.
+  // The audit (`coven doctor`): what's wrong, or risky, about how the app is set up to run — its environment, session, HTTP and proxy settings, database, cache, queue, mail, log, files.
   async audit(): Promise<AuditFinding[]> {
     const findings: AuditFinding[] = [];
 

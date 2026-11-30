@@ -188,7 +188,7 @@ export function compileAggregate(state: QueryState, fn: "count" | "min" | "max" 
     if(wrapped || state.groups.length) {
       const inner = select(unordered, writer, state.columns ?? (state.groups.length ? state.groups : column ? [column] : null));
 
-      return { sql: `select count(*) as \`aggregate\` from (${inner}) as \`hex_aggregate\``, bindings: writer.bindings };
+      return { sql: `select count(*) as \`aggregate\` from (${inner}) as \`coven_aggregate\``, bindings: writer.bindings };
     }
 
     const sql = select(unordered, writer, [new Expression(`count(${column ? wrap(column) : "*"}) as \`aggregate\``)]);
@@ -205,9 +205,9 @@ export function compileAggregate(state: QueryState, fn: "count" | "min" | "max" 
   const value = fn == "sum" ? (name: string) => `coalesce(sum(${name}), 0)` : (name: string) => `${fn}(${name})`;
 
   if(wrapped) {
-    const inner = select(unordered, writer, [`${column} as hex_value`]);
+    const inner = select(unordered, writer, [`${column} as coven_value`]);
 
-    return { sql: `select ${value("`hex_value`")} as \`aggregate\` from (${inner}) as \`hex_aggregate\``, bindings: writer.bindings };
+    return { sql: `select ${value("`coven_value`")} as \`aggregate\` from (${inner}) as \`coven_aggregate\``, bindings: writer.bindings };
   }
 
   return { sql: select(unordered, writer, [new Expression(`${value(wrap(column))} as \`aggregate\``)]), bindings: writer.bindings };
@@ -234,7 +234,7 @@ export function compileInsert(table: string, rows: readonly Readonly<Record<stri
   if(options.update) {
     const update = options.update.length ? options.update : columns;
 
-    sql += ` as \`hex_new\` on duplicate key update ${update.map((column) => `${wrap(column)} = \`hex_new\`.${wrap(column)}`).join(", ")}`;
+    sql += ` as \`coven_new\` on duplicate key update ${update.map((column) => `${wrap(column)} = \`coven_new\`.${wrap(column)}`).join(", ")}`;
   }
 
   return { sql, bindings: writer.bindings };

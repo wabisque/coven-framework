@@ -1,4 +1,4 @@
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import Backups from "#backup/Backups";
 
 // `backup:run` (H42): dumps the database, checks it and keeps the newest few (`config/backup.ts`); ends 1 if it failed, so a scheduler or a script knows. `backup:run` is what goes in

@@ -1,4 +1,4 @@
-// @hex-js/hashing: built by `tsc -b` (from the repository's root, or here).
+// @coven-js/hashing: built by `tsc -b` (from the repository's root, or here).
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {

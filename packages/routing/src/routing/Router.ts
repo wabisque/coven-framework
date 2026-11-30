@@ -1,7 +1,7 @@
-import type { Container } from "@hex-js/container";
-import type { Request } from "@hex-js/http";
-import { HttpError, Response } from "@hex-js/http";
-import { onTerminate, setRouteParameters } from "@hex-js/http/internal/http";
+import type { Container } from "@coven-js/container";
+import type { Request } from "@coven-js/http";
+import { HttpError, Response } from "@coven-js/http";
+import { onTerminate, setRouteParameters } from "@coven-js/http/internal/http";
 import type {
   ControllerClass,
   HttpMethod,

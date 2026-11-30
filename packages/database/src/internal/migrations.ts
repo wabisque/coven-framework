@@ -1,9 +1,9 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { Config } from "@hex-js/config";
-import { CommandError } from "@hex-js/console";
-import type { Application } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import { CommandError } from "@coven-js/console";
+import type { Application } from "@coven-js/foundation";
 import type Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
 import type { MigrationReporter } from "#migrations";
@@ -120,7 +120,7 @@ export async function writeTableTypes(app: Application, connection: Connection):
 export function migrationStub(name: string, create: string | null, table: string | null) {
   const creating = create ?? /^create_(\w+?)_table$/.exec(name)?.[1] ?? null;
   const changing = creating ? null : table ?? /_(?:to|from|in)_(\w+?)_table$/.exec(name)?.[1] ?? null;
-  const head = 'import { Migration, Schema } from "@hex-js/hex";\n\nexport default class extends Migration {\n';
+  const head = 'import { Migration, Schema } from "@coven-js/coven";\n\nexport default class extends Migration {\n';
 
   if(creating)
     return `${head}  async up() {\n    await Schema.create(${JSON.stringify(creating)}, (table) => {\n      table.id();\n      table.timestamps();\n    });\n  }\n\n  async down() {\n    await Schema.dropIfExists(${JSON.stringify(creating)});\n  }\n}\n`;
@@ -132,7 +132,7 @@ export function migrationStub(name: string, create: string | null, table: string
 }
 
 export function seederStub(name: string) {
-  return `import { DB, Seeder } from "@hex-js/hex";\n\nexport default class ${name} extends Seeder {\n  async run() {\n    //\n  }\n}\n`;
+  return `import { DB, Seeder } from "@coven-js/coven";\n\nexport default class ${name} extends Seeder {\n  async run() {\n    //\n  }\n}\n`;
 }
 
 // When a migration was made, as its name starts: `2026_11_21_120000` — a second after the last migration's,

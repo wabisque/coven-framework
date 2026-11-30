@@ -1,6 +1,6 @@
-import { Config } from "@hex-js/config";
-import type { Application } from "@hex-js/foundation";
-import { Queue } from "@hex-js/queue";
+import { Config } from "@coven-js/config";
+import type { Application } from "@coven-js/foundation";
+import { Queue } from "@coven-js/queue";
 import type { Broadcaster, BroadcastingConfig, ChannelAuthoriser, WebSocketsConnectionConfig } from "#broadcasting";
 import ArrayBroadcaster from "#broadcasting/ArrayBroadcaster";
 import BroadcastEvent from "#broadcasting/BroadcastEvent";

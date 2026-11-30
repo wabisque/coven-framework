@@ -1,4 +1,4 @@
-import { Queue } from "@hex-js/queue";
+import { Queue } from "@coven-js/queue";
 import type { Address, AddressLike, MailTransport, Message, QueuedMessage } from "#mail";
 import type Mailable from "#mail/Mailable";
 import PendingMail from "#mail/PendingMail";

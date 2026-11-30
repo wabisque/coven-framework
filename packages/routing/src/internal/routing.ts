@@ -1,6 +1,6 @@
-import type { Application } from "@hex-js/foundation";
-import type { FormRequestClass, Request } from "@hex-js/http";
-import { FormRequest, HttpError } from "@hex-js/http";
+import type { Application } from "@coven-js/foundation";
+import type { FormRequestClass, Request } from "@coven-js/http";
+import { FormRequest, HttpError } from "@coven-js/http";
 import type { ControllerClass, RouteAction, RouteInvoker, RouteParams, HttpMethod, MiddlewareEntry } from "#routing";
 import Router from "#routing/Router";
 
@@ -52,7 +52,7 @@ export function compilePath(path: string, where: Readonly<Record<string, string>
   const params: PathParam[] = [];
   const source = path.split("/").filter(Boolean).map((text, index) => {
     if(text.startsWith(":"))
-      throw new Error(`The route "${path}" writes a param as "${text}"; Hex writes params Laravel's way: "{${text.slice(1)}}".`);
+      throw new Error(`The route "${path}" writes a param as "${text}"; Coven writes params Laravel's way: "{${text.slice(1)}}".`);
 
     const param = PARAM.exec(text)?.groups;
 

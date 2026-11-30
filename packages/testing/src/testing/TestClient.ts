@@ -1,5 +1,5 @@
-import type { Application } from "@hex-js/foundation";
-import type { HttpServer } from "@hex-js/http";
+import type { Application } from "@coven-js/foundation";
+import type { HttpServer } from "@coven-js/http";
 import type { TestRequestOptions } from "#testing";
 import TestResponse from "#testing/TestResponse";
 import { parseSetCookie } from "#internal/testing";

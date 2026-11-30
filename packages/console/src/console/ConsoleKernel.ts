@@ -1,7 +1,7 @@
 import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import KeyGenerateCommand from "#commands/KeyGenerateCommand";
 import type { CommandClass, ConsoleKernelOptions, Writable } from "#console";
 import Command from "#console/Command";
@@ -9,7 +9,7 @@ import CommandError from "#console/CommandError";
 import type { CommandDefinition } from "#internal/console";
 import { ansiFor, isCommandClass, parseInput, parseSignature, registeredCommands, setCommandState, styled } from "#internal/console";
 
-// The console kernel (H12), as Laravel's: what an app's `hex.ts` hands the command line to —
+// The console kernel (H12), as Laravel's: what an app's `coven.ts` hands the command line to —
 //
 //   process.exitCode = await new ConsoleKernel(createApp()).handle(process.argv.slice(2));
 //
@@ -153,7 +153,7 @@ export default class ConsoleKernel {
     const commands = [...(await this.commands()).values()]
       .sort((a, b) => namespaced(a.definition.name) - namespaced(b.definition.name) || a.definition.name.localeCompare(b.definition.name));
     const width = Math.max(4, ...commands.map((found) => found.definition.name.length)) + 2;
-    const lines = [styled("Hex", "bold", ansi), "", styled("Usage:", "yellow", ansi), `  ${this.settings.name ?? "node hex.ts"} <command> [arguments] [options]`, "", styled("Available commands:", "yellow", ansi)];
+    const lines = [styled("Coven", "bold", ansi), "", styled("Usage:", "yellow", ansi), `  ${this.settings.name ?? "node coven.ts"} <command> [arguments] [options]`, "", styled("Available commands:", "yellow", ansi)];
     let group = "";
 
     lines.push(`  ${styled("list".padEnd(width), "green", ansi)}List the commands`);

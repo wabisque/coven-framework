@@ -1,5 +1,5 @@
-import type { Application } from "@hex-js/foundation";
-import { Config } from "@hex-js/config";
+import type { Application } from "@coven-js/foundation";
+import { Config } from "@coven-js/config";
 import { readFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
 import type { Address, AddressLike, MailAttachment, MailAttachmentFile, MailConfig, MailContent, MailerConfig } from "#mail";
@@ -76,7 +76,7 @@ const TYPES: Readonly<Record<string, string>> = {
   ".svg": "image/svg+xml",
 };
 
-// A file's type, by its extension; bytes of no kind Hex knows are `application/octet-stream`.
+// A file's type, by its extension; bytes of no kind Coven knows are `application/octet-stream`.
 export function typeOfName(name: string): string {
   return TYPES[extname(name).toLowerCase()] ?? "application/octet-stream";
 }
@@ -123,7 +123,7 @@ export function renderText(content: MailContent, appName: string): string {
   ].join("\n\n") + "\n";
 }
 
-// A Mailable's HTML body: its own, or its lines in a plain layout of Hex's — the app's name, the greeting, the
+// A Mailable's HTML body: its own, or its lines in a plain layout of Coven's — the app's name, the greeting, the
 // lines, a button, the lines after, the salutation, and the button's URL written out for a mail client that
 // won't show the button. Everything given is escaped.
 export function renderHtml(content: MailContent, appName: string): string {
@@ -175,7 +175,7 @@ export function mailConfigOf(value: unknown): MailConfig {
   const {
     default: name = "log",
     mailers = { log: { transport: "log" }, array: { transport: "array" } },
-    from = { address: "hello@example.com", name: "Hex" },
+    from = { address: "hello@example.com", name: "Coven" },
   } = config;
 
   if(!isRecord(mailers))
@@ -256,5 +256,5 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function appNameOf(config: Config) {
   const name = config.get("app.name");
 
-  return typeof name == "string" && name ? name : "Hex";
+  return typeof name == "string" && name ? name : "Coven";
 }

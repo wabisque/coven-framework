@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import { doneLine, guardProduction, migratorFor, writeTableTypes } from "#internal/migrations";
 
 // `migrate:reset` (H12): rolls back every migration.

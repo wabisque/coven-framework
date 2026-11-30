@@ -264,7 +264,7 @@ export default class Blueprint {
     this.commands.push({ type: "dropPrimary" });
   }
 
-  // An index, by its name or by its columns (its name as Hex gives it).
+  // An index, by its name or by its columns (its name as Coven gives it).
   dropUnique(index: string | readonly string[]) {
     this.commands.push({ type: "dropUnique", name: typeof index == "string" ? index : indexName(this.table, index, "unique") });
   }

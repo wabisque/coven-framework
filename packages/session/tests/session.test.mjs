@@ -7,16 +7,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { DatabaseManager, DatabaseServiceProvider, Schema } = await import("@hex-js/database");
-const { FormRequest } = await import("@hex-js/http");
-const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
-const { ArraySessionHandler, SessionManager, SessionServiceProvider, StartSession, ValidateCsrfToken } = await import("@hex-js/session");
-const { sessionConfigOf } = await import("@hex-js/session/internal/session");
-const { createTestClient } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { DatabaseManager, DatabaseServiceProvider, Schema } = await import("@coven-js/database");
+const { FormRequest } = await import("@coven-js/http");
+const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
+const { ArraySessionHandler, SessionManager, SessionServiceProvider, StartSession, ValidateCsrfToken } = await import("@coven-js/session");
+const { sessionConfigOf } = await import("@coven-js/session/internal/session");
+const { createTestClient } = await import("@coven-js/testing");
 
 const silence = console.error;
 console.error = () => {};
@@ -66,10 +66,10 @@ const client = await createTestClient(app);
 
 try {
   const first = await client.getJson("/count");
-  const sessionCookie = first.headers.getSetCookie().find(header => header.startsWith("hex_session="));
+  const sessionCookie = first.headers.getSetCookie().find(header => header.startsWith("coven_session="));
   const xsrfCookie = first.headers.getSetCookie().find(header => header.startsWith("XSRF-TOKEN="));
   check("a first request: a new session, its id 40 letters and digits", first.status == 200 && first.json("count") == 1 && /^[A-Za-z0-9]{40}$/.test(first.json("id")), first.body);
-  check("…its cookie: the id, every path, kept 120 minutes, HttpOnly, SameSite=Lax", /^hex_session=[A-Za-z0-9]{40}; Path=\/; Max-Age=7200; Expires=[^;]+; HttpOnly; SameSite=Lax$/.test(sessionCookie ?? ""), sessionCookie);
+  check("…its cookie: the id, every path, kept 120 minutes, HttpOnly, SameSite=Lax", /^coven_session=[A-Za-z0-9]{40}; Path=\/; Max-Age=7200; Expires=[^;]+; HttpOnly; SameSite=Lax$/.test(sessionCookie ?? ""), sessionCookie);
   check("…and XSRF-TOKEN, its CSRF token, which JavaScript can read (not HttpOnly)", first.cookie("XSRF-TOKEN") == first.json("token") && first.json("token").length == 40 && !/HttpOnly/.test(xsrfCookie ?? ""), xsrfCookie);
 
   const second = await client.getJson("/count");
@@ -82,7 +82,7 @@ try {
   check("…without a token: 419, CSRF token mismatch, and nothing changed", missing.status == 419 && missing.json("message") == "CSRF token mismatch." && (await client.getJson("/count")).json("count") == 4, missing.body);
 
   const wrong = await client.postJson("/count", undefined, { headers: { "x-xsrf-token": "x".repeat(40) } });
-  check("…with another token: 419, the session's cookie still sent", wrong.status == 419 && wrong.cookie("hex_session") == first.json("id"), wrong.body);
+  check("…with another token: 419, the session's cookie still sent", wrong.status == 419 && wrong.cookie("coven_session") == first.json("id"), wrong.body);
 
   const token = first.json("token");
   const header = await client.postJson("/count", undefined, { headers: { "x-xsrf-token": "", "x-csrf-token": token } });
@@ -96,10 +96,10 @@ try {
   const afterSignIn = await client.getJson("/count");
   check("regenerate(): a new id, what it held kept", signedIn.json("id") != first.json("id") && afterSignIn.json("id") == signedIn.json("id") && afterSignIn.json("count") == 7, afterSignIn.body);
 
-  const old = await client.withCookie("hex_session", first.json("id")).getJson("/count");
+  const old = await client.withCookie("coven_session", first.json("id")).getJson("/count");
   check("…the old id is no longer a session: a new one, empty", old.json("id") != first.json("id") && old.json("id") != signedIn.json("id") && old.json("count") == 1, old.body);
 
-  client.withCookies({ hex_session: signedIn.json("id"), "XSRF-TOKEN": token });
+  client.withCookies({ coven_session: signedIn.json("id"), "XSRF-TOKEN": token });
   const signedOut = await client.postJson("/sign-out");
   const afterSignOut = await client.getJson("/count");
   check("invalidate(): a new id, emptied, a new CSRF token", signedOut.json("id") != signedIn.json("id") && Object.keys(signedOut.json("all")).join() == "_token" && afterSignOut.json("count") == 1 && afterSignOut.json("token") != token, signedOut.body);
@@ -110,13 +110,13 @@ try {
   const noted = await client.postJson("/note", { note: "Paid in full" });
   check("a form request's session(): the request's, kept with it", noted.status == 204 && (await client.getJson("/note")).json("note") == "Paid in full", noted.body);
 
-  const madeUp = await client.withCookie("hex_session", "A".repeat(40)).getJson("/count");
-  const malformed = await client.withCookie("hex_session", "../../etc").getJson("/count");
+  const madeUp = await client.withCookie("coven_session", "A".repeat(40)).getJson("/count");
+  const malformed = await client.withCookie("coven_session", "../../etc").getJson("/count");
   check("an id the app didn't give, or not an id at all: never taken up, a new session", madeUp.json("id") != "A".repeat(40) && malformed.json("id").length == 40 && madeUp.json("count") == 1, madeUp.body);
 
   const plain = await client.getJson("/plain");
   const plainSession = await client.getJson("/plain/session");
-  check("a route without StartSession: no session, and session() says what's missing", plain.json("has") === false && plainSession.status == 500 && plainSession.cookie("hex_session") === undefined, plain.body);
+  check("a route without StartSession: no session, and session() says what's missing", plain.json("has") === false && plainSession.status == 500 && plainSession.cookie("coven_session") === undefined, plain.body);
 } finally {
   await client.close();
 }
@@ -140,7 +140,7 @@ const refusal = session => {
     return error.message;
   }
 };
-check("the configuration: Laravel's defaults where it says nothing, a lifetime from the environment's text", configured({ lifetime: "30" }).lifetime == 30 && configured(undefined).cookie == "hex_session" && configured(undefined).driver == "database", JSON.stringify(configured(undefined)));
+check("the configuration: Laravel's defaults where it says nothing, a lifetime from the environment's text", configured({ lifetime: "30" }).lifetime == 30 && configured(undefined).cookie == "coven_session" && configured(undefined).driver == "database", JSON.stringify(configured(undefined)));
 check("…what it can't be: said", refusal({ lifetime: 0 }) == "The session configuration's lifetime must be a whole number of minutes; it's 0." && refusal({ sameSite: "none" }) == `The session configuration's sameSite is "none", which browsers only keep with secure: true.` && refusal({ driver: "redis" }) == `The session configuration's driver must be "database" or "array"; it's "redis".`);
 check("…expireOnClose: a cookie kept until the browser closes", configured({ expireOnClose: true }) && new SessionManager(configured({ expireOnClose: true }), handler).cookieOptions().minutes === undefined);
 
@@ -150,7 +150,7 @@ const connection = {
   driver: "mysql",
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -161,10 +161,10 @@ await probe.disconnect();
 if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
 } else {
-  const base = await mkdtemp(join(tmpdir(), "hex-session-"));
+  const base = await mkdtemp(join(tmpdir(), "coven-session-"));
   await mkdir(join(base, "database", "migrations"), { recursive: true });
 
-  const config = { database: { default: "mysql", connections: { mysql: connection } }, session: { table: "hex_sessions", lottery: [1, 1], lifetime: 1 } };
+  const config = { database: { default: "mysql", connections: { mysql: connection } }, session: { table: "coven_sessions", lottery: [1, 1], lifetime: 1 } };
   const sink = () => {
     const stream = { text: "", write(text) { stream.text += text; } };
     return stream;
@@ -178,8 +178,8 @@ if(reachable !== true) {
 
   const live = new Application({ providers: [RoutingServiceProvider, DatabaseServiceProvider, SessionServiceProvider], config });
   const db = live.make(DatabaseManager);
-  await Schema.dropIfExists("hex_sessions");
-  await Schema.create("hex_sessions", table => {
+  await Schema.dropIfExists("coven_sessions");
+  await Schema.create("coven_sessions", table => {
     table.string("id").primary();
     table.foreignId("user_id").nullable().index();
     table.string("ip_address", 45).nullable();
@@ -187,7 +187,7 @@ if(reachable !== true) {
     table.longText("payload");
     table.integer("last_activity").index();
   });
-  await db.table("hex_sessions").insert({ id: "z".repeat(40), user_id: null, ip_address: null, user_agent: null, payload: "{}", last_activity: 1 });
+  await db.table("coven_sessions").insert({ id: "z".repeat(40), user_id: null, ip_address: null, user_agent: null, payload: "{}", last_activity: 1 });
 
   live.make(SessionManager).resolveUserIdWith(session => session.get("user") ?? null);
   Route.middleware(StartSession, ValidateCsrfToken).group(router => {
@@ -204,16 +204,16 @@ if(reachable !== true) {
   try {
     const first = await mysqlClient.withHeaders({ "user-agent": "Ledger tests" }).getJson("/db/count");
     const second = await mysqlClient.getJson("/db/count");
-    const row = await db.table("hex_sessions").where("id", first.json("id")).first();
+    const row = await db.table("coven_sessions").where("id", first.json("id")).first();
     check("MySQL: a session written to its table and read back, with the IP address and user agent", second.json("count") == 2 && second.json("id") == first.json("id") && row?.user_agent == "Ledger tests" && typeof row?.ip_address == "string" && row?.user_id === null && JSON.parse(row?.payload ?? "{}").count == 2, JSON.stringify(row));
-    check("MySQL: expired sessions cleared out on the lottery's chances", await db.table("hex_sessions").where("id", "z".repeat(40)).exists() === false);
+    check("MySQL: expired sessions cleared out on the lottery's chances", await db.table("coven_sessions").where("id", "z".repeat(40)).exists() === false);
 
     const signedIn = await mysqlClient.postJson("/db/sign-in");
-    const rows = await db.table("hex_sessions").pluck("user_id");
+    const rows = await db.table("coven_sessions").pluck("user_id");
     check("MySQL: regenerate() removes the old row; the new one's user_id from authentication's resolver", signedIn.status == 200 && rows.length == 1 && rows[0] == 7, JSON.stringify(rows));
   } finally {
     await mysqlClient.close();
-    await Schema.dropIfExists("hex_sessions");
+    await Schema.dropIfExists("coven_sessions");
     await db.disconnect();
   }
 }

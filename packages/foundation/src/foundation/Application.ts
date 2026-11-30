@@ -1,11 +1,11 @@
 import { join } from "node:path";
-import { Config } from "@hex-js/config";
-import { loadConfiguration, loadEnvironment, setCurrentConfig } from "@hex-js/config/internal/config";
-import { Container } from "@hex-js/container";
+import { Config } from "@coven-js/config";
+import { loadConfiguration, loadEnvironment, setCurrentConfig } from "@coven-js/config/internal/config";
+import { Container } from "@coven-js/container";
 import type { ApplicationOptions, ServiceProviderClass, Terminator } from "#foundation";
 import type ServiceProvider from "#foundation/ServiceProvider";
 
-// A Hex application (H1): its container, as Laravel's is, filled by its service providers. They're
+// A Coven application (H1): its container, as Laravel's is, filled by its service providers. They're
 // registered as they're given, each binding what it provides; boot() then loads the environment and the
 // configuration (H6) and boots them in the same order, once, and the app serves after. terminate() runs what
 // the app asked to be run when it stops. The container has the app bound to Application and to Container,

@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import Schedule from "#schedule/Schedule";
 import ScheduleRunner from "#schedule/ScheduleRunner";
 import { formatIn, nextMatch, parseCron } from "#internal/schedule";

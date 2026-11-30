@@ -1,5 +1,5 @@
-import { registerCommands } from "@hex-js/console";
-import { ServiceProvider } from "@hex-js/foundation";
+import { registerCommands } from "@coven-js/console";
+import { ServiceProvider } from "@coven-js/foundation";
 import BackupCleanCommand from "#commands/BackupCleanCommand";
 import BackupListCommand from "#commands/BackupListCommand";
 import BackupRestoreCommand from "#commands/BackupRestoreCommand";

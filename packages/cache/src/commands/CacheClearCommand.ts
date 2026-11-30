@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import CacheManager from "#cache/CacheManager";
 
 // `cache:clear` (H18): forgets everything in a store, the default one unless named — rate limits' counts too.

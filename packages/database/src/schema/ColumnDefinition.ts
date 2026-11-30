@@ -6,7 +6,7 @@ export default class ColumnDefinition {
   readonly name: string;
   readonly type: ColumnType;
   readonly attributes: ColumnAttributes;
-  // The indexes it asked for (unique(), index(), primary()): true for the name Hex gives, or a name.
+  // The indexes it asked for (unique(), index(), primary()): true for the name Coven gives, or a name.
   readonly indexes: { unique?: string | true; index?: string | true; primary?: boolean; fulltext?: string | true } = {};
 
   constructor(name: string, type: ColumnType, attributes: ColumnAttributes = {}) {

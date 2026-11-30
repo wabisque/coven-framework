@@ -1,4 +1,4 @@
-// @hex-js/cache: built by `tsc -b` (from the repository's root, or here), after the packages it imports.
+// @coven-js/cache: built by `tsc -b` (from the repository's root, or here), after the packages it imports.
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {

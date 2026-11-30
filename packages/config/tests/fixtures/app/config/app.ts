@@ -1,7 +1,7 @@
-import { env } from "@hex-js/config";
+import { env } from "@coven-js/config";
 
 export default {
-  name: env("APP_NAME", "Hex"),
+  name: env("APP_NAME", "Coven"),
   env: env("APP_ENV", "production"),
   debug: env("APP_DEBUG", false),
 };

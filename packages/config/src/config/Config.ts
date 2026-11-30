@@ -1,9 +1,9 @@
-import type { ConfigKey, ConfigValue, HexConfig } from "#config";
+import type { ConfigKey, ConfigValue, CovenConfig } from "#config";
 import { dataGet, dataSet } from "#internal/config";
 
 // The app's configuration (H6), as Laravel's config repository: what its config files export, by name
 // (`config/database.ts` is `database`), read by dot paths — `get("database.connections.mysql.host")` — typed
-// by HexConfig. The app binds it in its container at boot; config() reads the one the app booted last.
+// by CovenConfig. The app binds it in its container at boot; config() reads the one the app booted last.
 export default class Config {
   private readonly items: Record<string, unknown>;
 
@@ -30,8 +30,8 @@ export default class Config {
     dataSet(this.items, key, value);
   }
 
-  // Everything, as HexConfig says it is.
-  all(): Readonly<HexConfig> {
+  // Everything, as CovenConfig says it is.
+  all(): Readonly<CovenConfig> {
     return this.items;
   }
 }

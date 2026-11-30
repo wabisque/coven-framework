@@ -4,11 +4,11 @@
 // and the configuration.
 import { AssertionError } from "node:assert";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { LogTransport, Mail, Mailable, MailManager, MailMessage, MailServiceProvider } = await import("@hex-js/mail");
-const { mailConfigOf } = await import("@hex-js/mail/internal/mail");
+const { Application } = await import("@coven-js/foundation");
+const { LogTransport, Mail, Mailable, MailManager, MailMessage, MailServiceProvider } = await import("@coven-js/mail");
+const { mailConfigOf } = await import("@coven-js/mail/internal/mail");
 
 class ResetPasswordMail extends Mailable {
   constructor(url) {
@@ -91,7 +91,7 @@ const configRefusal = value => {
     return error.message;
   }
 };
-check("the configuration: a log mailer and an array one, with none", JSON.stringify(mailConfigOf(undefined)) == '{"default":"log","mailers":{"log":{"transport":"log"},"array":{"transport":"array"}},"from":{"address":"hello@example.com","name":"Hex"}}');
+check("the configuration: a log mailer and an array one, with none", JSON.stringify(mailConfigOf(undefined)) == '{"default":"log","mailers":{"log":{"transport":"log"},"array":{"transport":"array"}},"from":{"address":"hello@example.com","name":"Coven"}}');
 check("…what it can't be: said", configRefusal({ mailers: { ses: { transport: "ses" } } }) == `The mail configuration's mailers.ses.transport must be "log", "array" or "smtp".` && configRefusal({ default: "ses" }) == "The mail configuration's default must name one of its mailers (log, array).");
 
 function throwsAssertion(run) {

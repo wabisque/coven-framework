@@ -1,11 +1,11 @@
-// What TypeScript makes of authentication (H20): request.user() and Auth.user() the model HexAuth names;
+// What TypeScript makes of authentication (H20): request.user() and Auth.user() the model CovenAuth names;
 // Auth.attempt() taking its columns and a password; and of authorisation (H25): the Gate's abilities checked
-// against the policy HexAuth names for the model given, and what each takes. Checked by
+// against the policy CovenAuth names for the model given, and what each takes. Checked by
 // `tsc -p packages/auth/tests`, never run.
-import type { AuthorisationResponse } from "@hex-js/auth";
-import { Auth, Gate, Password, Policy } from "@hex-js/auth";
-import { Model } from "@hex-js/database";
-import type { Request } from "@hex-js/http";
+import type { AuthorisationResponse } from "@coven-js/auth";
+import { Auth, Gate, Password, Policy } from "@coven-js/auth";
+import { Model } from "@coven-js/database";
+import type { Request } from "@coven-js/http";
 
 class Member extends Model.table("members", { hidden: ["password"] }) {}
 // Two models alike but for their tables, so a policy for one isn't taken for the other's.
@@ -33,22 +33,22 @@ class TeamPolicy extends Policy.for(Team) {
   }
 }
 
-// A policy HexAuth doesn't name.
+// A policy CovenAuth doesn't name.
 class MemberPolicy extends Policy.for(Member) {
   view() {
     return true;
   }
 }
 
-declare module "@hex-js/auth" {
-  interface HexAuth {
+declare module "@coven-js/auth" {
+  interface CovenAuth {
     user: Member;
     policies: [SeatPolicy, TeamPolicy];
   }
 }
 
-declare module "@hex-js/database" {
-  interface HexTables {
+declare module "@coven-js/database" {
+  interface CovenTables {
     members: { id: number; email: string; password: string; email_verified_at: string | null };
     teams: { id: number; name: string };
     seats: { id: number; team_id: number; member_id: number };
@@ -84,7 +84,7 @@ export async function auth(request: Request) {
 
 export async function authorisation(seat: Seat, team: Team, member: Member) {
   Gate.policies(SeatPolicy, TeamPolicy);
-  // @ts-expect-error: a policy HexAuth doesn't name.
+  // @ts-expect-error: a policy CovenAuth doesn't name.
   Gate.policies(MemberPolicy);
 
   same<Awaited<ReturnType<typeof Gate.authorise<Seat, "update">>>, AuthorisationResponse>(true);
@@ -107,7 +107,7 @@ export async function authorisation(seat: Seat, team: Team, member: Member) {
   await Gate.allows("transfer", team);
   // @ts-expect-error: a seat, not a team.
   await Gate.allows("transfer", team, team);
-  // @ts-expect-error: a model with no policy named in HexAuth.
+  // @ts-expect-error: a model with no policy named in CovenAuth.
   await Gate.allows("view", member);
   // @ts-expect-error: the policy's own helpers aren't abilities.
   await Gate.allows("deny", seat);

@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import HealthManager from "#health/HealthManager";
 
 // `doctor` (H42): the audit — whether the app is set up to run for real: APP_ENV, debug, the key, the session cookie, proxies, the database and its migrations, the cache, the queue, mail, the

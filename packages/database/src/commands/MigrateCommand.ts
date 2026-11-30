@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import { doneLine, guardProduction, migratorFor, writeTableTypes } from "#internal/migrations";
 
 // `migrate` (H12): runs the migrations that haven't run, then writes the tables' types.

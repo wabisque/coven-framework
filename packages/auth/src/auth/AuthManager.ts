@@ -1,4 +1,4 @@
-import type { Request } from "@hex-js/http";
+import type { Request } from "@coven-js/http";
 import type { AuthConfig } from "#auth";
 import ModelUserProvider from "#auth/ModelUserProvider";
 import SessionGuard from "#auth/SessionGuard";

@@ -1,5 +1,5 @@
-import { Command, CommandError } from "@hex-js/console";
-import { Config } from "@hex-js/config";
+import { Command, CommandError } from "@coven-js/console";
+import { Config } from "@coven-js/config";
 import BroadcastManager from "#broadcasting/BroadcastManager";
 import BroadcastServer from "#broadcasting/BroadcastServer";
 import { secretOf } from "#internal/broadcasting";

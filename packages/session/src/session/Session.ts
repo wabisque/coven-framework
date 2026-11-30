@@ -1,9 +1,9 @@
-import type { HexSession, SessionHandler, SessionMeta, SessionValue } from "#session";
+import type { CovenSession, SessionHandler, SessionMeta, SessionValue } from "#session";
 import { isSessionValue, randomString, copyOf } from "#internal/session";
 
 // A session (H16), as Laravel's: what's kept for one browser between its requests, by an id its cookie holds.
 // StartSession starts it before the route, `request.session()` reads it, and it's saved after. Its values are
-// kept as JSON, typed by what HexSession declares.
+// kept as JSON, typed by what CovenSession declares.
 export default class Session {
   private currentId: string;
   // The id regenerate() or invalidate() gave up, whose data save() removes.
@@ -33,7 +33,7 @@ export default class Session {
 
   // Keeps a value, or several (`put({ cart: [], step: 2 })`).
   put<TKey extends string>(key: TKey, value: SessionValue<TKey>): void;
-  put(values: { readonly [TKey in keyof HexSession]?: HexSession[TKey] } & Readonly<Record<string, unknown>>): void;
+  put(values: { readonly [TKey in keyof CovenSession]?: CovenSession[TKey] } & Readonly<Record<string, unknown>>): void;
   put(key: string | Readonly<Record<string, unknown>>, value?: unknown): void {
     const values = typeof key == "string" ? { [key]: value } : key;
 

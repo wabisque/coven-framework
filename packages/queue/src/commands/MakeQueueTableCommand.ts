@@ -1,5 +1,5 @@
-import { Command } from "@hex-js/console";
-import { writeMigration } from "@hex-js/database/internal/migrations";
+import { Command } from "@coven-js/console";
+import { writeMigration } from "@coven-js/database/internal/migrations";
 import { FAILED, JOBS } from "#internal/queue";
 
 // `make:queue-table` (H28): migrations making the tables the "database" connection keeps jobs in, and the failed ones.

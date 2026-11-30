@@ -2,12 +2,12 @@
 // assertions — each passing on what it should, and failing, with node:assert's error, on what it shouldn't.
 import { AssertionError } from "node:assert";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Response } = await import("@hex-js/http");
-const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
-const { createTestClient } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { Response } = await import("@coven-js/http");
+const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
+const { createTestClient } = await import("@coven-js/testing");
 
 const app = new Application({ providers: [RoutingServiceProvider], config: { app: { name: "Test" } } });
 

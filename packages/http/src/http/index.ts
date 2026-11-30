@@ -1,5 +1,5 @@
-import type { Container } from "@hex-js/container";
-import type { Rules } from "@hex-js/validation";
+import type { Container } from "@coven-js/container";
+import type { Rules } from "@coven-js/validation";
 import type FormRequest from "#http/FormRequest";
 import type JsonResource from "#http/JsonResource";
 import type Request from "#http/Request";
@@ -91,22 +91,22 @@ export interface CookieOptions {
   sameSite?: "lax" | "strict" | "none";
 }
 
-// What other packages give each request, each declaring its own key: its session (`@hex-js/session`'s
+// What other packages give each request, each declaring its own key: its session (`@coven-js/session`'s
 // `session: Session`), so request.session() is typed by what's there.
 export interface RequestServices {}
 
-// A request's session, as @hex-js/session declares it; never without it.
+// A request's session, as @coven-js/session declares it; never without it.
 export type RequestSession = RequestServices extends { session: infer TSession } ? TSession : never;
 
-// A request's signed-in user, as @hex-js/auth declares it (the model an app's HexAuth names); without it, what
+// A request's signed-in user, as @coven-js/auth declares it (the model an app's CovenAuth names); without it, what
 // any user is, at the least: something with a key, as a model has.
 export type RequestUser = RequestServices extends { user: infer TUser } ? TUser : { getKey(): unknown };
 
 // What a resource is of: the item JsonResource<TItem> was made with.
 export type ResourceOf<TResource> = TResource extends JsonResource<infer IItem> ? IItem : never;
 
-// What a resource's model's relations are, by name, as each is once loaded: @hex-js/hex declares
-// `relations` for models (from @hex-js/database's types), so whenLoaded() takes a model's relations' names and
+// What a resource's model's relations are, by name, as each is once loaded: @coven-js/coven declares
+// `relations` for models (from @coven-js/database's types), so whenLoaded() takes a model's relations' names and
 // gives what each is. For anything else, any name, and `unknown`. `resource` is only the type it's for.
 export interface ResourceRelations<TResource> {
   readonly resource?: TResource;
@@ -122,7 +122,7 @@ export type LoadedRelationValue<TResource, TName extends string> = TName extends
   ? RelationsOfResource<TResource>[TName]
   : unknown;
 
-// What finds a request's user: what @hex-js/auth binds to USER_RESOLVER.
+// What finds a request's user: what @coven-js/auth binds to USER_RESOLVER.
 export type UserResolver = (request: Request) => Promise<RequestUser | null>;
 
 // A query string's value: a key given more than once is an array.

@@ -179,7 +179,7 @@ export default class PdfDocument {
   }
 
   // HTML and CSS, laid out as part of the document, from here: its blocks, text, lists, tables, pictures and links in the fonts and colours it says. Which parts of HTML and CSS are read is
-  // in the Hex README; what isn't is left out. On a document with nothing in it yet, the page's `@page` rule sets the paper and margins (unless the document was given them), and its
+  // in the Coven README; what isn't is left out. On a document with nothing in it yet, the page's `@page` rule sets the paper and margins (unless the document was given them), and its
   // `<title>` the title.
   html(markup: string, options: PdfHtmlOptions = {}): this {
     const html = { ...options, font: options.font ?? this.options.font, colour: options.colour ?? this.options.colour, fontSize: options.fontSize ?? this.given.fontSize ?? 12 };
@@ -267,7 +267,7 @@ export default class PdfDocument {
     writer.set(catalog, `<< /Type /Catalog /Pages ${tree} 0 R${this.options.title ? " /ViewerPreferences << /DisplayDocTitle true >>" : ""} >>`);
 
     const created = pdfDate(this.options.created ?? new Date());
-    const info = writer.add(`<< ${this.options.title ? `/Title ${textString(this.options.title)} ` : ""}${this.options.author ? `/Author ${textString(this.options.author)} ` : ""}${this.options.subject ? `/Subject ${textString(this.options.subject)} ` : ""}${this.options.keywords?.length ? `/Keywords ${textString(this.options.keywords.join(", "))} ` : ""}/Creator ${textString(this.options.creator ?? "Hex")} /Producer ${textString("Hex")} /CreationDate (${created}) /ModDate (${created}) >>`);
+    const info = writer.add(`<< ${this.options.title ? `/Title ${textString(this.options.title)} ` : ""}${this.options.author ? `/Author ${textString(this.options.author)} ` : ""}${this.options.subject ? `/Subject ${textString(this.options.subject)} ` : ""}${this.options.keywords?.length ? `/Keywords ${textString(this.options.keywords.join(", "))} ` : ""}/Creator ${textString(this.options.creator ?? "Coven")} /Producer ${textString("Coven")} /CreationDate (${created}) /ModDate (${created}) >>`);
 
     return writer.toBuffer(catalog, info);
   }

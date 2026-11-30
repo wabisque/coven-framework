@@ -84,7 +84,7 @@
       "path": "./packages/testing"
     },
     {
-      "path": "./packages/hex"
+      "path": "./packages/coven"
     }
   ]
 }

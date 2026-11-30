@@ -4,7 +4,7 @@ import type { LogRecord } from "#log";
 import FileHandler from "#log/FileHandler";
 import { dailyPath, dailyPattern } from "#internal/log";
 
-// Appends what's logged to a file for each day (the "daily" driver, H27), `hex-2026-11-29.log` for `hex.log` (UTC),
+// Appends what's logged to a file for each day (the "daily" driver, H27), `coven-2026-11-29.log` for `coven.log` (UTC),
 // and, when a day's first is written, removes the files of days more than `days` before it, as Laravel's does.
 export default class DailyFileHandler extends FileHandler {
   private readonly days: number;

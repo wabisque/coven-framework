@@ -1,7 +1,7 @@
 // What TypeScript makes of the application's types (H1). Checked by `tsc -p packages/foundation/tests`, never
 // run.
-import { Container } from "@hex-js/container";
-import { Application, ServiceProvider } from "@hex-js/foundation";
+import { Container } from "@coven-js/container";
+import { Application, ServiceProvider } from "@coven-js/foundation";
 
 class Mailer {}
 

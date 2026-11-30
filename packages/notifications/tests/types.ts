@@ -1,8 +1,8 @@
 // What TypeScript makes of notifications (H32): a notification names its channels and says what it reads as on each; a notifiable has
 // an id, and an email for mail. Checked by `tsc -p packages/notifications/tests`, never run.
-import { MailMessage } from "@hex-js/mail";
-import { Notification, Notifications } from "@hex-js/notifications";
-import type { Notifiable } from "@hex-js/notifications";
+import { MailMessage } from "@coven-js/mail";
+import { Notification, Notifications } from "@coven-js/notifications";
+import type { Notifiable } from "@coven-js/notifications";
 
 class InvitationAccepted extends Notification {
   readonly user: string;

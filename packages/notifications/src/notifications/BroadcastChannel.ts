@@ -1,5 +1,5 @@
-import type { Application } from "@hex-js/foundation";
-import { BroadcastManager } from "@hex-js/broadcasting";
+import type { Application } from "@coven-js/foundation";
+import { BroadcastManager } from "@coven-js/broadcasting";
 import type { Notifiable, NotificationChannel } from "#notifications";
 import type Notification from "#notifications/Notification";
 import { identityOf } from "#internal/notifications";

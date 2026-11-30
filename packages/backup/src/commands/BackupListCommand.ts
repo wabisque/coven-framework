@@ -1,4 +1,4 @@
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import Backups from "#backup/Backups";
 
 // `backup:list` (H42): the dumps there are, newest first, and how the last run went.

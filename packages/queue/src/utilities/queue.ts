@@ -1,4 +1,4 @@
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { JobClass } from "#queue";
 import { addRegisteredJobs } from "#internal/queue";
 

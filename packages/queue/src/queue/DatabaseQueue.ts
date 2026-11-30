@@ -1,5 +1,5 @@
-import type { Connection } from "@hex-js/database";
-import { DB } from "@hex-js/database";
+import type { Connection } from "@coven-js/database";
+import { DB } from "@coven-js/database";
 import type { PushedJob, QueueDriver, ReservedJob } from "#queue";
 import { now } from "#internal/queue";
 

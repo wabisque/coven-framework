@@ -1,5 +1,5 @@
-import { Config } from "@hex-js/config";
-import { ServiceProvider } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import { ServiceProvider } from "@coven-js/foundation";
 import LogManager from "#log/LogManager";
 import { logConfigOf, setLogApplication } from "#internal/log";
 

@@ -1,6 +1,6 @@
-import type { Request, Response } from "@hex-js/http";
-import { HttpError } from "@hex-js/http";
-import type { Next } from "@hex-js/routing";
+import type { Request, Response } from "@coven-js/http";
+import { HttpError } from "@coven-js/http";
+import type { Next } from "@coven-js/routing";
 import type AuthManager from "#auth/AuthManager";
 import { isVerified } from "#internal/auth";
 

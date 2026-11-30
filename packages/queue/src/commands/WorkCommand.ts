@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import Worker from "#queue/Worker";
 
 // `queue:work` (H28), as Laravel's: runs jobs from a connection's queues until it's told to stop. SIGINT and SIGTERM stop it

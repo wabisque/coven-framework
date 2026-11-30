@@ -1,10 +1,10 @@
 {
-  "name": "@hex-js/console",
+  "name": "@coven-js/console",
   "version": "0.1.0",
-  "description": "Hex's command line: commands with Laravel's signatures, typed, and the kernel that runs them",
+  "description": "Coven's command line: commands with Laravel's signatures, typed, and the kernel that runs them",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
     "directory": "packages/console"
   },
   "type": "module",
@@ -39,25 +39,25 @@
     "node": ">=22"
   },
   "keywords": [
-    "hex",
+    "coven",
     "console",
     "cli",
     "commands"
   ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "restricted"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/console#readme",
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/console#readme",
   "devDependencies": {
-    "@hex-js/suite": "0.0.0"
+    "@coven-js/suite": "0.0.0"
   },
   "dependencies": {
-    "@hex-js/foundation": "0.1.0"
+    "@coven-js/foundation": "0.1.0"
   }
 }

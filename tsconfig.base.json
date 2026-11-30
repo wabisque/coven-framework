@@ -1,4 +1,4 @@
-// The compiler options every package shares; each package's tsconfig.json adds where its files are. Hex runs
+// The compiler options every package shares; each package's tsconfig.json adds where its files are. Coven runs
 // on Node alone, so it has Node's types and module resolution, and no DOM.
 {
   "compilerOptions": {

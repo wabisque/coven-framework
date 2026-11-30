@@ -1,6 +1,6 @@
-import { config } from "@hex-js/config";
-import { Response } from "@hex-js/http";
-import type { Request } from "@hex-js/http";
+import { config } from "@coven-js/config";
+import { Response } from "@coven-js/http";
+import type { Request } from "@coven-js/http";
 import type { Next } from "#routing";
 import { corsAllows, corsCovers, corsSettingsOf } from "#internal/security";
 

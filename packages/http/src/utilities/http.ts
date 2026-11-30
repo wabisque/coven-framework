@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
-import { Config } from "@hex-js/config";
-import { bindingKey } from "@hex-js/container";
-import type { Application } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import { bindingKey } from "@coven-js/container";
+import type { Application } from "@coven-js/foundation";
 import type { HttpErrorOptions, HttpServer, RequestHandler, ServeOptions } from "#http";
 import HttpError from "#http/HttpError";
 import HttpKernel from "#http/HttpKernel";

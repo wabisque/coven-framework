@@ -2,7 +2,7 @@ import type { Address, AddressLike, MailAttachment, MailContent } from "#mail";
 import { addressOf, attachmentOf, attachmentsOf, emptyContent, renderHtml, renderText } from "#internal/mail";
 
 // An email (H21), as Laravel's Mailable, written as its MailMessage is: build() gives its subject and its lines —
-// a greeting, lines, a button, more lines, a salutation — which Hex lays out as text and HTML; or text() and
+// a greeting, lines, a button, more lines, a salutation — which Coven lays out as text and HTML; or text() and
 // html() give bodies of its own.
 //
 //   export default class ResetPasswordMail extends Mailable {
@@ -52,7 +52,7 @@ export default abstract class Mailable {
   }
 
   // Its subject, text, HTML, and who it's from and to reply to, if it says: build() run afresh.
-  async render(appName = "Hex"): Promise<{ subject: string; text: string; html: string; from: Address | null; replyTo: Address | null; attachments: MailAttachment[] }> {
+  async render(appName = "Coven"): Promise<{ subject: string; text: string; html: string; from: Address | null; replyTo: Address | null; attachments: MailAttachment[] }> {
     this.content = emptyContent();
     await this.build();
 

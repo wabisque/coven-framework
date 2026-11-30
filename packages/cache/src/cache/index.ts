@@ -1,4 +1,4 @@
-import type { Request } from "@hex-js/http";
+import type { Request } from "@coven-js/http";
 import type Limit from "#cache/Limit";
 
 export { default as ArrayStore } from "#cache/ArrayStore";

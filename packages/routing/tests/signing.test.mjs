@@ -1,11 +1,11 @@
 // Signed URLs (H22): a named route's path signed with the app's key — for good, or until a time — its path and
 // query signed and not its host; the `signed` middleware letting through only what the app signed, unchanged and
 // unexpired, whatever order its query is in; what's refused without a key, or with too short a one.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Route, RoutingServiceProvider, URL } = await import("@hex-js/routing");
-const { createTestClient } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { Route, RoutingServiceProvider, URL } = await import("@coven-js/routing");
+const { createTestClient } = await import("@coven-js/testing");
 
 const key = `base64:${Buffer.alloc(32, 7).toString("base64")}`;
 const app = new Application({ providers: [RoutingServiceProvider], config: { app: { key } } });
@@ -59,10 +59,10 @@ try {
   };
   check("params named signature or expires: refused", message(() => URL.temporarySignedRoute("unsubscribe", 5, { id: 1, expires: 1 })) == "A signed route's params can't be named signature or expires: they're the signature's.");
 
-  app.make((await import("@hex-js/config")).Config).set("app.key", "short");
-  check("a key too short to sign with, or none: said", message(() => URL.signedRoute("unsubscribe", { id: 1 })) == "The app's key is too short to sign with: run `hex key:generate` for one of 32 bytes.");
-  app.make((await import("@hex-js/config")).Config).set("app.key", "");
-  check("…none", message(() => URL.signedRoute("unsubscribe", { id: 1 })) == "The app has no key to sign with: run `hex key:generate`, which sets APP_KEY in .env.");
+  app.make((await import("@coven-js/config")).Config).set("app.key", "short");
+  check("a key too short to sign with, or none: said", message(() => URL.signedRoute("unsubscribe", { id: 1 })) == "The app's key is too short to sign with: run `coven key:generate` for one of 32 bytes.");
+  app.make((await import("@coven-js/config")).Config).set("app.key", "");
+  check("…none", message(() => URL.signedRoute("unsubscribe", { id: 1 })) == "The app has no key to sign with: run `coven key:generate`, which sets APP_KEY in .env.");
 } finally {
   await client.close();
 }

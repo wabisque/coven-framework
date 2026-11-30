@@ -1,6 +1,6 @@
-# @hex-js/auth
+# @coven-js/auth
 
-Authentication and authorisation, as Laravel's `illuminate/auth`. Apps install [`@hex-js/hex`](../hex/README.md), which includes
+Authentication and authorisation, as Laravel's `illuminate/auth`. Apps install [`@coven-js/coven`](../coven/README.md), which includes
 this package.
 
 ```ts
@@ -11,8 +11,8 @@ export default {
   providers: { users: { driver: "model", model: User } },
 };
 
-declare module "@hex-js/hex" {
-  interface HexAuth {
+declare module "@coven-js/coven" {
+  interface CovenAuth {
     user: User;
   }
 }
@@ -42,11 +42,11 @@ export default class MembershipPolicy extends Policy.for(Membership) {
   }
 }
 
-// HexAuth names them, beside the user; a provider's boot() registers them
-interface HexAuth { user: User; policies: [MembershipPolicy] }
+// CovenAuth names them, beside the user; a provider's boot() registers them
+interface CovenAuth { user: User; policies: [MembershipPolicy] }
 Gate.policies(MembershipPolicy);
 
 await Gate.authorise("update", membership);   // checked against MembershipPolicy; 403 in its words
 ```
 
-See [Authentication](../hex/README.md#authentication) and [Authorisation](../hex/README.md#authorisation) for more.
+See [Authentication](../coven/README.md#authentication) and [Authorisation](../coven/README.md#authorisation) for more.

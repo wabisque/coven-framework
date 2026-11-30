@@ -1,4 +1,4 @@
-import { Config } from "@hex-js/config";
+import { Config } from "@coven-js/config";
 import type { AddressLike } from "#mail";
 import type Mailable from "#mail/Mailable";
 import type Mailer from "#mail/Mailer";

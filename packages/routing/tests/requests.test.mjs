@@ -3,12 +3,12 @@
 // validated() what the rules let through, its route params and input the request's; a 403 when authorise() says
 // no, before its input's looked at; a 422 with its messages and attributes when the input fails; the input tidied
 // by prepareForValidation(), passedValidation() run after; validated() read too soon, said.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { FormRequest, HttpError, Request } = await import("@hex-js/http");
-const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
-const { createTestClient } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { FormRequest, HttpError, Request } = await import("@coven-js/http");
+const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
+const { createTestClient } = await import("@coven-js/testing");
 
 const silence = console.error;
 console.error = () => {};

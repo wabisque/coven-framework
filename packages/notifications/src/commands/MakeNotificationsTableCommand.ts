@@ -1,5 +1,5 @@
-import { Command } from "@hex-js/console";
-import { writeMigration } from "@hex-js/database/internal/migrations";
+import { Command } from "@coven-js/console";
+import { writeMigration } from "@coven-js/database/internal/migrations";
 import { STUB } from "#internal/notifications";
 
 // `make:notifications-table` (H32): a migration making the table the "database" channel keeps notifications in.

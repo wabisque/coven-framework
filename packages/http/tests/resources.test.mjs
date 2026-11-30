@@ -2,11 +2,11 @@
 // own; a collection of them, a Collection; a ResourceCollection of an app's own; additional() keys, the resource
 // under `data`; conditional attributes — when(), whenNotNull(), mergeWhen(), whenLoaded(), whenCounted() — left
 // out when their condition fails; a JsonResource as it is, its resource.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Collection } = await import("@hex-js/collections");
-const { AnonymousResourceCollection, JsonResource, MissingValue, ResourceCollection, Response, serve } = await import("@hex-js/http");
+const { Application } = await import("@coven-js/foundation");
+const { Collection } = await import("@coven-js/collections");
+const { AnonymousResourceCollection, JsonResource, MissingValue, ResourceCollection, Response, serve } = await import("@coven-js/http");
 
 class TagResource extends JsonResource {
   toArray() {
@@ -29,7 +29,7 @@ class TotalsCollection extends ResourceCollection {
   }
 }
 
-// A model-like resource: loaded relations and counts, as a Hex model has them.
+// A model-like resource: loaded relations and counts, as a Coven model has them.
 const contact = {
   name: "Ama",
   email: null,

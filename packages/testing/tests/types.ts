@@ -1,7 +1,7 @@
 // What TypeScript makes of HTTP tests (H8). Checked by `tsc -p packages/testing/tests`, never run.
-import { Application } from "@hex-js/foundation";
-import type { TestClient } from "@hex-js/testing";
-import { createTestClient, TestResponse } from "@hex-js/testing";
+import { Application } from "@coven-js/foundation";
+import type { TestClient } from "@coven-js/testing";
+import { createTestClient, TestResponse } from "@coven-js/testing";
 
 const client: TestClient = await createTestClient(new Application());
 const response: TestResponse = await client.postJson("/api/forgot-password", { email: "ama@mensah.test" });

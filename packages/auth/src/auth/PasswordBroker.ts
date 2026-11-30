@@ -1,4 +1,4 @@
-import type { AnyModel } from "@hex-js/database";
+import type { AnyModel } from "@coven-js/database";
 import type { AuthUser, PasswordStatus, ResetCredentials, UserLookup } from "#auth";
 import type DatabaseTokenRepository from "#auth/DatabaseTokenRepository";
 import type ModelUserProvider from "#auth/ModelUserProvider";

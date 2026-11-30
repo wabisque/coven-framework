@@ -1,6 +1,6 @@
-import type { Container } from "@hex-js/container";
-import type { AnyModel } from "@hex-js/database";
-import { currentRequest } from "@hex-js/http/internal/http";
+import type { Container } from "@coven-js/container";
+import type { AnyModel } from "@coven-js/database";
+import { currentRequest } from "@coven-js/http/internal/http";
 import type { AbilityArguments, AbilityOf, AuthorisationGateOptions, AuthUser, PolicyClass } from "#auth";
 import Auth from "#auth/Auth";
 import AuthorisationResponse from "#auth/AuthorisationResponse";
@@ -91,7 +91,7 @@ export default class AuthorisationGate {
     const policy = this.policyClassFor(model);
 
     if(!policy)
-      throw new Error(`There's no policy for ${model.constructor.name}: name one in HexAuth's policies and register it with Gate.policies().`);
+      throw new Error(`There's no policy for ${model.constructor.name}: name one in CovenAuth's policies and register it with Gate.policies().`);
 
     const container = currentRequest()?.scope ?? this.container;
 

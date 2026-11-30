@@ -3,11 +3,11 @@
 // event's data; the app's listen map; Event.fake() and its assertions.
 import { AssertionError } from "node:assert";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Dispatcher, Event, EventServiceProvider, QueuedListener } = await import("@hex-js/events");
-const { QueueManager, QueueServiceProvider, Worker, registerJobs } = await import("@hex-js/queue");
+const { Application } = await import("@coven-js/foundation");
+const { Dispatcher, Event, EventServiceProvider, QueuedListener } = await import("@coven-js/events");
+const { QueueManager, QueueServiceProvider, Worker, registerJobs } = await import("@coven-js/queue");
 
 const seen = [];
 
@@ -108,14 +108,14 @@ check("forget(): an event's listeners given up", seen.length == 0 && !dispatcher
 // ---------- Queued listeners ----------
 {
   const queued = make();
-  const hex = queued.make(Dispatcher);
+  const coven = queued.make(Dispatcher);
   const queue = queued.make(QueueManager);
   const arrays = queue.connection();
 
-  hex.listen(Registered, NotifyAdmin);
-  hex.listen(Registered, Welcome);
+  coven.listen(Registered, NotifyAdmin);
+  coven.listen(Registered, Welcome);
   seen.length = 0;
-  await hex.dispatch(new Registered("Esi", new Date("2026-11-29T08:00:00.000Z")));
+  await coven.dispatch(new Registered("Esi", new Date("2026-11-29T08:00:00.000Z")));
   check("a queued listener is pushed to the queue, and doesn't run now; the listeners round it do", arrays.jobs.length == 1 && seen.join() == "welcome Esi" && JSON.parse(arrays.jobs[0].payload).job == "NotifyAdmin", seen.join());
 
   const payload = JSON.parse(arrays.jobs[0].payload);
@@ -131,11 +131,11 @@ check("forget(): an event's listeners given up", seen.length == 0 && !dispatcher
     }
   }
 
-  hex.listen(Holding, NotifyAdmin);
-  check("an event that can't be JSON is refused when it's dispatched, naming where", (await throws(() => hex.dispatch(new Holding()))).includes("NotifyAdmin.event.thing is a Map"));
+  coven.listen(Holding, NotifyAdmin);
+  check("an event that can't be JSON is refused when it's dispatched, naming where", (await throws(() => coven.dispatch(new Holding()))).includes("NotifyAdmin.event.thing is a Map"));
 
-  hex.listen(Unrelated, Failing);
-  await hex.dispatch(new Unrelated());
+  coven.listen(Unrelated, Failing);
+  await coven.dispatch(new Unrelated());
   await new Worker(queued).run({ stopWhenEmpty: true, sleep: 0.01 });
   check("a queued listener that throws fails as a job does: kept with the failed jobs", (await queue.failed().all()).length == 1 && (await queue.failed().all())[0].exception.includes("could not notify"));
 }

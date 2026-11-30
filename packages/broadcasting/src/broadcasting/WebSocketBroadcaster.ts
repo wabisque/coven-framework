@@ -20,7 +20,7 @@ export default class WebSocketBroadcaster implements Broadcaster {
     try {
       response = await fetch(`${this.url}/apps/events`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Hex-Timestamp": timestamp, "X-Hex-Signature": publishSignature(this.secret, timestamp, body) },
+        headers: { "Content-Type": "application/json", "X-Coven-Timestamp": timestamp, "X-Coven-Signature": publishSignature(this.secret, timestamp, body) },
         body,
         signal: AbortSignal.timeout(5000),
       });

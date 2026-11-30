@@ -1,2 +1,2 @@
-// @hex-js/backup: Database backups for Hex applications (H42).
+// @coven-js/backup: Database backups for Coven applications (H42).
 export * from "#backup";

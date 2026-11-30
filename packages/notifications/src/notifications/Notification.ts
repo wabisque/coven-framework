@@ -1,4 +1,4 @@
-import type { Mailable, MailMessage } from "@hex-js/mail";
+import type { Mailable, MailMessage } from "@coven-js/mail";
 import type { Notifiable } from "#notifications";
 
 // A notification (H32), as Laravel's: something to tell someone, by the channels it names. It's written as a class with what it needs

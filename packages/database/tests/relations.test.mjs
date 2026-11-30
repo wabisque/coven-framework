@@ -3,10 +3,10 @@
 // and each kind's related() query and what it writes; first their SQL on a fake driver, then on MySQL, when
 // there's MySQL at DB_HOST (as database.test.mjs says), skipped otherwise.
 import { test } from "node:test";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Collection, DatabaseManager, DatabaseServiceProvider, Model, Schema } = await import("@hex-js/database");
+const { Application } = await import("@coven-js/foundation");
+const { Collection, DatabaseManager, DatabaseServiceProvider, Model, Schema } = await import("@coven-js/database");
 
 const failure = async run => {
   try {
@@ -58,7 +58,7 @@ const tables = {
   contacts: [{ id: 7, name: "Ama", parent_id: null }, { id: 8, name: "Kofi", parent_id: 7 }],
   invoice_lines: [{ id: 10, invoice_id: 1, account_id: 100, amount: 5 }, { id: 11, invoice_id: 1, account_id: 101, amount: 6 }, { id: 12, invoice_id: 3, account_id: 100, amount: 7 }],
   accounts: [{ id: 100, code: "4000" }, { id: 101, code: "4100" }],
-  users: [{ id: 50, email: "a@b.c", hex_pivot_organisation_id: 1, hex_pivot_user_id: 50, hex_pivot_role: "owner" }],
+  users: [{ id: 50, email: "a@b.c", coven_pivot_organisation_id: 1, coven_pivot_user_id: 50, coven_pivot_role: "owner" }],
 };
 answer = sql => {
   const table = /from `(\w+)`/.exec(sql)?.[1];
@@ -95,11 +95,11 @@ check("a model's relation to itself; has-one: a model or null", log[1] == "selec
 log.length = 0;
 answer = sql => sql.includes("from `users`") ? { rows: tables.users } : { rows: [{ id: 1, name: "Acme" }] };
 const organisation = await Organisation.with("users").first();
-check("belongs-to-many: through the pivot named from both classes, its columns read into each model's pivot", log[1] == "select `users`.*, `organisation_user`.`organisation_id` as `hex_pivot_organisation_id`, `organisation_user`.`user_id` as `hex_pivot_user_id`, `organisation_user`.`role` as `hex_pivot_role` from `users` inner join `organisation_user` on `organisation_user`.`user_id` = `users`.`id` where `organisation_user`.`organisation_id` in (?) | [1]" && organisation.users[0].email == "a@b.c" && organisation.users[0].pivot.role == "owner" && !("hex_pivot_role" in organisation.users[0].getAttributes()), log.join("\n"));
+check("belongs-to-many: through the pivot named from both classes, its columns read into each model's pivot", log[1] == "select `users`.*, `organisation_user`.`organisation_id` as `coven_pivot_organisation_id`, `organisation_user`.`user_id` as `coven_pivot_user_id`, `organisation_user`.`role` as `coven_pivot_role` from `users` inner join `organisation_user` on `organisation_user`.`user_id` = `users`.`id` where `organisation_user`.`organisation_id` in (?) | [1]" && organisation.users[0].email == "a@b.c" && organisation.users[0].pivot.role == "owner" && !("coven_pivot_role" in organisation.users[0].getAttributes()), log.join("\n"));
 
 // Querying by relations.
 check("whereHas(): exists, constrained; has() with a count; whereDoesntHave()", Contact.whereHas("invoices", query => query.where("number", "A")).toSql().sql == "select * from `contacts` where exists (select * from `invoices` where `invoices`.`contact_id` = `contacts`.`id` and `number` = ?)" && Contact.has("invoices", ">", 2).toSql().sql == "select * from `contacts` where (select count(*) as `aggregate` from `invoices` where `invoices`.`contact_id` = `contacts`.`id`) > ?" && JSON.stringify(Contact.has("invoices", ">", 2).toSql().bindings) == "[2]" && Contact.whereDoesntHave("invoices").toSql().sql == "select * from `contacts` where not exists (select * from `invoices` where `invoices`.`contact_id` = `contacts`.`id`)");
-check("…a relation to its own table aliased inside", Contact.whereHas("parent").toSql().sql == "select * from `contacts` where exists (select * from `contacts` as `hex_related` where `hex_related`.`id` = `contacts`.`parent_id`)");
+check("…a relation to its own table aliased inside", Contact.whereHas("parent").toSql().sql == "select * from `contacts` where exists (select * from `contacts` as `coven_related` where `coven_related`.`id` = `contacts`.`parent_id`)");
 check("…a belongs-to-many through its pivot", Organisation.whereHas("users", query => query.where("email", "x")).toSql().sql == "select * from `organisations` where exists (select * from `users` inner join `organisation_user` on `organisation_user`.`user_id` = `users`.`id` where `organisation_user`.`organisation_id` = `organisations`.`id` and `email` = ?)");
 check("withCount(): each count as `{relation}_count`", Contact.withCount("invoices").toSql().sql == "select `contacts`.*, (select count(*) as `aggregate` from `invoices` where `invoices`.`contact_id` = `contacts`.`id`) as `invoices_count` from `contacts`");
 
@@ -122,7 +122,7 @@ const connection = {
   driver: "mysql",
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -133,54 +133,54 @@ if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
   await live.terminate();
 } else {
-  for(const table of ["hex_rel_member_team", "hex_rel_lines", "hex_rel_bills", "hex_rel_people", "hex_rel_teams", "hex_rel_members"])
+  for(const table of ["coven_rel_member_team", "coven_rel_lines", "coven_rel_bills", "coven_rel_people", "coven_rel_teams", "coven_rel_members"])
     await Schema.dropIfExists(table);
 
-  await Schema.create("hex_rel_people", table => {
+  await Schema.create("coven_rel_people", table => {
     table.id();
     table.string("name");
     table.foreignId("parent_id").nullable();
   });
-  await Schema.create("hex_rel_bills", table => {
+  await Schema.create("coven_rel_bills", table => {
     table.id();
-    table.foreignId("person_id").constrained("hex_rel_people").cascadeOnDelete();
+    table.foreignId("person_id").constrained("coven_rel_people").cascadeOnDelete();
     table.string("status").default("draft");
   });
-  await Schema.create("hex_rel_lines", table => {
+  await Schema.create("coven_rel_lines", table => {
     table.id();
-    table.foreignId("bill_id").constrained("hex_rel_bills").cascadeOnDelete();
+    table.foreignId("bill_id").constrained("coven_rel_bills").cascadeOnDelete();
     table.bigInteger("amount");
   });
-  await Schema.create("hex_rel_teams", table => {
+  await Schema.create("coven_rel_teams", table => {
     table.id();
     table.string("name");
   });
-  await Schema.create("hex_rel_members", table => {
+  await Schema.create("coven_rel_members", table => {
     table.id();
     table.string("email");
   });
-  await Schema.create("hex_rel_member_team", table => {
-    table.foreignId("team_id").constrained("hex_rel_teams").cascadeOnDelete();
-    table.foreignId("member_id").constrained("hex_rel_members").cascadeOnDelete();
+  await Schema.create("coven_rel_member_team", table => {
+    table.foreignId("team_id").constrained("coven_rel_teams").cascadeOnDelete();
+    table.foreignId("member_id").constrained("coven_rel_members").cascadeOnDelete();
     table.string("role").default("member");
     table.timestamps();
     table.primary(["team_id", "member_id"]);
   });
 
-  class Person extends Model.table("hex_rel_people", { timestamps: false }) {
+  class Person extends Model.table("coven_rel_people", { timestamps: false }) {
     relations = { bills: this.hasMany(() => Bill), parent: this.belongsTo(() => Person), children: this.hasMany(() => Person, { foreignKey: "parent_id" }) };
   }
 
-  class Bill extends Model.table("hex_rel_bills", { timestamps: false }) {
+  class Bill extends Model.table("coven_rel_bills", { timestamps: false }) {
     relations = { person: this.belongsTo(() => Person), lines: this.hasMany(() => Line) };
   }
 
-  class Line extends Model.table("hex_rel_lines", { timestamps: false }) {}
+  class Line extends Model.table("coven_rel_lines", { timestamps: false }) {}
 
-  class Member extends Model.table("hex_rel_members", { timestamps: false }) {}
+  class Member extends Model.table("coven_rel_members", { timestamps: false }) {}
 
-  class Team extends Model.table("hex_rel_teams", { timestamps: false }) {
-    relations = { members: this.belongsToMany(() => Member, { table: "hex_rel_member_team", pivot: ["role"], timestamps: true }) };
+  class Team extends Model.table("coven_rel_teams", { timestamps: false }) {
+    relations = { members: this.belongsToMany(() => Member, { table: "coven_rel_member_team", pivot: ["role"], timestamps: true }) };
   }
 
   const ama = await Person.create({ name: "Ama" });
@@ -216,10 +216,10 @@ if(reachable !== true) {
 
   const synced = await team.related("members").sync({ [m2.id]: { role: "member" }, [m3.id]: { role: "member" } });
   check("MySQL: sync(): attached, detached, updated", JSON.stringify(synced) == JSON.stringify({ attached: [m3.id], detached: [m1.id], updated: [m2.id] }) && (await team.related("members").orderBy("email").pluck("email")).join() == "b@x,c@x");
-  check("MySQL: updateExistingPivot() and detach()", await team.related("members").updateExistingPivot(m3, { role: "owner" }) == 1 && (await team.related("members").where("hex_rel_member_team.role", "owner").pluck("email")).join() == "c@x" && await team.related("members").detach(m2.id) == 1 && await team.related("members").count() == 1);
+  check("MySQL: updateExistingPivot() and detach()", await team.related("members").updateExistingPivot(m3, { role: "owner" }) == 1 && (await team.related("members").where("coven_rel_member_team.role", "owner").pluck("email")).join() == "c@x" && await team.related("members").detach(m2.id) == 1 && await team.related("members").count() == 1);
   check("MySQL: whereHas() through a pivot", (await Team.whereHas("members", query => query.where("email", "c@x")).count()) == 1);
 
-  for(const table of ["hex_rel_member_team", "hex_rel_lines", "hex_rel_bills", "hex_rel_people", "hex_rel_teams", "hex_rel_members"])
+  for(const table of ["coven_rel_member_team", "coven_rel_lines", "coven_rel_bills", "coven_rel_people", "coven_rel_teams", "coven_rel_members"])
     await Schema.dropIfExists(table);
 
   await live.terminate();

@@ -1,4 +1,4 @@
-import { Collection } from "@hex-js/collections";
+import { Collection } from "@coven-js/collections";
 import type { ResourceOf } from "#http";
 import JsonResource from "#http/JsonResource";
 import MissingValue from "#http/MissingValue";

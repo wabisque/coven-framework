@@ -1,4 +1,4 @@
-import type { Collection } from "@hex-js/collections";
+import type { Collection } from "@coven-js/collections";
 import type Factory from "#factories/Factory";
 import type { AnyModel, CreateOfModel, FillOfModel } from "#models";
 

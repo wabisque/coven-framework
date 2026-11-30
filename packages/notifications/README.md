@@ -1,6 +1,6 @@
-# @hex-js/notifications
+# @coven-js/notifications
 
-Notifications, as Laravel's `illuminate/notifications`. Apps install [`@hex-js/hex`](../hex/README.md), which includes this
+Notifications, as Laravel's `illuminate/notifications`. Apps install [`@coven-js/coven`](../coven/README.md), which includes this
 package.
 
 ```ts
@@ -18,4 +18,4 @@ const { notifications, unread } = await Notifications.for(user).list();
   and `broadcast` (pushed to the notifiable's private channel, `private-user.7`, as the event `notification`); `Notifications.extend()` adds more.
 - `Notifications.fake()` keeps what's sent, and asserts on it: `assertSentTo(user, InviteeJoined, (notification, channels) => …)`.
 
-See [Notifications](../hex/README.md#notifications) for more.
+See [Notifications](../coven/README.md#notifications) for more.

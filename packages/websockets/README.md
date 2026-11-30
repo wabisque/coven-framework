@@ -1,7 +1,7 @@
-# @hex-js/websockets
+# @coven-js/websockets
 
-WebSockets (RFC 6455) on Node's own `net` and `crypto`, with nothing else installed. Apps install [`@hex-js/hex`](../hex/README.md), which includes this
-package; most use it through [`@hex-js/broadcasting`](../broadcasting/README.md).
+WebSockets (RFC 6455) on Node's own `net` and `crypto`, with nothing else installed. Apps install [`@coven-js/coven`](../coven/README.md), which includes this
+package; most use it through [`@coven-js/broadcasting`](../broadcasting/README.md).
 
 ```ts
 const sockets = new WebSocketServer({ maxPayload: 65_536, allowedOrigins: ["https://ledger.example"] });

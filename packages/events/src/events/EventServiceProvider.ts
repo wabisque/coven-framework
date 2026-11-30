@@ -1,4 +1,4 @@
-import { ServiceProvider } from "@hex-js/foundation";
+import { ServiceProvider } from "@coven-js/foundation";
 import type { Listener, ListenMap } from "#events";
 import Dispatcher from "#events/Dispatcher";
 import { setEventApplication } from "#internal/events";

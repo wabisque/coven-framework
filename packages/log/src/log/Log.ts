@@ -1,4 +1,4 @@
-import { Config } from "@hex-js/config";
+import { Config } from "@coven-js/config";
 import type { LogLevel, LogMessage } from "#log";
 import LogFake from "#log/LogFake";
 import type Logger from "#log/Logger";
@@ -55,7 +55,7 @@ export default class Log {
 
   // Has what nothing caught — an unhandled promise rejection, an uncaught exception — written to the log as `critical`, with its
   // stack, and then the process end with code 1, so a supervisor starts it again clean (H29): after one the process may be in a
-  // state no one meant, and Node ends it anyway unless something's listening. Called where the process starts (server.ts, hex.ts), once;
+  // state no one meant, and Node ends it anyway unless something's listening. Called where the process starts (server.ts, coven.ts), once;
   // it gives back a way to take the handlers off. `exit` is what ends the process, for a test to say otherwise.
   static handleUncaught(options: { exit?: (code: number) => void } = {}): () => void {
     return installUncaughtHandlers((error, type) => {

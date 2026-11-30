@@ -1,11 +1,11 @@
-# @hex-js/console
+# @coven-js/console
 
-Hex's command line, as Laravel's artisan: commands whose signatures TypeScript reads, so their arguments and
-options are typed, and the kernel an app's `hex.ts` hands the command line to. Apps install
-[`@hex-js/hex`](../hex/README.md), which includes this package.
+Coven's command line, as Laravel's artisan: commands whose signatures TypeScript reads, so their arguments and
+options are typed, and the kernel an app's `coven.ts` hands the command line to. Apps install
+[`@coven-js/coven`](../coven/README.md), which includes this package.
 
 ```ts
-import { Command } from "@hex-js/hex";
+import { Command } from "@coven-js/coven";
 
 export default class Greet extends Command.signature("greet {name} {--Y|yell}") {
   override readonly description = "Greet someone";
@@ -17,6 +17,6 @@ export default class Greet extends Command.signature("greet {name} {--Y|yell}") 
 }
 ```
 
-See [`@hex-js/hex`](../hex/README.md#the-command-line) for the rest.
+See [`@coven-js/coven`](../coven/README.md#the-command-line) for the rest.
 
 The kernel has one command of its own: `key:generate`, which writes a new app key to `.env`'s APP_KEY.

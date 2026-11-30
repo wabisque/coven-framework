@@ -8,14 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
-const { CacheManager, CacheServiceProvider } = await import("@hex-js/cache");
-const { Job, Queue, QueueFake, QueueManager, QueueServiceProvider, Worker, registerJobs } = await import("@hex-js/queue");
-const { RESTART_KEY, payloadOf, queueConfigOf, serialise } = await import("@hex-js/queue/internal/queue");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { DatabaseManager, DatabaseServiceProvider } = await import("@coven-js/database");
+const { CacheManager, CacheServiceProvider } = await import("@coven-js/cache");
+const { Job, Queue, QueueFake, QueueManager, QueueServiceProvider, Worker, registerJobs } = await import("@coven-js/queue");
+const { RESTART_KEY, payloadOf, queueConfigOf, serialise } = await import("@coven-js/queue/internal/queue");
 
 const realNow = Date.now;
 const later = seconds => {
@@ -264,7 +264,7 @@ facadeQueue.jobs.length = 0;
 // ---------- Finding jobs ----------
 const queueUrl = new URL("../build/index.js", import.meta.url).href;
 {
-  const base = await mkdtemp(join(tmpdir(), "hex-queue-"));
+  const base = await mkdtemp(join(tmpdir(), "coven-queue-"));
   const settings = { queue: { default: "array", connections: { array: { driver: "array" } }, failed: { driver: "array" }, paths: ["app/Jobs"] } };
   const found = async files => {
     const root = await mkdtemp(join(base, "app-"));
@@ -275,17 +275,17 @@ const queueUrl = new URL("../build/index.js", import.meta.url).href;
       await writeFile(join(root, "app", "Jobs", name), contents);
 
     const discovering = new Application({ basePath: root, providers: [QueueServiceProvider], config: settings });
-    const hex = discovering.make(QueueManager);
+    const coven = discovering.make(QueueManager);
     const job = text => `import { Job } from "${queueUrl}";\nexport default class ${text} extends Job { handle() { globalThis.discovered = (globalThis.discovered ?? []).concat("${text}"); } }\n`;
 
-    return { discovering, hex, job };
+    return { discovering, coven, job };
   };
-  const { discovering, hex, job } = await found({});
+  const { discovering, coven, job } = await found({});
 
   await writeFile(join(discovering.basePath, "app", "Jobs", "Report.ts"), job("Report"));
   await writeFile(join(discovering.basePath, "app", "Jobs", "Nested", "Reminder.ts"), job("Reminder"));
-  await hex.connection().push({ job: null, payload: JSON.stringify({ job: "Report", data: {} }), queue: "default", availableAt: 0 });
-  await hex.connection().push({ job: null, payload: JSON.stringify({ job: "Reminder", data: {} }), queue: "default", availableAt: 0 });
+  await coven.connection().push({ job: null, payload: JSON.stringify({ job: "Report", data: {} }), queue: "default", availableAt: 0 });
+  await coven.connection().push({ job: null, payload: JSON.stringify({ job: "Reminder", data: {} }), queue: "default", availableAt: 0 });
   const done = await new Worker(discovering).run({ stopWhenEmpty: true, sleep: 0.01 });
   check("the worker finds the jobs in app/Jobs, and in its folders, and runs them from their payloads alone", done.processed == 2 && done.failed == 0 && globalThis.discovered.join() == "Report,Reminder", String(globalThis.discovered));
 
@@ -296,7 +296,7 @@ const queueUrl = new URL("../build/index.js", import.meta.url).href;
 
 // ---------- The commands ----------
 {
-  const base = await mkdtemp(join(tmpdir(), "hex-queue-cmd-"));
+  const base = await mkdtemp(join(tmpdir(), "coven-queue-cmd-"));
 
   await mkdir(join(base, "database", "migrations"), { recursive: true });
 
@@ -309,7 +309,7 @@ const queueUrl = new URL("../build/index.js", import.meta.url).href;
 
     return stream;
   };
-  const hex = async argv => {
+  const coven = async argv => {
     const out = sink();
     const code = await new ConsoleKernel(commandApp, { stdout: out, stderr: out }).handle(argv);
 
@@ -317,29 +317,29 @@ const queueUrl = new URL("../build/index.js", import.meta.url).href;
   };
   const commandQueue = commandApp.make(QueueManager);
 
-  const empty = await hex(["queue:failed"]);
+  const empty = await coven(["queue:failed"]);
   await commandQueue.connection().push({ job: new Doomed("c"), payload: serialise(new Doomed("c")), queue: "default", availableAt: 0 });
-  const worked = await hex(["queue:work", "--stop-when-empty", "--sleep=0.01"]);
-  const listed = await hex(["queue:failed"]);
+  const worked = await coven(["queue:work", "--stop-when-empty", "--sleep=0.01"]);
+  const listed = await coven(["queue:failed"]);
   const [kept] = await commandQueue.failed().all();
   check("queue:work runs the jobs and says what it ran; queue:failed lists what failed, and says if nothing did", empty.out.includes("No failed jobs.") && worked.code == 0 && worked.out.includes("FAILED:     Doomed: always") && worked.out.includes("Stopped after 2 runs of jobs; 1 failed for good.") && listed.out.includes("Doomed") && listed.out.includes(kept.uuid), worked.out + listed.out);
 
-  const retried = await hex(["queue:retry", String(kept.id)]);
+  const retried = await coven(["queue:retry", String(kept.id)]);
   check("queue:retry pushes a failed job again, by id, and takes it from the failed ones", retried.code == 0 && retried.out.includes(`Pushed ${kept.uuid} onto the default queue.`) && (await commandQueue.failed().all()).length == 0 && await commandQueue.connection().size("default") == 1, retried.out);
-  const missing = await hex(["queue:retry", "999"]);
+  const missing = await coven(["queue:retry", "999"]);
   check("…one there isn't: said, and a failing exit", missing.code == 1 && missing.out.includes("No failed job matches 999."));
-  await hex(["queue:work", "--stop-when-empty", "--sleep=0.01"]);
+  await coven(["queue:work", "--stop-when-empty", "--sleep=0.01"]);
   const [again] = await commandQueue.failed().all();
-  const retryAll = await hex(["queue:retry", "all"]);
-  await hex(["queue:work", "--stop-when-empty", "--sleep=0.01"]);
-  const forgot = await hex(["queue:forget", String((await commandQueue.failed().all())[0]?.uuid)]);
-  const forgotNone = await hex(["queue:forget", "nope"]);
+  const retryAll = await coven(["queue:retry", "all"]);
+  await coven(["queue:work", "--stop-when-empty", "--sleep=0.01"]);
+  const forgot = await coven(["queue:forget", String((await commandQueue.failed().all())[0]?.uuid)]);
+  const forgotNone = await coven(["queue:forget", "nope"]);
   await commandQueue.failed().log({ uuid: "u1", connection: "array", queue: "default", payload: "{}", exception: "x", failedAt: 1 });
   await commandQueue.failed().log({ uuid: "u2", connection: "array", queue: "default", payload: "{}", exception: "x", failedAt: 1 });
-  const flushed = await hex(["queue:flush"]);
+  const flushed = await coven(["queue:flush"]);
   check("…all of them; queue:forget deletes one, by uuid; queue:flush all, counting them", again && retryAll.code == 0 && forgot.out.includes("The failed job was deleted.") && forgotNone.code == 1 && flushed.out.includes("2 failed jobs were deleted."), retryAll.out + forgot.out + flushed.out);
 
-  const made = await hex(["make:queue-table"]);
+  const made = await coven(["make:queue-table"]);
   const files = (await readdir(join(base, "database", "migrations"))).sort();
   const jobsStub = await readFile(join(base, "database", "migrations", files[0] ?? ""), "utf8");
   check("make:queue-table writes the jobs table's migration and the failed jobs'", made.code == 0 && files.length == 2 && /_create_jobs_table\.ts$/.test(files[0]) && /_create_failed_jobs_table\.ts$/.test(files[1]) && jobsStub.includes('table.unsignedBigInteger("available_at");'), made.out);
@@ -394,24 +394,24 @@ const queueUrl = new URL("../build/index.js", import.meta.url).href;
 
     return stream;
   };
-  const hex = async (application, argv) => {
+  const coven = async (application, argv) => {
     const out = sink();
     const code = await new ConsoleKernel(application, { stdout: out, stderr: out }).handle(argv);
 
     return { code, out: out.text };
   };
   const commandApp = withCache();
-  const working = hex(commandApp, ["queue:work", "--sleep=0.05"]);
+  const working = coven(commandApp, ["queue:work", "--sleep=0.05"]);
 
   await new Promise(resolve => setTimeout(resolve, 150));
   const restarted = await new ConsoleKernel(commandApp, { stdout: sink(), stderr: sink() }).call("queue:restart");
   const ended = await working;
   check("the commands: queue:restart asks, queue:work says it stopped for a restart, and ends with 0 for a supervisor to start again", restarted == 0 && ended.code == 0 && ended.out.includes("A restart was asked for: stopping.") && ended.out.includes("It stopped for a restart"), ended.out);
 
-  const asking = await hex(withCache(), ["queue:restart"]);
+  const asking = await coven(withCache(), ["queue:restart"]);
   check("…queue:restart says what it did, and warns that the array cache is one process's", asking.code == 0 && asking.out.includes("Asked the workers to restart") && asking.out.includes("array store"), asking.out);
   const bare = new Application({ providers: [QueueServiceProvider], config });
-  const none = await hex(bare, ["queue:restart"]);
+  const none = await coven(bare, ["queue:restart"]);
   check("…with no cache to carry it, it says so", none.code == 1 && none.out.includes("goes through the cache, and the app has none"), none.out);
   const unreachable = await new Worker(bare).run({ stopWhenEmpty: true, sleep: 0.01 });
   check("a worker with no cache never restarts: nothing could tell it to", unreachable.restarted === false);
@@ -438,7 +438,7 @@ const connection = {
   driver: "mysql",
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -452,7 +452,7 @@ if(reachable !== true) {
 } else {
   const live = new Application({ providers: [DatabaseServiceProvider, QueueServiceProvider], config: {
     database: { default: "mysql", connections: { mysql: connection } },
-    queue: { default: "database", connections: { database: { driver: "database", table: "hex_jobs", retryAfter: 90 } }, failed: { driver: "database", table: "hex_failed_jobs" }, paths: [] },
+    queue: { default: "database", connections: { database: { driver: "database", table: "coven_jobs", retryAfter: 90 } }, failed: { driver: "database", table: "coven_failed_jobs" }, paths: [] },
   } });
 
   registerJobs(live, jobs);
@@ -460,9 +460,9 @@ if(reachable !== true) {
   const db = live.make(DatabaseManager);
   const schema = db.connection().schema();
 
-  await schema.dropIfExists("hex_jobs");
-  await schema.dropIfExists("hex_failed_jobs");
-  await schema.create("hex_jobs", table => {
+  await schema.dropIfExists("coven_jobs");
+  await schema.dropIfExists("coven_failed_jobs");
+  await schema.create("coven_jobs", table => {
     table.id();
     table.string("queue").index();
     table.longText("payload");
@@ -471,7 +471,7 @@ if(reachable !== true) {
     table.unsignedBigInteger("available_at");
     table.unsignedBigInteger("created_at");
   });
-  await schema.create("hex_failed_jobs", table => {
+  await schema.create("coven_failed_jobs", table => {
     table.id();
     table.string("uuid").unique();
     table.text("connection");
@@ -482,31 +482,31 @@ if(reachable !== true) {
   });
 
   try {
-    const hex = live.make(QueueManager);
-    const driver = hex.connection();
+    const coven = live.make(QueueManager);
+    const driver = coven.connection();
     const liveWork = (options = {}) => new Worker(live).run({ stopWhenEmpty: true, sleep: 0.01, ...options });
 
     ran.length = 0;
-    await hex.push(new Greet("one"));
-    await hex.push(new Greet("later").delay(60));
-    check("MySQL: a job pushed to the table, one delayed kept for its time", await db.table("hex_jobs").count() == 2 && await driver.size("default") == 2);
+    await coven.push(new Greet("one"));
+    await coven.push(new Greet("later").delay(60));
+    check("MySQL: a job pushed to the table, one delayed kept for its time", await db.table("coven_jobs").count() == 2 && await driver.size("default") == 2);
 
     const taken = await driver.pop(["default"]);
-    check("…taken: its attempts counted, and it isn't ready to another worker", taken?.attempts == 1 && await driver.pop(["default"]) === null && await db.table("hex_jobs").where("id", taken.id).value("reserved_at") !== null);
+    check("…taken: its attempts counted, and it isn't ready to another worker", taken?.attempts == 1 && await driver.pop(["default"]) === null && await db.table("coven_jobs").where("id", taken.id).value("reserved_at") !== null);
     await taken.release(0);
     check("…released, ready again", (await driver.pop(["default"]))?.attempts == 2);
-    await db.table("hex_jobs").delete();
+    await db.table("coven_jobs").delete();
 
     for(let index = 0; index < 5; index++)
-      await hex.push(new Greet(`n${index}`));
+      await coven.push(new Greet(`n${index}`));
 
     const grabs = await Promise.all(Array.from({ length: 12 }, () => driver.pop(["default"])));
     const got = grabs.filter(Boolean);
     check("MySQL: twelve workers at once take five jobs: each job one worker's", got.length == 5 && new Set(got.map(each => each.id)).size == 5 && got.every(each => each.attempts == 1), got.map(each => each.id).join());
     await Promise.all(got.map(each => each.delete()));
-    check("…deleted when done", await db.table("hex_jobs").count() == 0);
+    check("…deleted when done", await db.table("coven_jobs").count() == 0);
 
-    await hex.push(new Flaky("db", 0));
+    await coven.push(new Flaky("db", 0));
     const crashed = await driver.pop(["default"]);
     later(91);
     const reclaimed = await driver.pop(["default"]);
@@ -514,7 +514,7 @@ if(reachable !== true) {
     check("MySQL: a job whose worker died (taken longer ago than retryAfter) is ready again, its attempts counted", crashed?.attempts == 1 && reclaimed?.id == crashed.id && reclaimed.attempts == 2);
     await reclaimed.delete();
 
-    await db.table("hex_jobs").delete();
+    await db.table("coven_jobs").delete();
     class Twice extends Job {
       constructor() {
         super();
@@ -527,7 +527,7 @@ if(reachable !== true) {
     }
 
     registerJobs(live, [Twice]);
-    await hex.push(new Twice());
+    await coven.push(new Twice());
     await driver.pop(["default"]);
     later(91);
     await driver.pop(["default"]);
@@ -535,27 +535,27 @@ if(reachable !== true) {
     ran.length = 0;
     const exceeded = await liveWork();
     Date.now = realNow;
-    const [overran] = await hex.failed().all();
+    const [overran] = await coven.failed().all();
     check("MySQL: a job taken more often than it has tries (its workers died) fails at once, not run", exceeded.failed == 1 && ran.length == 0 && overran?.exception.includes("Twice has been attempted too many times (2)."), overran?.exception);
-    await hex.failed().flush();
+    await coven.failed().flush();
 
     ran.length = 0;
-    await hex.push(new Flaky("db2", 1));
+    await coven.push(new Flaky("db2", 1));
     await liveWork();
-    check("MySQL: a worker over the table: a failure released with its backoff, the table keeping it", ran.length == 0 && await db.table("hex_jobs").count() == 1 && await db.table("hex_jobs").value("attempts") == 1);
+    check("MySQL: a worker over the table: a failure released with its backoff, the table keeping it", ran.length == 0 && await db.table("coven_jobs").count() == 1 && await db.table("coven_jobs").value("attempts") == 1);
     later(6);
     await liveWork();
     Date.now = realNow;
-    check("…and run when its time comes, the table empty after", ran.join() == "db2 done" && await db.table("hex_jobs").count() == 0);
+    check("…and run when its time comes, the table empty after", ran.join() == "db2 done" && await db.table("coven_jobs").count() == 0);
 
     // Two processes, as two apps over the same cache table: one asks, the other's worker hears.
-    const cacheConfig = { database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "hex_restart_cache" } } }, queue: { default: "database", connections: { database: { driver: "database", table: "hex_jobs" } }, failed: { driver: "array" }, paths: [] } };
+    const cacheConfig = { database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "coven_restart_cache" } } }, queue: { default: "database", connections: { database: { driver: "database", table: "coven_jobs" } }, failed: { driver: "array" }, paths: [] } };
     const workerApp = new Application({ providers: [DatabaseServiceProvider, CacheServiceProvider, QueueServiceProvider], config: cacheConfig });
     const askerApp = new Application({ providers: [DatabaseServiceProvider, CacheServiceProvider, QueueServiceProvider], config: cacheConfig });
     const cacheSchema = workerApp.make(DatabaseManager).connection().schema();
 
-    await cacheSchema.dropIfExists("hex_restart_cache");
-    await cacheSchema.create("hex_restart_cache", table => {
+    await cacheSchema.dropIfExists("coven_restart_cache");
+    await cacheSchema.create("coven_restart_cache", table => {
       table.string("key").primary();
       table.mediumText("value");
       table.bigInteger("expiration").index();
@@ -566,20 +566,20 @@ if(reachable !== true) {
     await new Promise(resolve => setTimeout(resolve, 150));
     await new ConsoleKernel(askerApp, { stdout: { write() {} }, stderr: { write() {} } }).call("queue:restart");
     const heard = await listening;
-    await cacheSchema.dropIfExists("hex_restart_cache");
+    await cacheSchema.dropIfExists("coven_restart_cache");
     await workerApp.make(DatabaseManager).disconnect();
     await askerApp.make(DatabaseManager).disconnect();
     check("MySQL: queue:restart from one process stops a worker in another, through the database cache", heard.restarted === true);
 
-    await hex.push(new Doomed("dd"));
+    await coven.push(new Doomed("dd"));
     await liveWork();
-    const keptRows = await hex.failed().all();
-    check("MySQL: failed for good into the failed jobs table, with its exception, to find by id or uuid", keptRows.length == 1 && keptRows[0].exception.startsWith("TypeError: always") && (await hex.failed().find(String(keptRows[0].id)))?.uuid == keptRows[0].uuid && (await hex.failed().find(keptRows[0].uuid))?.id == keptRows[0].id);
-    check("…forgotten, flushed", await hex.failed().forget(keptRows[0].uuid) && !await hex.failed().forget("nope") && await hex.failed().flush() == 0);
+    const keptRows = await coven.failed().all();
+    check("MySQL: failed for good into the failed jobs table, with its exception, to find by id or uuid", keptRows.length == 1 && keptRows[0].exception.startsWith("TypeError: always") && (await coven.failed().find(String(keptRows[0].id)))?.uuid == keptRows[0].uuid && (await coven.failed().find(keptRows[0].uuid))?.id == keptRows[0].id);
+    check("…forgotten, flushed", await coven.failed().forget(keptRows[0].uuid) && !await coven.failed().forget("nope") && await coven.failed().flush() == 0);
   } finally {
     Date.now = realNow;
-    await schema.dropIfExists("hex_jobs");
-    await schema.dropIfExists("hex_failed_jobs");
+    await schema.dropIfExists("coven_jobs");
+    await schema.dropIfExists("coven_failed_jobs");
     await db.disconnect();
   }
 }

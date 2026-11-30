@@ -1,5 +1,5 @@
-import type { Container } from "@hex-js/container";
-import type { FormRequestClass, Request, Response } from "@hex-js/http";
+import type { Container } from "@coven-js/container";
+import type { FormRequestClass, Request, Response } from "@coven-js/http";
 import type RouteDefinition from "#routing/RouteDefinition";
 
 export { default as Cors } from "#routing/Cors";

@@ -1,7 +1,7 @@
 // What TypeScript makes of queues (H28): a job's dispatch() takes its constructor's arguments, a connection's settings are a
 // union by its driver, and the fake's checks are given the job's class. Checked by `tsc -p packages/queue/tests`, never run.
-import { Job, Queue } from "@hex-js/queue";
-import type { QueueConnectionConfig } from "@hex-js/queue";
+import { Job, Queue } from "@coven-js/queue";
+import type { QueueConnectionConfig } from "@coven-js/queue";
 
 class SendReminder extends Job {
   readonly invoice: number;

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
-import type { Rules, Validated, ValidatorOptions } from "@hex-js/validation";
-import { validate } from "@hex-js/validation";
+import type { Rules, Validated, ValidatorOptions } from "@coven-js/validation";
+import { validate } from "@coven-js/validation";
 import type { QueryValue, RequestSession, RequestUser } from "#http";
 import HttpError from "#http/HttpError";
 import TrustedProxies from "#http/TrustedProxies";
@@ -171,7 +171,7 @@ export default class Request {
     return parseCookies(Array.isArray(header) ? header.join("; ") : header);
   }
 
-  // The request's session (@hex-js/session), which its route's StartSession middleware started.
+  // The request's session (@coven-js/session), which its route's StartSession middleware started.
   session(): RequestSession {
     const session = requestSession(this);
 
@@ -181,7 +181,7 @@ export default class Request {
     return session;
   }
 
-  // The signed-in user (H20), as the default guard of @hex-js/auth finds them — read once a request, then
+  // The signed-in user (H20), as the default guard of @coven-js/auth finds them — read once a request, then
   // kept — or null when no one's signed in, or the app has no authentication.
   async user(): Promise<RequestUser | null> {
     const scope = requestScope(this);

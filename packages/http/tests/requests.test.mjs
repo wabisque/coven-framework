@@ -1,12 +1,12 @@
 // A request's id and its line in the log (H34): the id it came with or one made for it, on every response and in the error's record;
 // one line when the response has gone — method, path, status, time, client — at the level its status calls for, a slow one raised,
 // the query never in it, some paths left out; off unless the configuration says; the settings checked.
-import { check } from "@hex-js/suite/check";
-import { Application } from "@hex-js/foundation";
-import { Response, serve } from "@hex-js/http";
-import { LogManager, LogServiceProvider } from "@hex-js/log";
+import { check } from "@coven-js/suite/check";
+import { Application } from "@coven-js/foundation";
+import { Response, serve } from "@coven-js/http";
+import { LogManager, LogServiceProvider } from "@coven-js/log";
 
-const { requestLogOf, isExcluded } = await import("@hex-js/http/internal/http");
+const { requestLogOf, isExcluded } = await import("@coven-js/http/internal/http");
 
 const silence = console.error;
 const routes = {

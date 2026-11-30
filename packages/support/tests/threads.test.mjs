@@ -1,9 +1,9 @@
 // Work run on threads (H45): the answer and the input copied across, a task in TypeScript, what a task throws, one that runs too long or
 // takes too much memory stopped, the event loop answering meanwhile, and at most `limit()` at once, the rest waiting their turn.
 import { availableParallelism } from "node:os";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { ThreadError, Threads } = await import("@hex-js/support");
+const { ThreadError, Threads } = await import("@coven-js/support");
 const task = name => new URL(`./tasks/${name}`, import.meta.url);
 const failure = async run => { try { await run(); return null; } catch(error) { return error; } };
 

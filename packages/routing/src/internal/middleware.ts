@@ -1,6 +1,6 @@
-import type { Container } from "@hex-js/container";
-import type { Request, Response } from "@hex-js/http";
-import { answerOf, errorHandlerOf } from "@hex-js/http/internal/http";
+import type { Container } from "@coven-js/container";
+import type { Request, Response } from "@coven-js/http";
+import { answerOf, errorHandlerOf } from "@coven-js/http/internal/http";
 import type { Middleware, MiddlewareClass, MiddlewareEntry, MiddlewareFunction, Next } from "#routing";
 
 // A middleware as a stack runs it (H4): the class or function, and the parameters its name gave.

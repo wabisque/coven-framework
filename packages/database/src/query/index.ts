@@ -7,10 +7,10 @@ export { default as MultipleRecordsFoundError } from "#query/MultipleRecordsFoun
 export { default as QueryBuilder } from "#query/QueryBuilder";
 export { default as RecordsNotFoundError } from "#query/RecordsNotFoundError";
 
-// The app's tables, as TypeScript knows them (H9): empty until the app declares them, as HexConfig is —
+// The app's tables, as TypeScript knows them (H9): empty until the app declares them, as CovenConfig is —
 //
-//   declare module "@hex-js/hex" {
-//     interface HexTables {
+//   declare module "@coven-js/coven" {
+//     interface CovenTables {
 //       invoices: { id: Generated<number>; number: string; total: number; sent_at: string | null };
 //     }
 //   }
@@ -18,7 +18,7 @@ export { default as RecordsNotFoundError } from "#query/RecordsNotFoundError";
 // — which tableTypes() writes from the database, after migrating. Then DB.table("invoices") knows its
 // columns and their types, and a table or column it doesn't have is an error. While it's empty, any table and
 // column will do, their values `unknown`.
-export interface HexTables {}
+export interface CovenTables {}
 
 declare const generated: unique symbol;
 declare const defaulted: unique symbol;
@@ -38,7 +38,7 @@ export interface Default<TValue> {
 export type Json = string | number | boolean | null | readonly Json[] | { readonly [key: string]: Json };
 
 // The tables there are: the app's, or any while it has declared none.
-export type Tables = keyof HexTables extends never ? Record<string, Record<string, unknown>> : HexTables;
+export type Tables = keyof CovenTables extends never ? Record<string, Record<string, unknown>> : CovenTables;
 
 // A table as a query names it: by name, or with an alias (`"invoices as i"`).
 export type TableRef = (keyof Tables & string) | `${keyof Tables & string} as ${string}`;

@@ -3,7 +3,7 @@ import type { QueueConfig } from "#queue";
 import type Job from "#queue/Job";
 import QueueManager from "#queue/QueueManager";
 import { controlOf } from "#internal/queue";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 
 // What Queue.fake() puts in the app's QueueManager's place (H28), as Laravel's: what's pushed is kept, not queued, and
 // nothing runs; the assertions say what was — each a node:assert AssertionError when it wasn't.

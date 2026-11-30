@@ -1,4 +1,4 @@
-import type { Connection } from "@hex-js/database";
+import type { Connection } from "@coven-js/database";
 import type { CacheStore } from "#cache";
 import { now, numberOf, FOREVER } from "#internal/cache";
 

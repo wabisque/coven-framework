@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { finished } from "node:stream/promises";
-import { Config } from "@hex-js/config";
-import type { Application } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import type { Application } from "@coven-js/foundation";
 import type { HttpKernelOptions, RequestHandler, RequestLogSettings } from "#http";
 import Request from "#http/Request";
 import TrustedProxies from "#http/TrustedProxies";

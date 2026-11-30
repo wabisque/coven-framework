@@ -1,6 +1,6 @@
-import { HttpError } from "@hex-js/http";
-import type { Request } from "@hex-js/http";
-import { Route } from "@hex-js/routing";
+import { HttpError } from "@coven-js/http";
+import type { Request } from "@coven-js/http";
+import { Route } from "@coven-js/routing";
 import type { ChannelAuthoriser } from "#broadcasting";
 import type { Broadcaster } from "#broadcasting";
 import BroadcastFake from "#broadcasting/BroadcastFake";

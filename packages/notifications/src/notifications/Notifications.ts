@@ -1,4 +1,4 @@
-import { Config } from "@hex-js/config";
+import { Config } from "@coven-js/config";
 import type { Notifiable, NotificationChannel } from "#notifications";
 import type Notification from "#notifications/Notification";
 import NotificationFake from "#notifications/NotificationFake";

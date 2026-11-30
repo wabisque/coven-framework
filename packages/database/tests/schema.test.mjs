@@ -6,11 +6,11 @@ import { cp, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { DatabaseManager, DatabaseServiceProvider, Expression, Schema } = await import("@hex-js/database");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { DatabaseManager, DatabaseServiceProvider, Expression, Schema } = await import("@coven-js/database");
 
 const rejection = promise => promise.then(() => null, error => error);
 const settings = { driver: "mysql", host: "127.0.0.1", port: 3306, database: "ledger", username: "root", password: "" };
@@ -98,7 +98,7 @@ const connection = {
   ...settings,
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -118,7 +118,7 @@ if(reachable !== true) {
     const stream = { text: "", write(text) { stream.text += text; } };
     return stream;
   };
-  const hex = async (argv, env = "local") => {
+  const coven = async (argv, env = "local") => {
     const stdout = sink();
     const stderr = sink();
     const app = new Application({ basePath: base, providers: [DatabaseServiceProvider], config: { app: { env }, database: { default: "mysql", connections: { mysql: connection, other: connection } } } });
@@ -136,74 +136,74 @@ if(reachable !== true) {
 
     await builder.dropAllTables();
 
-    const migrated = await hex(["migrate"]);
-    check("MySQL: migrate runs each migration, one line each, and writes the tables' types", migrated.code == 0 && /\n?  2026_11_01_000000_create_hex_m_contacts_table \.+ [\d.]+ms DONE\n/.test(migrated.out) && migrated.out.includes("2026_11_03_000000_add_due_on_to_hex_m_invoices_table") && migrated.out.includes("Wrote the tables' types to database/tables.d.ts."), migrated.out + migrated.err);
+    const migrated = await coven(["migrate"]);
+    check("MySQL: migrate runs each migration, one line each, and writes the tables' types", migrated.code == 0 && /\n?  2026_11_01_000000_create_coven_m_contacts_table \.+ [\d.]+ms DONE\n/.test(migrated.out) && migrated.out.includes("2026_11_03_000000_add_due_on_to_coven_m_invoices_table") && migrated.out.includes("Wrote the tables' types to database/tables.d.ts."), migrated.out + migrated.err);
 
-    check("MySQL: the tables are there, as the migrations made them", await builder.hasTable("hex_m_invoices") && await builder.hasColumns("hex_m_invoices", ["due_on", "contact_id"]) && (await builder.getColumnListing("hex_m_invoices")).join() == "id,number,contact_id,status,total,due_on,rate,meta,issued_at");
+    check("MySQL: the tables are there, as the migrations made them", await builder.hasTable("coven_m_invoices") && await builder.hasColumns("coven_m_invoices", ["due_on", "contact_id"]) && (await builder.getColumnListing("coven_m_invoices")).join() == "id,number,contact_id,status,total,due_on,rate,meta,issued_at");
     check("MySQL: in one batch, in the migrations table", JSON.stringify((await live.table("migrations").orderBy("id").get()).map(row => row.batch)) == "[1,1,1]");
 
     const types = await readFile(join(base, "database", "tables.d.ts"), "utf8");
-    check("MySQL: the types written, without the migrations table", types.includes('    hex_m_invoices: {\n      id: Generated<number>;\n      number: string;\n      contact_id: number;\n      status: Default<"draft" | "sent" | "paid">;') && types.includes("issued_at: Default<string>;") && !types.includes("    migrations: {"), types);
+    check("MySQL: the types written, without the migrations table", types.includes('    coven_m_invoices: {\n      id: Generated<number>;\n      number: string;\n      contact_id: number;\n      status: Default<"draft" | "sent" | "paid">;') && types.includes("issued_at: Default<string>;") && !types.includes("    migrations: {"), types);
 
-    check("MySQL: a foreign key from foreignId()->constrained(), cascading", await live.table("hex_m_contacts").insertGetId({ name: "Ama" }) > 0 && await live.table("hex_m_invoices").insert({ number: "INV-1", contact_id: 1, total: 100 }) === undefined && await live.table("hex_m_contacts").delete(1) === 1 && await live.table("hex_m_invoices").count() === 0);
+    check("MySQL: a foreign key from foreignId()->constrained(), cascading", await live.table("coven_m_contacts").insertGetId({ name: "Ama" }) > 0 && await live.table("coven_m_invoices").insert({ number: "INV-1", contact_id: 1, total: 100 }) === undefined && await live.table("coven_m_contacts").delete(1) === 1 && await live.table("coven_m_invoices").count() === 0);
 
-    check("MySQL: migrate again: nothing to migrate", (await hex(["migrate"])).out == "Nothing to migrate.\n");
+    check("MySQL: migrate again: nothing to migrate", (await coven(["migrate"])).out == "Nothing to migrate.\n");
 
-    const status = await hex(["migrate:status"]);
-    check("MySQL: migrate:status", /\| 2026_11_02_000000_create_hex_m_invoices_table +\| 1 +\|/.test(status.out), status.out);
+    const status = await coven(["migrate:status"]);
+    check("MySQL: migrate:status", /\| 2026_11_02_000000_create_coven_m_invoices_table +\| 1 +\|/.test(status.out), status.out);
 
-    const rolled = await hex(["migrate:rollback", "--step=1"]);
-    check("MySQL: migrate:rollback --step=1 rolls back the last migration alone", rolled.code == 0 && rolled.out.includes("2026_11_03_000000_add_due_on_to_hex_m_invoices_table") && !rolled.out.includes("create_hex_m_invoices") && !await builder.hasColumn("hex_m_invoices", "due_on"));
-    check("MySQL: …and its status is pending", /\| 2026_11_03_000000_add_due_on_to_hex_m_invoices_table +\| Pending +\|/.test((await hex(["migrate:status"])).out));
+    const rolled = await coven(["migrate:rollback", "--step=1"]);
+    check("MySQL: migrate:rollback --step=1 rolls back the last migration alone", rolled.code == 0 && rolled.out.includes("2026_11_03_000000_add_due_on_to_coven_m_invoices_table") && !rolled.out.includes("create_coven_m_invoices") && !await builder.hasColumn("coven_m_invoices", "due_on"));
+    check("MySQL: …and its status is pending", /\| 2026_11_03_000000_add_due_on_to_coven_m_invoices_table +\| Pending +\|/.test((await coven(["migrate:status"])).out));
 
-    await hex(["migrate", "--step"]);
+    await coven(["migrate", "--step"]);
     check("MySQL: migrate --step: a batch for each", JSON.stringify((await live.table("migrations").orderBy("id").pluck("batch"))) == "[1,1,2]");
 
-    const rollback = await hex(["migrate:rollback"]);
+    const rollback = await coven(["migrate:rollback"]);
     check("MySQL: migrate:rollback rolls back the last batch", rollback.out.split("DONE").length == 2 && (await live.table("migrations").count()) == 2);
 
-    const seeded = await hex(["migrate", "--seed"]);
-    check("MySQL: migrate --seed seeds after: each seeder done, called ones first", seeded.code == 0 && /ContactSeeder \.+ [\d.]+ms DONE\n  DatabaseSeeder/.test(seeded.out) && await live.table("hex_m_contacts").count() == 2, seeded.out + seeded.err);
+    const seeded = await coven(["migrate", "--seed"]);
+    check("MySQL: migrate --seed seeds after: each seeder done, called ones first", seeded.code == 0 && /ContactSeeder \.+ [\d.]+ms DONE\n  DatabaseSeeder/.test(seeded.out) && await live.table("coven_m_contacts").count() == 2, seeded.out + seeded.err);
 
-    const refreshed = await hex(["migrate:refresh"]);
-    check("MySQL: migrate:refresh rolls everything back and runs it again", refreshed.code == 0 && refreshed.out.split("DONE").length == 7 && await live.table("hex_m_contacts").count() == 0);
+    const refreshed = await coven(["migrate:refresh"]);
+    check("MySQL: migrate:refresh rolls everything back and runs it again", refreshed.code == 0 && refreshed.out.split("DONE").length == 7 && await live.table("coven_m_contacts").count() == 0);
 
-    check("MySQL: db:seed --class", (await hex(["db:seed", "--class=ContactSeeder"])).code == 0 && await live.table("hex_m_contacts").count() == 2);
-    check("MySQL: a seeder there isn't", (await hex(["db:seed", "--class=Nope"])).err == "There's no seeder Nope in database/seeders.\n");
+    check("MySQL: db:seed --class", (await coven(["db:seed", "--class=ContactSeeder"])).code == 0 && await live.table("coven_m_contacts").count() == 2);
+    check("MySQL: a seeder there isn't", (await coven(["db:seed", "--class=Nope"])).err == "There's no seeder Nope in database/seeders.\n");
 
-    await live.statement("create table hex_m_stray (id int)");
-    const fresh = await hex(["migrate:fresh", "--seed"]);
-    check("MySQL: migrate:fresh drops every table, a stray one too, and migrates and seeds", fresh.code == 0 && fresh.out.startsWith("Dropped every table.\n") && !await builder.hasTable("hex_m_stray") && await live.table("hex_m_contacts").count() == 2, fresh.out + fresh.err);
+    await live.statement("create table coven_m_stray (id int)");
+    const fresh = await coven(["migrate:fresh", "--seed"]);
+    check("MySQL: migrate:fresh drops every table, a stray one too, and migrates and seeds", fresh.code == 0 && fresh.out.startsWith("Dropped every table.\n") && !await builder.hasTable("coven_m_stray") && await live.table("coven_m_contacts").count() == 2, fresh.out + fresh.err);
 
-    const production = await hex(["migrate:fresh"], "production");
-    check("MySQL: in production, without --force: refused", production.code == 1 && production.err == "The app is running in production; run the command again with --force to go ahead.\n" && await live.table("hex_m_contacts").count() == 2);
-    check("MySQL: …with it, run", (await hex(["migrate", "--force"], "production")).code == 0);
+    const production = await coven(["migrate:fresh"], "production");
+    check("MySQL: in production, without --force: refused", production.code == 1 && production.err == "The app is running in production; run the command again with --force to go ahead.\n" && await live.table("coven_m_contacts").count() == 2);
+    check("MySQL: …with it, run", (await coven(["migrate", "--force"], "production")).code == 0);
 
-    check("MySQL: --database names the connection", (await hex(["migrate:status", "--database=other"])).code == 0 && (await hex(["migrate:status", "--database=nope"])).err.startsWith('Error: There\'s no database connection named "nope"'));
+    check("MySQL: --database names the connection", (await coven(["migrate:status", "--database=other"])).code == 0 && (await coven(["migrate:status", "--database=nope"])).err.startsWith('Error: There\'s no database connection named "nope"'));
 
-    const reset = await hex(["migrate:reset"]);
+    const reset = await coven(["migrate:reset"]);
     check("MySQL: migrate:reset rolls back everything", reset.code == 0 && (await builder.getTables()).join() == "migrations");
 
-    const made = await hex(["make:migration", "create_hex_m_items_table"]);
-    const madeFile = (await readdir(join(base, "database", "migrations"))).find(name => name.endsWith("_create_hex_m_items_table.ts"));
+    const made = await coven(["make:migration", "create_coven_m_items_table"]);
+    const madeFile = (await readdir(join(base, "database", "migrations"))).find(name => name.endsWith("_create_coven_m_items_table.ts"));
     const stub = await readFile(join(base, "database", "migrations", madeFile), "utf8");
-    check("MySQL: make:migration writes a migration creating the table its name says", made.code == 0 && /^Made database\/migrations\/\d{4}_\d\d_\d\d_\d{6}_create_hex_m_items_table\.ts\.\n$/.test(made.out) && stub.includes('await Schema.create("hex_m_items", (table) => {') && stub.includes('await Schema.dropIfExists("hex_m_items");'));
-    const changing = await hex(["make:migration", "add_notes_to_hex_m_items_table"]);
-    const changingFile = (await readdir(join(base, "database", "migrations"))).find(name => name.endsWith("_add_notes_to_hex_m_items_table.ts"));
-    check("MySQL: …changing the table its name says", changing.code == 0 && (await readFile(join(base, "database", "migrations", changingFile), "utf8")).includes('await Schema.table("hex_m_items", (table) => {'));
-    check("MySQL: …and refuses a name it has, or one that isn't snake case", (await hex(["make:migration", "create_hex_m_items_table"])).err == "There's a migration named create_hex_m_items_table already.\n" && (await hex(["make:migration", "CreateItems"])).code == 1);
+    check("MySQL: make:migration writes a migration creating the table its name says", made.code == 0 && /^Made database\/migrations\/\d{4}_\d\d_\d\d_\d{6}_create_coven_m_items_table\.ts\.\n$/.test(made.out) && stub.includes('await Schema.create("coven_m_items", (table) => {') && stub.includes('await Schema.dropIfExists("coven_m_items");'));
+    const changing = await coven(["make:migration", "add_notes_to_coven_m_items_table"]);
+    const changingFile = (await readdir(join(base, "database", "migrations"))).find(name => name.endsWith("_add_notes_to_coven_m_items_table.ts"));
+    check("MySQL: …changing the table its name says", changing.code == 0 && (await readFile(join(base, "database", "migrations", changingFile), "utf8")).includes('await Schema.table("coven_m_items", (table) => {'));
+    check("MySQL: …and refuses a name it has, or one that isn't snake case", (await coven(["make:migration", "create_coven_m_items_table"])).err == "There's a migration named create_coven_m_items_table already.\n" && (await coven(["make:migration", "CreateItems"])).code == 1);
     await rm(join(base, "database", "migrations", madeFile));
     await rm(join(base, "database", "migrations", changingFile));
 
-    const seeder = await hex(["make:seeder", "ItemSeeder"]);
-    check("MySQL: make:seeder", seeder.code == 0 && (await readFile(join(base, "database", "seeders", "ItemSeeder.ts"), "utf8")).includes("export default class ItemSeeder extends Seeder {") && (await hex(["make:seeder", "ItemSeeder"])).code == 1);
+    const seeder = await coven(["make:seeder", "ItemSeeder"]);
+    check("MySQL: make:seeder", seeder.code == 0 && (await readFile(join(base, "database", "seeders", "ItemSeeder.ts"), "utf8")).includes("export default class ItemSeeder extends Seeder {") && (await coven(["make:seeder", "ItemSeeder"])).code == 1);
 
-    await hex(["migrate"]);
+    await coven(["migrate"]);
     await rm(join(base, "database", "tables.d.ts"));
-    check("MySQL: db:types writes the types on its own", (await hex(["db:types"])).out == "Wrote the tables' types to database/tables.d.ts.\n" && (await readFile(join(base, "database", "tables.d.ts"), "utf8")).includes("hex_m_contacts: {"));
+    check("MySQL: db:types writes the types on its own", (await coven(["db:types"])).out == "Wrote the tables' types to database/tables.d.ts.\n" && (await readFile(join(base, "database", "tables.d.ts"), "utf8")).includes("coven_m_contacts: {"));
 
     const facade = db();
-    check("MySQL: Schema, the facade, on the app that registered the database", await Schema.hasTable("hex_m_contacts") && !await Schema.hasTable("nope"));
+    check("MySQL: Schema, the facade, on the app that registered the database", await Schema.hasTable("coven_m_contacts") && !await Schema.hasTable("nope"));
     await facade.disconnect();
 
     await builder.dropAllTables();

@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import HealthManager from "#health/HealthManager";
 
 // `health:check` (H42): runs the app's checks and says what they found, one line each. It ends with 1 if one the app can't serve without failed — with `--strict`, if anything isn't ok —

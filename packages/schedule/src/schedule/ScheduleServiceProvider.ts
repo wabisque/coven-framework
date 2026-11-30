@@ -1,5 +1,5 @@
-import { registerCommands } from "@hex-js/console";
-import { ServiceProvider } from "@hex-js/foundation";
+import { registerCommands } from "@coven-js/console";
+import { ServiceProvider } from "@coven-js/foundation";
 import ScheduleListCommand from "#commands/ScheduleListCommand";
 import ScheduleRunCommand from "#commands/ScheduleRunCommand";
 import ScheduleWorkCommand from "#commands/ScheduleWorkCommand";

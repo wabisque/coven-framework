@@ -2,10 +2,10 @@
 // loading `.env` and every file in config/ as it boots, which config() then reads.
 import { fileURLToPath } from "node:url";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Config, config, env } = await import("@hex-js/config");
-const { Application } = await import("@hex-js/foundation");
+const { Config, config, env } = await import("@coven-js/config");
+const { Application } = await import("@coven-js/foundation");
 
 const fixture = name => fileURLToPath(new URL(`./fixtures/${name}/`, import.meta.url));
 const failure = async run => {
@@ -20,11 +20,11 @@ const failure = async run => {
 check("config() before any app has booted: an error that says so", (await failure(() => config("app.name")))?.message == "config() has no configuration to read: boot the app first (it loads config/ as it boots).");
 
 // ---------- env() ----------
-Object.assign(process.env, { HEX_T_TRUE: "(true)", HEX_T_ONE: "1", HEX_T_NO: "false", HEX_T_ODD: "maybe", HEX_T_NUM: " 42 ", HEX_T_NAN: "forty", HEX_T_NULL: "null", HEX_T_EMPTY: "(empty)", HEX_T_TEXT: "true" });
-check("env(): the text, or undefined when there's none", env("HEX_T_TEXT") === "true" && env("HEX_T_MISSING") === undefined);
-check("…a boolean fallback reads true, (true), 1, false, (false), 0, and anything else as the fallback", env("HEX_T_TRUE", false) === true && env("HEX_T_ONE", false) === true && env("HEX_T_NO", true) === false && env("HEX_T_ODD", true) === true && env("HEX_T_MISSING", true) === true);
-check("…a number fallback reads a number, and anything else as the fallback", env("HEX_T_NUM", 0) === 42 && env("HEX_T_NAN", 7) === 7);
-check("…null is nothing, empty an empty string, as Laravel's", env("HEX_T_NULL", "fallback") == "fallback" && env("HEX_T_NULL") === undefined && env("HEX_T_EMPTY", "x") === "");
+Object.assign(process.env, { COVEN_T_TRUE: "(true)", COVEN_T_ONE: "1", COVEN_T_NO: "false", COVEN_T_ODD: "maybe", COVEN_T_NUM: " 42 ", COVEN_T_NAN: "forty", COVEN_T_NULL: "null", COVEN_T_EMPTY: "(empty)", COVEN_T_TEXT: "true" });
+check("env(): the text, or undefined when there's none", env("COVEN_T_TEXT") === "true" && env("COVEN_T_MISSING") === undefined);
+check("…a boolean fallback reads true, (true), 1, false, (false), 0, and anything else as the fallback", env("COVEN_T_TRUE", false) === true && env("COVEN_T_ONE", false) === true && env("COVEN_T_NO", true) === false && env("COVEN_T_ODD", true) === true && env("COVEN_T_MISSING", true) === true);
+check("…a number fallback reads a number, and anything else as the fallback", env("COVEN_T_NUM", 0) === 42 && env("COVEN_T_NAN", 7) === 7);
+check("…null is nothing, empty an empty string, as Laravel's", env("COVEN_T_NULL", "fallback") == "fallback" && env("COVEN_T_NULL") === undefined && env("COVEN_T_EMPTY", "x") === "");
 
 // ---------- Config ----------
 const repository = new Config({ app: { name: "Ledger" }, database: { connections: { mysql: { host: "db" } } } });
@@ -71,7 +71,7 @@ check("configPath: config files elsewhere (a built app's)", await new Applicatio
   const { mkdtemp, rm, writeFile } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const { loadEnvironment, expandVariables } = await import("@hex-js/config/internal/config");
+  const { loadEnvironment, expandVariables } = await import("@coven-js/config/internal/config");
   const folder = await mkdtemp(join(tmpdir(), "env-"));
   const names = ["EX_PORT", "EX_URL", "EX_DEFAULTED", "EX_UNSET", "EX_CHAIN", "EX_SELF", "EX_A", "EX_B", "EX_SHELL", "EX_FROM_SHELL", "EX_QUOTED", "EX_DOLLAR"];
 

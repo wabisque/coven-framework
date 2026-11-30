@@ -1,5 +1,5 @@
 import { STATUS_CODES } from "node:http";
-import { ValidationError } from "@hex-js/validation";
+import { ValidationError } from "@coven-js/validation";
 import type { ErrorClass, ErrorHandlerOptions, ErrorRenderer, ErrorReporter } from "#http";
 import HttpError from "#http/HttpError";
 import type Request from "#http/Request";

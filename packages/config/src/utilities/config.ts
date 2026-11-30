@@ -42,7 +42,7 @@ export function env(key: string, fallback?: string | number | boolean | null): s
   return raw;
 }
 
-// The app's configuration (H6), as Laravel's config(): by a dot path, typed by HexConfig — `config("app.debug")`
+// The app's configuration (H6), as Laravel's config(): by a dot path, typed by CovenConfig — `config("app.debug")`
 // — with a fallback for nothing there; or, without a key, the Config itself. It reads the configuration the
 // app that booted last loaded.
 export function config(): Config;

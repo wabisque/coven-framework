@@ -8,11 +8,11 @@ import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
 import { lines, read } from "./support/reader.mjs";
 
-const { Pdf } = await import("@hex-js/pdf");
+const { Pdf } = await import("@coven-js/pdf");
 const throws = run => { try { run(); return null; } catch(error) { return error.message; } };
 const created = new Date("2026-11-29T08:00:00Z");
 const A4 = { width: 595.28, height: 841.89 };

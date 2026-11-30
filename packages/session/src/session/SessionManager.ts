@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import type { CookieOptions, Request } from "@hex-js/http";
+import type { CookieOptions, Request } from "@coven-js/http";
 import type { SessionConfig, SessionHandler } from "#session";
 import Session from "#session/Session";
 import { attributesOf, cookieOptionsOf, randomString, SESSION_ID } from "#internal/session";

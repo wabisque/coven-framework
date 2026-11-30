@@ -1,11 +1,11 @@
-// What TypeScript makes of sessions (H16): request.session() a Session once @hex-js/session is there; a key
-// HexSession declares read and written as its type, any other as `unknown`. Checked by
+// What TypeScript makes of sessions (H16): request.session() a Session once @coven-js/session is there; a key
+// CovenSession declares read and written as its type, any other as `unknown`. Checked by
 // `tsc -p packages/session/tests`, never run.
-import type { Request } from "@hex-js/http";
-import type { Session } from "@hex-js/session";
+import type { Request } from "@coven-js/http";
+import type { Session } from "@coven-js/session";
 
-declare module "@hex-js/session" {
-  interface HexSession {
+declare module "@coven-js/session" {
+  interface CovenSession {
     cart: number[];
   }
 }

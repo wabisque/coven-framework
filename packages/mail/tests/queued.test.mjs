@@ -3,11 +3,11 @@
 // three tries; Mail.fake()'s queued mail and its assertions.
 import { AssertionError } from "node:assert";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Mail, Mailable, MailManager, MailServiceProvider, SendQueuedMessage } = await import("@hex-js/mail");
-const { Queue, QueueManager, QueueServiceProvider, Worker } = await import("@hex-js/queue");
+const { Application } = await import("@coven-js/foundation");
+const { Mail, Mailable, MailManager, MailServiceProvider, SendQueuedMessage } = await import("@coven-js/mail");
+const { Queue, QueueManager, QueueServiceProvider, Worker } = await import("@coven-js/queue");
 
 class ResetPasswordMail extends Mailable {
   constructor(url) {

@@ -29,7 +29,7 @@ export interface ConsoleKernelOptions {
   // Where it writes; the process's own unless said, for a test.
   readonly stdout?: Writable;
   readonly stderr?: Writable;
-  // Its name in its own help, as the app runs it: `node hex.ts` unless said.
+  // Its name in its own help, as the app runs it: `node coven.ts` unless said.
   readonly name?: string;
 }
 

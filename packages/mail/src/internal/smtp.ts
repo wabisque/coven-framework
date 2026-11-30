@@ -82,8 +82,8 @@ function filename(parameter: string, name: string): string {
 // carries files, that inside a multipart/mixed with each file after it, in base64. A Bcc is not among the headers: the envelope
 // is who it goes to, and a header would tell the others.
 export function mime(message: Message, domain: string, now = new Date()): string {
-  const boundary = `=_hex_${randomBytes(12).toString("hex")}`;
-  const outer = `=_hex_${randomBytes(12).toString("hex")}`;
+  const boundary = `=_coven_${randomBytes(12).toString("hex")}`;
+  const outer = `=_coven_${randomBytes(12).toString("hex")}`;
   const sender = message.from.address;
   const mixed = message.attachments.length > 0;
   const headers = [

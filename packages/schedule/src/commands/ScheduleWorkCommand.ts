@@ -1,5 +1,5 @@
-import { Heartbeat } from "@hex-js/cache";
-import { Command } from "@hex-js/console";
+import { Heartbeat } from "@coven-js/cache";
+import { Command } from "@coven-js/console";
 import ScheduleRunner from "#schedule/ScheduleRunner";
 
 // `schedule:work` (H30), as Laravel's: runs the schedule at the start of each minute until it's stopped, for development, or for a server

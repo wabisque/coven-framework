@@ -2,9 +2,9 @@
 // nothing that could end the header or name a path, `inline` to show it, and not kept by shared caches.
 import { createServer } from "node:http";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Response } = await import("@hex-js/http");
+const { Response } = await import("@coven-js/http");
 
 const header = (response, name) => String(response.header(name));
 

@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import QueueManager from "#queue/QueueManager";
 import { now } from "#internal/queue";
 

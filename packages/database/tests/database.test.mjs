@@ -1,13 +1,13 @@
 // The database (H9), step 1: the configuration checked, connections made by name, raw queries, transactions
 // scoped by async context with savepoints inside them, retries after a deadlock, listeners, the DB facade and
 // the app's provider. The first half runs on a fake driver; the second on MySQL, when there's one at DB_HOST
-// (DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD; 127.0.0.1, 3306, hex_test, root and none unless set), and
+// (DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD; 127.0.0.1, 3306, coven_test, root and none unless set), and
 // is skipped otherwise.
 import { test } from "node:test";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Connection, DatabaseManager, DatabaseServiceProvider, DB, QueryError } = await import("@hex-js/database");
+const { Application } = await import("@coven-js/foundation");
+const { Connection, DatabaseManager, DatabaseServiceProvider, DB, QueryError } = await import("@coven-js/database");
 
 const rejection = promise => promise.then(() => null, error => error);
 const failure = run => {
@@ -294,7 +294,7 @@ check("DB before any app has registered the database: an error that says what to
 const settings = mysql({
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 });
@@ -305,8 +305,8 @@ if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached at ${settings.host}:${settings.port}: ${reachable.message}`, { skip: true }, () => {});
   await db.disconnect();
 } else {
-  await db.statement("drop table if exists hex_test_accounts");
-  await db.statement(`create table hex_test_accounts (
+  await db.statement("drop table if exists coven_test_accounts");
+  await db.statement(`create table coven_test_accounts (
     id bigint unsigned auto_increment primary key,
     email varchar(255) not null unique,
     balance bigint not null default 0,
@@ -316,42 +316,42 @@ if(reachable !== true) {
     created_at datetime(3) null
   )`);
 
-  const made = await db.insert("insert into hex_test_accounts (email, balance, rate, active, avatar, created_at) values (?, ?, ?, ?, ?, ?)", ["ada@example.com", 1250, "0.0725", false, new Uint8Array([104, 105]), new Date(Date.UTC(2026, 0, 2, 3, 4, 5, 6))]);
+  const made = await db.insert("insert into coven_test_accounts (email, balance, rate, active, avatar, created_at) values (?, ?, ?, ?, ?, ?)", ["ada@example.com", 1250, "0.0725", false, new Uint8Array([104, 105]), new Date(Date.UTC(2026, 0, 2, 3, 4, 5, 6))]);
   check("MySQL: insert() gives the id it made", made.insertId > 0 && made.affectedRows == 1);
 
-  const row = await db.selectOne("select * from hex_test_accounts where id = ?", [made.insertId]);
+  const row = await db.selectOne("select * from coven_test_accounts where id = ?", [made.insertId]);
   check("MySQL: a BIGINT comes back a number, a DECIMAL a string, a boolean 0 or 1, a BLOB bytes", row.balance === 1250 && row.id === made.insertId && row.rate === "0.0725" && row.active === 0 && Buffer.from(row.avatar).toString() == "hi");
   check("MySQL: a Date is written in UTC, and a DATETIME comes back as the string it holds", row.created_at === "2026-01-02 03:04:05.006");
   check("MySQL: the session runs in UTC", await db.scalar("select @@session.time_zone") == "+00:00");
 
-  await db.insert("insert into hex_test_accounts (email, balance) values (?, ?), (?, ?)", ["grace@example.com", 9007199254740991n, "alan@example.com", -5]);
-  check("MySQL: an array binding is a list", (await db.select("select email from hex_test_accounts where email in (?) order by email", [["ada@example.com", "alan@example.com"]])).map(found => found.email).join() == "ada@example.com,alan@example.com");
-  check("MySQL: a BIGINT up to Number.MAX_SAFE_INTEGER comes back exactly", await db.scalar("select balance from hex_test_accounts where email = ?", ["grace@example.com"]) === Number.MAX_SAFE_INTEGER);
+  await db.insert("insert into coven_test_accounts (email, balance) values (?, ?), (?, ?)", ["grace@example.com", 9007199254740991n, "alan@example.com", -5]);
+  check("MySQL: an array binding is a list", (await db.select("select email from coven_test_accounts where email in (?) order by email", [["ada@example.com", "alan@example.com"]])).map(found => found.email).join() == "ada@example.com,alan@example.com");
+  check("MySQL: a BIGINT up to Number.MAX_SAFE_INTEGER comes back exactly", await db.scalar("select balance from coven_test_accounts where email = ?", ["grace@example.com"]) === Number.MAX_SAFE_INTEGER);
 
-  await db.update("update hex_test_accounts set balance = balance + 2 where email = ?", ["grace@example.com"]);
-  const unsafe = await rejection(db.select("select balance from hex_test_accounts where email = ?", ["grace@example.com"]));
+  await db.update("update coven_test_accounts set balance = balance + 2 where email = ?", ["grace@example.com"]);
+  const unsafe = await rejection(db.select("select balance from coven_test_accounts where email = ?", ["grace@example.com"]));
   check("MySQL: a BIGINT past it fails the query, saying how to read it", unsafe instanceof QueryError && unsafe.message.startsWith("balance is 9007199254740993, which is past what a number holds exactly"));
-  check("MySQL: …and the pool carries on", await db.scalar("select count(*) from hex_test_accounts") === 3);
+  check("MySQL: …and the pool carries on", await db.scalar("select count(*) from coven_test_accounts") === 3);
 
   const inside = await db.transaction(async () => {
-    const error = await rejection(db.select("select balance from hex_test_accounts where email = ?", ["grace@example.com"]));
-    return { error, after: await db.scalar("select count(*) from hex_test_accounts") };
+    const error = await rejection(db.select("select balance from coven_test_accounts where email = ?", ["grace@example.com"]));
+    return { error, after: await db.scalar("select count(*) from coven_test_accounts") };
   });
   check("MySQL: …a transaction too, whose connection it doesn't close", inside.error instanceof QueryError && inside.after === 3);
 
-  check("MySQL: update() and delete() give how many rows they changed", await db.update("update hex_test_accounts set active = ? where balance < ?", [true, 0]) === 1 && await db.delete("delete from hex_test_accounts where email = ?", ["grace@example.com"]) === 1);
+  check("MySQL: update() and delete() give how many rows they changed", await db.update("update coven_test_accounts set active = ? where balance < ?", [true, 0]) === 1 && await db.delete("delete from coven_test_accounts where email = ?", ["grace@example.com"]) === 1);
 
-  const duplicate = await rejection(db.insert("insert into hex_test_accounts (email) values (?)", ["ada@example.com"]));
-  check("MySQL: a duplicate is a QueryError with the database's code", duplicate instanceof QueryError && duplicate.code == "ER_DUP_ENTRY" && duplicate.errno == 1062 && duplicate.message.endsWith("(SQL: insert into hex_test_accounts (email) values (?))"));
+  const duplicate = await rejection(db.insert("insert into coven_test_accounts (email) values (?)", ["ada@example.com"]));
+  check("MySQL: a duplicate is a QueryError with the database's code", duplicate instanceof QueryError && duplicate.code == "ER_DUP_ENTRY" && duplicate.errno == 1062 && duplicate.message.endsWith("(SQL: insert into coven_test_accounts (email) values (?))"));
 
   const syntax = await rejection(db.select("selec 1"));
   check("MySQL: SQL it can't read is a QueryError", syntax instanceof QueryError && syntax.code == "ER_PARSE_ERROR");
 
   // Transactions.
-  const count = () => db.scalar("select count(*) from hex_test_accounts");
+  const count = () => db.scalar("select count(*) from coven_test_accounts");
 
   await rejection(db.transaction(async () => {
-    await db.insert("insert into hex_test_accounts (email) values (?)", ["rolled@example.com"]);
+    await db.insert("insert into coven_test_accounts (email) values (?)", ["rolled@example.com"]);
     throw new Error("undo");
   }));
   check("MySQL: a transaction that throws leaves nothing behind", await count() === 2);
@@ -364,7 +364,7 @@ if(reachable !== true) {
   const inserted = latch();
   const looked = latch();
   const keeping = db.transaction(async () => {
-    await db.insert("insert into hex_test_accounts (email) values (?)", ["kept@example.com"]);
+    await db.insert("insert into coven_test_accounts (email) values (?)", ["kept@example.com"]);
     inserted.open();
     await looked.opened;
   });
@@ -375,30 +375,30 @@ if(reachable !== true) {
   check("MySQL: what a transaction writes isn't seen outside it until it commits, and is after", seenOutside === 2 && await count() === 3);
 
   await db.transaction(async () => {
-    await db.insert("insert into hex_test_accounts (email) values (?)", ["outer@example.com"]);
+    await db.insert("insert into coven_test_accounts (email) values (?)", ["outer@example.com"]);
     await rejection(db.transaction(async () => {
-      await db.insert("insert into hex_test_accounts (email) values (?)", ["inner@example.com"]);
+      await db.insert("insert into coven_test_accounts (email) values (?)", ["inner@example.com"]);
       throw new Error("inner");
     }));
   });
-  check("MySQL: one inside a transaction rolls back to its savepoint alone", (await db.select("select email from hex_test_accounts where email in (?)", [["outer@example.com", "inner@example.com"]])).map(found => found.email).join() == "outer@example.com");
+  check("MySQL: one inside a transaction rolls back to its savepoint alone", (await db.select("select email from coven_test_accounts where email in (?)", [["outer@example.com", "inner@example.com"]])).map(found => found.email).join() == "outer@example.com");
 
   // A deadlock: each transaction locks one row, then waits for the other's.
-  await db.update("update hex_test_accounts set balance = 0");
-  const [a, b] = (await db.select("select id from hex_test_accounts order by id limit 2")).map(found => found.id);
+  await db.update("update coven_test_accounts set balance = 0");
+  const [a, b] = (await db.select("select id from coven_test_accounts order by id limit 2")).map(found => found.id);
   const first = latch();
   const second = latch();
   let attempts = 0;
   const crossing = (mine, theirs, own, other) => db.transaction(async () => {
     attempts++;
-    await db.update("update hex_test_accounts set balance = balance + 1 where id = ?", [mine]);
+    await db.update("update coven_test_accounts set balance = balance + 1 where id = ?", [mine]);
     own.open();
     await other.opened;
-    await db.update("update hex_test_accounts set balance = balance + 1 where id = ?", [theirs]);
+    await db.update("update coven_test_accounts set balance = balance + 1 where id = ?", [theirs]);
   }, 3);
   await Promise.all([crossing(a, b, first, second), crossing(b, a, second, first)]);
-  check("MySQL: a deadlock runs the transaction it ended again, and both commit", attempts == 3 && await db.scalar("select sum(balance) from hex_test_accounts where id in (?)", [[a, b]]) == "4");
+  check("MySQL: a deadlock runs the transaction it ended again, and both commit", attempts == 3 && await db.scalar("select sum(balance) from coven_test_accounts where id in (?)", [[a, b]]) == "4");
 
-  await db.statement("drop table hex_test_accounts");
+  await db.statement("drop table coven_test_accounts");
   await db.disconnect();
 }

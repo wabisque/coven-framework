@@ -5,16 +5,16 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { DatabaseManager, DatabaseServiceProvider } = await import("@coven-js/database");
 const { test } = await import("node:test");
-const { CacheServiceProvider } = await import("@hex-js/cache");
-const { Job, QueueManager, QueueServiceProvider, registerJobs } = await import("@hex-js/queue");
-const { Schedule, ScheduledTask, ScheduleRunner, ScheduleServiceProvider } = await import("@hex-js/schedule");
-const { cronMatches, formatIn, nextMatch, parseCron, partsIn, splitCommand } = await import("@hex-js/schedule/internal/schedule");
+const { CacheServiceProvider } = await import("@coven-js/cache");
+const { Job, QueueManager, QueueServiceProvider, registerJobs } = await import("@coven-js/queue");
+const { Schedule, ScheduledTask, ScheduleRunner, ScheduleServiceProvider } = await import("@coven-js/schedule");
+const { cronMatches, formatIn, nextMatch, parseCron, partsIn, splitCommand } = await import("@coven-js/schedule/internal/schedule");
 
 const throws = run => {
   try {
@@ -192,16 +192,16 @@ check("a command with no way to run one is a failure that says so; nothing due, 
 check("the schedule's time zone: schedule.timezone, else app.timezone, else UTC", new ScheduleRunner(make({ ...config, schedule: { timezone: "Asia/Kolkata" }, app: { timezone: "America/New_York" } })).timeZone == "Asia/Kolkata" && new ScheduleRunner(make({ ...config, app: { timezone: "America/New_York" } })).timeZone == "America/New_York" && new ScheduleRunner(make()).timeZone == "UTC");
 
 // ---------- The file ----------
-const base = await mkdtemp(join(tmpdir(), "hex-schedule-"));
+const base = await mkdtemp(join(tmpdir(), "coven-schedule-"));
 await mkdir(join(base, "routes"), { recursive: true });
 await writeFile(join(base, "routes", "console.ts"), 'export default function(schedule) { schedule.command("invoices:remind").dailyAt("8:00"); schedule.call(() => {}).name("from the file").hourly(); }\n');
 const fileApp = make(config, base);
 const fileCommands = [];
 const fileResults = await new ScheduleRunner(fileApp).run({ date: at(when), runCommand: async name => { fileCommands.push(name); return 0; } });
 check("the schedule's defined in routes/console.ts: a function given the Schedule, loaded once", fileResults.length == 2 && fileCommands.join() == "invoices:remind" && fileApp.make(Schedule).events().length == 2 && (await new ScheduleRunner(fileApp).run({ date: at(when), runCommand: async () => 0 })) && fileApp.make(Schedule).events().length == 2);
-const emptyBase = await mkdtemp(join(tmpdir(), "hex-schedule-empty-"));
+const emptyBase = await mkdtemp(join(tmpdir(), "coven-schedule-empty-"));
 check("…no file, an empty schedule", (await new ScheduleRunner(make(config, emptyBase)).run({ date: at(when) })).length == 0);
-const wrongBase = await mkdtemp(join(tmpdir(), "hex-schedule-wrong-"));
+const wrongBase = await mkdtemp(join(tmpdir(), "coven-schedule-wrong-"));
 await mkdir(join(wrongBase, "routes"), { recursive: true });
 await writeFile(join(wrongBase, "routes", "console.ts"), "export default 42;\n");
 const wrongError = await new ScheduleRunner(make(config, wrongBase)).run({ date: at(when) }).then(() => null, error => error.message);
@@ -214,38 +214,38 @@ check("…one that doesn't export a function, an error saying what it should", w
 
     return stream;
   };
-  const hex = async (application, argv) => {
+  const coven = async (application, argv) => {
     const out = sink();
     const code = await new ConsoleKernel(application, { stdout: out, stderr: out }).handle(argv);
 
     return { code, out: out.text };
   };
-  const commandBase = await mkdtemp(join(tmpdir(), "hex-schedule-cmd-"));
+  const commandBase = await mkdtemp(join(tmpdir(), "coven-schedule-cmd-"));
 
   await mkdir(join(commandBase, "routes"), { recursive: true });
   await mkdir(join(commandBase, "app", "Console", "Commands"), { recursive: true });
-  await writeFile(join(commandBase, "app", "Console", "Commands", "Remind.ts"), `import { Command } from ${JSON.stringify(import.meta.resolve("@hex-js/console"))};\nexport default class Remind extends Command.signature("invoices:remind {--dry-run}") {\n  handle() { this.info("Reminded" + (this.option("dry-run") ? " (dry)" : "")); }\n}\n`);
-  await writeFile(join(commandBase, "app", "Console", "Commands", "Broken.ts"), `import { Command } from ${JSON.stringify(import.meta.resolve("@hex-js/console"))};\nexport default class Broken extends Command.signature("broken") {\n  handle() { return 2; }\n}\n`);
+  await writeFile(join(commandBase, "app", "Console", "Commands", "Remind.ts"), `import { Command } from ${JSON.stringify(import.meta.resolve("@coven-js/console"))};\nexport default class Remind extends Command.signature("invoices:remind {--dry-run}") {\n  handle() { this.info("Reminded" + (this.option("dry-run") ? " (dry)" : "")); }\n}\n`);
+  await writeFile(join(commandBase, "app", "Console", "Commands", "Broken.ts"), `import { Command } from ${JSON.stringify(import.meta.resolve("@coven-js/console"))};\nexport default class Broken extends Command.signature("broken") {\n  handle() { return 2; }\n}\n`);
   await writeFile(join(commandBase, "routes", "console.ts"), 'export default function(schedule) { schedule.command("invoices:remind --dry-run").dailyAt("8:00"); schedule.command("broken").dailyAt("9:00"); schedule.call(() => {}).name("hourly one").hourly(); }\n');
 
   const ranApp = make(config, commandBase);
-  const ok = await hex(ranApp, ["schedule:run", "--at=2026-11-29T08:00:00Z"]);
+  const ok = await coven(ranApp, ["schedule:run", "--at=2026-11-29T08:00:00Z"]);
   check("schedule:run runs the commands that are due, through the console, and says so", ok.code == 0 && ok.out.includes("Running:    invoices:remind --dry-run") && ok.out.includes("Reminded (dry)") && ok.out.includes("Done:       invoices:remind --dry-run"), ok.out);
-  const bad = await hex(ranApp, ["schedule:run", "--at=2026-11-29T09:00:00Z"]);
+  const bad = await coven(ranApp, ["schedule:run", "--at=2026-11-29T09:00:00Z"]);
   check("…a failing one makes the exit code 1", bad.code == 1 && bad.out.includes("FAILED:     broken: The command broken ended with code 2."), bad.out);
-  const idle = await hex(ranApp, ["schedule:run", "--at=2026-11-29T03:33:00Z"]);
-  check("…nothing due says so; a date that isn't one is refused", idle.out.includes("No scheduled tasks are ready to run.") && (await hex(ranApp, ["schedule:run", "--at=soon"])).out.includes('--at must be a date and time, like 2026-11-29T08:00:00Z; "soon" isn\'t.'));
+  const idle = await coven(ranApp, ["schedule:run", "--at=2026-11-29T03:33:00Z"]);
+  check("…nothing due says so; a date that isn't one is refused", idle.out.includes("No scheduled tasks are ready to run.") && (await coven(ranApp, ["schedule:run", "--at=soon"])).out.includes('--at must be a date and time, like 2026-11-29T08:00:00Z; "soon" isn\'t.'));
 
-  const listed = await hex(ranApp, ["schedule:list"]);
+  const listed = await coven(ranApp, ["schedule:list"]);
   check("schedule:list: each task's expression, name and when it's next due", listed.code == 0 && listed.out.includes("0 8 * * *") && listed.out.includes("invoices:remind --dry-run") && listed.out.includes("hourly one") && /\d{4}-\d\d-\d\d \d\d:\d\d UTC/.test(listed.out), listed.out);
   const noted = make(config, commandBase);
 
   await noted.make(Schedule).call(() => {}).name("notes").daily().onOneServer().withoutOverlapping();
-  const notedList = await hex(noted, ["schedule:list"]);
+  const notedList = await coven(noted, ["schedule:list"]);
   check("…a Notes column says what's said of a task: done on one server, kept from overlapping", /Notes/.test(notedList.out) && /notes\s+\|[^|]+\|\s+one server, no overlap\s+\|/.test(notedList.out), notedList.out);
-  check("…none, said so", (await hex(make(config, emptyBase), ["schedule:list"])).out.includes("No scheduled tasks have been defined."));
+  check("…none, said so", (await coven(make(config, emptyBase), ["schedule:list"])).out.includes("No scheduled tasks have been defined."));
 
-  const working = hex(make(config, emptyBase), ["schedule:work"]);
+  const working = coven(make(config, emptyBase), ["schedule:work"]);
 
   await new Promise(resolve => setTimeout(resolve, 100));
   const listeners = process.listeners("SIGINT");
@@ -269,7 +269,7 @@ const connection = {
   driver: "mysql",
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -281,13 +281,13 @@ await probe.disconnect();
 if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
 } else {
-  const cacheConfig = { app: { env: "production" }, database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "hex_schedule_cache" } } }, queue: config.queue };
+  const cacheConfig = { app: { env: "production" }, database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "coven_schedule_cache" } } }, queue: config.queue };
   const servers = Array.from({ length: 4 }, () => new Application({ providers: [DatabaseServiceProvider, CacheServiceProvider, QueueServiceProvider, ScheduleServiceProvider], config: cacheConfig }));
   const cacheSchema = servers[0].make(DatabaseManager).connection().schema();
   const ranOn = [];
 
-  await cacheSchema.dropIfExists("hex_schedule_cache");
-  await cacheSchema.create("hex_schedule_cache", table => {
+  await cacheSchema.dropIfExists("coven_schedule_cache");
+  await cacheSchema.create("coven_schedule_cache", table => {
     table.string("key").primary();
     table.mediumText("value");
     table.bigInteger("expiration").index();
@@ -302,7 +302,7 @@ if(reachable !== true) {
     await Promise.all(servers.map(server => new ScheduleRunner(server).run({ date: at("2026-11-29T08:01:00Z") })));
     check("…and the next minute, on exactly one again", ranOn.length == 1);
   } finally {
-    await cacheSchema.dropIfExists("hex_schedule_cache");
+    await cacheSchema.dropIfExists("coven_schedule_cache");
 
     for(const server of servers)
       await server.make(DatabaseManager).disconnect();

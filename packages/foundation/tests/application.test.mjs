@@ -1,9 +1,9 @@
 // The application (H1): a container its service providers fill, registered then booted in order, once; and
 // what it runs when it stops.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Container } = await import("@hex-js/container");
-const { Application, ServiceProvider } = await import("@hex-js/foundation");
+const { Container } = await import("@coven-js/container");
+const { Application, ServiceProvider } = await import("@coven-js/foundation");
 
 const steps = [];
 

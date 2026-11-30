@@ -99,6 +99,6 @@ export default class SmtpTransport {
       await connection.command(encode(username), [334]);
       await connection.command(encode(password), [235]);
     } else
-      throw new SmtpError(`${this.config.host} offers no way to sign in that Hex knows (PLAIN or LOGIN); it offers ${capabilities.get("AUTH") || "none"}.`);
+      throw new SmtpError(`${this.config.host} offers no way to sign in that Coven knows (PLAIN or LOGIN); it offers ${capabilities.get("AUTH") || "none"}.`);
   }
 }

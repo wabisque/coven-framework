@@ -1,4 +1,4 @@
-// @hex-js/http: built by `tsc -b` (from the repository's root), after the container and foundation.
+// @coven-js/http: built by `tsc -b` (from the repository's root), after the container and foundation.
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {

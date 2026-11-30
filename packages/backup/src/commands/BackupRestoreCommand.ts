@@ -1,4 +1,4 @@
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import Backups from "#backup/Backups";
 
 // `backup:restore` (H42): loads a dump into the database, over what's there — the database becomes what the dump was. It names the dump (`ledger-20261129-020000.sql.gz`) or takes the newest,

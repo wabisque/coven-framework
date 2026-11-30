@@ -1,4 +1,4 @@
-import { Job } from "@hex-js/queue";
+import { Job } from "@coven-js/queue";
 import BroadcastManager from "#broadcasting/BroadcastManager";
 import { broadcastApplication } from "#internal/broadcasting";
 

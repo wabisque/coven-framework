@@ -2,10 +2,10 @@
 // which host it asked for; the configuration that says so, checked; and a server that stops by its own word — idle connections closed at once, what's answering given its time, then cut.
 import { Agent, request as rawRequest } from "node:http";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { serve } = await import("@hex-js/http");
+const { Application } = await import("@coven-js/foundation");
+const { serve } = await import("@coven-js/http");
 
 const throws = async run => run().then(() => null, error => error.message);
 const who = request => ({ ip: request.ip(), ips: request.ips(), scheme: request.scheme(), secure: request.secure(), host: request.host(), origin: request.origin() });

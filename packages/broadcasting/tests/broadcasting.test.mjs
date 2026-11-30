@@ -9,14 +9,14 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { Dispatcher, EventServiceProvider } = await import("@hex-js/events");
-const { QueueServiceProvider, Worker } = await import("@hex-js/queue");
-const { Broadcast, BroadcastEvent, BroadcastFake, BroadcastManager, BroadcastServer, BroadcastServiceProvider, WebSocketBroadcaster } = await import("@hex-js/broadcasting");
-const { broadcastingConfigOf, channelSignature, patternOf, publishSignature, secretOf } = await import("@hex-js/broadcasting/internal/broadcasting");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { Dispatcher, EventServiceProvider } = await import("@coven-js/events");
+const { QueueServiceProvider, Worker } = await import("@coven-js/queue");
+const { Broadcast, BroadcastEvent, BroadcastFake, BroadcastManager, BroadcastServer, BroadcastServiceProvider, WebSocketBroadcaster } = await import("@coven-js/broadcasting");
+const { broadcastingConfigOf, channelSignature, patternOf, publishSignature, secretOf } = await import("@coven-js/broadcasting/internal/broadcasting");
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const waitFor = async (condition, ms = 3000) => { for(let waited = 0; waited < ms && !condition(); waited += 10) await wait(10); return condition(); };
@@ -54,42 +54,42 @@ const browser = async () => {
 };
 const publish = async (body, { secret = SECRET, timestamp = String(Math.floor(Date.now() / 1000)), sign = true } = {}) => {
   const text = typeof body == "string" ? body : JSON.stringify(body);
-  const response = await fetch(`${base}/apps/events`, { method: "POST", headers: { "Content-Type": "application/json", ...sign ? { "X-Hex-Timestamp": timestamp, "X-Hex-Signature": publishSignature(secret, timestamp, text) } : {} }, body: text });
+  const response = await fetch(`${base}/apps/events`, { method: "POST", headers: { "Content-Type": "application/json", ...sign ? { "X-Coven-Timestamp": timestamp, "X-Coven-Signature": publishSignature(secret, timestamp, text) } : {} }, body: text });
 
   return { status: response.status, json: await response.json() };
 };
 const authFor = (socketId, channel, secret = SECRET, key = KEY) => `${key}:${channelSignature(secret, socketId, channel)}`;
 
 const first = await browser();
-check("a browser connects, and is told its socket's id and the activity timeout", first.messages[0].event == "hex:connection_established" && /^\d+\.\d+$/.test(first.id) && first.messages[0].data.activity_timeout == 1 && server.connections == 1, JSON.stringify(first.messages[0]));
+check("a browser connects, and is told its socket's id and the activity timeout", first.messages[0].event == "coven:connection_established" && /^\d+\.\d+$/.test(first.id) && first.messages[0].data.activity_timeout == 1 && server.connections == 1, JSON.stringify(first.messages[0]));
 
-first.send("hex:subscribe", { channel: "orders" });
-await waitFor(() => first.count("hex:subscription_succeeded") == 1);
+first.send("coven:subscribe", { channel: "orders" });
+await waitFor(() => first.count("coven:subscription_succeeded") == 1);
 const sent = await publish({ name: "InvoicePaid", channels: ["orders"], data: { id: 4, total: 120 } });
 await waitFor(() => first.count("InvoicePaid") == 1);
-check("a public channel needs no proof: subscribed, and what's published to it arrives as its event, on its channel, with its data", first.messages.find(message => message.event == "hex:subscription_succeeded").channel == "orders" && JSON.stringify(first.messages.find(message => message.event == "InvoicePaid")) == '{"event":"InvoicePaid","channel":"orders","data":{"id":4,"total":120}}' && sent.status == 200 && sent.json.delivered == 1 && server.subscribers("orders") == 1);
+check("a public channel needs no proof: subscribed, and what's published to it arrives as its event, on its channel, with its data", first.messages.find(message => message.event == "coven:subscription_succeeded").channel == "orders" && JSON.stringify(first.messages.find(message => message.event == "InvoicePaid")) == '{"event":"InvoicePaid","channel":"orders","data":{"id":4,"total":120}}' && sent.status == 200 && sent.json.delivered == 1 && server.subscribers("orders") == 1);
 
-first.send("hex:subscribe", { channel: "private-user.7" });
-await waitFor(() => first.count("hex:error") == 1);
+first.send("coven:subscribe", { channel: "private-user.7" });
+await waitFor(() => first.count("coven:error") == 1);
 check("a private channel without proof is refused: 4009, on that channel", first.last().data.code == 4009 && first.last().channel == "private-user.7" && server.subscribers("private-user.7") == 0);
-first.send("hex:subscribe", { channel: "private-user.7", auth: authFor("999.999", "private-user.7") });
-first.send("hex:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.8") });
-first.send("hex:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.7", "another-secret") });
-first.send("hex:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.7", SECRET, "someone") });
-first.send("hex:subscribe", { channel: "private-user.7", auth: "nonsense" });
-await waitFor(() => first.count("hex:error") == 6);
-check("…a signature made for another socket, another channel, under another secret or another key, or one that isn't one: each refused", first.count("hex:error") == 6 && server.subscribers("private-user.7") == 0);
-first.send("hex:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.7") });
-await waitFor(() => first.count("hex:subscription_succeeded") == 2);
+first.send("coven:subscribe", { channel: "private-user.7", auth: authFor("999.999", "private-user.7") });
+first.send("coven:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.8") });
+first.send("coven:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.7", "another-secret") });
+first.send("coven:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.7", SECRET, "someone") });
+first.send("coven:subscribe", { channel: "private-user.7", auth: "nonsense" });
+await waitFor(() => first.count("coven:error") == 6);
+check("…a signature made for another socket, another channel, under another secret or another key, or one that isn't one: each refused", first.count("coven:error") == 6 && server.subscribers("private-user.7") == 0);
+first.send("coven:subscribe", { channel: "private-user.7", auth: authFor(first.id, "private-user.7") });
+await waitFor(() => first.count("coven:subscription_succeeded") == 2);
 await publish({ name: "notification", channels: ["private-user.7"], data: { message: "Hello" } });
 await waitFor(() => first.count("notification") == 1);
 check("…the app's signature for this socket and this channel lets it in, and what's published to the channel reaches it", server.subscribers("private-user.7") == 1 && first.messages.find(message => message.event == "notification").data.message == "Hello");
 
 // Two browsers, the sender left out, several channels, unsubscribing.
 const second = await browser();
-second.send("hex:subscribe", { channel: "orders" });
-second.send("hex:subscribe", { channel: "invoices" });
-await waitFor(() => second.count("hex:subscription_succeeded") == 2);
+second.send("coven:subscribe", { channel: "orders" });
+second.send("coven:subscribe", { channel: "invoices" });
+await waitFor(() => second.count("coven:subscription_succeeded") == 2);
 first.messages.length = 0;
 const both = await publish({ name: "Seen", channels: ["orders", "invoices"], data: 1 });
 await waitFor(() => second.count("Seen") == 2 && first.count("Seen") == 1);
@@ -100,13 +100,13 @@ const excluded = await publish({ name: "Mine", channels: ["orders"], data: {}, s
 await waitFor(() => second.count("Mine") == 1);
 await wait(50);
 check("…`socket_id` leaves out the socket that caused it", first.count("Mine") == 0 && second.count("Mine") == 1 && excluded.json.delivered == 1);
-second.send("hex:unsubscribe", { channel: "orders" });
+second.send("coven:unsubscribe", { channel: "orders" });
 await waitFor(() => server.subscribers("orders") == 1);
 second.messages.length = 0;
 await publish({ name: "After", channels: ["orders", "invoices"], data: {} });
 await waitFor(() => second.count("After") == 1);
 await wait(30);
-check("hex:unsubscribe: what's published after doesn't arrive on the channel they left, and does on the one they didn't", second.count("After") == 1 && second.messages.find(message => message.event == "After").channel == "invoices");
+check("coven:unsubscribe: what's published after doesn't arrive on the channel they left, and does on the one they didn't", second.count("After") == 1 && second.messages.find(message => message.event == "After").channel == "invoices");
 
 // What a publish must be.
 const unsigned = await publish({ name: "X", channels: ["orders"], data: {} }, { sign: false });
@@ -121,22 +121,22 @@ check("GET /health says it's there and how many are connected and listened to; a
 
 // Pings and what a client gets wrong.
 first.messages.length = 0;
-first.send("hex:ping", {});
-await waitFor(() => first.count("hex:pong") == 1);
+first.send("coven:ping", {});
+await waitFor(() => first.count("coven:pong") == 1);
 first.socket.send("not json");
-first.send("hex:nothing", {});
+first.send("coven:nothing", {});
 first.socket.send(JSON.stringify([1, 2]));
-first.send("hex:subscribe", { channel: "bad channel!" });
-first.send("hex:subscribe", { channel: "presence-room" });
-await waitFor(() => first.count("hex:error") == 5);
-check("hex:ping is answered; not JSON and not a message are 4001, an event it doesn't know 4002, a channel name it won't take 4003 — presence channels too, which this doesn't have", first.count("hex:pong") == 1 && first.messages.filter(message => message.event == "hex:error").map(message => message.data.code).join() == "4001,4002,4001,4003,4003", first.messages.filter(message => message.event == "hex:error").map(message => message.data.code).join());
+first.send("coven:subscribe", { channel: "bad channel!" });
+first.send("coven:subscribe", { channel: "presence-room" });
+await waitFor(() => first.count("coven:error") == 5);
+check("coven:ping is answered; not JSON and not a message are 4001, an event it doesn't know 4002, a channel name it won't take 4003 — presence channels too, which this doesn't have", first.count("coven:pong") == 1 && first.messages.filter(message => message.event == "coven:error").map(message => message.data.code).join() == "4001,4002,4001,4003,4003", first.messages.filter(message => message.event == "coven:error").map(message => message.data.code).join());
 const crowded = await browser();
 
 for(let index = 0; index < 101; index++)
-  crowded.send("hex:subscribe", { channel: `room.${index}` });
+  crowded.send("coven:subscribe", { channel: `room.${index}` });
 
-await waitFor(() => crowded.count("hex:error") == 1 && crowded.count("hex:subscription_succeeded") == 100);
-check("a client may listen to 100 channels, and the 101st is a 4004", crowded.last().data.code == 4004 && crowded.last().channel == "room.100" && crowded.count("hex:subscription_succeeded") == 100);
+await waitFor(() => crowded.count("coven:error") == 1 && crowded.count("coven:subscription_succeeded") == 100);
+check("a client may listen to 100 channels, and the 101st is a 4004", crowded.last().data.code == 4004 && crowded.last().channel == "room.100" && crowded.count("coven:subscription_succeeded") == 100);
 crowded.socket.close();
 await waitFor(() => server.connections == 2);
 check("when a client goes, what it listened to goes with it", server.connections == 2 && server.subscribers("room.5") == 0);
@@ -145,7 +145,7 @@ check("a connection to another path than the server's is refused", wrongPath == 
 // Idle: a client that says nothing is closed after twice the activity timeout (1 second here, so two); one that pings isn't.
 const quiet = await browser();
 const chatty = await browser();
-const pinger = setInterval(() => chatty.send("hex:ping", {}), 400);
+const pinger = setInterval(() => chatty.send("coven:ping", {}), 400);
 await waitFor(() => quiet.closes.length == 1, 5000);
 clearInterval(pinger);
 check("a client silent for twice the activity timeout is closed, 4201; one that keeps pinging isn't", quiet.closes[0]?.[0] == 4201 && chatty.closes.length == 0 && chatty.socket.readyState == 1, JSON.stringify(quiet.closes));
@@ -164,7 +164,7 @@ check("…a channel no pattern matches, or one that isn't private, is no one's",
 check("a pattern's regular expression: dots are dots, braces are one segment", patternOf("user.{id}").regex.test("user.7") && !patternOf("user.{id}").regex.test("userx7") && !patternOf("user.{id}").regex.test("user.7.8") && patternOf("a.{b}.c.{d}").names.join() == "b,d");
 const signature = manager.signature("12.34", "private-user.7");
 check("the signature a browser is given: the key, and the HMAC of its socket and channel under the secret — which the server accepts", signature == `${KEY}:${createHmac("sha256", SECRET).update("12.34:private-user.7").digest("hex")}` && signature == authFor("12.34", "private-user.7"));
-check("the secret: the one configured, or one made of the app's key, hashed; none is an error that says so", secretOf({ secret: "x" }, "k") == "x" && secretOf({ secret: null }, "base64:abc") == createHmac("sha256", "base64:abc").update("hex-broadcasting").digest("hex") && secretOf({ secret: null }, "base64:abc") !== "base64:abc" && (() => { try { secretOf({ secret: null }, ""); return null; } catch(error) { return error.message; } })()?.startsWith("Broadcasting over websockets needs a secret"));
+check("the secret: the one configured, or one made of the app's key, hashed; none is an error that says so", secretOf({ secret: "x" }, "k") == "x" && secretOf({ secret: null }, "base64:abc") == createHmac("sha256", "base64:abc").update("coven-broadcasting").digest("hex") && secretOf({ secret: null }, "base64:abc") !== "base64:abc" && (() => { try { secretOf({ secret: null }, ""); return null; } catch(error) { return error.message; } })()?.startsWith("Broadcasting over websockets needs a secret"));
 
 // Queued: a worker publishes.
 await Broadcast.event(["private-user.7"], "InvoicePaid", { id: 4 }, "1.2");
@@ -222,8 +222,8 @@ check("…no one signed in 401; a channel they may not listen to 403; a public o
 {
   const listener = await browser();
 
-  listener.send("hex:subscribe", { channel: "orders" });
-  await waitFor(() => listener.count("hex:subscription_succeeded") == 1);
+  listener.send("coven:subscribe", { channel: "orders" });
+  await waitFor(() => listener.count("coven:subscription_succeeded") == 1);
   await new WebSocketBroadcaster(`${base}/`, SECRET).broadcast(["orders"], "FromTheApp", { ok: true }, null);
   await waitFor(() => listener.count("FromTheApp") == 1);
   check("the websockets connection publishes to the server, signed, and a browser listening gets it", listener.messages.find(message => message.event == "FromTheApp").data.ok === true);
@@ -245,7 +245,7 @@ check("…no one signed in 401; a channel they may not listen to 403; a public o
 }
 // ---------- The channels file, the command, the configuration ----------
 {
-  const base2 = await mkdtemp(join(tmpdir(), "hex-broadcasting-"));
+  const base2 = await mkdtemp(join(tmpdir(), "coven-broadcasting-"));
   const loaded = async files => {
     const root = await mkdtemp(join(base2, "app-"));
 
@@ -299,7 +299,7 @@ const refusal = value => {
   }
 };
 
-check("the configuration: nothing's broadcast with none; a websockets connection's defaults", broadcastingConfigOf(undefined).default == "null" && JSON.stringify(broadcastingConfigOf({ default: "w", connections: { w: { driver: "websockets", port: "7778" } } }).connections.w) == '{"driver":"websockets","key":"hex","secret":null,"host":"127.0.0.1","port":7778,"publishUrl":null,"path":"/ws","activityTimeout":30,"maxPayload":65536,"allowedOrigins":[]}');
+check("the configuration: nothing's broadcast with none; a websockets connection's defaults", broadcastingConfigOf(undefined).default == "null" && JSON.stringify(broadcastingConfigOf({ default: "w", connections: { w: { driver: "websockets", port: "7778" } } }).connections.w) == '{"driver":"websockets","key":"coven","secret":null,"host":"127.0.0.1","port":7778,"publishUrl":null,"path":"/ws","activityTimeout":30,"maxPayload":65536,"allowedOrigins":[]}');
 check("…what it can't be: said", refusal({ connections: { x: { driver: "pusher" } } }) == `The broadcasting configuration's connections.x.driver must be "websockets", "log", "array" or "null".` && refusal({ default: "nope" }) == "The broadcasting configuration's default must name one of its connections (null)." && refusal({ default: "w", connections: { w: { driver: "websockets", port: 0.5 } } }) == "The broadcasting configuration's connections.w.port must be a whole number, 0 or more." && refusal({ default: "w", connections: { w: { driver: "websockets", path: "ws" } } }) == "The broadcasting configuration's connections.w.path must start with a /." && refusal({ default: "w", connections: { w: { driver: "websockets", allowedOrigins: "x" } } }) == "The broadcasting configuration's connections.w.allowedOrigins must be a list of origins, as https://ledger.example." && refusal({ channels: "" }) == "The broadcasting configuration's channels must be the path of the file that authorises channels, from the app's base path." && refusal("on") == "The broadcasting configuration must be an object: config/broadcasting.ts's default export.");
 check("a connection no one named, asked for: an error", await throws(() => manager.connection("nope")) == "There's no broadcasting connection named nope: the configuration has array, websockets, log, null.");
 

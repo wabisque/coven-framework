@@ -1,15 +1,15 @@
-import { Config } from "@hex-js/config";
-import { ServiceProvider } from "@hex-js/foundation";
-import { registerCommands } from "@hex-js/console";
-import { Response } from "@hex-js/http";
-import type { Request } from "@hex-js/http";
-import { Router } from "@hex-js/routing";
+import { Config } from "@coven-js/config";
+import { ServiceProvider } from "@coven-js/foundation";
+import { registerCommands } from "@coven-js/console";
+import { Response } from "@coven-js/http";
+import type { Request } from "@coven-js/http";
+import { Router } from "@coven-js/routing";
 import AuditCommand from "#commands/AuditCommand";
 import HealthCheckCommand from "#commands/HealthCheckCommand";
 import HealthManager from "#health/HealthManager";
 import { sameToken, setHealthApplication } from "#internal/health";
 
-// An app's health (H42): the HealthManager, the checks Hex has for what the app has, the Health facade, `hex health:check` and `hex doctor`, and two routes — `GET /up`, which says the
+// An app's health (H42): the HealthManager, the checks Coven has for what the app has, the Health facade, `coven health:check` and `coven doctor`, and two routes — `GET /up`, which says the
 // process answers (a supervisor's or a load balancer's liveness, and costs nothing), and `GET /health`, which runs the checks (503 if one the app can't serve without fails) and
 // says what they found: just their statuses to anyone, and each one's words too to a caller with the configured token (`Authorization: Bearer …`, or `X-Health-Token`) — or to any
 // caller while debugging. `config("health").routes = false` leaves the routes out.

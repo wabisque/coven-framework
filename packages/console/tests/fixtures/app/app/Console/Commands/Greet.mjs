@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 
 export default class Greet extends Command.signature("greet {name : Who to greet} {--Y|yell : Shout it}") {
   description = "Greet someone";

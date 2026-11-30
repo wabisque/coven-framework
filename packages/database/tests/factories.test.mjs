@@ -1,9 +1,9 @@
 // Factories (H14): definition(), states, sequences and callbacks, make() and create(), one or count()'s many,
 // each factory a new one — on a fake driver.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Collection, DatabaseManager, DatabaseServiceProvider, Factory, Model } = await import("@hex-js/database");
+const { Application } = await import("@coven-js/foundation");
+const { Collection, DatabaseManager, DatabaseServiceProvider, Factory, Model } = await import("@coven-js/database");
 
 const log = [];
 let id = 0;

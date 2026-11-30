@@ -1,11 +1,11 @@
 // What TypeScript makes of the query builder (H9): tables and columns checked against the tables an app
 // declares, values of their columns' types, rows typed by what's selected and joined, and inserts and updates
 // by the columns' markers. Checked by `tsc -p packages/database/tests`, never run.
-import type { Default, Generated, Json } from "@hex-js/database";
-import { DB } from "@hex-js/database";
+import type { Default, Generated, Json } from "@coven-js/database";
+import { DB } from "@coven-js/database";
 
-declare module "@hex-js/database" {
-  interface HexTables {
+declare module "@coven-js/database" {
+  interface CovenTables {
     invoices: {
       id: Generated<number>;
       number: string;

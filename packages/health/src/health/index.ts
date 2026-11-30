@@ -22,7 +22,7 @@ export interface HealthReport {
 // What a check gives back: nothing or `true` is ok, `false` a failure, or `{ status, message }`. One that throws failed, with its message.
 export type HealthOutcome = void | boolean | { readonly status?: HealthStatus; readonly message?: string };
 
-export type HealthCheckFunction = (app: import("@hex-js/foundation").Application) => HealthOutcome | Promise<HealthOutcome>;
+export type HealthCheckFunction = (app: import("@coven-js/foundation").Application) => HealthOutcome | Promise<HealthOutcome>;
 
 // How a check counts: `critical` ones (the default) decide whether the app is up; `timeout` (3 seconds) is how long it has.
 export interface HealthCheckOptions {
@@ -38,7 +38,7 @@ export interface AuditFinding {
   readonly hint?: string;
 }
 
-export type AuditRule = (app: import("@hex-js/foundation").Application) => AuditFinding[] | Promise<AuditFinding[]>;
+export type AuditRule = (app: import("@coven-js/foundation").Application) => AuditFinding[] | Promise<AuditFinding[]>;
 
 // `config("health")`, checked, with its defaults: whether to add `/up` and `/health`; the `token` that shows a caller the detail of each check; which checks run (the ones
 // whose part of the app isn't there are left out by themselves); and the limits they hold to — in seconds, but `timeout` in milliseconds.

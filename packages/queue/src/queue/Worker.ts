@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { Heartbeat } from "@hex-js/cache";
-import type { Application } from "@hex-js/foundation";
-import { LogManager } from "@hex-js/log";
+import { Heartbeat } from "@coven-js/cache";
+import type { Application } from "@coven-js/foundation";
+import { LogManager } from "@coven-js/log";
 import type { JobClass, JobPayload, ReservedJob, WorkerOptions, WorkerResult } from "#queue";
 import QueueManager from "#queue/QueueManager";
 import { backoffFor, exceptionText, jobsOf, now, payloadOf, restartSignal, revive } from "#internal/queue";

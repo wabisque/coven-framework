@@ -1,2 +1,2 @@
-// @hex-js/auth: authentication, as Laravel's illuminate/auth (H20).
+// @coven-js/auth: authentication, as Laravel's illuminate/auth (H20).
 export * from "#auth";

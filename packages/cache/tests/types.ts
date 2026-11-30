@@ -1,6 +1,6 @@
 // What TypeScript makes of the cache (H18): remember() typed by its callback, cached or not; get() `unknown`
 // until it's narrowed. Checked by `tsc -p packages/cache/tests`, never run.
-import { Cache, Limit, RateLimiter } from "@hex-js/cache";
+import { Cache, Limit, RateLimiter } from "@coven-js/cache";
 
 type Equal<TFirst, TSecond> = (<T>() => T extends TFirst ? 1 : 2) extends (<T>() => T extends TSecond ? 1 : 2) ? true : false;
 const same = <TFirst, TSecond>(_check: Equal<TFirst, TSecond>) => {};

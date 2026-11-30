@@ -1,10 +1,10 @@
-// What TypeScript makes of the configuration (H6): once the app declares HexConfig from its config files'
+// What TypeScript makes of the configuration (H6): once the app declares CovenConfig from its config files'
 // exports, config() and Config are typed by dot paths, and a key that isn't there is an error. Checked by
 // `tsc -p packages/config/tests`, never run.
-import { Config, config, env } from "@hex-js/config";
+import { Config, config, env } from "@coven-js/config";
 
-declare module "@hex-js/config" {
-  interface HexConfig {
+declare module "@coven-js/config" {
+  interface CovenConfig {
     app: typeof import("./fixtures/app/config/app.ts").default;
     database: typeof import("./fixtures/app/config/database.ts").default;
   }

@@ -1,4 +1,4 @@
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { ArgumentName, ArgumentValue, CommandArguments, CommandOptions, OptionName, OptionValue, SignedCommand } from "#console";
 import CommandError from "#console/CommandError";
 import { commandState, isInputValue, styled } from "#internal/console";
@@ -78,7 +78,7 @@ export default abstract class Command<TSignature extends string = string> {
     return values;
   }
 
-  // Runs another command by name, as `hex` would with these arguments, giving back its exit code.
+  // Runs another command by name, as `coven` would with these arguments, giving back its exit code.
   call(name: string, argv: readonly string[] = []): Promise<number> {
     return commandState(this).call(name, argv);
   }

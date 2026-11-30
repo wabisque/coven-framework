@@ -1,5 +1,5 @@
 import { randomInt, timingSafeEqual } from "node:crypto";
-import type { CookieOptions, Request } from "@hex-js/http";
+import type { CookieOptions, Request } from "@coven-js/http";
 import type { SessionConfig, SessionValue } from "#session";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -82,7 +82,7 @@ function trimSlashes(path: string) {
 }
 
 // The session configuration, checked, Laravel's defaults where it says nothing: a database session lasting
-// 120 minutes, its cookie `hex_session`, HttpOnly and SameSite=Lax.
+// 120 minutes, its cookie `coven_session`, HttpOnly and SameSite=Lax.
 export function sessionConfigOf(value: unknown): SessionConfig {
   const config = value === undefined ? {} : value;
 
@@ -97,7 +97,7 @@ export function sessionConfigOf(value: unknown): SessionConfig {
     connection = null,
     table = "sessions",
     lottery = [2, 100],
-    cookie = "hex_session",
+    cookie = "coven_session",
     path = "/",
     domain = null,
     secure = false,
@@ -191,7 +191,7 @@ export function copyOf(values: Readonly<Record<string, unknown>>): Record<string
 export const READING = ["GET", "HEAD", "OPTIONS"];
 
 // What the migration makes: Laravel's sessions table.
-export const STUB = `import { Migration, Schema } from "@hex-js/hex";
+export const STUB = `import { Migration, Schema } from "@coven-js/coven";
 
 export default class extends Migration {
   async up() {

@@ -1,10 +1,10 @@
 // The error handler (H5): what's reported and how, and every error rendered as JSON — HTTP errors as
 // themselves, validation's 422 in Laravel's shape, an app's own errors as it teaches the handler, and the rest
 // as 500s that say nothing unless debug is on.
-import { check } from "@hex-js/suite/check";
-import { Application } from "@hex-js/foundation";
-import { abort, ErrorHandler, HttpError, Response, serve } from "@hex-js/http";
-import { ValidationError } from "@hex-js/validation";
+import { check } from "@coven-js/suite/check";
+import { Application } from "@coven-js/foundation";
+import { abort, ErrorHandler, HttpError, Response, serve } from "@coven-js/http";
+import { ValidationError } from "@coven-js/validation";
 
 class InvoiceLocked extends Error {
   constructor(number) {
@@ -144,7 +144,7 @@ await Promise.all([quietServer.close(), debugServer.close()]);
 check("without a handler bound, the default one shows a 500's details when the configuration's app.debug is true", quietBody.message == "Internal Server Error" && debugBody.message == "configured detail" && debugBody.error == "TypeError");
 
 // ---------- The default handler writes to the app's log, when it has one (H27) ----------
-const { LogManager, LogServiceProvider } = await import("@hex-js/log");
+const { LogManager, LogServiceProvider } = await import("@coven-js/log");
 const logging = new Application({ providers: [LogServiceProvider], config: { app: { env: "testing" }, logging: { default: "array", channels: { array: { driver: "array" } } } } });
 const loggingServer = await serve(logging, { port: 0, handler: () => {
   throw new TypeError("went wrong");

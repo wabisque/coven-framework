@@ -1,5 +1,5 @@
-import { Config } from "@hex-js/config";
-import { DatabaseManager } from "@hex-js/database";
+import { Config } from "@coven-js/config";
+import { DatabaseManager } from "@coven-js/database";
 import type { AuthUser, PasswordStatus, ResetCredentials, UserLookup } from "#auth";
 import DatabaseTokenRepository from "#auth/DatabaseTokenRepository";
 import ModelUserProvider from "#auth/ModelUserProvider";

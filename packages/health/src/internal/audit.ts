@@ -1,10 +1,10 @@
 import { constants, existsSync } from "node:fs";
 import { access, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { Config } from "@hex-js/config";
-import { DatabaseManager } from "@hex-js/database";
-import { migratorFor } from "@hex-js/database/internal/migrations";
-import type { Application } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import { DatabaseManager } from "@coven-js/database";
+import { migratorFor } from "@coven-js/database/internal/migrations";
+import type { Application } from "@coven-js/foundation";
 import type { AuditFinding, AuditRule, HealthStatus } from "#health";
 import { identifier } from "#internal/health";
 
@@ -12,7 +12,7 @@ const TESTS_KEY = "base64:dGVzdHMgb25seTogbmV2ZXIgYSBzZXJ2ZXIncyBrZXk=";
 
 const found = (rule: string, status: HealthStatus, message: string, hint?: string): AuditFinding => hint ? { rule, status, message, hint } : { rule, status, message };
 
-// The audit's rules (H42): what `hex doctor` asks of an app before it's run for real. Each gives findings — ok, a warning, or a failure — in words, with what to do. A failure is
+// The audit's rules (H42): what `coven doctor` asks of an app before it's run for real. Each gives findings — ok, a warning, or a failure — in words, with what to do. A failure is
 // something that makes the app unsafe or broken in production; a warning is something a person running it should know and may have a reason for.
 export function auditRules(): [string, AuditRule][] {
   return [
@@ -44,9 +44,9 @@ const environment: AuditRule = app => {
   out.push(get(app, "app.debug") === true ? found(rule, "fail", "APP_DEBUG is on: an error shows its message, class and stack to whoever caused it.", "Set APP_DEBUG=false.") : found(rule, "ok", "APP_DEBUG is off."));
 
   if(key === TESTS_KEY)
-    out.push(found(rule, "fail", "APP_KEY is the key the test suites use, which is in the source: anyone can forge a signed link with it.", "Run `hex key:generate`."));
+    out.push(found(rule, "fail", "APP_KEY is the key the test suites use, which is in the source: anyone can forge a signed link with it.", "Run `coven key:generate`."));
   else if(!decoded || decoded.length < 32)
-    out.push(found(rule, "fail", "APP_KEY isn't set, or isn't a base64 key of 32 bytes: signed links, password resets and the WebSocket secret are signed with it.", "Run `hex key:generate`."));
+    out.push(found(rule, "fail", "APP_KEY isn't set, or isn't a base64 key of 32 bytes: signed links, password resets and the WebSocket secret are signed with it.", "Run `coven key:generate`."));
   else
     out.push(found(rule, "ok", "APP_KEY is a 32-byte key."));
 
@@ -130,7 +130,7 @@ const database: AuditRule = async app => {
   try {
     const pending = (await migratorFor(app, null).status()).filter(migration => migration.batch === null);
 
-    out.push(pending.length ? found(rule, "fail", `${pending.length} migration${pending.length == 1 ? " is" : "s are"} pending (${pending.slice(0, 3).map(each => each.name).join(", ")}${pending.length > 3 ? "…" : ""}).`, "Run `hex migrate --force`.") : found(rule, "ok", "Every migration has run."));
+    out.push(pending.length ? found(rule, "fail", `${pending.length} migration${pending.length == 1 ? " is" : "s are"} pending (${pending.slice(0, 3).map(each => each.name).join(", ")}${pending.length > 3 ? "…" : ""}).`, "Run `coven migrate --force`.") : found(rule, "ok", "Every migration has run."));
   } catch(error) {
     out.push(found(rule, "warn", `The migrations couldn't be read: ${error instanceof Error ? error.message : String(error)}`));
   }
@@ -160,7 +160,7 @@ const queue: AuditRule = async app => {
   const out: AuditFinding[] = [];
 
   if(settings.default == "sync" || record(record(settings.connections)[String(settings.default)]).driver == "sync")
-    return [found(rule, "warn", "The queue runs jobs in the request that queued them (sync): every mail, notification and listener makes someone wait, and a failure isn't retried.", "Set QUEUE_CONNECTION=database and run `hex queue:work` under a supervisor.")];
+    return [found(rule, "warn", "The queue runs jobs in the request that queued them (sync): every mail, notification and listener makes someone wait, and a failure isn't retried.", "Set QUEUE_CONNECTION=database and run `coven queue:work` under a supervisor.")];
 
   out.push(found(rule, "ok", `The queue is ${String(settings.default)}.`));
 
@@ -171,7 +171,7 @@ const queue: AuditRule = async app => {
       const count = Number(await app.make(DatabaseManager).connection().scalar(`select count(*) from ${identifier(failed.table, "failed jobs' table")}`));
 
       if(count > 0)
-        out.push(found(rule, "warn", `${count} failed job${count == 1 ? "" : "s"} wait in the failed jobs table.`, "See `hex queue:failed`, then `queue:retry` or `queue:flush`."));
+        out.push(found(rule, "warn", `${count} failed job${count == 1 ? "" : "s"} wait in the failed jobs table.`, "See `coven queue:failed`, then `queue:retry` or `queue:flush`."));
     } catch {
       out.push(found(rule, "warn", "The failed jobs table can't be read: has it been migrated?"));
     }
@@ -286,9 +286,9 @@ const backup: AuditRule = async app => {
     const hours = latest.finishedAt ? (Date.now() - Date.parse(latest.finishedAt)) / 3_600_000 : Infinity;
 
     return latest.ok === false || hours > 26
-      ? [found(rule, "fail", latest.ok === false ? "The last backup failed." : `The last backup was ${Math.round(hours)} hours ago.`, "Run `hex backup:run` and look at the schedule.")]
+      ? [found(rule, "fail", latest.ok === false ? "The last backup failed." : `The last backup was ${Math.round(hours)} hours ago.`, "Run `coven backup:run` and look at the schedule.")]
       : [found(rule, "ok", `The last backup was ${Math.round(hours)} hours ago.`)];
   } catch {
-    return [found(rule, "warn", "Backups are configured but none has been made yet.", "Run `hex backup:run`.")];
+    return [found(rule, "warn", "Backups are configured but none has been made yet.", "Run `coven backup:run`.")];
   }
 };

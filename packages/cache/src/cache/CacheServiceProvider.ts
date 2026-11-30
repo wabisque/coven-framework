@@ -1,7 +1,7 @@
-import { Config } from "@hex-js/config";
-import { registerCommands } from "@hex-js/console";
-import { ServiceProvider } from "@hex-js/foundation";
-import { Router } from "@hex-js/routing";
+import { Config } from "@coven-js/config";
+import { registerCommands } from "@coven-js/console";
+import { ServiceProvider } from "@coven-js/foundation";
+import { Router } from "@coven-js/routing";
 import CacheClearCommand from "#commands/CacheClearCommand";
 import MakeCacheTableCommand from "#commands/MakeCacheTableCommand";
 import CacheManager from "#cache/CacheManager";

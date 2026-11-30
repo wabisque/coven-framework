@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import type { Application } from "@hex-js/foundation";
-import { CacheManager } from "@hex-js/cache";
-import { Config } from "@hex-js/config";
-import { LogManager } from "@hex-js/log";
-import { Queue } from "@hex-js/queue";
+import type { Application } from "@coven-js/foundation";
+import { CacheManager } from "@coven-js/cache";
+import { Config } from "@coven-js/config";
+import { LogManager } from "@coven-js/log";
+import { Queue } from "@coven-js/queue";
 import type { ScheduleRunOptions, TaskResult } from "#schedule";
 import Schedule from "#schedule/Schedule";
 import type ScheduledTask from "#schedule/ScheduledTask";
@@ -13,7 +13,7 @@ import { loadSchedule } from "#utilities/schedule";
 // Runs what's due (H30), as Laravel's `schedule:run`: the tasks due at a minute, all at once, each on its own — one that fails
 // is reported and the others go on — and what became of each.
 //
-// A task with `onOneServer()` takes a lock for the minute first (`hex-schedule-server-…-202611290800`, an hour in the cache): of the servers that
+// A task with `onOneServer()` takes a lock for the minute first (`coven-schedule-server-…-202611290800`, an hour in the cache): of the servers that
 // run the schedule, the one that takes it runs the task, and the rest skip it. Then a task with `withoutOverlapping()` takes a lock in the cache first, and is skipped if one's held (a run from before, or from
 // another process); the lock is freed when the task ends, however it ends.
 export default class ScheduleRunner {
@@ -141,12 +141,12 @@ export default class ScheduleRunner {
 
   // What the minute's lock for a task is kept under: its name and expression, and the minute (UTC).
   private serverKey(task: ScheduledTask, date: Date): string {
-    return `hex-schedule-server-${createHash("sha1").update(`${task.displayName}|${task.expression}`).digest("hex")}-${date.toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
+    return `coven-schedule-server-${createHash("sha1").update(`${task.displayName}|${task.expression}`).digest("hex")}-${date.toISOString().slice(0, 16).replace(/[-:T]/g, "")}`;
   }
 
   // What a task's lock is kept under: its name and when it's due, so two tasks of one name at other times don't hold each other.
   private lockKey(task: ScheduledTask): string {
-    return `hex-schedule-${createHash("sha1").update(`${task.displayName}|${task.expression}`).digest("hex")}`;
+    return `coven-schedule-${createHash("sha1").update(`${task.displayName}|${task.expression}`).digest("hex")}`;
   }
 
   private log(level: "info" | "error", message: string, context: Record<string, unknown>): void {

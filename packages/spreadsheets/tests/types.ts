@@ -1,7 +1,7 @@
 // What TypeScript makes of spreadsheets (H41): a CSV's values, a table's columns for CSV and for a sheet, a cell as a value, a formula or a styled cell, and a style's options. Checked by
 // `tsc -p packages/spreadsheets/tests`, never run.
-import { Csv, Workbook } from "@hex-js/spreadsheets";
-import type { CellStyle, TableColumn } from "@hex-js/spreadsheets";
+import { Csv, Workbook } from "@coven-js/spreadsheets";
+import type { CellStyle, TableColumn } from "@coven-js/spreadsheets";
 
 interface Invoice {
   number: string;

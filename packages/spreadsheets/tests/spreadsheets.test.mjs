@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Csv, Workbook } = await import("@hex-js/spreadsheets");
+const { Csv, Workbook } = await import("@coven-js/spreadsheets");
 
 const throws = run => {
   try {

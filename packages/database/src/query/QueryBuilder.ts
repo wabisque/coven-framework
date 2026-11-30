@@ -58,7 +58,7 @@ import {
   safeInteger,
 } from "#internal/query";
 
-// Laravel's query builder (H9), typed by the tables an app declares (HexTables): `DB.table("invoices")
+// Laravel's query builder (H9), typed by the tables an app declares (CovenTables): `DB.table("invoices")
 // .where("status", "sent").orderBy("date").get()`. A column it's given is one of its tables', and a value it's
 // compared with or written is of that column's type; the rows it gives back are typed by what it selects.
 //
@@ -467,12 +467,12 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   async value<TRef extends ColumnRef<TScope>>(column: TRef): Promise<ColumnValue<TScope, TRef> | null> {
     const state = copyState(this.state);
 
-    state.columns = [`${column} as hex_value`];
+    state.columns = [`${column} as coven_value`];
     state.limit = 1;
 
     const query = compileSelect(state);
     const row = await this.connection.selectOne(query.sql, query.bindings);
-    const value = row?.["hex_value"] ?? null;
+    const value = row?.["coven_value"] ?? null;
 
     return isColumnValue<ColumnValue<TScope, TRef>>(value) ? value : null;
   }
@@ -481,10 +481,10 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   async pluck<TRef extends ColumnRef<TScope>>(column: TRef): Promise<ColumnValue<TScope, TRef>[]> {
     const state = copyState(this.state);
 
-    state.columns = [`${column} as hex_value`];
+    state.columns = [`${column} as coven_value`];
 
     const query = compileSelect(state);
-    const values = (await this.connection.select(query.sql, query.bindings)).map((row) => row["hex_value"]);
+    const values = (await this.connection.select(query.sql, query.bindings)).map((row) => row["coven_value"]);
 
     return values.filter((value) => isColumnValue<ColumnValue<TScope, TRef>>(value));
   }

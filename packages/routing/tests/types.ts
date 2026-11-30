@@ -1,9 +1,9 @@
 // What TypeScript makes of routes (H3): params read from the path, typed, for functions and controllers'
 // methods alike, and the controller's method checked. Checked by `tsc -p packages/routing/tests`, never run.
-import type { Request, Response } from "@hex-js/http";
-import { FormRequest } from "@hex-js/http";
-import type { Middleware, Next, RouteParams } from "@hex-js/routing";
-import { Route, Router } from "@hex-js/routing";
+import type { Request, Response } from "@coven-js/http";
+import { FormRequest } from "@coven-js/http";
+import type { Middleware, Next, RouteParams } from "@coven-js/routing";
+import { Route, Router } from "@coven-js/routing";
 
 export const both: RouteParams<"/invoices/{invoice}/lines/{line?}"> = { invoice: "12" };
 export const none: RouteParams<"/invoices"> = {};

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { CacheManager } from "@hex-js/cache";
-import { Command, CommandError } from "@hex-js/console";
+import { CacheManager } from "@coven-js/cache";
+import { Command, CommandError } from "@coven-js/console";
 import { RESTART_KEY } from "#internal/queue";
 
 // `queue:restart` (H28), as Laravel's: asks every `queue:work` to stop after the job it's on, so a deploy's new code is the code that runs

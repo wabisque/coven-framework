@@ -1,6 +1,6 @@
-import type { Container } from "@hex-js/container";
-import type { Request, Response } from "@hex-js/http";
-import { HttpError } from "@hex-js/http";
+import type { Container } from "@coven-js/container";
+import type { Request, Response } from "@coven-js/http";
+import { HttpError } from "@coven-js/http";
 import type { Next } from "#routing";
 import { appKey, validSignature } from "#internal/signing";
 

@@ -1,4 +1,4 @@
-import { Job } from "@hex-js/queue";
+import { Job } from "@coven-js/queue";
 import type { EventData } from "#events";
 
 // A listener that's a job (H31): when its event is dispatched, it's pushed to the queue, kept with the event's data — its properties, as

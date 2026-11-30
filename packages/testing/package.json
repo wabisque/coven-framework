@@ -1,10 +1,10 @@
 {
-  "name": "@hex-js/testing",
+  "name": "@coven-js/testing",
   "version": "0.1.0",
-  "description": "Laravel-style HTTP tests for Hex apps, on Node's test runner",
+  "description": "Laravel-style HTTP tests for Coven apps, on Node's test runner",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
     "directory": "packages/testing"
   },
   "type": "module",
@@ -34,27 +34,27 @@
     "node": ">=22"
   },
   "keywords": [
-    "hex",
+    "coven",
     "testing",
     "http",
     "assertions"
   ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "restricted"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/testing#readme",
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/testing#readme",
   "devDependencies": {
-    "@hex-js/suite": "0.0.0"
+    "@coven-js/suite": "0.0.0"
   },
   "dependencies": {
-    "@hex-js/database": "0.1.0",
-    "@hex-js/foundation": "0.1.0",
-    "@hex-js/http": "0.1.0"
+    "@coven-js/database": "0.1.0",
+    "@coven-js/foundation": "0.1.0",
+    "@coven-js/http": "0.1.0"
   }
 }

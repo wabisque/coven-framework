@@ -1,8 +1,8 @@
 // Ids and strings (H37): a UUID random or ordered, a ULID, each checked — their shape, their version and variant bits, their
 // time, their order within a millisecond and across them, and that none repeats.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Str } = await import("@hex-js/support");
+const { Str } = await import("@coven-js/support");
 
 const realNow = Date.now;
 const at = ms => {

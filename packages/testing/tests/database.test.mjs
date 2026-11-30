@@ -1,19 +1,19 @@
 // useDatabase() (H14): each test in a transaction rolled back after it, which the app's queries — a request's
 // handler's too — run in, a transaction the app starts a savepoint inside it. Run on MySQL when there's MySQL at
-// DB_HOST (as @hex-js/database's suites say), skipped otherwise.
+// DB_HOST (as @coven-js/database's suites say), skipped otherwise.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
-const { Application } = await import("@hex-js/foundation");
-const { DB, DatabaseManager, DatabaseServiceProvider, Model, Schema } = await import("@hex-js/database");
-const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
-const { createTestClient, useDatabase } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { DB, DatabaseManager, DatabaseServiceProvider, Model, Schema } = await import("@coven-js/database");
+const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
+const { createTestClient, useDatabase } = await import("@coven-js/testing");
 
 const connection = {
   driver: "mysql",
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -24,7 +24,7 @@ await probe.disconnect();
 if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
 } else {
-  class Note extends Model.table("hex_testing_notes", { timestamps: false }) {}
+  class Note extends Model.table("coven_testing_notes", { timestamps: false }) {}
 
   const app = new Application({ providers: [RoutingServiceProvider, DatabaseServiceProvider], config: { database: { default: "mysql", connections: { mysql: connection } } } });
 
@@ -42,15 +42,15 @@ if(reachable !== true) {
 
   // The table is made before the transactions begin, and dropped after: DDL would commit a test's transaction.
   before(async () => {
-    await Schema.dropIfExists("hex_testing_notes");
-    await Schema.create("hex_testing_notes", table => {
+    await Schema.dropIfExists("coven_testing_notes");
+    await Schema.create("coven_testing_notes", table => {
       table.id();
       table.string("text");
     });
   });
 
   after(async () => {
-    await Schema.drop("hex_testing_notes");
+    await Schema.drop("coven_testing_notes");
     await client.close();
   });
 

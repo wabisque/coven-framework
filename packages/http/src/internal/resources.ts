@@ -22,7 +22,7 @@ export function anonymousCollection<TResource extends JsonResource<unknown>>(
   resources: Iterable<ResourceOf<TResource>> | MissingValue,
 ): AnonymousResourceCollection<TResource> {
   if(!makeAnonymous)
-    throw new Error("Resource collections aren't loaded: import JsonResource from @hex-js/http.");
+    throw new Error("Resource collections aren't loaded: import JsonResource from @coven-js/http.");
 
   return makeAnonymous(collects, resources);
 }

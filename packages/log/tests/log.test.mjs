@@ -7,14 +7,14 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ArrayHandler, DailyFileHandler, FileHandler, Log, Logger, LogManager, LogServiceProvider, StderrHandler } = await import("@hex-js/log");
-const { dailyPath, formatRecord, logConfigOf } = await import("@hex-js/log/internal/log");
+const { Application } = await import("@coven-js/foundation");
+const { ArrayHandler, DailyFileHandler, FileHandler, Log, Logger, LogManager, LogServiceProvider, StderrHandler } = await import("@coven-js/log");
+const { dailyPath, formatRecord, logConfigOf } = await import("@coven-js/log/internal/log");
 
 const record = (level, message, context = {}, time = new Date("2026-11-29T04:50:07.123Z")) => ({ time, level, channel: "local", message, context });
-const folder = mkdtempSync(join(tmpdir(), "hex-log-"));
+const folder = mkdtempSync(join(tmpdir(), "coven-log-"));
 
 // The line.
 check("a record as Laravel's line: time (UTC), environment, level, message, context as JSON", formatRecord(record("error", "The mail wasn't sent", { user: 7, to: "ama@mensah.test" })) == `[2026-11-29 04:50:07] local.ERROR: The mail wasn't sent {"user":7,"to":"ama@mensah.test"}\n`);
@@ -81,10 +81,10 @@ check("…an `exception` in the context: not in the JSON but its stack on the li
   clearing.handle(record("error", "after"));
   check("a file whose folder is removed while it's in use is written to all the same: the folder made again", readFileSync(join(folder, "cleared", "app.log"), "utf8") == "[2026-11-29 04:50:07] local.ERROR: after\n");
 
-  const daily = join(folder, "daily", "hex.log");
+  const daily = join(folder, "daily", "coven.log");
 
   mkdirSync(join(folder, "daily"));
-  for(const name of ["hex-2026-11-01.log", "hex-2026-11-15.log", "hex-2026-11-16.log", "hex-2026-11-28.log", "other.log", "hex-notes.log", "hex-2026-11-01.txt"])
+  for(const name of ["coven-2026-11-01.log", "coven-2026-11-15.log", "coven-2026-11-16.log", "coven-2026-11-28.log", "other.log", "coven-notes.log", "coven-2026-11-01.txt"])
     writeFileSync(join(folder, "daily", name), "old\n");
 
   const handlerDaily = new DailyFileHandler(daily, 14);
@@ -92,14 +92,14 @@ check("…an `exception` in the context: not in the JSON but its stack on the li
   handlerDaily.handle(record("error", "today"));
 
   const names = () => readdirSync(join(folder, "daily")).join();
-  const prunedFirst = ["hex-2026-11-01.log", "hex-2026-11-15.log"].every(name => !existsSync(join(folder, "daily", name))) && ["hex-2026-11-16.log", "hex-2026-11-28.log", "other.log", "hex-notes.log", "hex-2026-11-01.txt"].every(name => existsSync(join(folder, "daily", name)));
+  const prunedFirst = ["coven-2026-11-01.log", "coven-2026-11-15.log"].every(name => !existsSync(join(folder, "daily", name))) && ["coven-2026-11-16.log", "coven-2026-11-28.log", "other.log", "coven-notes.log", "coven-2026-11-01.txt"].every(name => existsSync(join(folder, "daily", name)));
 
   handlerDaily.handle(record("error", "again today"));
   handlerDaily.handle(record("error", "tomorrow", {}, new Date("2026-11-30T00:00:01Z")));
 
-  check("daily: a file for each day (UTC), named by it", readFileSync(join(folder, "daily", "hex-2026-11-29.log"), "utf8") == "[2026-11-29 04:50:07] local.ERROR: today\n[2026-11-29 04:50:07] local.ERROR: again today\n" && readFileSync(join(folder, "daily", "hex-2026-11-30.log"), "utf8") == "[2026-11-30 00:00:01] local.ERROR: tomorrow\n" && dailyPath("/var/log/hex.log", new Date("2026-11-29T23:59:59Z")) == "/var/log/hex-2026-11-29.log");
+  check("daily: a file for each day (UTC), named by it", readFileSync(join(folder, "daily", "coven-2026-11-29.log"), "utf8") == "[2026-11-29 04:50:07] local.ERROR: today\n[2026-11-29 04:50:07] local.ERROR: again today\n" && readFileSync(join(folder, "daily", "coven-2026-11-30.log"), "utf8") == "[2026-11-30 00:00:01] local.ERROR: tomorrow\n" && dailyPath("/var/log/coven.log", new Date("2026-11-29T23:59:59Z")) == "/var/log/coven-2026-11-29.log");
   check("…the first record of a day removes the days' files older than the days kept (14 days: on the 29th, 16 Nov stays and 15 Nov goes), and nothing else", prunedFirst, names());
-  check("…and the next day's, one more (16 Nov goes on the 30th)", !existsSync(join(folder, "daily", "hex-2026-11-16.log")) && existsSync(join(folder, "daily", "hex-2026-11-28.log")) && existsSync(join(folder, "daily", "other.log")) && existsSync(join(folder, "daily", "hex-notes.log")) && existsSync(join(folder, "daily", "hex-2026-11-01.txt")), names());
+  check("…and the next day's, one more (16 Nov goes on the 30th)", !existsSync(join(folder, "daily", "coven-2026-11-16.log")) && existsSync(join(folder, "daily", "coven-2026-11-28.log")) && existsSync(join(folder, "daily", "other.log")) && existsSync(join(folder, "daily", "coven-notes.log")) && existsSync(join(folder, "daily", "coven-2026-11-01.txt")), names());
 }
 
 // The console.
@@ -191,10 +191,10 @@ check("a file's path is from the app's base path", /^\[\d{4}-\d\d-\d\d \d\d:\d\d
   check("…an uncaught exception the same; a rejection that isn't an error, said as what it is", exception?.message == "thrown in a timer" && exception.context.type == "uncaughtException" && text?.message == "Unhandled promise rejection: just text" && text.context.exception === undefined, JSON.stringify(fake.logged("critical").map(each => each.message)));
 }
 {
-  const dir = mkdtempSync(join(tmpdir(), "hex-log-uncaught-"));
+  const dir = mkdtempSync(join(tmpdir(), "coven-log-uncaught-"));
   const script = `
-    import { Application } from ${JSON.stringify(import.meta.resolve("@hex-js/foundation"))};
-    import { Log, LogServiceProvider } from ${JSON.stringify(import.meta.resolve("@hex-js/log"))};
+    import { Application } from ${JSON.stringify(import.meta.resolve("@coven-js/foundation"))};
+    import { Log, LogServiceProvider } from ${JSON.stringify(import.meta.resolve("@coven-js/log"))};
     new Application({ basePath: ${JSON.stringify(dir)}, providers: [LogServiceProvider], config: { app: { env: "production" }, logging: { default: "single", channels: { single: { driver: "single", path: "storage/logs/app.log" } } } } });
     Log.handleUncaught();
     if(process.env.KIND == "rejection") Promise.reject(new Error("forgot to await"));
@@ -221,7 +221,7 @@ const refusal = value => {
 };
 
 check("the configuration: the console with none", logConfigOf(undefined).default == "stderr" && logConfigOf(undefined).channels.stderr.driver == "stderr");
-check("…defaults: debug for a level, storage/logs/hex.log and 14 days for a daily file; days as text, as an environment gives them", JSON.stringify(logConfigOf({ channels: { f: { driver: "daily" }, g: { driver: "daily", days: "7", level: "warning", path: "x.log" }, stderr: { driver: "stderr" } } }).channels) == '{"f":{"driver":"daily","level":"debug","path":"storage/logs/hex.log","days":14},"g":{"driver":"daily","level":"warning","path":"x.log","days":7},"stderr":{"driver":"stderr","level":"debug"}}');
+check("…defaults: debug for a level, storage/logs/coven.log and 14 days for a daily file; days as text, as an environment gives them", JSON.stringify(logConfigOf({ channels: { f: { driver: "daily" }, g: { driver: "daily", days: "7", level: "warning", path: "x.log" }, stderr: { driver: "stderr" } } }).channels) == '{"f":{"driver":"daily","level":"debug","path":"storage/logs/coven.log","days":14},"g":{"driver":"daily","level":"warning","path":"x.log","days":7},"stderr":{"driver":"stderr","level":"debug"}}');
 check("…what it can't be: said", refusal({ channels: { x: { driver: "syslog" } } }) == `The logging configuration's channels.x.driver must be "stack", "single", "daily", "stderr", "array" or "null".` && refusal({ channels: { x: { driver: "stderr", level: "loud" } } }) == "The logging configuration's channels.x.level must be one of emergency, alert, critical, error, warning, notice, info, debug." && refusal({ channels: { x: { driver: "daily", days: 0 } } }) == "The logging configuration's channels.x.days must be how many days' files to keep, 1 or more." && refusal({ default: "nope" }) == "The logging configuration's default must name one of its channels (stderr, array, null)." && refusal({ default: "s", channels: { s: { driver: "stack", channels: ["gone"] } } }) == "The logging configuration's channels.s has a channel the configuration hasn't: gone." && refusal({ channels: { s: { driver: "stack", channels: [] } } }) == "The logging configuration's channels.s.channels must be a list of the channels it writes to.");
 check("…a stack that holds itself is refused when it's asked for, not looped", (() => {
   try {

@@ -1,21 +1,21 @@
 // Health (H42): checks run together, each with its time, into a report — ok, degraded, or fail by whether one the app can't serve without failed; `/up` and `/health` (503 when it can't
-// serve, the detail only for the token's holder); the checks Hex has — cache, storage, a worker and a scheduler that have reported lately, the queue's backlog and failed jobs, the
-// WebSocket server, the last backup; `hex health:check`; the configuration checked; and the audit (`hex doctor`) of what makes an app unsafe to run for real.
+// serve, the detail only for the token's holder); the checks Coven has — cache, storage, a worker and a scheduler that have reported lately, the queue's backlog and failed jobs, the
+// WebSocket server, the last backup; `coven health:check`; the configuration checked; and the audit (`coven doctor`) of what makes an app unsafe to run for real.
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { CacheManager, CacheServiceProvider, Heartbeat } = await import("@hex-js/cache");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
-const { serve } = await import("@hex-js/http");
-const { RoutingServiceProvider } = await import("@hex-js/routing");
-const { Health, HealthManager, HealthServiceProvider } = await import("@hex-js/health");
-const { healthConfigOf } = await import("@hex-js/health/internal/health");
+const { Application } = await import("@coven-js/foundation");
+const { CacheManager, CacheServiceProvider, Heartbeat } = await import("@coven-js/cache");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { DatabaseManager, DatabaseServiceProvider } = await import("@coven-js/database");
+const { serve } = await import("@coven-js/http");
+const { RoutingServiceProvider } = await import("@coven-js/routing");
+const { Health, HealthManager, HealthServiceProvider } = await import("@coven-js/health");
+const { healthConfigOf } = await import("@coven-js/health/internal/health");
 
 const base = await mkdtemp(join(tmpdir(), "health-"));
 
@@ -95,7 +95,7 @@ const throws = async run => run().then(() => null, error => error.message);
   await server.close();
 }
 
-// ---------- The checks Hex has ----------
+// ---------- The checks Coven has ----------
 {
   const { app, server, get, manager } = await serving({ queue: { default: "database", connections: { database: { driver: "database", table: "jobs" } }, failed: { driver: "array" }, paths: [] } }, [], base);
   const report = await manager.run();
@@ -105,8 +105,8 @@ const throws = async run => run().then(() => null, error => error.message);
   await Heartbeat.beat(app, "schedule");
   const reported = await manager.run();
   check("after each has beat they're ok", reported.checks.worker.status == "ok" && reported.checks.schedule.status == "ok" && reported.status == "ok", JSON.stringify(reported.checks.worker));
-  check("a beat is written at most every 15 seconds, however often asked", await (async () => { const store = app.make(CacheManager).store(); const first = await store.get("hex:heartbeat:queue"); await Heartbeat.beat(app, "queue"); return (await store.get("hex:heartbeat:queue")) === first; })());
-  await app.make(CacheManager).store().put("hex:heartbeat:queue", Date.now() - 200_000, 3600);
+  check("a beat is written at most every 15 seconds, however often asked", await (async () => { const store = app.make(CacheManager).store(); const first = await store.get("coven:heartbeat:queue"); await Heartbeat.beat(app, "queue"); return (await store.get("coven:heartbeat:queue")) === first; })());
+  await app.make(CacheManager).store().put("coven:heartbeat:queue", Date.now() - 200_000, 3600);
   const stale = await manager.run();
   check("a beat older than the limit is a failure — it's stopped or hung — but the app is degraded, not down", stale.checks.worker.status == "fail" && stale.checks.worker.message.includes("stopped or hung") && stale.status == "degraded" && (await get("/health")).status == 200);
   check("Heartbeat.age(): seconds since the last, null if never", Math.abs((await Heartbeat.age(app, "queue")) - 200) < 3 && (await Heartbeat.age(app, "nobody")) === null);

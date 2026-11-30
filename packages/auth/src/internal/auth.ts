@@ -1,14 +1,14 @@
 import { createHash } from "node:crypto";
-import type { Container } from "@hex-js/container";
-import type { AnyModel } from "@hex-js/database";
-import { Model } from "@hex-js/database";
-import { Hash } from "@hex-js/hashing";
-import { currentRequest } from "@hex-js/http/internal/http";
+import type { Container } from "@coven-js/container";
+import type { AnyModel } from "@coven-js/database";
+import { Model } from "@coven-js/database";
+import { Hash } from "@coven-js/hashing";
+import { currentRequest } from "@coven-js/http/internal/http";
 import type { AuthConfig, AuthUser, GuardConfig, PasswordsConfig, ProviderConfig, UserModelClass } from "#auth";
 import AuthManager from "#auth/AuthManager";
 import AuthorisationGate from "#auth/AuthorisationGate";
 
-// The user a provider found, as the app's type (HexAuth): the provider's model is the one HexAuth names, as
+// The user a provider found, as the app's type (CovenAuth): the provider's model is the one CovenAuth names, as
 // config/auth.ts and the declaration name the same class — the one thing TypeScript can't see across them.
 export function isAuthUser(_user: AnyModel): _user is AuthUser & AnyModel {
   return true;

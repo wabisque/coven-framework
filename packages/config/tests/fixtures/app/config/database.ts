@@ -1,4 +1,4 @@
-import { env } from "@hex-js/config";
+import { env } from "@coven-js/config";
 
 export default {
   default: "mysql" as "mysql" | "pgsql",

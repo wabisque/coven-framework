@@ -2,8 +2,8 @@
 // typed only when loaded, paths checked three deep, constraints and whereHas() given the related model's
 // query, withCount() adding counts, and related() giving each kind's query. Checked by
 // `tsc -p packages/database/tests`, never run.
-import type { BelongsTo, BelongsToMany, Collection, HasOneOrMany, ModelQuery } from "@hex-js/database";
-import { Model } from "@hex-js/database";
+import type { BelongsTo, BelongsToMany, Collection, HasOneOrMany, ModelQuery } from "@coven-js/database";
+import { Model } from "@coven-js/database";
 
 type Equal<TFirst, TSecond> = (<T>() => T extends TFirst ? 1 : 2) extends (<T>() => T extends TSecond ? 1 : 2) ? true : false;
 const same = <TFirst, TSecond>(_check: Equal<TFirst, TSecond>) => {};

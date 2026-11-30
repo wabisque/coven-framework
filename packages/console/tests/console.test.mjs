@@ -1,11 +1,11 @@
 // The command line (H12): signatures read as Laravel's, input read by them, the kernel finding, listing,
 // helping with and running commands, their output and exit codes, and the errors it writes.
 import { fileURLToPath } from "node:url";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application, ServiceProvider } = await import("@hex-js/foundation");
-const { Command, CommandError, ConsoleKernel, registerCommands } = await import("@hex-js/console");
-const { parseInput, parseSignature } = await import("@hex-js/console/internal/console");
+const { Application, ServiceProvider } = await import("@coven-js/foundation");
+const { Command, CommandError, ConsoleKernel, registerCommands } = await import("@coven-js/console");
+const { parseInput, parseSignature } = await import("@coven-js/console/internal/console");
 
 const fixture = name => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 const failure = run => {
@@ -134,8 +134,8 @@ const tabled = await run(["table"]);
 check("table(), warn(), error(), newLine()", tabled.out == "+------+-------+\n| Name | Total |\n+------+-------+\n| Ama  | 12    |\n| Kofi | 1250  |\n+------+-------+\nWARN  careful\n\n" && tabled.err == "bad\n");
 
 const listed = await run([]);
-check("no command: the list, grouped by namespace, with descriptions", listed.code == 0 && listed.out.includes("Usage:\n  node hex.ts <command> [arguments] [options]") && /\n  greet +Greet someone\n/.test(listed.out) && /\n math\n  math:sum +Add numbers\n/.test(listed.out) && /\n reports\n  reports:daily +The day's report\n/.test(listed.out));
-check("…`list` too, and its name as the app gives it", (await run(["list"], { name: "npm run hex" })).out.includes("  npm run hex <command>"));
+check("no command: the list, grouped by namespace, with descriptions", listed.code == 0 && listed.out.includes("Usage:\n  node coven.ts <command> [arguments] [options]") && /\n  greet +Greet someone\n/.test(listed.out) && /\n math\n  math:sum +Add numbers\n/.test(listed.out) && /\n reports\n  reports:daily +The day's report\n/.test(listed.out));
+check("…`list` too, and its name as the app gives it", (await run(["list"], { name: "npm run coven" })).out.includes("  npm run coven <command>"));
 
 const help = await run(["greet", "--help"]);
 check("--help: a command's description, usage, arguments and options", help.code == 0 && help.out == "Description:\n  Greet someone\n\nUsage:\n  greet [options] <name>\n\nArguments:\n  name        Who to greet\n\nOptions:\n  -Y, --yell  Shout it\n  -h, --help  Display help for the command\n");

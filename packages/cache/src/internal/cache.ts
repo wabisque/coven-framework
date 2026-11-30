@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { CacheConfig, StoreConfig, Ttl } from "#cache";
 import CacheRateLimiter from "#cache/CacheRateLimiter";
 
@@ -138,7 +138,7 @@ export function sha1(text: string) {
 }
 
 // What the migration makes: Laravel's cache table, its expiration a BIGINT so it lasts past 2038.
-export const STUB = `import { Migration, Schema } from "@hex-js/hex";
+export const STUB = `import { Migration, Schema } from "@coven-js/coven";
 
 export default class extends Migration {
   async up() {

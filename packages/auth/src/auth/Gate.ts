@@ -1,4 +1,4 @@
-import type { AnyModel } from "@hex-js/database";
+import type { AnyModel } from "@coven-js/database";
 import type { AbilityArguments, AbilityOf, AuthUser, PolicyClass } from "#auth";
 import AuthorisationGate from "#auth/AuthorisationGate";
 import type AuthorisationResponse from "#auth/AuthorisationResponse";
@@ -11,7 +11,7 @@ import { gate } from "#internal/auth";
 //   await Gate.authorise("update", membership);                 // 403 in the policy's words if it says no
 //   if(await Gate.allows("invite", organisation)) …
 //
-// Each ability is checked against the model's policy, as HexAuth names it: one it hasn't, or arguments its method
+// Each ability is checked against the model's policy, as CovenAuth names it: one it hasn't, or arguments its method
 // doesn't take, is a type error.
 export default class Gate {
   static policies(...policies: PolicyClass[]): AuthorisationGate {

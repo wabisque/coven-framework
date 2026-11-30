@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 
 export default class Daily extends Command {
   signature = "reports:daily {--date=}";

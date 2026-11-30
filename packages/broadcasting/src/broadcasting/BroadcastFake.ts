@@ -1,5 +1,5 @@
 import { AssertionError } from "node:assert";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { Broadcasted } from "#broadcasting";
 import BroadcastManager from "#broadcasting/BroadcastManager";
 

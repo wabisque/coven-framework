@@ -10,7 +10,7 @@ export default class MailManager {
   protected readonly appName: string;
   private readonly mailers = new Map<string, Mailer>();
 
-  constructor(config: MailConfig, appName = "Hex") {
+  constructor(config: MailConfig, appName = "Coven") {
     this.config = config;
     this.appName = appName;
   }

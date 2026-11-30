@@ -1,8 +1,8 @@
-import { Config } from "@hex-js/config";
-import { ServiceProvider } from "@hex-js/foundation";
-import { Request, USER_RESOLVER } from "@hex-js/http";
-import { Router } from "@hex-js/routing";
-import { SessionManager } from "@hex-js/session";
+import { Config } from "@coven-js/config";
+import { ServiceProvider } from "@coven-js/foundation";
+import { Request, USER_RESOLVER } from "@coven-js/http";
+import { Router } from "@coven-js/routing";
+import { SessionManager } from "@coven-js/session";
 import Authenticate from "#auth/Authenticate";
 import AuthManager from "#auth/AuthManager";
 import AuthorisationGate from "#auth/AuthorisationGate";

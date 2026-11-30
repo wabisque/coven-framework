@@ -1,4 +1,4 @@
-// A reader of the PDFs Hex writes, for the suites: the file's structure checked (header, each object where the cross-reference table says, the trailer), its objects
+// A reader of the PDFs Coven writes, for the suites: the file's structure checked (header, each object where the cross-reference table says, the trailer), its objects
 // by number, each page's content decoded into text with where it's drawn, and the fonts' characters mapped back.
 import { inflateSync } from "node:zlib";
 
@@ -73,7 +73,7 @@ export function read(buffer) {
     for(const match of content.matchAll(/BT \/(\S+) ([\d.]+) Tf ([\d. ]+) rg ([\d.-]+) ([\d.-]+) Td <([0-9A-F]*)> Tj ET/g)) {
       const font = fonts[match[1]];
 
-      shown.push({ font: match[1], size: Number(match[2]), colour: match[3].trim(), x: Number(match[4]), y: Number(match[5]), text: font ? font.decode(match[6]) : "", hex: match[6] });
+      shown.push({ font: match[1], size: Number(match[2]), colour: match[3].trim(), x: Number(match[4]), y: Number(match[5]), text: font ? font.decode(match[6]) : "", coven: match[6] });
     }
 
     const links = [...dictionary.matchAll(/\/Annots \[([^\]]*)\]/g)].flatMap(match => [...match[1].matchAll(/(\d+) 0 R/g)].map(each => objects.get(Number(each[1])).dictionary));

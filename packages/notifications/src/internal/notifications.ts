@@ -1,4 +1,4 @@
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { Notifiable, NotificationsConfig, StoredNotification } from "#notifications";
 import type Notification from "#notifications/Notification";
 
@@ -61,7 +61,7 @@ export function notificationsConfigOf(value: unknown): NotificationsConfig {
 }
 
 // What the migration makes: Laravel's notifications table, its id a UUID, its data JSON text, its times to the millisecond.
-export const STUB = `import { Migration, Schema } from "@hex-js/hex";
+export const STUB = `import { Migration, Schema } from "@coven-js/coven";
 
 export default class extends Migration {
   async up() {

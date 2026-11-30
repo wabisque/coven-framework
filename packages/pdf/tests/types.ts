@@ -1,6 +1,6 @@
 // What TypeScript makes of PDFs (H41): the document's options, runs and styles, a table's columns and rows, HTML's options. Checked by `tsc -p packages/pdf/tests`, never run.
-import { Pdf } from "@hex-js/pdf";
-import type { PdfColumn, PdfOptions } from "@hex-js/pdf";
+import { Pdf } from "@coven-js/pdf";
+import type { PdfColumn, PdfOptions } from "@coven-js/pdf";
 
 interface Line {
   description: string;

@@ -1,6 +1,6 @@
-import type { Request, Response } from "@hex-js/http";
-import { setRequestSession } from "@hex-js/http/internal/http";
-import type { Next } from "@hex-js/routing";
+import type { Request, Response } from "@coven-js/http";
+import { setRequestSession } from "@coven-js/http/internal/http";
+import type { Next } from "@coven-js/routing";
 import type SessionManager from "#session/SessionManager";
 
 // Middleware starting a request's session (H16), as Laravel's StartSession: the one its cookie names, or a new

@@ -1,14 +1,14 @@
 // The SMTP transport (H21): what goes over the wire to a mail server — its greeting, STARTTLS and TLS, signing in, who
 // it's from and to, the message's headers and its two bodies — and what's refused, said by the server's own words;
 // the "smtp" mailer's configuration. Sent to a server of the tests' own (`support/server.mjs`).
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
 import { mailServer } from "./support/server.mjs";
 
-const { Application } = await import("@hex-js/foundation");
-const { Mailable, MailManager, MailServiceProvider, SmtpError } = await import("@hex-js/mail");
-const { mailConfigOf } = await import("@hex-js/mail/internal/mail");
-const { dataOf, encodeWords, header, mailbox } = await import("@hex-js/mail/internal/smtp");
+const { Application } = await import("@coven-js/foundation");
+const { Mailable, MailManager, MailServiceProvider, SmtpError } = await import("@coven-js/mail");
+const { mailConfigOf } = await import("@coven-js/mail/internal/mail");
+const { dataOf, encodeWords, header, mailbox } = await import("@coven-js/mail/internal/smtp");
 
 class ResetPasswordMail extends Mailable {
   build() {
@@ -152,7 +152,7 @@ const failure = async run => {
   const none = await mailServer({ auth: ["CRAM-MD5"], plain: true, login });
   const unknown = await failure(() => mailerFor(none, { username: "ledger", password: "x" }).to(ama).send(new ResetPasswordMail()));
 
-  check("…a server that offers no way Hex knows is said so", unknown instanceof SmtpError && unknown.message.includes("PLAIN or LOGIN") && unknown.message.includes("CRAM-MD5"), unknown?.message);
+  check("…a server that offers no way Coven knows is said so", unknown instanceof SmtpError && unknown.message.includes("PLAIN or LOGIN") && unknown.message.includes("CRAM-MD5"), unknown?.message);
   await none.close();
 }
 
@@ -196,7 +196,7 @@ const failure = async run => {
 {
   const server = await mailServer();
   const app = new Application({ providers: [MailServiceProvider], config: { app: { name: "Ledger" }, mail: { default: "smtp", mailers: { smtp: { transport: "smtp", host: "127.0.0.1", port: String(server.port), encryption: "none" } }, from: { address: "hello@ledger.test", name: "Ledger" } } } });
-  const { Mail } = await import("@hex-js/mail");
+  const { Mail } = await import("@coven-js/mail");
 
   await Mail.to(ama).send(new ResetPasswordMail());
   check("Mail.to().send() through an app configured for smtp (a port given as text, as an environment gives it)", server.received.messages.length == 1 && app.make(MailManager).config.mailers.smtp.port == server.port);

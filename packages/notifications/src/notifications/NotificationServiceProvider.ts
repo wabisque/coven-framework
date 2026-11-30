@@ -1,6 +1,6 @@
-import { Config } from "@hex-js/config";
-import { registerCommands } from "@hex-js/console";
-import { ServiceProvider } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import { registerCommands } from "@coven-js/console";
+import { ServiceProvider } from "@coven-js/foundation";
 import MakeNotificationsTableCommand from "#commands/MakeNotificationsTableCommand";
 import NotificationManager from "#notifications/NotificationManager";
 import { notificationsConfigOf, setNotificationsApplication } from "#internal/notifications";

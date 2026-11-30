@@ -1,5 +1,5 @@
-import type { Application } from "@hex-js/foundation";
-import { DatabaseManager } from "@hex-js/database";
+import type { Application } from "@coven-js/foundation";
+import { DatabaseManager } from "@coven-js/database";
 import type { FailedJobStore, QueueConfig, QueueDriver } from "#queue";
 import ArrayFailedJobs from "#queue/ArrayFailedJobs";
 import ArrayQueue from "#queue/ArrayQueue";

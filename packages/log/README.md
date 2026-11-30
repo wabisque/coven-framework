@@ -1,6 +1,6 @@
-# @hex-js/log
+# @coven-js/log
 
-Logging, as Laravel's `illuminate/log`. Apps install [`@hex-js/hex`](../hex/README.md), which includes this
+Logging, as Laravel's `illuminate/log`. Apps install [`@coven-js/coven`](../coven/README.md), which includes this
 package.
 
 ```ts
@@ -16,4 +16,4 @@ Log.channel("daily").warning("…");
 - `Log.handleUncaught()` logs an unhandled rejection or an uncaught exception as `critical`, then ends the process with 1.
 - `Log.fake()` keeps what's logged, and asserts on it: `assertLogged("error", (record) => …)`.
 
-See [Logging](../hex/README.md#logging) for more.
+See [Logging](../coven/README.md#logging) for more.

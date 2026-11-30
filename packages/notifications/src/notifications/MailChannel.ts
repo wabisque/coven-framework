@@ -1,4 +1,4 @@
-import { Mail } from "@hex-js/mail";
+import { Mail } from "@coven-js/mail";
 import type { Notifiable, NotificationChannel } from "#notifications";
 import type Notification from "#notifications/Notification";
 

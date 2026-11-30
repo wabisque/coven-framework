@@ -1,6 +1,6 @@
-import type { Job } from "@hex-js/queue";
-import { QueueManager } from "@hex-js/queue";
-import type { Application } from "@hex-js/foundation";
+import type { Job } from "@coven-js/queue";
+import { QueueManager } from "@coven-js/queue";
+import type { Application } from "@coven-js/foundation";
 import type { EventClass, Listener } from "#events";
 import QueuedListener from "#events/QueuedListener";
 import { snapshot } from "#internal/events";

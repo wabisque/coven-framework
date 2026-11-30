@@ -1,5 +1,5 @@
-import type { Connection } from "@hex-js/database";
-import { Str } from "@hex-js/support";
+import type { Connection } from "@coven-js/database";
+import { Str } from "@coven-js/support";
 import type { Notifiable, NotificationChannel } from "#notifications";
 import type Notification from "#notifications/Notification";
 import { identityOf, utcText } from "#internal/notifications";

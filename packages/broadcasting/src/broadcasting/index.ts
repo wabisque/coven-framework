@@ -22,8 +22,8 @@ export interface Broadcaster {
   broadcast(channels: readonly string[], event: string, data: unknown, socketId: string | null): Promise<void>;
 }
 
-// A connection's settings, as `config/broadcasting.ts` gives them, Laravel's config/broadcasting.php's, checked, what's left out filled in. `websockets` is Hex's
-// own server (`hex websockets:start`): `key` names the app to the browser, `secret` signs what's published and who may listen (APP_KEY, hashed, if it's left
+// A connection's settings, as `config/broadcasting.ts` gives them, Laravel's config/broadcasting.php's, checked, what's left out filled in. `websockets` is Coven's
+// own server (`coven websockets:start`): `key` names the app to the browser, `secret` signs what's published and who may listen (APP_KEY, hashed, if it's left
 // out), `host` and `port` are where it listens, `publishUrl` where the app reaches it (that, by default), `path` the URL a browser connects to,
 // `activityTimeout` the seconds a browser may be silent (it pings that often; the server closes one silent for twice as long), `maxPayload` the
 // biggest message in bytes, and `allowedOrigins` the origins a browser may connect from (any, if none are listed).

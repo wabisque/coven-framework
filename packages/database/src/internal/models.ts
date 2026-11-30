@@ -1,4 +1,4 @@
-import { Str } from "@hex-js/support";
+import { Str } from "@coven-js/support";
 import type Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
 import type { AnyModel, Cast, CastName, ModelEvent, ModelOptions, ModelTable } from "#models";

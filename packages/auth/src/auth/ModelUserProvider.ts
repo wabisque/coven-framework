@@ -1,5 +1,5 @@
-import type { AnyModel } from "@hex-js/database";
-import { Hash } from "@hex-js/hashing";
+import type { AnyModel } from "@coven-js/database";
+import { Hash } from "@coven-js/hashing";
 import type { Credentials, UserLookup, UserModelClass } from "#auth";
 import { dummyHash, passwordOf } from "#internal/auth";
 

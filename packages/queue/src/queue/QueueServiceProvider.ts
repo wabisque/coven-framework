@@ -1,6 +1,6 @@
-import { Config } from "@hex-js/config";
-import { registerCommands } from "@hex-js/console";
-import { ServiceProvider } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import { registerCommands } from "@coven-js/console";
+import { ServiceProvider } from "@coven-js/foundation";
 import FailedCommand from "#commands/FailedCommand";
 import FlushCommand from "#commands/FlushCommand";
 import ForgetCommand from "#commands/ForgetCommand";

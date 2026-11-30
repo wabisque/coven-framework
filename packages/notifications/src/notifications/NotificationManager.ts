@@ -1,6 +1,6 @@
-import type { Application } from "@hex-js/foundation";
-import { Str } from "@hex-js/support";
-import { DatabaseManager } from "@hex-js/database";
+import type { Application } from "@coven-js/foundation";
+import { Str } from "@coven-js/support";
+import { DatabaseManager } from "@coven-js/database";
 import type { Notifiable, NotificationChannel, NotificationsConfig } from "#notifications";
 import BroadcastChannel from "#notifications/BroadcastChannel";
 import DatabaseChannel from "#notifications/DatabaseChannel";
@@ -52,7 +52,7 @@ export default class NotificationManager {
     if(name == "broadcast")
       return this.remember(name, new BroadcastChannel(this.app));
 
-    throw new Error(`There's no notification channel named ${name}: Hex has mail, database and broadcast; add one with Notifications.extend("${name}", channel).`);
+    throw new Error(`There's no notification channel named ${name}: Coven has mail, database and broadcast; add one with Notifications.extend("${name}", channel).`);
   }
 
   // A notifiable's notifications in the database.

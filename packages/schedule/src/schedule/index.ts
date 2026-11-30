@@ -6,7 +6,7 @@ export { default as ScheduleServiceProvider } from "#schedule/ScheduleServicePro
 // What a scheduled task does (H30): runs a console command, pushes a job to the queue, or calls a function.
 export type TaskAction =
   | { kind: "command"; name: string; args: readonly string[] }
-  | { kind: "job"; job: import("@hex-js/queue").Job }
+  | { kind: "job"; job: import("@coven-js/queue").Job }
   | { kind: "call"; callback: () => unknown };
 
 // A day of the week, as a number (0 Sunday) or by name.
@@ -32,7 +32,7 @@ export interface TaskResult {
 export interface ScheduleRunOptions {
   // The moment to run for, to the minute; now unless said.
   date?: Date;
-  // Runs a console command by name, as `hex` would: its exit code. Without it a scheduled command is an error.
+  // Runs a console command by name, as `coven` would: its exit code. Without it a scheduled command is an error.
   runCommand?: (name: string, args: readonly string[]) => Promise<number>;
   // Told what's happening, line by line.
   output?: (line: string) => void;

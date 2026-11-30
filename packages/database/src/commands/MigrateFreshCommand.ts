@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import { guardProduction, migratorFor } from "#internal/migrations";
 
 // `migrate:fresh` (H12): drops every table, then runs every migration.

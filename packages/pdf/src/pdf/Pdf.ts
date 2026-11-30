@@ -1,7 +1,7 @@
 import type { PdfHtmlOptions, PdfOptions } from "#pdf";
 import PdfDocument from "#pdf/PdfDocument";
 
-// PDF documents (H41), written by Hex itself with nothing installed: `Pdf.document()` is a builder — headings, paragraphs, lists, tables, rules, images, headers and footers,
+// PDF documents (H41), written by Coven itself with nothing installed: `Pdf.document()` is a builder — headings, paragraphs, lists, tables, rules, images, headers and footers,
 // laid out and broken into pages — and `Pdf.html()` a page from HTML and CSS, for the subset of both a document needs.
 //
 //   const pdf = Pdf.document({ size: "A4", title: "Invoice INV-0001" });

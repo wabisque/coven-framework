@@ -1,10 +1,10 @@
 {
-  "name": "@hex-js/hashing",
+  "name": "@coven-js/hashing",
   "version": "0.1.0",
-  "description": "Hex's password hashing: scrypt, Node's own",
+  "description": "Coven's password hashing: scrypt, Node's own",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
     "directory": "packages/hashing"
   },
   "type": "module",
@@ -33,22 +33,22 @@
     "node": ">=22"
   },
   "keywords": [
-    "hex",
+    "coven",
     "hashing",
     "passwords",
     "scrypt"
   ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "restricted"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/hashing#readme",
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/hashing#readme",
   "devDependencies": {
-    "@hex-js/suite": "0.0.0"
+    "@coven-js/suite": "0.0.0"
   }
 }

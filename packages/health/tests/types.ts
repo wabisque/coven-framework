@@ -1,7 +1,7 @@
 // What TypeScript makes of health (H42): a check is a function of the app giving nothing, a boolean or a status; its options say whether it's critical and how long it has; the
 // report and the audit's findings. Checked by `tsc -p packages/health/tests`, never run.
-import { Health, HealthManager } from "@hex-js/health";
-import type { AuditFinding, HealthCheckFunction, HealthReport } from "@hex-js/health";
+import { Health, HealthManager } from "@coven-js/health";
+import type { AuditFinding, HealthCheckFunction, HealthReport } from "@coven-js/health";
 
 export async function health(manager: HealthManager) {
   const ping: HealthCheckFunction = async () => ({ status: "warn", message: "slow" });

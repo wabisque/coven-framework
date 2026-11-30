@@ -1,4 +1,4 @@
-// What TypeScript itself checks of @hex-js/database's types: tests/types.ts, by `npm test`'s pretest.
+// What TypeScript itself checks of @coven-js/database's types: tests/types.ts, by `npm test`'s pretest.
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {

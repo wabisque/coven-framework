@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import Seeder from "#migrations/Seeder";
 import { doneLine, guardProduction, loadDefault, migrationFiles, setSeedingReporter } from "#internal/migrations";
 

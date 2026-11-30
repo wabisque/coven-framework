@@ -1,6 +1,6 @@
-import { Config } from "@hex-js/config";
-import { ServiceProvider } from "@hex-js/foundation";
-import { HTTP_HANDLER } from "@hex-js/http";
+import { Config } from "@coven-js/config";
+import { ServiceProvider } from "@coven-js/foundation";
+import { HTTP_HANDLER } from "@coven-js/http";
 import Router from "#routing/Router";
 import ValidateSignature from "#routing/ValidateSignature";
 import { setRouteApplication } from "#internal/routing";

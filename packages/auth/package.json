@@ -1,10 +1,10 @@
 {
-  "name": "@hex-js/auth",
+  "name": "@coven-js/auth",
   "version": "0.1.0",
-  "description": "Authentication for Hex applications",
+  "description": "Authentication for Coven applications",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
     "directory": "packages/auth"
   },
   "type": "module",
@@ -37,31 +37,31 @@
     "node": ">=22"
   },
   "keywords": [
-    "hex",
+    "coven",
     "auth",
     "authentication"
   ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "restricted"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/auth#readme",
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/auth#readme",
   "dependencies": {
-    "@hex-js/config": "0.1.0",
-    "@hex-js/container": "0.1.0",
-    "@hex-js/database": "0.1.0",
-    "@hex-js/foundation": "0.1.0",
-    "@hex-js/hashing": "0.1.0",
-    "@hex-js/http": "0.1.0",
-    "@hex-js/routing": "0.1.0",
-    "@hex-js/session": "0.1.0"
+    "@coven-js/config": "0.1.0",
+    "@coven-js/container": "0.1.0",
+    "@coven-js/database": "0.1.0",
+    "@coven-js/foundation": "0.1.0",
+    "@coven-js/hashing": "0.1.0",
+    "@coven-js/http": "0.1.0",
+    "@coven-js/routing": "0.1.0",
+    "@coven-js/session": "0.1.0"
   },
   "devDependencies": {
-    "@hex-js/suite": "0.0.0"
+    "@coven-js/suite": "0.0.0"
   }
 }

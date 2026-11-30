@@ -1,12 +1,12 @@
-// What TypeScript makes of what @hex-js/hex joins (H24): an API resource of a model — whenLoaded() taking the
+// What TypeScript makes of what @coven-js/coven joins (H24): an API resource of a model — whenLoaded() taking the
 // model's relations' names and giving each as it is once loaded, a pivot's columns typed; a collection of
 // resources a Collection, and one of an app's own; a form request's validated() typed from its rules, a model's
-// resource given it. Checked by `tsc -p packages/hex/tests`, never run.
-import type { AnonymousResourceCollection, Collection, MissingValue, RouteParams } from "@hex-js/hex";
-import { FormRequest, JsonResource, Model, ResourceCollection, Route } from "@hex-js/hex";
+// resource given it. Checked by `tsc -p packages/coven/tests`, never run.
+import type { AnonymousResourceCollection, Collection, MissingValue, RouteParams } from "@coven-js/coven";
+import { FormRequest, JsonResource, Model, ResourceCollection, Route } from "@coven-js/coven";
 
-declare module "@hex-js/hex" {
-  interface HexTables {
+declare module "@coven-js/coven" {
+  interface CovenTables {
     teams: { id: number; name: string };
     people: { id: number; name: string; team_id: number | null };
     memberships: { team_id: number; person_id: number; role: "lead" | "member" };

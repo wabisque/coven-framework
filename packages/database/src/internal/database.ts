@@ -1,4 +1,4 @@
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { ConnectionConfig, DatabaseConfig, DriverClient } from "#database";
 import DatabaseManager from "#database/DatabaseManager";
 

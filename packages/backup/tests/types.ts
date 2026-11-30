@@ -1,6 +1,6 @@
 // What TypeScript makes of backups (H42): the service's methods and what a run and a dump on disk are. Checked by `tsc -p packages/backup/tests`, never run.
-import { Backups } from "@hex-js/backup";
-import type { BackupFile, BackupResult } from "@hex-js/backup";
+import { Backups } from "@coven-js/backup";
+import type { BackupFile, BackupResult } from "@coven-js/backup";
 
 export async function backups(service: Backups) {
   const result: BackupResult = await service.run();

@@ -1,10 +1,10 @@
-import type { Request, Response } from "@hex-js/http";
-import { HttpError } from "@hex-js/http";
-import type { Next } from "@hex-js/routing";
+import type { Request, Response } from "@coven-js/http";
+import { HttpError } from "@coven-js/http";
+import type { Next } from "@coven-js/routing";
 import type AuthManager from "#auth/AuthManager";
 
 // The `guest` middleware (H20): a route only for someone not signed in — signing in, registering — by the
-// default guard or those named. Laravel's redirects a signed-in user away; Hex answers JSON, so it's 409,
+// default guard or those named. Laravel's redirects a signed-in user away; Coven answers JSON, so it's 409,
 // "You're already signed in.".
 export default class EnsureGuest {
   private readonly auth: AuthManager;

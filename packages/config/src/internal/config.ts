@@ -129,7 +129,7 @@ export async function loadConfiguration(directory: string): Promise<Record<strin
 
     const url = pathToFileURL(join(directory, file));
 
-    url.searchParams.set("hex-config", String(++loads));
+    url.searchParams.set("coven-config", String(++loads));
 
     const module: unknown = await import(url.href);
     const value: unknown = typeof module == "object" && module !== null ? Reflect.get(module, "default") : undefined;

@@ -1,10 +1,10 @@
 {
-  "name": "@hex-js/database",
+  "name": "@coven-js/database",
   "version": "0.1.0",
-  "description": "Hex's database: connections, the query builder, the schema builder, migrations and models",
+  "description": "Coven's database: connections, the query builder, the schema builder, migrations and models",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
     "directory": "packages/database"
   },
   "type": "module",
@@ -57,7 +57,7 @@
     "node": ">=22"
   },
   "keywords": [
-    "hex",
+    "coven",
     "database",
     "mysql",
     "query builder",
@@ -65,24 +65,24 @@
     "migrations"
   ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "restricted"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/database#readme",
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/database#readme",
   "devDependencies": {
-    "@hex-js/suite": "0.0.0"
+    "@coven-js/suite": "0.0.0"
   },
   "dependencies": {
-    "@hex-js/collections": "0.1.0",
-    "@hex-js/config": "0.1.0",
-    "@hex-js/console": "0.1.0",
-    "@hex-js/foundation": "0.1.0",
-    "@hex-js/support": "0.1.0",
+    "@coven-js/collections": "0.1.0",
+    "@coven-js/config": "0.1.0",
+    "@coven-js/console": "0.1.0",
+    "@coven-js/foundation": "0.1.0",
+    "@coven-js/support": "0.1.0",
     "mysql2": "3.24.6"
   }
 }

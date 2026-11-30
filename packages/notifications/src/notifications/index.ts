@@ -17,7 +17,7 @@ export interface Notifiable {
   routeNotificationForMail?(): string | undefined | null;
 }
 
-// A way a notification is delivered, by name in a notification's `via()`: `mail`, `database` and `broadcast` are Hex's; `extend()` adds more.
+// A way a notification is delivered, by name in a notification's `via()`: `mail`, `database` and `broadcast` are Coven's; `extend()` adds more.
 export interface NotificationChannel {
   send(notifiable: Notifiable, notification: import("#notifications/Notification").default): Promise<void>;
 }

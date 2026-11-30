@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Config } from "@hex-js/config";
-import type { Application } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import type { Application } from "@coven-js/foundation";
 import type { BackupConfig, BackupFile, BackupResult } from "#backup";
 import { backupConfigOf, dumpArguments, dumpTo, fileNameOf, filesIn, folderOf, isBackupName, readsAsGzip, restoreFrom, targetOf, withCredentials } from "#internal/backup";
 

@@ -1,5 +1,5 @@
-import { DatabaseManager } from "@hex-js/database";
-import type { Application } from "@hex-js/foundation";
+import { DatabaseManager } from "@coven-js/database";
+import type { Application } from "@coven-js/foundation";
 import type { CacheConfig } from "#cache";
 import ArrayStore from "#cache/ArrayStore";
 import CacheRepository from "#cache/CacheRepository";

@@ -1,4 +1,4 @@
-import type { Rules, Validated } from "@hex-js/validation";
+import type { Rules, Validated } from "@coven-js/validation";
 import type { RulesRequest } from "#http";
 import HttpError from "#http/HttpError";
 import Request from "#http/Request";

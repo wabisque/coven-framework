@@ -1,8 +1,8 @@
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import ScheduleRunner from "#schedule/ScheduleRunner";
 
 // `schedule:run` (H30), as Laravel's: runs the tasks due this minute, and ends. A cron entry calls it every minute:
-// `* * * * * cd /path/to/app && npm run hex schedule:run >> /dev/null 2>&1`.
+// `* * * * * cd /path/to/app && npm run coven schedule:run >> /dev/null 2>&1`.
 export default class ScheduleRunCommand extends Command.signature(`schedule:run
   {--at= : Run what's due at this moment instead of now, as an ISO date and time (2026-11-29T08:00:00Z)}`) {
   override readonly description = "Run the scheduled tasks that are due";

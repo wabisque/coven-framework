@@ -1,19 +1,19 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { Config } from "@hex-js/config";
-import type { Container } from "@hex-js/container";
+import { Config } from "@coven-js/config";
+import type { Container } from "@coven-js/container";
 
-// The app's key (H22): `config("app.key")`, from APP_KEY — `base64:` and 32 or more bytes, as `hex
+// The app's key (H22): `config("app.key")`, from APP_KEY — `base64:` and 32 or more bytes, as `coven
 // key:generate` writes it, or text that long. What signed URLs are signed with.
 export function appKey(app: Container): Buffer {
   const key = app.make(Config).get("app.key");
 
   if(typeof key != "string" || !key)
-    throw new Error("The app has no key to sign with: run `hex key:generate`, which sets APP_KEY in .env.");
+    throw new Error("The app has no key to sign with: run `coven key:generate`, which sets APP_KEY in .env.");
 
   const bytes = key.startsWith("base64:") ? Buffer.from(key.slice(7), "base64") : Buffer.from(key, "utf8");
 
   if(bytes.length < 32)
-    throw new Error("The app's key is too short to sign with: run `hex key:generate` for one of 32 bytes.");
+    throw new Error("The app's key is too short to sign with: run `coven key:generate` for one of 32 bytes.");
 
   return bytes;
 }

@@ -1,4 +1,4 @@
-import { Job } from "@hex-js/queue";
+import { Job } from "@coven-js/queue";
 import type { QueuedMessage } from "#mail";
 import MailManager from "#mail/MailManager";
 import { mailApplication } from "#internal/mail";

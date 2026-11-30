@@ -1,4 +1,4 @@
-import type { AnyModel } from "@hex-js/database";
+import type { AnyModel } from "@coven-js/database";
 import type { AuthUser, Credentials } from "#auth";
 import type SessionGuard from "#auth/SessionGuard";
 import { manager } from "#internal/auth";

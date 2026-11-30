@@ -7,16 +7,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { ConsoleKernel } = await import("@hex-js/console");
-const { DatabaseManager, DatabaseServiceProvider } = await import("@hex-js/database");
-const { Response } = await import("@hex-js/http");
-const { Route, Router, RoutingServiceProvider } = await import("@hex-js/routing");
-const { Cache, CacheManager, CacheRateLimiter, CacheServiceProvider, Limit, RateLimiter } = await import("@hex-js/cache");
-const { cacheConfigOf } = await import("@hex-js/cache/internal/cache");
-const { createTestClient } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { ConsoleKernel } = await import("@coven-js/console");
+const { DatabaseManager, DatabaseServiceProvider } = await import("@coven-js/database");
+const { Response } = await import("@coven-js/http");
+const { Route, Router, RoutingServiceProvider } = await import("@coven-js/routing");
+const { Cache, CacheManager, CacheRateLimiter, CacheServiceProvider, Limit, RateLimiter } = await import("@coven-js/cache");
+const { cacheConfigOf } = await import("@coven-js/cache/internal/cache");
+const { createTestClient } = await import("@coven-js/testing");
 
 const silence = console.error;
 console.error = () => {};
@@ -156,7 +156,7 @@ const connection = {
   driver: "mysql",
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 };
@@ -167,21 +167,21 @@ await probe.disconnect();
 if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
 } else {
-  const config = { database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "hex_cache" } } } };
-  const base = await mkdtemp(join(tmpdir(), "hex-cache-"));
+  const config = { database: { default: "mysql", connections: { mysql: connection } }, cache: { default: "database", stores: { database: { driver: "database", table: "coven_cache" } } } };
+  const base = await mkdtemp(join(tmpdir(), "coven-cache-"));
   await mkdir(join(base, "database", "migrations"), { recursive: true });
 
   const sink = () => {
     const stream = { text: "", write(text) { stream.text += text; } };
     return stream;
   };
-  const hex = async argv => {
+  const coven = async argv => {
     const out = sink();
     const code = await new ConsoleKernel(new Application({ basePath: base, providers: [DatabaseServiceProvider, CacheServiceProvider], config }), { stdout: out, stderr: out }).handle(argv);
     return { code, out: out.text };
   };
 
-  const made = await hex(["make:cache-table"]);
+  const made = await coven(["make:cache-table"]);
   const [file = ""] = await readdir(join(base, "database", "migrations"));
   const stub = await readFile(join(base, "database", "migrations", file), "utf8");
   check("MySQL: make:cache-table writes the cache's migration", made.code == 0 && /_create_cache_table\.ts$/.test(file) && stub.includes('table.bigInteger("expiration").index();'), made.out);
@@ -189,8 +189,8 @@ if(reachable !== true) {
   const live = new Application({ providers: [DatabaseServiceProvider, CacheServiceProvider], config });
   const db = live.make(DatabaseManager);
   const schema = db.connection().schema();
-  await schema.dropIfExists("hex_cache");
-  await schema.create("hex_cache", table => {
+  await schema.dropIfExists("coven_cache");
+  await schema.create("coven_cache", table => {
     table.string("key").primary();
     table.mediumText("value");
     table.bigInteger("expiration").index();
@@ -201,12 +201,12 @@ if(reachable !== true) {
 
     await store.put("invoice", { id: 4 }, 60);
     await store.forever("settings", ["a"]);
-    check("MySQL: put() and get(), for a time and for good", (await store.get("invoice")).id == 4 && (await store.get("settings"))[0] == "a" && (await db.table("hex_cache").where("key", "settings").value("expiration")) == 253402300799);
+    check("MySQL: put() and get(), for a time and for good", (await store.get("invoice")).id == 4 && (await store.get("settings"))[0] == "a" && (await db.table("coven_cache").where("key", "settings").value("expiration")) == 253402300799);
 
     later(61);
     const gone = await store.get("invoice");
     Date.now = realNow;
-    check("MySQL: an expired value reads as none, and is deleted", gone === undefined && !await db.table("hex_cache").where("key", "invoice").exists());
+    check("MySQL: an expired value reads as none, and is deleted", gone === undefined && !await db.table("coven_cache").where("key", "invoice").exists());
 
     const adds = await Promise.all(Array.from({ length: 8 }, (_, index) => store.add("once", index, 60)));
     check("MySQL: add() as one step: of eight at once, one adds", adds.filter(Boolean).length == 1, adds.join());
@@ -220,10 +220,10 @@ if(reachable !== true) {
       limiterHits.push(await rateLimiter.hit("login:ama", 60));
     check("MySQL: the rate limiter, counting in the table", limiterHits.join() == "1,2,3" && await rateLimiter.tooManyAttempts("login:ama", 3) && await rateLimiter.availableIn("login:ama") > 55);
 
-    const cleared = await hex(["cache:clear"]);
-    check("MySQL: cache:clear forgets everything", cleared.code == 0 && cleared.out.includes("Cleared the cache.") && await db.table("hex_cache").count() == 0, cleared.out);
+    const cleared = await coven(["cache:clear"]);
+    check("MySQL: cache:clear forgets everything", cleared.code == 0 && cleared.out.includes("Cleared the cache.") && await db.table("coven_cache").count() == 0, cleared.out);
   } finally {
-    await schema.dropIfExists("hex_cache");
+    await schema.dropIfExists("coven_cache");
     await db.disconnect();
     await rm(base, { recursive: true, force: true });
   }

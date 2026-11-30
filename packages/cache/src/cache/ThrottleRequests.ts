@@ -1,6 +1,6 @@
-import type { Request } from "@hex-js/http";
-import { HttpError, Response } from "@hex-js/http";
-import type { Next } from "@hex-js/routing";
+import type { Request } from "@coven-js/http";
+import { HttpError, Response } from "@coven-js/http";
+import type { Next } from "@coven-js/routing";
 import type CacheRateLimiter from "#cache/CacheRateLimiter";
 import Limit from "#cache/Limit";
 import { now, sha1 } from "#internal/cache";

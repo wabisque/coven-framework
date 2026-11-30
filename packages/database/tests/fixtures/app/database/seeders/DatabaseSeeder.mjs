@@ -1,4 +1,4 @@
-import { Seeder } from "@hex-js/database";
+import { Seeder } from "@coven-js/database";
 import ContactSeeder from "./ContactSeeder.mjs";
 
 export default class DatabaseSeeder extends Seeder {

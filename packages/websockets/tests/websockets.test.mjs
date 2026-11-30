@@ -6,10 +6,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { WebSocketServer } = await import("@hex-js/websockets");
-const { acceptKey, closePayload, encodeFrame, FrameParser, OPCODES, WebSocketProtocolError } = await import("@hex-js/websockets/internal/frames");
+const { WebSocketServer } = await import("@coven-js/websockets");
+const { acceptKey, closePayload, encodeFrame, FrameParser, OPCODES, WebSocketProtocolError } = await import("@coven-js/websockets/internal/frames");
 
 // A client's frame: masked, as it must be.
 const clientFrame = (opcode, payload, fin = true) => {

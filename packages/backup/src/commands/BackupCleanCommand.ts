@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import Backups from "#backup/Backups";
 
 // `backup:clean` (H42): removes the dumps beyond the newest `keep` (the configuration's, or `--keep`); never the newest. `backup:run` does this itself.

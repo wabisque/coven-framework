@@ -1,10 +1,10 @@
 {
-  "name": "@hex-js/container",
+  "name": "@coven-js/container",
   "version": "0.1.0",
-  "description": "Hex's service container",
+  "description": "Coven's service container",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/hex-framework.git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
     "directory": "packages/container"
   },
   "type": "module",
@@ -34,21 +34,21 @@
     "node": ">=22"
   },
   "keywords": [
-    "hex",
+    "coven",
     "container",
     "dependency injection"
   ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
-    "access": "restricted"
+    "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework/tree/main/packages/container#readme",
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/container#readme",
   "devDependencies": {
-    "@hex-js/suite": "0.0.0"
+    "@coven-js/suite": "0.0.0"
   }
 }

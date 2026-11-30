@@ -8,20 +8,20 @@ export { default as SessionServiceProvider } from "#session/SessionServiceProvid
 export { default as StartSession } from "#session/StartSession";
 export { default as ValidateCsrfToken } from "#session/ValidateCsrfToken";
 
-declare module "@hex-js/http" {
+declare module "@coven-js/http" {
   // A request's session(), once StartSession has started it.
   interface RequestServices {
     session: Session;
   }
 }
 
-// What an app keeps in its sessions, declared as HexConfig is (`declare module "@hex-js/hex" { interface
-// HexSession { cart: number[] } }`): a key it declares is read and written as its type, any other as
+// What an app keeps in its sessions, declared as CovenConfig is (`declare module "@coven-js/coven" { interface
+// CovenSession { cart: number[] } }`): a key it declares is read and written as its type, any other as
 // `unknown`. Sessions are kept as JSON, so a value is what JSON gives back — no dates, maps or classes.
-export interface HexSession {}
+export interface CovenSession {}
 
 // What a key holds: its declared type, or `unknown`.
-export type SessionValue<TKey extends string> = TKey extends keyof HexSession ? HexSession[TKey] : unknown;
+export type SessionValue<TKey extends string> = TKey extends keyof CovenSession ? CovenSession[TKey] : unknown;
 
 // Sessions, as `config/session.ts` gives them (H16), each setting Laravel's `config/session.php`'s:
 // - `driver`: where sessions are kept — "database" (the `table` on the `connection`, the default one unless

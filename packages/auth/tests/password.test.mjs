@@ -4,17 +4,17 @@
 // expired; expired tokens deleted; the configuration.
 import { createHash } from "node:crypto";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { DatabaseManager, DatabaseServiceProvider, Model } = await import("@hex-js/database");
-const { Hash } = await import("@hex-js/hashing");
-const { AuthServiceProvider, Password } = await import("@hex-js/auth");
-const { authConfigOf } = await import("@hex-js/auth/internal/auth");
+const { Application } = await import("@coven-js/foundation");
+const { DatabaseManager, DatabaseServiceProvider, Model } = await import("@coven-js/database");
+const { Hash } = await import("@coven-js/hashing");
+const { AuthServiceProvider, Password } = await import("@coven-js/auth");
+const { authConfigOf } = await import("@coven-js/auth/internal/auth");
 
 Hash.configure({ cost: 10 });
 
-// Two tables, as MySQL would answer the queries Hex makes of them: wheres of `=` and `<`, inserts, updates by key.
+// Two tables, as MySQL would answer the queries Coven makes of them: wheres of `=` and `<`, inserts, updates by key.
 const tables = {
   users: [{ id: 1, email: "ama@mensah.test", name: "Ama", password: await Hash.make("password") }],
   password_reset_tokens: [],

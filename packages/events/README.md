@@ -1,6 +1,6 @@
-# @hex-js/events
+# @coven-js/events
 
-Events, as Laravel's `illuminate/events`. Apps install [`@hex-js/hex`](../hex/README.md), which includes this
+Events, as Laravel's `illuminate/events`. Apps install [`@coven-js/coven`](../coven/README.md), which includes this
 package.
 
 ```ts
@@ -18,4 +18,4 @@ export default class AppEventServiceProvider extends EventServiceProvider {
 - Listeners run in order, each awaited; one that returns `false` stops the rest; an error reaches whoever dispatched.
 - `Event.fake()` keeps what's dispatched, and asserts on it: `assertDispatched(InvitationAccepted, (event) => …)`.
 
-See [Events](../hex/README.md#events) for more.
+See [Events](../coven/README.md#events) for more.

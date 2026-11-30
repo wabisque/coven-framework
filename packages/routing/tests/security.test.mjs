@@ -1,10 +1,10 @@
 // Security headers and CORS (H42): the headers on every response (HSTS only over HTTPS, as a trusted proxy says), what a response set itself kept, the settings checked; and a page of another
 // origin allowed or not — a preflight answered, `Vary: Origin`, never `*` with credentials, only the paths the configuration covers.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Response, serve } = await import("@hex-js/http");
-const { Cors, Route, Router, RoutingServiceProvider, SecureHeaders } = await import("@hex-js/routing");
+const { Application } = await import("@coven-js/foundation");
+const { Response, serve } = await import("@coven-js/http");
+const { Cors, Route, Router, RoutingServiceProvider, SecureHeaders } = await import("@coven-js/routing");
 
 const throws = async run => run().then(() => null, error => error.message);
 const start = async config => {
@@ -51,7 +51,7 @@ const start = async config => {
   await server.close();
 }
 
-const { corsSettingsOf, headerSettingsOf } = await import("@hex-js/routing/internal/security");
+const { corsSettingsOf, headerSettingsOf } = await import("@coven-js/routing/internal/security");
 const failure = run => { try { run(); return null; } catch(error) { return error.message; } };
 
 check("header settings that are wrong are errors saying what's right: a frame option, an HSTS age, a preload with too short an age, a policy with a line break, a header that isn't text", failure(() => headerSettingsOf({ frameOptions: "ALLOW" })).includes('"DENY", "SAMEORIGIN"') && failure(() => headerSettingsOf({ hsts: { maxAge: -5 } })).includes("whole number of seconds") && failure(() => headerSettingsOf({ hsts: { maxAge: 100, preload: true } })).includes("preload needs") && failure(() => headerSettingsOf({ contentSecurityPolicy: "a\r\nSet-Cookie: x" })).includes("line break") && failure(() => headerSettingsOf({ referrerPolicy: 5 })).includes("must be text") && failure(() => headerSettingsOf("nope")).includes("must be an object"));

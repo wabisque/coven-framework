@@ -3,7 +3,7 @@ import HealthManager from "#health/HealthManager";
 import { healthApplication } from "#internal/health";
 
 // The Health facade (H42): the checks of the app that last registered HealthServiceProvider — `Health.check("payments", async () => await gateway.ping())`, and `Health.run()` for what
-// they find, which `/health` and `hex health:check` show.
+// they find, which `/health` and `coven health:check` show.
 export default class Health {
   static check(name: string, run: HealthCheckFunction, options?: HealthCheckOptions): HealthManager {
     return healthApplication().make(HealthManager).check(name, run, options);

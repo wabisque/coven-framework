@@ -1,23 +1,23 @@
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
-import { WebSocketServer } from "@hex-js/websockets";
-import type { WebSocketConnection } from "@hex-js/websockets";
+import { WebSocketServer } from "@coven-js/websockets";
+import type { WebSocketConnection } from "@coven-js/websockets";
 import type { BroadcastServerOptions } from "#broadcasting";
 import { CHANNEL_NAME, channelSignature, MOST_BODY, MOST_CHANNELS, publishSignature, safeEqual, TOLERANCE } from "#internal/broadcasting";
 import type { BroadcastClient as Client } from "#internal/broadcasting";
 
 // The WebSocket server of broadcasting (H38), as Laravel's Reverb is: browsers connect to `path` and subscribe to channels; the app, and its queue workers,
-// publish to them by a signed POST to `/apps/events`. It's a process of its own (`hex websockets:start`), and it never reads a session or the database.
+// publish to them by a signed POST to `/apps/events`. It's a process of its own (`coven websockets:start`), and it never reads a session or the database.
 //
 // What a browser and the server say, as JSON `{ event, channel?, data }`:
-//   server → `hex:connection_established` { socket_id, activity_timeout }          once it's connected
-//   browser → `hex:subscribe` { channel, auth? }  → `hex:subscription_succeeded`   a public channel needs no `auth`; a `private-` one needs
+//   server → `coven:connection_established` { socket_id, activity_timeout }          once it's connected
+//   browser → `coven:subscribe` { channel, auth? }  → `coven:subscription_succeeded`   a public channel needs no `auth`; a `private-` one needs
 //             what the app's POST /broadcasting/auth signed for this socket and channel: `key:hmac`
-//   browser → `hex:unsubscribe` { channel };  `hex:ping` → `hex:pong`               silent for twice the activity timeout, it's closed (4201)
-//   server → `hex:error` { code, message }                                         4001 not JSON or no event, 4002 an event it doesn't know,
+//   browser → `coven:unsubscribe` { channel };  `coven:ping` → `coven:pong`               silent for twice the activity timeout, it's closed (4201)
+//   server → `coven:error` { code, message }                                         4001 not JSON or no event, 4002 an event it doesn't know,
 //                                                                                  4003 a channel name it won't take, 4004 too many channels, 4009 not authorised
 //   server → <the event's name> on <channel> { … }                                 what was published
-// Published: POST /apps/events { name, channels, data, socket_id? } with X-Hex-Timestamp (seconds, within five minutes) and X-Hex-Signature, the HMAC-SHA256
+// Published: POST /apps/events { name, channels, data, socket_id? } with X-Coven-Timestamp (seconds, within five minutes) and X-Coven-Signature, the HMAC-SHA256
 // of "timestamp.body" under the secret; every subscriber of those channels but `socket_id` gets it. GET /health says it's there.
 export default class BroadcastServer {
   private readonly options: BroadcastServerOptions;
@@ -110,7 +110,7 @@ export default class BroadcastServer {
       this.clients.delete(connection);
       this.options.output?.(`Disconnected: ${connection.id}`);
     };
-    this.reply(client, "hex:connection_established", { socket_id: connection.id, activity_timeout: this.options.activityTimeout });
+    this.reply(client, "coven:connection_established", { socket_id: connection.id, activity_timeout: this.options.activityTimeout });
   }
 
   private message(client: Client, text: string): void {
@@ -131,11 +131,11 @@ export default class BroadcastServer {
     const given = typeof data == "object" && data !== null ? data as Record<string, unknown> : {};
 
     switch(message.event) {
-      case "hex:ping":
-        return this.reply(client, "hex:pong", {});
-      case "hex:subscribe":
+      case "coven:ping":
+        return this.reply(client, "coven:pong", {});
+      case "coven:subscribe":
         return this.subscribe(client, given);
-      case "hex:unsubscribe":
+      case "coven:unsubscribe":
         if(typeof given.channel == "string")
           this.leave(client, given.channel);
 
@@ -171,7 +171,7 @@ export default class BroadcastServer {
 
     members.add(client);
     this.channels.set(channel, members);
-    this.reply(client, "hex:subscription_succeeded", {}, channel);
+    this.reply(client, "coven:subscription_succeeded", {}, channel);
   }
 
   private leave(client: Client, channel: string): void {
@@ -198,7 +198,7 @@ export default class BroadcastServer {
   }
 
   private fail(client: Client, code: number, message: string, channel?: string): void {
-    this.reply(client, "hex:error", { code, message }, channel);
+    this.reply(client, "coven:error", { code, message }, channel);
   }
 
   // ---------- The app ----------
@@ -230,8 +230,8 @@ export default class BroadcastServer {
       }
 
       const body = Buffer.concat(chunks).toString("utf8");
-      const timestamp = String(request.headers["x-hex-timestamp"] ?? "");
-      const signature = String(request.headers["x-hex-signature"] ?? "");
+      const timestamp = String(request.headers["x-coven-timestamp"] ?? "");
+      const signature = String(request.headers["x-coven-signature"] ?? "");
 
       if(!/^\d+$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > TOLERANCE || !safeEqual(signature, publishSignature(this.options.secret, timestamp, body)))
         return answer(401, { message: "Not signed by the app." });

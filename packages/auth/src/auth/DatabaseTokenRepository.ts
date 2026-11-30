@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import type { Connection } from "@hex-js/database";
+import type { Connection } from "@coven-js/database";
 import { createdAt, hashOf, utcText } from "#internal/auth";
 
 // Password reset tokens kept in a table (H22), as Laravel's DatabaseTokenRepository: one an email, `email`,

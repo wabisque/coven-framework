@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import BroadcastManager from "#broadcasting/BroadcastManager";
 
 // Reads the file that says who may listen to which private channel (`routes/channels.ts`, or `broadcasting.channels`'s): a module whose default export is a

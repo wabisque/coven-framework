@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { IncomingMessage } from "node:http";
-import { Config } from "@hex-js/config";
-import type { Container } from "@hex-js/container";
-import { bindingKey } from "@hex-js/container";
-import { LogManager } from "@hex-js/log";
+import { Config } from "@coven-js/config";
+import type { Container } from "@coven-js/container";
+import { bindingKey } from "@coven-js/container";
+import { LogManager } from "@coven-js/log";
 import type { CookieOptions, HttpTimeouts, ProxySetting, RequestLogSettings, RequestSession, UserResolver, QueryValue } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
@@ -45,7 +45,7 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
   ROUTE_PARAMETERS.set(originOf(request), Object.freeze(values));
 }
 
-// What finds a request's signed-in user, for request.user(): bound by @hex-js/auth's AuthServiceProvider (H20).
+// What finds a request's signed-in user, for request.user(): bound by @coven-js/auth's AuthServiceProvider (H20).
 export const USER_RESOLVER = bindingKey<UserResolver>("http.user-resolver");
 
 // The request being answered, and its container scope, through whatever it awaits (H20): the kernel runs each
@@ -70,7 +70,7 @@ export function requestScope(request: Request): Container | undefined {
   return SCOPES.get(originOf(request));
 }
 
-// A request's session, which @hex-js/session's StartSession middleware sets and request.session() reads,
+// A request's session, which @coven-js/session's StartSession middleware sets and request.session() reads,
 // kept here, as route parameters are.
 const SESSIONS = new WeakMap<Request, RequestSession>();
 

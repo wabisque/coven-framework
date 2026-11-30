@@ -2,9 +2,9 @@
 // refuses, its builders handed on by select() and joins, and its results; then the same on MySQL, with
 // tableTypes() reading its tables, when there's MySQL at DB_HOST (as database.test.mjs says), skipped otherwise.
 import { test } from "node:test";
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { DatabaseManager, Expression, MultipleRecordsFoundError, QueryError, RecordsNotFoundError, tableTypes } = await import("@hex-js/database");
+const { DatabaseManager, Expression, MultipleRecordsFoundError, QueryError, RecordsNotFoundError, tableTypes } = await import("@coven-js/database");
 
 const rejection = promise => promise.then(() => null, error => error);
 const failure = run => {
@@ -90,23 +90,23 @@ const joinedCopy = kept.clone().join("u", "u.id", "t.u_id");
 check("…so clone() first keeps both", sql(kept) == "select * from `t` where `a` = ? | [1]" && sql(joinedCopy).startsWith("select * from `t` inner join `u`"));
 
 // ---------- Reading ----------
-answer = sql => sql.startsWith("select exists") ? { rows: [{ exists: 1 }] } : sql.includes("as `aggregate`") ? { rows: [{ aggregate: sql.includes("sum") ? "12345" : 7 }] } : { rows: [{ id: 1, hex_value: "v" }, { id: 2, hex_value: "w" }] };
+answer = sql => sql.startsWith("select exists") ? { rows: [{ exists: 1 }] } : sql.includes("as `aggregate`") ? { rows: [{ aggregate: sql.includes("sum") ? "12345" : 7 }] } : { rows: [{ id: 1, coven_value: "v" }, { id: 2, coven_value: "w" }] };
 
 check("get() gives the rows", (await db.table("t").get()).length == 2 && last() == "select * from `t` | []");
 const first = await db.table("t").orderBy("id").first();
 check("first(): the first row, by `limit 1`, without changing the builder", first.id == 1 && last() == "select * from `t` order by `id` asc limit 1 | []");
 check("find(): by the table's `id`, its alias's if it has one", (await db.table("t as x").find(4)).id == 1 && last() == "select * from `t` as `x` where `x`.`id` = ? limit 1 | [4]");
-check("value() and pluck(): a column's", await db.table("t").value("name") == "v" && last() == "select `name` as `hex_value` from `t` limit 1 | []" && (await db.table("t").pluck("t.name")).join() == "v,w" && last() == "select `t`.`name` as `hex_value` from `t` | []");
+check("value() and pluck(): a column's", await db.table("t").value("name") == "v" && last() == "select `name` as `coven_value` from `t` limit 1 | []" && (await db.table("t").pluck("t.name")).join() == "v,w" && last() == "select `t`.`name` as `coven_value` from `t` | []");
 check("sole() with two rows: a MultipleRecordsFoundError", (await rejection(db.table("t").sole())) instanceof MultipleRecordsFoundError && last() == "select * from `t` limit 2 | []");
 check("exists()", await db.table("t").where("a", 1).orderBy("a").exists() === true && last() == "select exists(select * from `t` where `a` = ?) as `exists` | [1]");
 check("count(), with or without a column", await db.table("t").where("a", 1).count() === 7 && last() == "select count(*) as `aggregate` from `t` where `a` = ? | [1]" && await db.table("t").count("b") == 7 && last() == "select count(`b`) as `aggregate` from `t` | []");
 await db.table("t").select("a").groupBy("a").count();
-check("…of a grouped query, its groups counted", last() == "select count(*) as `aggregate` from (select `a` from `t` group by `a`) as `hex_aggregate` | []");
+check("…of a grouped query, its groups counted", last() == "select count(*) as `aggregate` from (select `a` from `t` group by `a`) as `coven_aggregate` | []");
 await db.table("t").groupBy("a").limit(5).count();
-check("…a grouped query selecting nothing counted by its groups; a limit inside", last() == "select count(*) as `aggregate` from (select `a` from `t` group by `a` limit 5) as `hex_aggregate` | []");
+check("…a grouped query selecting nothing counted by its groups; a limit inside", last() == "select count(*) as `aggregate` from (select `a` from `t` group by `a` limit 5) as `coven_aggregate` | []");
 check("sum(): 0 for no rows, and a whole sum's digits a number", await db.table("t").sum("total") === 12345 && last() == "select coalesce(sum(`total`), 0) as `aggregate` from `t` | []");
 await db.table("t").orderBy("a").limit(3).max("total");
-check("max() of a limited query, from a subquery", last() == "select max(`hex_value`) as `aggregate` from (select `total` as `hex_value` from `t` limit 3) as `hex_aggregate` | []");
+check("max() of a limited query, from a subquery", last() == "select max(`coven_value`) as `aggregate` from (select `total` as `coven_value` from `t` limit 3) as `coven_aggregate` | []");
 check("sum() of a grouped query: an error, as it's no one value", (await rejection(db.table("t").groupBy("a").sum("b")))?.message.startsWith("sum() of a grouped query isn't one value"));
 
 answer = () => ({ rows: [] });
@@ -122,9 +122,9 @@ check("insert() of no rows runs nothing", await db.table("t").insert([]) === und
 check("insertGetId() gives the id", await db.table("t").insertGetId({ a: 1 }) === 41);
 check("insertOrIgnore(): `insert ignore`, how many it added", await db.table("t").insertOrIgnore([{ a: 1 }]) === 2 && last() == "insert ignore into `t` (`a`) values (?) | [1]");
 await db.table("t").upsert([{ id: 1, a: 2 }], ["a"]);
-check("upsert(): on duplicate key, the columns named updated from the new row", last() == "insert into `t` (`id`, `a`) values (?, ?) as `hex_new` on duplicate key update `a` = `hex_new`.`a` | [1,2]");
+check("upsert(): on duplicate key, the columns named updated from the new row", last() == "insert into `t` (`id`, `a`) values (?, ?) as `coven_new` on duplicate key update `a` = `coven_new`.`a` | [1,2]");
 await db.table("t").upsert({ id: 1, a: 2 });
-check("…every column, when none is named", last() == "insert into `t` (`id`, `a`) values (?, ?) as `hex_new` on duplicate key update `id` = `hex_new`.`id`, `a` = `hex_new`.`a` | [1,2]");
+check("…every column, when none is named", last() == "insert into `t` (`id`, `a`) values (?, ?) as `coven_new` on duplicate key update `id` = `coven_new`.`id`, `a` = `coven_new`.`a` | [1,2]");
 check("update(): the rows matched, ordered and limited", await db.table("t").where("a", 1).orderBy("b").limit(1).update({ c: 2, d: undefined, meta: { x: 1 } }) === 2 && last() == "update `t` set `c` = ?, `meta` = ? where `a` = ? order by `b` asc limit 1 | [2,\"{\\\"x\\\":1}\",1]");
 await db.table("t").join("u", "u.id", "t.u_id").where("u.b", 1).update({ c: 2, "u.d": 3 });
 check("…with joins, a column named alone being the table's", last() == "update `t` inner join `u` on `u`.`id` = `t`.`u_id` set `t`.`c` = ?, `u`.`d` = ? where `u`.`b` = ? | [2,3,1]");
@@ -147,7 +147,7 @@ const live = new DatabaseManager({ default: "mysql", connections: { mysql: {
   ...settings,
   host: process.env.DB_HOST ?? "127.0.0.1",
   port: process.env.DB_PORT ?? "3306",
-  database: process.env.DB_DATABASE ?? "hex_test",
+  database: process.env.DB_DATABASE ?? "coven_test",
   username: process.env.DB_USERNAME ?? "root",
   password: process.env.DB_PASSWORD ?? "",
 } } });
@@ -157,13 +157,13 @@ if(reachable !== true) {
   test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
   await live.disconnect();
 } else {
-  await live.statement("drop table if exists hex_query_lines, hex_query_invoices, hex_query_contacts");
-  await live.statement(`create table hex_query_contacts (
+  await live.statement("drop table if exists coven_query_lines, coven_query_invoices, coven_query_contacts");
+  await live.statement(`create table coven_query_contacts (
     id bigint unsigned auto_increment primary key,
     name varchar(100) not null,
     email varchar(255) null unique
   )`);
-  await live.statement(`create table hex_query_invoices (
+  await live.statement(`create table coven_query_invoices (
     id bigint unsigned auto_increment primary key,
     number varchar(20) not null unique,
     contact_id bigint unsigned not null,
@@ -173,11 +173,11 @@ if(reachable !== true) {
     meta json null,
     sent_at datetime null,
     created_at timestamp not null default current_timestamp,
-    foreign key (contact_id) references hex_query_contacts (id)
+    foreign key (contact_id) references coven_query_contacts (id)
   )`);
 
-  const contacts = () => live.table("hex_query_contacts");
-  const invoices = () => live.table("hex_query_invoices");
+  const contacts = () => live.table("coven_query_contacts");
+  const invoices = () => live.table("coven_query_invoices");
 
   const ama = await contacts().insertGetId({ name: "Ama", email: "ama@example.com" });
   const kofi = await contacts().insertGetId({ name: "Kofi" });
@@ -188,7 +188,7 @@ if(reachable !== true) {
   ]);
   check("MySQL: insertGetId() and a many-row insert, defaults filled in", ama > 0 && kofi == ama + 1 && await invoices().count() == 3 && (await invoices().where("number", "INV-2").value("status")) == "draft");
 
-  const rows = await invoices().join("hex_query_contacts as c", "c.id", "hex_query_invoices.contact_id").where("hex_query_invoices.total", ">", 10000).select("number", "c.name as customer", "total", "meta").orderBy("total", "desc").get();
+  const rows = await invoices().join("coven_query_contacts as c", "c.id", "coven_query_invoices.contact_id").where("coven_query_invoices.total", ">", 10000).select("number", "c.name as customer", "total", "meta").orderBy("total", "desc").get();
   check("MySQL: a join, where, select with an alias, order", JSON.stringify(rows) == JSON.stringify([{ number: "INV-1", customer: "Ama", total: 125000, meta: { lines: 2 } }, { number: "INV-3", customer: "Kofi", total: 70000, meta: null }]));
 
   const owed = await invoices().select("contact_id").selectRaw("sum(total) as owed").groupBy("contact_id").having("owed", ">", 100000).get();
@@ -200,11 +200,11 @@ if(reachable !== true) {
   check("MySQL: exists(), first(), find(), pluck()", await invoices().where("number", "INV-9").doesntExist() && (await invoices().orderBy("number").first()).number == "INV-1" && (await invoices().find(1))?.id === 1 && (await invoices().orderBy("number").pluck("number")).join() == "INV-1,INV-2,INV-3");
   check("MySQL: sole()", (await invoices().where("number", "INV-2").sole()).total == 5000 && (await rejection(invoices().where("number", "INV-9").sole())) instanceof RecordsNotFoundError);
 
-  const left = await contacts().leftJoin("hex_query_invoices as i", "i.contact_id", "hex_query_contacts.id").where("i.status", "paid").orWhereNull("i.id").select("name", "i.number").orderBy("name").get();
+  const left = await contacts().leftJoin("coven_query_invoices as i", "i.contact_id", "coven_query_contacts.id").where("i.status", "paid").orWhereNull("i.id").select("name", "i.number").orderBy("name").get();
   check("MySQL: a left join", left.length == 1 && left[0].name == "Kofi" && left[0].number == "INV-3");
 
   check("MySQL: update() and increment()", await invoices().where("number", "INV-2").update({ status: "sent", sent_at: new Expression("utc_timestamp()") }) === 1 && await invoices().where("number", "INV-2").increment("total", 250) === 1 && await invoices().where("number", "INV-2").value("total") === 5250 && await invoices().where("number", "INV-2").whereNotNull("sent_at").exists());
-  await invoices().join("hex_query_contacts as c", "c.id", "hex_query_invoices.contact_id").where("c.name", "Kofi").update({ meta: { checked: true } });
+  await invoices().join("coven_query_contacts as c", "c.id", "coven_query_invoices.contact_id").where("c.name", "Kofi").update({ meta: { checked: true } });
   check("MySQL: an update with a join, writing JSON", JSON.stringify(await invoices().where("number", "INV-3").value("meta")) == '{"checked":true}');
 
   check("MySQL: insertOrIgnore() leaves a duplicate out", await contacts().insertOrIgnore([{ name: "Again", email: "ama@example.com" }, { name: "Yaw", email: "yaw@example.com" }]) === 1);
@@ -221,12 +221,12 @@ if(reachable !== true) {
   });
   check("MySQL: a transaction's builder queries, a row locked for update", await invoices().where("number", "INV-1").value("total") === 125001);
 
-  check("MySQL: delete() with a join, and by id", await invoices().join("hex_query_contacts as c", "c.id", "hex_query_invoices.contact_id").where("c.name", "Kofi").delete() === 1 && await contacts().delete(kofi) === 1);
+  check("MySQL: delete() with a join, and by id", await invoices().join("coven_query_contacts as c", "c.id", "coven_query_invoices.contact_id").where("c.name", "Kofi").delete() === 1 && await contacts().delete(kofi) === 1);
 
   // The types of its tables, written from the database.
-  const types = await tableTypes(live.connection(), { exclude: ["hex_test_accounts"] });
-  check("MySQL: tableTypes() declares HexTables, importing only the markers it uses", types.includes('import type { Default, Generated, Json } from "@hex-js/hex";') && types.includes('declare module "@hex-js/hex" {\n  interface HexTables {'));
-  check("MySQL: …each column's type, null where it may be, Generated for an id, Default for a default", types.includes(`    hex_query_invoices: {
+  const types = await tableTypes(live.connection(), { exclude: ["coven_test_accounts"] });
+  check("MySQL: tableTypes() declares CovenTables, importing only the markers it uses", types.includes('import type { Default, Generated, Json } from "@coven-js/coven";') && types.includes('declare module "@coven-js/coven" {\n  interface CovenTables {'));
+  check("MySQL: …each column's type, null where it may be, Generated for an id, Default for a default", types.includes(`    coven_query_invoices: {
       id: Generated<number>;
       number: string;
       contact_id: number;
@@ -237,8 +237,8 @@ if(reachable !== true) {
       sent_at: string | null;
       created_at: Default<string>;
     };`), types);
-  check("MySQL: …another module, when said", (await tableTypes(live.connection(), { module: "@hex-js/database" })).includes('declare module "@hex-js/database"'));
+  check("MySQL: …another module, when said", (await tableTypes(live.connection(), { module: "@coven-js/database" })).includes('declare module "@coven-js/database"'));
 
-  await live.statement("drop table hex_query_invoices, hex_query_contacts");
+  await live.statement("drop table coven_query_invoices, coven_query_contacts");
   await live.disconnect();
 }

@@ -1,10 +1,10 @@
 // The router (H3): routes by method and path through the Route facade, params from the path, groups, names
 // and URLs, controllers, and what's answered when nothing fits.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Request, Response, serve } = await import("@hex-js/http");
-const { Route, RouteDefinition, Router, RoutingServiceProvider } = await import("@hex-js/routing");
+const { Application } = await import("@coven-js/foundation");
+const { Request, Response, serve } = await import("@coven-js/http");
+const { Route, RouteDefinition, Router, RoutingServiceProvider } = await import("@coven-js/routing");
 
 const failure = run => {
   try {
@@ -119,7 +119,7 @@ check("…a required param left out, one its constraint turns down, or a name no
 check("a name is one route's", failure(() => Route.get("/other", () => null).name("invoices.index"))?.message == 'The route name "invoices.index" is already GET /invoices\'s.');
 
 // ---------- Paths it won't take ----------
-check("a param written the Express way", failure(() => Route.get("/users/:id", () => null))?.message == 'The route "/users/:id" writes a param as ":id"; Hex writes params Laravel\'s way: "{id}".');
+check("a param written the Express way", failure(() => Route.get("/users/:id", () => null))?.message == 'The route "/users/:id" writes a param as ":id"; Coven writes params Laravel\'s way: "{id}".');
 check("…a param that isn't a whole segment, or one twice", failure(() => Route.get("/files/{name}.{ext}", () => null))?.message.includes("a param is a whole segment") && failure(() => Route.get("/{id}/{id}", () => null))?.message == 'The route "/{id}/{id}" has {id} twice; each param needs its own name.');
 check("…a constraint that isn't a regular expression", failure(() => Route.get("/{id}", () => null).where("id", "[0-9"))?.message == 'The route "/{id}" constrains {id} with "[0-9", which isn\'t a regular expression.');
 

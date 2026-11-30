@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { Config } from "@hex-js/config";
-import type { Application } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import type { Application } from "@coven-js/foundation";
 import Schedule from "#schedule/Schedule";
 
 const loaded = new WeakMap<Application, Promise<void>>();

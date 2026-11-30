@@ -1,7 +1,7 @@
 import { after, afterEach, beforeEach } from "node:test";
-import { DatabaseManager } from "@hex-js/database";
-import type { Application } from "@hex-js/foundation";
-import { serve } from "@hex-js/http";
+import { DatabaseManager } from "@coven-js/database";
+import type { Application } from "@coven-js/foundation";
+import { serve } from "@coven-js/http";
 import TestClient from "#testing/TestClient";
 
 // Serves an app for a test file on a free port (H8) — booting it, and answering with its router — and gives
@@ -13,7 +13,7 @@ export async function createTestClient(app: Application): Promise<TestClient> {
 // Runs each of the file's tests in a transaction rolled back after it (H14), as Laravel's RefreshDatabase: the
 // default connection — or those named — pinned to one connection each, which every query the app makes runs
 // on, a request's too; a transaction the app starts a savepoint inside it. The tables are the test database's,
-// migrated before the tests run (`hex migrate:fresh`). After the file, the connections are closed, so its
+// migrated before the tests run (`coven migrate:fresh`). After the file, the connections are closed, so its
 // process can end.
 export function useDatabase(app: Application, options: { connections?: readonly string[] } = {}) {
   const connections = () => {

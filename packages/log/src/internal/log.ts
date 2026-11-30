@@ -1,5 +1,5 @@
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { ChannelConfig, LogConfig, LogLevel, LogRecord } from "#log";
 
 // The levels of PSR-3, which Laravel's logging uses, the most severe first.
@@ -67,7 +67,7 @@ export function pathIn(basePath: string, path: string): string {
   return isAbsolute(path) ? path : resolve(basePath, path);
 }
 
-// The file a day's records go to: `storage/logs/hex.log` is `storage/logs/hex-2026-11-29.log` on that day (UTC).
+// The file a day's records go to: `storage/logs/coven.log` is `storage/logs/coven-2026-11-29.log` on that day (UTC).
 export function dailyPath(path: string, time: Date): string {
   const [stem, extension] = split(path);
 
@@ -122,7 +122,7 @@ function json(value: unknown): string {
 // The default configuration: errors to the console.
 const DEFAULT_CONFIG: LogConfig = { default: "stderr", channels: { stderr: { driver: "stderr", level: "debug" }, array: { driver: "array", level: "debug" }, null: { driver: "null" } } };
 
-// The logging configuration, checked, what's left out filled in (stderr for the default; `debug` for a level; `storage/logs/hex.log`
+// The logging configuration, checked, what's left out filled in (stderr for the default; `debug` for a level; `storage/logs/coven.log`
 // and 14 days for a daily file).
 export function logConfigOf(value: unknown): LogConfig {
   if(value === undefined)
@@ -182,7 +182,7 @@ function channelConfigOf(key: string, settings: unknown): ChannelConfig {
   if(driver == "stderr" || driver == "array")
     return { driver, level };
 
-  const path = settings.path ?? join("storage", "logs", "hex.log");
+  const path = settings.path ?? join("storage", "logs", "coven.log");
 
   if(typeof path != "string" || !path)
     throw new Error(`${at}.path must be the file's path.`);

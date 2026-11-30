@@ -1,8 +1,8 @@
 // What TypeScript makes of the database (H9): raw queries' rows and results, the bindings a `?` takes, a
 // transaction giving back what its callback does, and the configuration's shape. Checked by
 // `tsc -p packages/database/tests`, never run.
-import type { Binding, ConnectionConfig, DatabaseConfig, QueryEvent, Row, WriteResult } from "@hex-js/database";
-import { Connection, DatabaseManager, DB } from "@hex-js/database";
+import type { Binding, ConnectionConfig, DatabaseConfig, QueryEvent, Row, WriteResult } from "@coven-js/database";
+import { Connection, DatabaseManager, DB } from "@coven-js/database";
 
 export const rows: Promise<Row[]> = DB.select("select * from users where id = ? and active = ?", [1, true]);
 export const one: Promise<Row | null> = DB.selectOne("select * from users where id in (?)", [[1, 2, 3n]]);

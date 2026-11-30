@@ -1,8 +1,8 @@
 // What TypeScript makes of broadcasting (H38): a connection's settings are a union by its driver, an event says where it goes with
 // `broadcastOn()`, and a channel's authoriser takes the user and what the name's `{braces}` caught. Checked by
 // `tsc -p packages/broadcasting/tests`, never run.
-import { Broadcast } from "@hex-js/broadcasting";
-import type { Broadcastable, BroadcastConnectionConfig } from "@hex-js/broadcasting";
+import { Broadcast } from "@coven-js/broadcasting";
+import type { Broadcastable, BroadcastConnectionConfig } from "@coven-js/broadcasting";
 
 class InvoicePaid implements Broadcastable {
   readonly id = 4;

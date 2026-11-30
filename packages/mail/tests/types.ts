@@ -1,7 +1,7 @@
 // What TypeScript makes of mail (H21): a Mailable's builders are its own, so only build() says what it is;
 // Mail.to() takes addresses, Addresses or users; MailFake's checks are given the Mailable's class. Checked by
 // `tsc -p packages/mail/tests`, never run.
-import { Mail, Mailable, MailMessage } from "@hex-js/mail";
+import { Mail, Mailable, MailMessage } from "@coven-js/mail";
 
 class WelcomeMail extends Mailable {
   readonly name: string;

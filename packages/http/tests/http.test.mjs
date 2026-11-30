@@ -1,9 +1,9 @@
 // HTTP requests and responses (H2): a request-scoped handler served over node:http.
-import { check } from "@hex-js/suite/check";
-import { Application } from "@hex-js/foundation";
+import { check } from "@coven-js/suite/check";
+import { Application } from "@coven-js/foundation";
 import { request as rawRequest } from "node:http";
-import { ErrorHandler, HttpError, Request, Response, serve } from "@hex-js/http";
-import { currentRequest, setRouteParameters } from "@hex-js/http/internal/http";
+import { ErrorHandler, HttpError, Request, Response, serve } from "@coven-js/http";
+import { currentRequest, setRouteParameters } from "@coven-js/http/internal/http";
 
 class RequestToken {}
 

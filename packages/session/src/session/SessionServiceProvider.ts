@@ -1,7 +1,7 @@
-import { Config } from "@hex-js/config";
-import { registerCommands } from "@hex-js/console";
-import { DatabaseManager } from "@hex-js/database";
-import { ServiceProvider } from "@hex-js/foundation";
+import { Config } from "@coven-js/config";
+import { registerCommands } from "@coven-js/console";
+import { DatabaseManager } from "@coven-js/database";
+import { ServiceProvider } from "@coven-js/foundation";
 import MakeSessionTableCommand from "#commands/MakeSessionTableCommand";
 import ArraySessionHandler from "#session/ArraySessionHandler";
 import DatabaseSessionHandler from "#session/DatabaseSessionHandler";

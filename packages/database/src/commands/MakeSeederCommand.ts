@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import { seederStub, writeNewFile } from "#internal/migrations";
 
 // `make:seeder` (H12): a new seeder in `database/seeders/`.

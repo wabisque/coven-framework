@@ -1,5 +1,5 @@
-import type { AnyModel } from "@hex-js/database";
-import type { Request } from "@hex-js/http";
+import type { AnyModel } from "@coven-js/database";
+import type { Request } from "@coven-js/http";
 import type { AuthUser, Credentials } from "#auth";
 import type ModelUserProvider from "#auth/ModelUserProvider";
 import { fingerprintOf, isAuthUser, keyOf } from "#internal/auth";

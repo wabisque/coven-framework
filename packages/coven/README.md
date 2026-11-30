@@ -1,17 +1,17 @@
-# @hex-js/hex
+# @coven-js/coven
 
-Hex is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
-This package is all of Hex an app needs. It's being built: today it has the service container and the
+Coven is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
+This package is all of Coven an app needs. It's being built: today it has the service container and the
 application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
 validation, the database's connections, raw queries, transactions, query builder, schema builder,
 migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, the
-cache and rate limiting, authentication, authorisation, mail, signed URLs, password resets, and the `hex` command line, with HTTP tests — and tests with the database — in `@hex-js/testing`.
+cache and rate limiting, authentication, authorisation, mail, signed URLs, password resets, and the `coven` command line, with HTTP tests — and tests with the database — in `@coven-js/testing`.
 
 ```sh
-npm install @hex-js/hex
+npm install @coven-js/coven
 ```
 
-Hex runs on Node 22 or later.
+Coven runs on Node 22 or later.
 
 ## The application and its container
 
@@ -19,7 +19,7 @@ An application is a service container: a binding is keyed by a class, or by a ke
 its own, and `make()` gives what's bound to it, typed.
 
 ```ts
-import { Application, bindingKey, ServiceProvider } from "@hex-js/hex";
+import { Application, bindingKey, ServiceProvider } from "@coven-js/coven";
 
 import { Mailer, SmtpTransport } from "./mail.ts";
 
@@ -67,7 +67,7 @@ As the app boots, it loads `.env` from its base path, then imports every file in
 
 ```ts
 // config/database.ts
-import { env } from "@hex-js/hex";
+import { env } from "@coven-js/coven";
 
 export default {
   default: env("DB_CONNECTION", "mysql"),
@@ -86,8 +86,8 @@ export default {
 
 ```ts
 // src/config.d.ts: what the config files export, so config() is typed.
-declare module "@hex-js/hex" {
-  interface HexConfig {
+declare module "@coven-js/coven" {
+  interface CovenConfig {
     app: typeof import("../config/app.ts").default;
     database: typeof import("../config/database.ts").default;
   }
@@ -118,7 +118,7 @@ Until routing is added, `serve()` takes the request handler directly. It boots t
 listening, gives each request its own container scope, and closes with the application:
 
 ```ts
-import { Application, Response, serve } from "@hex-js/hex";
+import { Application, Response, serve } from "@coven-js/coven";
 
 const app = new Application();
 const server = await serve(app, {
@@ -254,7 +254,7 @@ and out; the controller names the form request each method takes, and the method
 place.
 
 ```ts
-import { FormRequest } from "@hex-js/hex";
+import { FormRequest } from "@coven-js/coven";
 
 export default class StoreInvoiceRequest extends FormRequest.rules({
   contact: "required|integer",
@@ -307,8 +307,8 @@ With `RoutingServiceProvider`, the app answers requests with its router, and the
 as Laravel's does. `serve(app)` then needs no handler.
 
 ```ts
-import type { Request, RouteParams } from "@hex-js/hex";
-import { Application, Route, RoutingServiceProvider, serve } from "@hex-js/hex";
+import type { Request, RouteParams } from "@coven-js/coven";
+import { Application, Route, RoutingServiceProvider, serve } from "@coven-js/coven";
 
 class InvoiceController {
   index(request: Request) {
@@ -355,8 +355,8 @@ A middleware wraps the rest of a request, as Laravel's: it can act before `next(
 it. `next()` always gives a `Response`, whatever the route gave back.
 
 ```ts
-import type { Middleware, Next, Request, Response } from "@hex-js/hex";
-import { HttpError, Route, Router, ServiceProvider } from "@hex-js/hex";
+import type { Middleware, Next, Request, Response } from "@coven-js/coven";
+import { HttpError, Route, Router, ServiceProvider } from "@coven-js/coven";
 
 class EnsureRole implements Middleware {
   handle(request: Request, next: Next, ...roles: string[]) {
@@ -414,7 +414,7 @@ Every error a request throws is the app's `ErrorHandler`'s, as Laravel's: it rep
 it, always as JSON. Bind one to teach it your own errors; otherwise a default one serves.
 
 ```ts
-import { abort, config, ErrorHandler, Response, ServiceProvider, ValidationError } from "@hex-js/hex";
+import { abort, config, ErrorHandler, Response, ServiceProvider, ValidationError } from "@coven-js/coven";
 
 class InvoiceLocked extends Error {
   constructor(readonly number: string) {
@@ -454,7 +454,7 @@ for now, over a pool made when it's first queried and closed as the app stops. `
 Laravel's; raw SQL takes `?` bindings.
 
 ```ts
-import { DB, DatabaseServiceProvider } from "@hex-js/hex";
+import { DB, DatabaseServiceProvider } from "@coven-js/coven";
 
 const rows = await DB.select("select * from invoices where status = ? and id in (?)", ["sent", [4, 8]]);
 const invoice = await DB.selectOne("select * from invoices where id = ?", [4]);  // a row, or null
@@ -503,11 +503,11 @@ await DB.table("invoices").where("id", id).update({ status: "paid", paid_at: DB.
 ```
 
 The types come from the database: after migrating, `tableTypes(connection)` gives a declaration file to write
-beside the app (`database/tables.d.ts`), which declares `HexTables`:
+beside the app (`database/tables.d.ts`), which declares `CovenTables`:
 
 ```ts
-declare module "@hex-js/hex" {
-  interface HexTables {
+declare module "@coven-js/coven" {
+  interface CovenTables {
     invoices: {
       id: Generated<number>;        // filled in by the database: left out of inserts, never updated
       number: string;
@@ -543,7 +543,7 @@ A model is Eloquent's, typed through: its class extends `Model.table()`, which r
 
 ```ts
 // app/Models/Invoice.ts
-import { Model } from "@hex-js/hex";
+import { Model } from "@coven-js/coven";
 
 export default class Invoice extends Model.table("invoices", {
   casts: { archived: "boolean", issued_at: "datetime" },   // a boolean and a Date, not 0/1 and text
@@ -635,7 +635,7 @@ A model declares its relations in `relations` with its own `belongsTo()`, `hasOn
 other). Keys follow Laravel's naming unless they're given, and those given are checked against their tables.
 
 ```ts
-import { Model } from "@hex-js/hex";
+import { Model } from "@coven-js/coven";
 
 export default class Invoice extends Model.table("invoices") {
   readonly relations = {
@@ -680,11 +680,11 @@ await organisation.related("members").sync({ 4: { role: "owner" }, 7: { role: "m
 ### Migrations
 
 A migration is a file in `database/migrations/`, named by when it was made, whose default export extends
-`Migration`; `npm run hex make:migration create_invoices_table` makes one.
+`Migration`; `npm run coven make:migration create_invoices_table` makes one.
 
 ```ts
 // database/migrations/2026_11_21_120000_create_invoices_table.ts
-import { Migration, Schema } from "@hex-js/hex";
+import { Migration, Schema } from "@coven-js/coven";
 
 export default class extends Migration {
   async up() {
@@ -716,27 +716,27 @@ export default class extends Migration {
 
 ## The command line
 
-`hex.ts` is the app's `artisan`: it makes the app as `server.ts` does and hands the command line to the console
+`coven.ts` is the app's `artisan`: it makes the app as `server.ts` does and hands the command line to the console
 kernel.
 
 ```ts
-// hex.ts — `npm run hex migrate`, with "hex": "node hex.ts" in package.json
-import { ConsoleKernel } from "@hex-js/hex";
+// coven.ts — `npm run coven migrate`, with "coven": "node coven.ts" in package.json
+import { ConsoleKernel } from "@coven-js/coven";
 import { createApp } from "#bootstrap/app";
 
-process.exitCode = await new ConsoleKernel(createApp(), { name: "npm run hex" }).handle(process.argv.slice(2));
+process.exitCode = await new ConsoleKernel(createApp(), { name: "npm run coven" }).handle(process.argv.slice(2));
 ```
 
 ```sh
-npm run hex                            # the commands there are
-npm run hex migrate                    # run the migrations that haven't run; write database/tables.d.ts
-npm run hex migrate:rollback           # roll back the last batch (--step=2: the last two)
-npm run hex migrate:fresh -- --seed    # drop every table, migrate, seed
-npm run hex migrate:status
-npm run hex make:migration add_due_on_to_invoices_table
-npm run hex db:seed                    # DatabaseSeeder, or --class=ContactSeeder
-npm run hex db:types                   # write the tables' types on their own
-npm run hex key:generate               # the app's key, in .env's APP_KEY
+npm run coven                            # the commands there are
+npm run coven migrate                    # run the migrations that haven't run; write database/tables.d.ts
+npm run coven migrate:rollback           # roll back the last batch (--step=2: the last two)
+npm run coven migrate:fresh -- --seed    # drop every table, migrate, seed
+npm run coven migrate:status
+npm run coven make:migration add_due_on_to_invoices_table
+npm run coven db:seed                    # DatabaseSeeder, or --class=ContactSeeder
+npm run coven db:types                   # write the tables' types on their own
+npm run coven key:generate               # the app's key, in .env's APP_KEY
 ```
 
 Those that change the database refuse in production without `--force`; each takes `--database=` for another
@@ -747,7 +747,7 @@ Laravel's, and TypeScript reads it, so its arguments and options are typed:
 
 ```ts
 // app/Console/Commands/SendReminders.ts
-import { Command } from "@hex-js/hex";
+import { Command } from "@coven-js/coven";
 
 export default class SendReminders extends Command.signature(`invoices:remind
   {organisation : The organisation's id}
@@ -775,7 +775,7 @@ export default class SendReminders extends Command.signature(`invoices:remind
 ## Sessions and CSRF
 
 `SessionServiceProvider` gives an app sessions, as Laravel's: `config/session.ts` says where they're kept — a
-`sessions` table (`hex make:session-table` writes its migration) or, for tests, memory — how long they last
+`sessions` table (`coven make:session-table` writes its migration) or, for tests, memory — how long they last
 unused (120 minutes), and the cookie holding a session's id (HttpOnly, SameSite=Lax; `secure` once the app is
 served over HTTPS). The `StartSession` middleware starts each request's session from its cookie, and saves it
 after; `ValidateCsrfToken` checks the session's CSRF token on what changes something.
@@ -803,8 +803,8 @@ What a session holds is kept as JSON. Its values are `unknown` unless the app de
 configuration:
 
 ```ts
-declare module "@hex-js/hex" {
-  interface HexSession {
+declare module "@coven-js/coven" {
+  interface CovenSession {
     cart: number[];
   }
 }
@@ -825,7 +825,7 @@ request.session().get("cart");   // number[] | undefined
 ## The cache and rate limiting
 
 `CacheServiceProvider` gives an app Laravel's cache: `config/cache.ts` names its stores — `database`, a `cache`
-table (`hex make:cache-table` writes its migration), and `array`, in memory — the one used unless another is
+table (`coven make:cache-table` writes its migration), and `array`, in memory — the one used unless another is
 named, and a prefix for every key. Values are kept as JSON, so a `Date` comes back as its text.
 
 ```ts
@@ -841,7 +841,7 @@ await Cache.store("array").put("scratch", 1);
 ```
 
 `add()` and `increment()` are each one step, so two requests at once can't both add, nor lose a count.
-`hex cache:clear` forgets everything.
+`coven cache:clear` forgets everything.
 
 Rate limits count attempts in the cache, as Laravel's `RateLimiter`:
 
@@ -880,8 +880,8 @@ export default {
   providers: { users: { driver: "model", model: User } },
 };
 
-declare module "@hex-js/hex" {
-  interface HexAuth {
+declare module "@coven-js/coven" {
+  interface CovenAuth {
     user: User;
   }
 }
@@ -899,7 +899,7 @@ await Auth.login(user);
 await Auth.logout();                    // then request.session().invalidate()
 ```
 
-Hex tracks the request being answered through whatever it awaits, so `Auth` needs nothing handed to it, as in
+Coven tracks the request being answered through whatever it awaits, so `Auth` needs nothing handed to it, as in
 Laravel; outside a request it throws. The user is read once a request, by its first `user()`.
 
 - Signing in gives the session a new id and keeps the user's key in it, with a fingerprint of their password's
@@ -917,7 +917,7 @@ the user and the model, answering `true`, `false`, or `this.deny("…")` — no,
 
 ```ts
 // app/Policies/MembershipPolicy.ts
-import { Policy } from "@hex-js/hex";
+import { Policy } from "@coven-js/coven";
 
 export default class MembershipPolicy extends Policy.for(Membership) {
   async update(user: User, membership: Membership) {
@@ -936,8 +936,8 @@ export default class MembershipPolicy extends Policy.for(Membership) {
 beside its user, and registers them — in a service provider's `boot()`:
 
 ```ts
-declare module "@hex-js/hex" {
-  interface HexAuth {
+declare module "@coven-js/coven" {
+  interface CovenAuth {
     user: User;
     policies: [MembershipPolicy, OrganisationPolicy];
   }
@@ -975,7 +975,7 @@ a route (which needs route-model binding).
 ## Mail
 
 `MailServiceProvider` gives an app Laravel's mail. A Mailable is written as Laravel's MailMessage: `build()` gives
-its subject and its lines, and Hex lays them out as text and as HTML, the action a button.
+its subject and its lines, and Coven lays them out as text and as HTML, the action a button.
 
 ```ts
 // app/Mail/ResetPasswordMail.ts
@@ -1019,7 +1019,7 @@ export default {
       password: env("MAIL_PASSWORD", null),
     },
   },
-  from: { address: env("MAIL_FROM_ADDRESS", "hello@example.com"), name: env("MAIL_FROM_NAME", "Hex") },
+  from: { address: env("MAIL_FROM_ADDRESS", "hello@example.com"), name: env("MAIL_FROM_NAME", "Coven") },
 };
 ```
 
@@ -1040,7 +1040,7 @@ The type comes from the extension (`application/pdf`, `text/csv`, `.xlsx`, image
 
 ### Sending for real (SMTP)
 
-The `smtp` mailer is Hex's own client, using only Node's `net` and `tls`. For each message it connects, greets the
+The `smtp` mailer is Coven's own client, using only Node's `net` and `tls`. For each message it connects, greets the
 server, moves into TLS if it's `starttls` (or has been in it from the first byte, `tls`), signs in (`PLAIN`, else
 `LOGIN`) if there's a `username`, says who it's from and to, sends the message and says goodbye. The message is
 `multipart/alternative`, its text and its HTML in base64, with a `Date`, a `Message-ID`, and names and subjects
@@ -1119,25 +1119,25 @@ export default {
 ```
 
 - `sync` runs a job as it's pushed, in the request: nothing to set up, a throw reaches whoever pushed it (after its `failed()`).
-- `database` keeps jobs in the `jobs` table (`hex make:queue-table`, then `hex migrate`), to be run by a worker. A job is taken by one
+- `database` keeps jobs in the `jobs` table (`coven make:queue-table`, then `coven migrate`), to be run by a worker. A job is taken by one
   update that only holds if no one else has taken it, so any number of workers can run at once, each job one worker's. One taken
   longer ago than `retryAfter` seconds (its worker died) is ready again — set it higher than the longest job's `timeout`.
 - `array` keeps jobs in memory, for tests.
 
-**The worker**, `hex queue:work`, is a process of its own, run beside the server (and, in production, under a supervisor that restarts
+**The worker**, `coven queue:work`, is a process of its own, run beside the server (and, in production, under a supervisor that restarts
 it):
 
 ```
-hex queue:work                       # the default connection's default queue
-hex queue:work --queue=high,default  # the first queue first
-hex queue:work --stop-when-empty     # for a cron job, or a deploy
-hex queue:work --once --sleep=1 --tries=3 --max-jobs=1000 --max-time=3600
+coven queue:work                       # the default connection's default queue
+coven queue:work --queue=high,default  # the first queue first
+coven queue:work --stop-when-empty     # for a cron job, or a deploy
+coven queue:work --once --sleep=1 --tries=3 --max-jobs=1000 --max-time=3600
 ```
 
 It runs jobs one at a time. A job that throws is released to be tried again after its `backoff`; after its last try it fails for good — kept in
-`failed_jobs` with its error's stack, its `failed()` called — and `hex queue:failed` lists those, `queue:retry {id|uuid|all}` pushes them again,
+`failed_jobs` with its error's stack, its `failed()` called — and `coven queue:failed` lists those, `queue:retry {id|uuid|all}` pushes them again,
 `queue:forget {id}` and `queue:flush` delete them. A job taken more times than it has tries (its worker died with it) fails at once. SIGINT and
-SIGTERM stop the worker after the job it's on, so a deploy never cuts a job short. **`hex queue:restart`** does the same to every worker, wherever
+SIGTERM stop the worker after the job it's on, so a deploy never cuts a job short. **`coven queue:restart`** does the same to every worker, wherever
 it runs: it writes a new value to the cache, which each worker reads when it starts, before each job and each time it wakes, and the one that finds it
 changed stops (between jobs, never in one) and exits 0 — so a deploy runs `queue:restart` and the supervisor starts each worker again on the new code. It needs a
 cache every worker shares, the `database` store; with `array` it only reaches this process, and says so. A job that runs past its `timeout` is counted a failure and
@@ -1196,7 +1196,7 @@ export default class AppEventServiceProvider extends EventServiceProvider {
 - **A queued listener** extends `QueuedListener<TEvent>`: it's pushed to the queue (it *is* a job, H28) with the event's data when the event is
   dispatched, and a worker calls its `handleEvent(data)` — with its tries and backoff, failing as a job does. It's given the event's *data*, its
   properties, not the event, since a worker makes it from JSON: keep ids and plain values in an event, not models (a `Date` is kept as itself), and
-  find the rest in `handleEvent()`. It's found by the worker where jobs are (`app/Jobs`, or a folder in `queue.paths`; hex-project's are in
+  find the rest in `handleEvent()`. It's found by the worker where jobs are (`app/Jobs`, or a folder in `queue.paths`; coven-project's are in
   `app/Listeners`) and takes no arguments to make.
 
   ```ts
@@ -1237,7 +1237,7 @@ await Notifications.send(user, new InviteeJoined("Ivy", "Mensah & Sons"));   // 
   where its mail goes instead.
 - **`mail`** builds `toMail()` — a `MailMessage` written there (a Mailable whose builders are public), or a Mailable — *when the notification is sent*
   and queues the finished mail for a worker (H28), so what it says is what was true then; `queued = false` sends it in the request, `delay = 60` waits.
-- **`database`** keeps what `toDatabase()` (or `toArray()`) gives, as JSON, in the `notifications` table (`hex make:notifications-table`, then
+- **`database`** keeps what `toDatabase()` (or `toArray()`) gives, as JSON, in the `notifications` table (`coven make:notifications-table`, then
   `migrate`), at once. `Notifications.for(user)` reads them: `list({ page, perPage, unread })` (newest first, with the total and how many are unread),
   `unreadCount()`, `find(id)`, `markAsRead(id)`, `markAllAsRead()`, `delete(id)` — each only that user's own. `config("notifications")` can name another
   table or database connection.
@@ -1250,8 +1250,8 @@ await Notifications.send(user, new InviteeJoined("Ivy", "Mensah & Sons"));   // 
 
 ## Broadcasting
 
-`BroadcastServiceProvider` pushes what happens in the app to the pages that are open, as Laravel's broadcasting does, over a WebSocket server of Hex's own: a
-process of its own, `hex websockets:start`, which pages connect to (`/ws`, behind your reverse proxy, or Vite's while developing). The app and its queue
+`BroadcastServiceProvider` pushes what happens in the app to the pages that are open, as Laravel's broadcasting does, over a WebSocket server of Coven's own: a
+process of its own, `coven websockets:start`, which pages connect to (`/ws`, behind your reverse proxy, or Vite's while developing). The app and its queue
 workers publish to it with a signed request; the server holds no sessions and reads no database.
 
 ```ts
@@ -1288,14 +1288,14 @@ export default class InvoicePaid {                        // or an event that sa
   channel (`HMAC-SHA256`), answered by `Broadcast.routes()` to a signed-in user the channel's authoriser accepts. No presence channels.
 - **The secret** the server and the app share is the connection's `secret`, or one derived from `APP_KEY`. The app publishes with `POST /apps/events`, signed with it and
   stamped (five minutes of tolerance); `GET /health` says the server is up. `websockets:start --host --port` overrides the configuration.
-- **The protocol** (JSON, `{ event, channel?, data }`): the server says `hex:connection_established` (the socket's id and the seconds it may be silent); the page sends
-  `hex:subscribe` (`{ channel, auth? }`), `hex:unsubscribe` and `hex:ping`; what's pushed is its own event on its channel. A connection silent for twice the timeout is closed.
+- **The protocol** (JSON, `{ event, channel?, data }`): the server says `coven:connection_established` (the socket's id and the seconds it may be silent); the page sends
+  `coven:subscribe` (`{ channel, auth? }`), `coven:unsubscribe` and `coven:ping`; what's pushed is its own event on its channel. A connection silent for twice the timeout is closed.
 - `Broadcast.fake()` keeps what's pushed: `assertBroadcast("InvoicePaid")`, `assertBroadcastOn("private-user.7")`, `assertBroadcastTimes()`, `assertNothingBroadcast()`.
 - Run `websockets:start` under a supervisor in production, with the reverse proxy passing `/ws` through as a WebSocket (`Upgrade`) and ending TLS.
 
 ## Behind a proxy
 
-In production Hex sits behind a reverse proxy (nginx) that ends TLS. Say which proxies to believe, in `config/http.ts`:
+In production Coven sits behind a reverse proxy (nginx) that ends TLS. Say which proxies to believe, in `config/http.ts`:
 
 ```ts
 export default {
@@ -1344,9 +1344,9 @@ Built in, from what the app has: `database`, `cache` (a value written and read b
 into the shared cache, at most every 15 seconds — and one silent for too long has stopped or hung, which "the supervisor says it's running" doesn't tell you; the scheduler's only where `routes/console.ts` is),
 `websockets` (its `/health`), `backup` (`latest.json`). `config("health").checks` turns any off.
 
-`hex health:check` runs them at a prompt (`--wait=60` tries again until healthy, for a deploy; `--strict` counts a warning; `--json`) and ends 1 if the app can't serve.
+`coven health:check` runs them at a prompt (`--wait=60` tries again until healthy, for a deploy; `--strict` counts a warning; `--json`) and ends 1 if the app can't serve.
 
-**`hex doctor`** is the other half: not whether the app is working but whether it's **set up to be run** — debug on, the tests' own `APP_KEY` (it knows it), a key that isn't 32 bytes, non-https URLs, a session cookie that isn't
+**`coven doctor`** is the other half: not whether the app is working but whether it's **set up to be run** — debug on, the tests' own `APP_KEY` (it knows it), a key that isn't 32 bytes, non-https URLs, a session cookie that isn't
 Secure or sessions in memory, no trusted proxy behind https, `"*"` as proxies or CORS origins, an API listening on every interface behind a proxy, MySQL as root or with no password, migrations pending, the
 cache, queue, mail or log being the development ones, debug-level logging, `.env` readable by other users, an unwritable `storage/`, no backup or a stale one. Each finding says what to do; it ends 1 on a failure
 (`--strict`: on a warning). An app adds its own: `app.make(HealthManager).rule("payments", (app) => [{ rule: "payments", status: "warn", message: "sandbox keys" }])`.
@@ -1360,24 +1360,24 @@ export default { path: env("BACKUP_PATH", "storage/backups"), keep: env("BACKUP_
 schedule.command("backup:run").dailyAt("02:00").onOneServer().withoutOverlapping(180);
 ```
 
-- **`hex backup:run`** dumps the database with `mysqldump` (installed with the MySQL client tools): `--single-transaction` (consistent while the app runs, no locks), routines, events, triggers, hex blobs, utf8mb4.
+- **`coven backup:run`** dumps the database with `mysqldump` (installed with the MySQL client tools): `--single-transaction` (consistent while the app runs, no locks), routines, events, triggers, hex blobs, utf8mb4.
   It's compressed as it comes and written to a `.partial` file, **moved into place only when the program ended 0, the dump has its own closing line (one cut short lacks it) and the file reads back whole as
   gzip** — so a half-written file never has a good one's name. The newest `keep` of *this database's* dumps are kept; another's, or anything else in the folder, isn't touched. `latest.json` says how the last went (`health`
   reads it: a dump over 26 hours old, or one that failed, is a failing check).
 - **The password is never on a command line** (where every user's `ps` shows it): it goes to the MySQL programs in a `0600` options file in a `0700` folder, removed when they're done. A program that takes
   longer than `timeout` (an hour) is killed, with whatever it started.
-- `hex backup:list`, `backup:clean [--keep=7]`, and **`backup:restore [name] --force`**: loads a dump into the database, over what's there (a dump has `DROP TABLE` for each). It does nothing without `--force`,
+- `coven backup:list`, `backup:clean [--keep=7]`, and **`backup:restore [name] --force`**: loads a dump into the database, over what's there (a dump has `DROP TABLE` for each). It does nothing without `--force`,
   checks the file reads back whole first, and takes only a name a backup would have made — `../../etc/passwd` is no name. It was tried against a real MySQL: dropped, restored, every table, row, view and
   trigger back byte for byte.
-- **They're on the same disk as the database.** Copy them off the machine (`rsync`, `rclone`): the guide in hex-project's `deploy/README.md` has the lines.
+- **They're on the same disk as the database.** Copy them off the machine (`rsync`, `rclone`): the guide in coven-project's `deploy/README.md` has the lines.
 
 ## CSV and Excel
 
-`@hex-js/spreadsheets` writes the files accountants ask for, with nothing installed. A download from a route is `Response.download(content, "name.ext")`: its type from the extension,
+`@coven-js/spreadsheets` writes the files accountants ask for, with nothing installed. A download from a route is `Response.download(content, "name.ext")`: its type from the extension,
 the name in ASCII and in UTF-8, shown as a download, not kept by shared caches.
 
 ```ts
-import { Csv, Response, Workbook } from "@hex-js/hex";
+import { Csv, Response, Workbook } from "@coven-js/coven";
 
 // CSV
 const csv = Csv.table({
@@ -1415,11 +1415,11 @@ Workbook.table(invoices, columns, { sheet: "Invoices" });   // the same, for a t
 
 ## PDF
 
-`@hex-js/pdf` makes PDF documents, with nothing installed, in two ways that mix in one document: a builder, and HTML with CSS. Both are laid out on pages the same way: blocks one under another,
+`@coven-js/pdf` makes PDF documents, with nothing installed, in two ways that mix in one document: a builder, and HTML with CSS. Both are laid out on pages the same way: blocks one under another,
 margins collapsing, text broken into lines, boxes that continue on each page they run onto, tables with their heading rows set again at the top of each page.
 
 ```ts
-import { Pdf, Response } from "@hex-js/hex";
+import { Pdf, Response } from "@coven-js/coven";
 
 const pdf = Pdf.document({ size: "A4", margin: 48, title: "Invoice INV-0001", author: "Ledger" })
   .header("Mensah & Sons Trading")
@@ -1445,14 +1445,14 @@ return Response.download(Pdf.html(template, { author: "Ledger" }).toBuffer(), "I
   inch); paper is `A3`, `A4`, `A5`, `B5`, `letter`, `legal` or `[width, height]`, `orientation: "landscape"`. Colours are `#rgb`, `#rrggbb`, `rgb(r, g, b)` or a name.
 - **Fonts.** Helvetica, Times and Courier (each with bold, italic and bold italic) are in every viewer and cost nothing in the file; `font: "Arial"` and `"sans-serif"` are Helvetica, `"Times New Roman"` and
   `"serif"` Times, `"Courier New"` and `"monospace"` Courier. They're set in WinAnsi: Western European letters, usual punctuation, `€`. **For anything else — ɛ, ɔ, ŋ and the other Akan and Ewe letters, other
-  scripts — register a TrueType font file (`.ttf`, or a face of a `.ttc`; not OpenType with PostScript outlines) and Hex embeds the glyphs the document uses:**
+  scripts — register a TrueType font file (`.ttf`, or a face of a `.ttc`; not OpenType with PostScript outlines) and Coven embeds the glyphs the document uses:**
 
   ```ts
   pdf.registerFont("Noto Sans", { regular: "fonts/NotoSans-Regular.ttf", bold: "fonts/NotoSans-Bold.ttf" }, { fallback: true });
   ```
 
   `fallback: true` makes it the face for any character the face asked for lacks, in the same line; without it, a character no face has is a `?`. A variant not given is the regular face, not an imitation.
-  Hex ships no font files: licensing them is the app's. Text can still be searched and copied.
+  Coven ships no font files: licensing them is the app's. Text can still be searched and copied.
 - **HTML and CSS:** `Pdf.html(markup, options)` (or `document.html(markup, options)`) — `options` are the document's and `{ fontSize (12), font, colour, css, resolveImage }`. On a document with
   nothing in it, `@page { size: A4 landscape; margin: 15mm }` sets the paper and margins (unless the document was given them) and `<title>` the title.
 
@@ -1495,10 +1495,10 @@ It can be narrowed by `between("8:00", "17:00")` (the end included; one that end
 **Time zones.** Times are in `config("schedule.timezone")`, else `config("app.timezone")`, else UTC; a task says its own with
 `timezone("Africa/Accra")`.
 
-**Running it.** `hex schedule:run` runs the tasks due this minute and ends; a cron entry calls it every minute —
-`* * * * * cd /path/to/app && npm run hex schedule:run >> /dev/null 2>&1`. `hex schedule:work` does that itself at the start of each minute,
+**Running it.** `coven schedule:run` runs the tasks due this minute and ends; a cron entry calls it every minute —
+`* * * * * cd /path/to/app && npm run coven schedule:run >> /dev/null 2>&1`. `coven schedule:work` does that itself at the start of each minute,
 as a process of its own like `queue:work` (for development, or a server under a supervisor): a minute's tasks don't hold up the next
-minute's, and SIGINT and SIGTERM end it once the tasks running have. `hex schedule:list` shows each task, its expression and when it's next due
+minute's, and SIGINT and SIGTERM end it once the tasks running have. `coven schedule:list` shows each task, its expression and when it's next due
 by it. `schedule:run --at=2026-11-29T08:00:00Z` runs what would be due then.
 
 **What happens.** The tasks due run all at once, each on its own: one that fails (a command that ends with a code but 0 counts) is reported,
@@ -1547,8 +1547,8 @@ export default {
   default: env("LOG_CHANNEL", "stack"),
   channels: {
     stack: { driver: "stack", channels: ["daily", "stderr"] },
-    daily: { driver: "daily", path: "storage/logs/hex.log", days: 14, level: env("LOG_LEVEL", "debug") },
-    single: { driver: "single", path: "storage/logs/hex.log" },
+    daily: { driver: "daily", path: "storage/logs/coven.log", days: 14, level: env("LOG_LEVEL", "debug") },
+    single: { driver: "single", path: "storage/logs/coven.log" },
     stderr: { driver: "stderr" },
     array: { driver: "array" },      // kept in memory, for tests
     null: { driver: "null" },
@@ -1557,7 +1557,7 @@ export default {
 ```
 
 - `stack` writes to the channels it names, each by its own `level`; `single` to one file; `daily` to a file for each day,
-  `storage/logs/hex-2026-11-29.log` (UTC), removing those more than `days` old when a day's first record is written; `stderr` to the
+  `storage/logs/coven-2026-11-29.log` (UTC), removing those more than `days` old when a day's first record is written; `stderr` to the
   console; `array` keeps records for a test to read (`Log.channel().records`); `null` drops them. A path is from the app's base
   path. `level` is the least serious a channel writes (`debug`, everything, unless it says).
 - Files are written as it's logged, synchronously, so a crash loses nothing and lines are in order. A destination that fails
@@ -1566,7 +1566,7 @@ export default {
   request's `method` and `path` (never its query, which may hold a token), once `LogServiceProvider` is registered;
   without it they're written to the console. One bound to `ErrorHandler` says where its own go: `new ErrorHandler({ log })`.
 - **What nothing caught** — an unhandled promise rejection, an uncaught exception — is written as `critical`, with its stack, by
-  `Log.handleUncaught()`, called where the process starts (`server.ts`, `hex.ts`), and then the process ends with code 1, for a supervisor to
+  `Log.handleUncaught()`, called where the process starts (`server.ts`, `coven.ts`), and then the process ends with code 1, for a supervisor to
   start it again clean: after one the process may be in a state no one meant, and Node ends it anyway unless something's listening, so this
   puts the reason in the log first. It gives back a way to take its handlers off.
 - **A line for each request** (H34), once it's been answered, if `config/logging.ts` has `requests: { enabled: true }`:
@@ -1593,7 +1593,7 @@ log.assertNothingLogged();
 
 ## Signed URLs
 
-The app's key (`config("app.key")`, from APP_KEY, which `hex key:generate` sets) signs URLs, as Laravel's:
+The app's key (`config("app.key")`, from APP_KEY, which `coven key:generate` sets) signs URLs, as Laravel's:
 
 ```ts
 Route.get("/verify-email/{id}/{hash}", [VerifyEmailController, "show"])
@@ -1630,14 +1630,14 @@ signs the user's other sessions out.
 
 ## Tests
 
-`@hex-js/testing` (a dev dependency) gives HTTP tests as Laravel's, on Node's own test runner: each test file
+`@coven-js/testing` (a dev dependency) gives HTTP tests as Laravel's, on Node's own test runner: each test file
 serves the app on a free port, makes requests of it, and asserts on the responses.
 
 A file the app sends (a PDF, a workbook) is read back with `response.bytes()`: its own bytes, where `response.body` is only their text.
 
 ```ts
 import { after, test } from "node:test";
-import { createTestClient } from "@hex-js/testing";
+import { createTestClient } from "@coven-js/testing";
 import { createApp } from "../../bootstrap/app.ts";
 
 const client = await createTestClient(createApp());
@@ -1674,19 +1674,19 @@ test("an email is required", async () => {
 
 `useDatabase(app)` runs each of a test file's tests in a transaction rolled back after it, as Laravel's
 `RefreshDatabase`: every query the app makes joins it, a request's handler's too, and a transaction the app
-starts is a savepoint inside it. The test database's tables are made first, once, by `hex migrate:fresh`, and
+starts is a savepoint inside it. The test database's tables are made first, once, by `coven migrate:fresh`, and
 the files run one at a time:
 
 ```json
-"pretest": "APP_ENV=testing node hex.ts migrate:fresh",
+"pretest": "APP_ENV=testing node coven.ts migrate:fresh",
 "test": "APP_ENV=testing node --test --test-concurrency=1 \"tests/**/*.test.ts\""
 ```
 
-with `.env.testing` naming the test database (`DB_DATABASE=hex_ledger_testing`), over `.env`'s other settings.
+with `.env.testing` naming the test database (`DB_DATABASE=coven_ledger_testing`), over `.env`'s other settings.
 
 ```ts
 import { test } from "node:test";
-import { createTestClient, useDatabase } from "@hex-js/testing";
+import { createTestClient, useDatabase } from "@coven-js/testing";
 
 const client = await createTestClient(createApp());
 useDatabase(client.app);
@@ -1705,7 +1705,7 @@ A factory makes models for tests and seeders, as Laravel's. `definition()` is ty
 
 ```ts
 // database/factories/UserFactory.ts
-import { Factory, Hash } from "@hex-js/hex";
+import { Factory, Hash } from "@coven-js/coven";
 import User from "#app/Models/User";
 
 const password = await Hash.make("password");   // hashed once, for every user it makes

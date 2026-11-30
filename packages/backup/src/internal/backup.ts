@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
-import type { Application } from "@hex-js/foundation";
-import { Config } from "@hex-js/config";
+import type { Application } from "@coven-js/foundation";
+import { Config } from "@coven-js/config";
 import type { BackupConfig, BackupFile, DumpTarget } from "#backup";
 
 // `config("backup")` read and checked: a wrong value is an error naming it, at boot.
@@ -90,7 +90,7 @@ export async function filesIn(folder: string, database: string): Promise<BackupF
 
 // An options file for the MySQL programs, so the password isn't on their command line (where every user's `ps` shows it) and a file only this user can read: removed when `run` is done.
 export async function withCredentials<TResult>(target: DumpTarget, run: (optionsFile: string) => Promise<TResult>): Promise<TResult> {
-  const folder = join(tmpdir(), `hex-backup-${process.pid}-${Date.now()}`);
+  const folder = join(tmpdir(), `coven-backup-${process.pid}-${Date.now()}`);
   const file = join(folder, "client.cnf");
   const quoted = (text: string) => `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`;
 

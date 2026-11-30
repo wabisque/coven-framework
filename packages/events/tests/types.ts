@@ -1,7 +1,7 @@
 // What TypeScript makes of events (H31): a listener is given the event it's for; a queued listener's handleEvent() is given the event's
 // data, its properties without its methods. Checked by `tsc -p packages/events/tests`, never run.
-import { Event, EventServiceProvider, QueuedListener } from "@hex-js/events";
-import type { EventData, ListenMap } from "@hex-js/events";
+import { Event, EventServiceProvider, QueuedListener } from "@coven-js/events";
+import type { EventData, ListenMap } from "@coven-js/events";
 
 class InvitationAccepted {
   readonly inviter: number;

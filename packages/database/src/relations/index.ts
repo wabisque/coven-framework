@@ -1,4 +1,4 @@
-import type { Collection } from "@hex-js/collections";
+import type { Collection } from "@coven-js/collections";
 import type { AnyModel, CreateOfModel, FillOfModel, ModelConstructor, ModelTable } from "#models";
 import type ModelQuery from "#models/ModelQuery";
 import type { Selectable, TableOf } from "#query";

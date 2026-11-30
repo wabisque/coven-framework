@@ -1,5 +1,5 @@
-import type { Application } from "@hex-js/foundation";
-import { LogManager } from "@hex-js/log";
+import type { Application } from "@coven-js/foundation";
+import { LogManager } from "@coven-js/log";
 import type { Broadcaster } from "#broadcasting";
 
 // Writes what's broadcast to the log instead of sending it (the "log" connection, H38), as Laravel's: for a development without the server.

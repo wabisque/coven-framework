@@ -1,9 +1,9 @@
-import { Config } from "@hex-js/config";
-import { registerCommands } from "@hex-js/console";
-import { Dispatcher } from "@hex-js/events";
-import type { EventClass } from "@hex-js/events";
-import { ServiceProvider } from "@hex-js/foundation";
-import { registerJobs } from "@hex-js/queue";
+import { Config } from "@coven-js/config";
+import { registerCommands } from "@coven-js/console";
+import { Dispatcher } from "@coven-js/events";
+import type { EventClass } from "@coven-js/events";
+import { ServiceProvider } from "@coven-js/foundation";
+import { registerJobs } from "@coven-js/queue";
 import StartWebSocketServerCommand from "#commands/StartWebSocketServerCommand";
 import BroadcastEvent from "#broadcasting/BroadcastEvent";
 import BroadcastManager from "#broadcasting/BroadcastManager";

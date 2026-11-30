@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { Application } from "@hex-js/foundation";
-import type { WebSocketConnection } from "@hex-js/websockets";
+import type { Application } from "@coven-js/foundation";
+import type { WebSocketConnection } from "@coven-js/websockets";
 import type { Broadcastable, BroadcastConnectionConfig, BroadcastingConfig } from "#broadcasting";
 
 let facadeApp: Application | null = null;
@@ -41,9 +41,9 @@ export function secretOf(connection: Extract<BroadcastConnectionConfig, { driver
     return connection.secret;
 
   if(typeof appKey != "string" || !appKey)
-    throw new Error("Broadcasting over websockets needs a secret to sign with: set broadcasting.connections.websockets.secret, or the app's key (APP_KEY, which `hex key:generate` makes).");
+    throw new Error("Broadcasting over websockets needs a secret to sign with: set broadcasting.connections.websockets.secret, or the app's key (APP_KEY, which `coven key:generate` makes).");
 
-  return createHmac("sha256", appKey).update("hex-broadcasting").digest("hex");
+  return createHmac("sha256", appKey).update("coven-broadcasting").digest("hex");
 }
 
 // A channel's name as a pattern, `user.{id}` → /^user\.([^.]+)$/, with the names of what's in its braces.
@@ -136,7 +136,7 @@ function connectionConfigOf(key: string, settings: unknown): BroadcastConnection
 
   return {
     driver,
-    key: text("key", "hex") ?? "hex",
+    key: text("key", "coven") ?? "coven",
     secret: text("secret", null),
     host: text("host", "127.0.0.1") ?? "127.0.0.1",
     port: number("port", 7778, 0),

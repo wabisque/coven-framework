@@ -3,18 +3,18 @@
 // new id and the user's key; request.user() and Auth's, read once a request; the auth, guest and verified
 // middleware; a session signed out once its password changes; signing out; the throttle middleware counting a
 // signed-in user by their key; the sessions table's user_id; the configuration.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { DatabaseManager, DatabaseServiceProvider, Model } = await import("@hex-js/database");
-const { Hash } = await import("@hex-js/hashing");
-const { Response } = await import("@hex-js/http");
-const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
-const { SessionManager, SessionServiceProvider, StartSession, ArraySessionHandler } = await import("@hex-js/session");
-const { CacheServiceProvider } = await import("@hex-js/cache");
-const { Auth, AuthenticationError, AuthServiceProvider } = await import("@hex-js/auth");
-const { authConfigOf } = await import("@hex-js/auth/internal/auth");
-const { createTestClient } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { DatabaseManager, DatabaseServiceProvider, Model } = await import("@coven-js/database");
+const { Hash } = await import("@coven-js/hashing");
+const { Response } = await import("@coven-js/http");
+const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
+const { SessionManager, SessionServiceProvider, StartSession, ArraySessionHandler } = await import("@coven-js/session");
+const { CacheServiceProvider } = await import("@coven-js/cache");
+const { Auth, AuthenticationError, AuthServiceProvider } = await import("@coven-js/auth");
+const { authConfigOf } = await import("@coven-js/auth/internal/auth");
+const { createTestClient } = await import("@coven-js/testing");
 
 const silence = console.error;
 console.error = () => {};
@@ -103,10 +103,10 @@ try {
   const wrongEmail = await client.postJson("/login", { email: "nobody@ledger.test", password: "password" });
   check("Auth.attempt(): a wrong password, and an email no one has, refused alike", wrongPassword.status == 422 && wrongEmail.status == 422 && (await client.getJson("/me")).status == 401);
 
-  const before = (await client.getJson("/whoami")).cookie("hex_session");
+  const before = (await client.getJson("/whoami")).cookie("coven_session");
   const signedIn = await client.postJson("/login", { email: "ama@mensah.test", password: "password" });
   check("…the right ones: signed in, the user as JSON without the password", signedIn.status == 200 && signedIn.json("user.email") == "ama@mensah.test" && signedIn.json("user.password") === undefined, signedIn.body);
-  check("…the session given a new id", signedIn.cookie("hex_session") != before && signedIn.cookie("hex_session")?.length == 40);
+  check("…the session given a new id", signedIn.cookie("coven_session") != before && signedIn.cookie("coven_session")?.length == 40);
   check("…a password hashed at an old cost hashed again (rehashOnLogin)", Hash.needsRehash(users[0].password) === false && users[0].password.includes("ln=11"), users[0].password);
 
   const me = await client.getJson("/me");
@@ -130,10 +130,10 @@ try {
   const amaLimited = (await client.getJson("/limited")).status;
   check("throttle: a signed-in user counted by their key, apart from another at the same address", kofiLimited.join() == "200,200,429" && amaLimited == 200, `${kofiLimited} ${amaLimited}`);
 
-  const beforeChange = client.cookies().hex_session;
+  const beforeChange = client.cookies().coven_session;
   users[0].password = await Hash.make("changed elsewhere");
   const afterChange = await client.getJson("/me");
-  check("a password changed since signing in: the session signed out and emptied, with a new id", afterChange.status == 401 && afterChange.cookie("hex_session") != beforeChange, afterChange.body);
+  check("a password changed since signing in: the session signed out and emptied, with a new id", afterChange.status == 401 && afterChange.cookie("coven_session") != beforeChange, afterChange.body);
   check("…and request.user() null for it", (await client.getJson("/whoami")).json("email") === null);
 
   await client.postJson("/login", { email: "ama@mensah.test", password: "changed elsewhere" });

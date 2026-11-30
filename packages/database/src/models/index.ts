@@ -1,4 +1,4 @@
-import type { Collection } from "@hex-js/collections";
+import type { Collection } from "@coven-js/collections";
 import type Model from "#models/Model";
 import type ModelQuery from "#models/ModelQuery";
 import type { Json, OnInsert, Scope, ScopeOf, Selectable, TableOf, Tables } from "#query";

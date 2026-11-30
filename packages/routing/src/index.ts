@@ -1,2 +1,2 @@
-// @hex-js/routing: the router, the Route facade and controllers (H3).
+// @coven-js/routing: the router, the Route facade and controllers (H3).
 export * from "#routing";

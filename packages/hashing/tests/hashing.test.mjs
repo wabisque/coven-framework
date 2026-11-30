@@ -1,7 +1,7 @@
 // Hashing passwords (H14): scrypt's hash, salted, checked, its cost kept in it.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Hash } = await import("@hex-js/hashing");
+const { Hash } = await import("@coven-js/hashing");
 
 Hash.configure({ cost: 12 });
 const hash = await Hash.make("password");

@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { HealthConfig, HealthOutcome, HealthResult, HealthStatus } from "#health";
 
 let facadeApp: Application | null = null;

@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import { migratorFor } from "#internal/migrations";
 
 // `migrate:status` (H12): each migration, and the batch it ran in or that it's pending.

@@ -1,5 +1,5 @@
-import { Command } from "@hex-js/console";
-import { writeMigration } from "@hex-js/database/internal/migrations";
+import { Command } from "@coven-js/console";
+import { writeMigration } from "@coven-js/database/internal/migrations";
 import { STUB } from "#internal/cache";
 
 // `make:cache-table` (H18): a migration making the table the "database" cache store keeps values in.

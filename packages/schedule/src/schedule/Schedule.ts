@@ -1,4 +1,4 @@
-import type { Job } from "@hex-js/queue";
+import type { Job } from "@coven-js/queue";
 import ScheduledTask from "#schedule/ScheduledTask";
 import type { DueContext } from "#schedule";
 import { commandAction } from "#internal/schedule";
@@ -11,8 +11,8 @@ import { commandAction } from "#internal/schedule";
 //     schedule.call(() => tidy()).name("tidy").everyFiveMinutes().withoutOverlapping();
 //   }
 //
-// and run by `hex schedule:run`, which a cron entry calls every minute — `* * * * * cd /app && npm run hex schedule:run` — or by
-// `hex schedule:work`, a process of its own that does the same each minute.
+// and run by `coven schedule:run`, which a cron entry calls every minute — `* * * * * cd /app && npm run coven schedule:run` — or by
+// `coven schedule:work`, a process of its own that does the same each minute.
 export default class Schedule {
   private readonly tasks: ScheduledTask[] = [];
 

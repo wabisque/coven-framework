@@ -2,14 +2,14 @@
 // for the user — the request's, or forUser()'s — and answering allowed or denied in the policy's words; a guest
 // denied without asking; a policy made for each check, from the container when bound; the errors for a model
 // with no policy, an ability its policy hasn't, and a model given two; a refusal answered 403 in a request.
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
-const { Application } = await import("@hex-js/foundation");
-const { Model } = await import("@hex-js/database");
-const { Route, RoutingServiceProvider } = await import("@hex-js/routing");
-const { SessionServiceProvider, StartSession } = await import("@hex-js/session");
-const { Auth, AuthorisationError, AuthorisationGate, AuthorisationResponse, AuthServiceProvider, Gate, Policy } = await import("@hex-js/auth");
-const { createTestClient } = await import("@hex-js/testing");
+const { Application } = await import("@coven-js/foundation");
+const { Model } = await import("@coven-js/database");
+const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
+const { SessionServiceProvider, StartSession } = await import("@coven-js/session");
+const { Auth, AuthorisationError, AuthorisationGate, AuthorisationResponse, AuthServiceProvider, Gate, Policy } = await import("@coven-js/auth");
+const { createTestClient } = await import("@coven-js/testing");
 
 const silence = console.error;
 console.error = () => {};

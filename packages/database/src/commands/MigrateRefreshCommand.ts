@@ -1,4 +1,4 @@
-import { Command } from "@hex-js/console";
+import { Command } from "@coven-js/console";
 import { doneLine, guardProduction, migratorFor } from "#internal/migrations";
 
 // `migrate:refresh` (H12): rolls back every migration, then runs them all again.

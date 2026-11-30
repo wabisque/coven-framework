@@ -1,4 +1,4 @@
-import { Command, CommandError } from "@hex-js/console";
+import { Command, CommandError } from "@coven-js/console";
 import { doneLine, guardProduction, migratorFor, writeTableTypes } from "#internal/migrations";
 
 // `migrate:rollback` (H12): rolls back the last batch, or the last `--step` migrations.

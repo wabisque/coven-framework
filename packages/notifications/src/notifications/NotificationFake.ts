@@ -1,5 +1,5 @@
 import { AssertionError } from "node:assert";
-import type { Application } from "@hex-js/foundation";
+import type { Application } from "@coven-js/foundation";
 import type { Notifiable, NotificationsConfig } from "#notifications";
 import type Notification from "#notifications/Notification";
 import NotificationManager from "#notifications/NotificationManager";

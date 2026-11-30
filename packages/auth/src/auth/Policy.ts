@@ -1,4 +1,4 @@
-import type { AnyModel, ModelConstructor } from "@hex-js/database";
+import type { AnyModel, ModelConstructor } from "@coven-js/database";
 import type { PolicyBase } from "#auth";
 import AuthorisationResponse from "#auth/AuthorisationResponse";
 
@@ -15,7 +15,7 @@ import AuthorisationResponse from "#auth/AuthorisationResponse";
 //
 // The class it extends records its model, as Model.table() records a model's table, so the Gate finds the
 // policy by the model it's given and TypeScript checks the abilities asked of it. The app names its policies in
-// HexAuth and registers them with Gate.policies(); one is made for each check, from the container when bound.
+// CovenAuth and registers them with Gate.policies(); one is made for each check, from the container when bound.
 export default abstract class Policy<TModel extends AnyModel = AnyModel> {
   // The model it's for.
   abstract readonly model: ModelConstructor<TModel>;

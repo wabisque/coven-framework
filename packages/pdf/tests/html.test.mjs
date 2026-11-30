@@ -5,11 +5,11 @@ import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { check } from "@hex-js/suite/check";
+import { check } from "@coven-js/suite/check";
 
 import { lines, read } from "./support/reader.mjs";
 
-const { Pdf } = await import("@hex-js/pdf");
+const { Pdf } = await import("@coven-js/pdf");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAACjklEQVR4nAXBkQKFMBiA0Z+TSTxOknicTOJxMrk8TibxOJnE42Ty8TiZ9Bz3HBFhEEZBC5OwCEZYhU1wwi78hCAcwikk4RJuoQiPgNCEV/gEEcWgGBVaMSkWhVGsik3hFLvipwiKQ3EqkuJS3IqieBQomuJVfAoRzaAZNVozaRaN0ayaTeM0u+anCZpDc2qS5tLcmqJ5NGia5tV8GpGZYWac0TPTzDJjZtaZbcbN7DO/mTBzzJwzaeaauWfKzDPDTJt5Z74ZEcNgGA3aMBkWgzGshs3gDLvhZwiGw3AakuEy3IZieAwYmuE1fAYRy2AZLdoyWRaLsayWzeIsu+VnCZbDclqS5bLclmJ5LFia5bV8FhHH4Bgd2jE5FodxrI7N4Ry74+cIjsNxOpLjctyO4ngcOJrjdXwOEc/gGT3aM3kWj/Gsns3jPLvn5wmew3N6kufy3J7ieTx4muf1fB6RwBAYAzowBZaACayBLeACe+AXCIEjcAZS4ArcgRJ4AgRa4A18AZHIEBkjOjJFloiJrJEt4iJ75BcJkSNyRlLkityREnkiRFrkjXwRkcSQGBM6MSWWhEmsiS3hEnvilwiJI3EmUuJK3ImSeBIkWuJNfAmRzJAZMzozZZaMyayZLeMye+aXCZkjc2ZS5srcmZJ5MmRa5s18GZHCUBgLujAVloIprIWt4Ap74VcIhaNwFlLhKtyFUngKFFrhLXwFkcpQGSu6MlWWiqmsla3iKnvlVwmVo3JWUuWq3JVSeSpUWuWtfBWRxtAYG7oxNZaGaayNreEae+PXCI2jcTZS42rcjdJ4GjRa4218DZHO0Bk7ujN1lo7prJ2t4zp759cJnaNzdlLn6tyd0nk6dFrn7XydP+jbgV/H5A59AAAAAElFTkSuQmCC", "base64");
 const DATA = `data:image/png;base64,${PNG.toString("base64")}`;
 const A4 = { width: 595.28, height: 841.89 };
