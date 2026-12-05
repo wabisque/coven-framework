@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/container",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Coven's service container",
   "repository": {
     "type": "git",
@@ -49,6 +49,6 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/container#readme",
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   }
 }

@@ -1,1 +1,60 @@
-{"name":"@coven-js/config","version":"0.1.0","description":"Coven's environment and configuration","repository":{"type":"git","url":"git+https://github.com/innova-ghx/coven-framework.git","directory":"packages/config"},"type":"module","main":"build/index.js","files":["build","src"],"imports":{"#config":"./build/config/index.js","#config/index":null,"#config/*":"./build/config/*.js","#internal/*":"./build/internal/*.js","#utilities/*":"./build/utilities/*.js"},"exports":{".":{"types":"./build/index.d.ts","default":"./build/index.js"},"./internal/config":{"types":"./build/internal/config.d.ts","default":"./build/internal/config.js"}},"scripts":{"build":"tsc -b","test":"node --test \"tests/**/*.test.mjs\""},"engines":{"node":">=22"},"keywords":["coven","config","configuration","env","dotenv"],"author":"Innova GHX","license":"MIT","publishConfig":{"registry":"https://registry.npmjs.org/","access":"public"},"bugs":{"url":"https://github.com/innova-ghx/coven-framework/issues"},"homepage":"https://github.com/innova-ghx/coven-framework/tree/main/packages/config#readme","devDependencies":{"@coven-js/suite":"0.0.0"}}
+{
+  "name": "@coven-js/config",
+  "version": "0.2.0",
+  "description": "Coven's environment and configuration",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "directory": "packages/config"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#config": "./build/config/index.js",
+    "#config/index": null,
+    "#config/*": "./build/config/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/config": {
+      "types": "./build/internal/config.d.ts",
+      "default": "./build/internal/config.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "config",
+    "configuration",
+    "env",
+    "dotenv"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/config#readme",
+  "devDependencies": {
+    "@coven-js/suite": "0.2.0"
+  }
+}

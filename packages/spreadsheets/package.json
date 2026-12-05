@@ -1,1 +1,56 @@
-{"name":"@coven-js/spreadsheets","version":"0.1.0","description":"CSV and Excel files for Coven applications","repository":{"type":"git","url":"git+https://github.com/innova-ghx/coven-framework.git","directory":"packages/spreadsheets"},"type":"module","main":"build/index.js","files":["build","src"],"imports":{"#spreadsheets":"./build/spreadsheets/index.js","#spreadsheets/index":null,"#spreadsheets/*":"./build/spreadsheets/*.js","#internal/*":"./build/internal/*.js"},"exports":{".":{"types":"./build/index.d.ts","default":"./build/index.js"}},"scripts":{"build":"tsc -b","test":"node --test \"tests/**/*.test.mjs\""},"engines":{"node":">=22"},"keywords":["coven","csv","xlsx","excel","spreadsheet"],"author":"Innova GHX","license":"MIT","publishConfig":{"registry":"https://registry.npmjs.org/","access":"public"},"bugs":{"url":"https://github.com/innova-ghx/coven-framework/issues"},"homepage":"https://github.com/innova-ghx/coven-framework/tree/main/packages/spreadsheets#readme","dependencies":{},"devDependencies":{"@coven-js/suite":"0.0.0"}}
+{
+  "name": "@coven-js/spreadsheets",
+  "version": "0.2.0",
+  "description": "CSV and Excel files for Coven applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "directory": "packages/spreadsheets"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#spreadsheets": "./build/spreadsheets/index.js",
+    "#spreadsheets/index": null,
+    "#spreadsheets/*": "./build/spreadsheets/*.js",
+    "#internal/*": "./build/internal/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "csv",
+    "xlsx",
+    "excel",
+    "spreadsheet"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/spreadsheets#readme",
+  "dependencies": {},
+  "devDependencies": {
+    "@coven-js/suite": "0.2.0"
+  }
+}

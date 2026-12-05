@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/foundation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Coven's application and service providers",
   "repository": {
     "type": "git",
@@ -49,10 +49,10 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/foundation#readme",
   "dependencies": {
-    "@coven-js/config": "0.1.0",
-    "@coven-js/container": "0.1.0"
+    "@coven-js/config": "0.2.0",
+    "@coven-js/container": "0.2.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   }
 }

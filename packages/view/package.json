@@ -1,1 +1,67 @@
-{"name":"@coven-js/view","version":"0.1.0","description":"Coven's views: Mana templates rendered on the server, for pages and mails","repository":{"type":"git","url":"git+https://github.com/innova-ghx/coven-framework.git","directory":"packages/view"},"type":"module","main":"build/index.js","files":["build","src"],"imports":{"#view":"./build/view/index.js","#view/index":null,"#view/*":"./build/view/*.js","#internal/*":"./build/internal/*.js","#utilities/*":"./build/utilities/*.js"},"exports":{".":{"types":"./build/index.d.ts","default":"./build/index.js"},"./internal/view":{"types":"./build/internal/view.d.ts","default":"./build/internal/view.js"}},"scripts":{"build":"tsc -b","test":"node --test \"tests/**/*.test.mjs\""},"engines":{"node":">=22.18"},"keywords":["coven","view","template","mana","ssr"],"author":"Innova GHX","license":"MIT","publishConfig":{"registry":"https://registry.npmjs.org/","access":"public"},"bugs":{"url":"https://github.com/innova-ghx/coven-framework/issues"},"homepage":"https://github.com/innova-ghx/coven-framework/tree/main/packages/view#readme","dependencies":{"@coven-js/config":"0.1.0","@coven-js/container":"0.1.0","@coven-js/foundation":"0.1.0","@coven-js/http":"0.1.0","@mana-js/mana":"file:../../../mana-framework/packages/mana"},"devDependencies":{"@coven-js/suite":"0.0.0"}}
+{
+  "name": "@coven-js/view",
+  "version": "0.2.0",
+  "description": "Coven's views: Mana templates rendered on the server, for pages and mails",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "directory": "packages/view"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#view": "./build/view/index.js",
+    "#view/index": null,
+    "#view/*": "./build/view/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/view": {
+      "types": "./build/internal/view.d.ts",
+      "default": "./build/internal/view.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "keywords": [
+    "coven",
+    "view",
+    "template",
+    "mana",
+    "ssr"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/view#readme",
+  "dependencies": {
+    "@coven-js/config": "0.2.0",
+    "@coven-js/container": "0.2.0",
+    "@coven-js/foundation": "0.2.0",
+    "@coven-js/http": "0.2.0",
+    "@mana-js/mana": "file:../../../mana-framework/packages/mana"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.2.0"
+  }
+}

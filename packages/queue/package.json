@@ -1,1 +1,68 @@
-{"name":"@coven-js/queue","version":"0.1.0","description":"Queues for Coven applications","repository":{"type":"git","url":"git+https://github.com/innova-ghx/coven-framework.git","directory":"packages/queue"},"type":"module","main":"build/index.js","files":["build","src"],"imports":{"#queue":"./build/queue/index.js","#queue/index":null,"#queue/*":"./build/queue/*.js","#commands/*":"./build/commands/*.js","#internal/*":"./build/internal/*.js","#utilities/*":"./build/utilities/*.js"},"exports":{".":{"types":"./build/index.d.ts","default":"./build/index.js"},"./internal/queue":{"types":"./build/internal/queue.d.ts","default":"./build/internal/queue.js"}},"scripts":{"build":"tsc -b","test":"node --test \"tests/**/*.test.mjs\""},"engines":{"node":">=22"},"keywords":["coven","queue","jobs"],"author":"Innova GHX","license":"MIT","publishConfig":{"registry":"https://registry.npmjs.org/","access":"public"},"bugs":{"url":"https://github.com/innova-ghx/coven-framework/issues"},"homepage":"https://github.com/innova-ghx/coven-framework/tree/main/packages/queue#readme","dependencies":{"@coven-js/cache":"0.1.0","@coven-js/config":"0.1.0","@coven-js/console":"0.1.0","@coven-js/container":"0.1.0","@coven-js/database":"0.1.0","@coven-js/foundation":"0.1.0","@coven-js/log":"0.1.0"},"devDependencies":{"@coven-js/suite":"0.0.0"}}
+{
+  "name": "@coven-js/queue",
+  "version": "0.2.0",
+  "description": "Queues for Coven applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "directory": "packages/queue"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#queue": "./build/queue/index.js",
+    "#queue/index": null,
+    "#queue/*": "./build/queue/*.js",
+    "#commands/*": "./build/commands/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/queue": {
+      "types": "./build/internal/queue.d.ts",
+      "default": "./build/internal/queue.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "queue",
+    "jobs"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/innova-ghx/coven-framework/issues"
+  },
+  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/queue#readme",
+  "dependencies": {
+    "@coven-js/cache": "0.2.0",
+    "@coven-js/config": "0.2.0",
+    "@coven-js/console": "0.2.0",
+    "@coven-js/container": "0.2.0",
+    "@coven-js/database": "0.2.0",
+    "@coven-js/foundation": "0.2.0",
+    "@coven-js/log": "0.2.0"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.2.0"
+  }
+}

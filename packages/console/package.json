@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/console",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Coven's command line: commands with Laravel's signatures, typed, and the kernel that runs them",
   "repository": {
     "type": "git",
@@ -55,9 +55,9 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/console#readme",
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   },
   "dependencies": {
-    "@coven-js/foundation": "0.1.0"
+    "@coven-js/foundation": "0.2.0"
   }
 }

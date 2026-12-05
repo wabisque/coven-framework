@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/testing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Laravel-style HTTP tests for Coven apps, on Node's test runner",
   "repository": {
     "type": "git",
@@ -50,11 +50,11 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/testing#readme",
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   },
   "dependencies": {
-    "@coven-js/database": "0.1.0",
-    "@coven-js/foundation": "0.1.0",
-    "@coven-js/http": "0.1.0"
+    "@coven-js/database": "0.2.0",
+    "@coven-js/foundation": "0.2.0",
+    "@coven-js/http": "0.2.0"
   }
 }

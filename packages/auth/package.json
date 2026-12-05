@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/auth",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Authentication for Coven applications",
   "repository": {
     "type": "git",
@@ -53,16 +53,16 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/auth#readme",
   "dependencies": {
-    "@coven-js/config": "0.1.0",
-    "@coven-js/container": "0.1.0",
-    "@coven-js/database": "0.1.0",
-    "@coven-js/foundation": "0.1.0",
-    "@coven-js/hashing": "0.1.0",
-    "@coven-js/http": "0.1.0",
-    "@coven-js/routing": "0.1.0",
-    "@coven-js/session": "0.1.0"
+    "@coven-js/config": "0.2.0",
+    "@coven-js/container": "0.2.0",
+    "@coven-js/database": "0.2.0",
+    "@coven-js/foundation": "0.2.0",
+    "@coven-js/hashing": "0.2.0",
+    "@coven-js/http": "0.2.0",
+    "@coven-js/routing": "0.2.0",
+    "@coven-js/session": "0.2.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   }
 }

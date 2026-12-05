@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/collections",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Laravel's collections for Coven: an Array with their methods, typed",
   "repository": {
     "type": "git",
@@ -47,6 +47,6 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/collections#readme",
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   }
 }

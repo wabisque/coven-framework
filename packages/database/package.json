@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/database",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Coven's database: connections, the query builder, the schema builder, migrations and models",
   "repository": {
     "type": "git",
@@ -75,15 +75,15 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/database#readme",
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   },
   "dependencies": {
-    "@coven-js/collections": "0.1.0",
-    "@coven-js/config": "0.1.0",
-    "@coven-js/console": "0.1.0",
-    "@coven-js/foundation": "0.1.0",
-    "@coven-js/hashing": "0.1.0",
-    "@coven-js/support": "0.1.0",
+    "@coven-js/collections": "0.2.0",
+    "@coven-js/config": "0.2.0",
+    "@coven-js/console": "0.2.0",
+    "@coven-js/foundation": "0.2.0",
+    "@coven-js/hashing": "0.2.0",
+    "@coven-js/support": "0.2.0",
     "mysql2": "3.24.6"
   }
 }

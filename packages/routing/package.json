@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/routing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Coven's router, the Route facade, controllers and middleware",
   "repository": {
     "type": "git",
@@ -54,12 +54,12 @@
   },
   "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/routing#readme",
   "dependencies": {
-    "@coven-js/config": "0.1.0",
-    "@coven-js/container": "0.1.0",
-    "@coven-js/foundation": "0.1.0",
-    "@coven-js/http": "0.1.0"
+    "@coven-js/config": "0.2.0",
+    "@coven-js/container": "0.2.0",
+    "@coven-js/foundation": "0.2.0",
+    "@coven-js/http": "0.2.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.0.0"
+    "@coven-js/suite": "0.2.0"
   }
 }
