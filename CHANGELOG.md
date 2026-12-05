@@ -5,12 +5,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ## [Unreleased]
 
-### Changed
-
-- The framework is renamed from Hex to **Coven**: `@coven-js/*` packages, the `coven` command, `coven_sessions` and `coven_jobs` tables, `coven:` WebSocket events (H49).
-- Every package is MIT-licensed and public (was UNLICENSED, restricted), with a LICENSE file (H47).
-- A release is cut by `npm run release -- <version>` and published by CI on the tag, as Mana's is; `scripts/publish.mjs` checks the tarballs and publishes by hand (H47).
-- New projects start from coven-project's starter, laid over by `coven new` (`@coven-js/installer`) with a kit and options of the user's choice; the framework itself is unchanged (H48).
+## [0.2.0] - 2026-12-05
 
 ### Added
 
@@ -25,6 +20,13 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 - Typed environment variables: `config/env.ts` with `defineEnv()`, checked at boot and read by `env()` as declared, typed through `CovenEnv` (H50).
 - A form request's input methods take only the fields its rules name (`Request` is generic in its fields) (H50).
 - The starter's `coven` file, so `node coven migrate --seed` works (H50).
+
+## [0.1.0] - 2026-11-30
+
+The first release.
+
+### Added
+
 - `@coven-js/container`: the service container. `bind()`, `singleton()`, `scoped()` and `instance()` by a
   class or a key from `bindingKey()`, and `make()`, typed by its key without a cast; `scope()`, a container
   over another, keeping its own scoped values; `ContainerError` for what it can't make, a cycle named.
@@ -162,11 +164,17 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Changed
 
+- The framework is renamed from Hex to **Coven**: `@coven-js/*` packages, the `coven` command, `coven_sessions` and `coven_jobs` tables, `coven:` WebSocket events (H49).
+- Every package is MIT-licensed and public (was UNLICENSED, restricted), with a LICENSE file (H47).
+- A release is cut by `npm run release -- <version>` and published by CI on the tag, as Mana's is; `scripts/publish.mjs` checks the tarballs and publishes by hand (H47).
+- New projects start from coven-project's starter, laid over by `coven new` (`@coven-js/installer`) with a kit and options of the user's choice; the framework itself is unchanged (H48).
 - Class files hold only their class: their constants, helpers and types are in each package's `src/internal/`. A package's `exports` names the internal modules others import
   (`@coven-js/database/internal/migrations` and a few more) instead of `./internal/*`, so the rest are private.
-
 - `@coven-js/http`'s `JsonResource.collection()` gives an `AnonymousResourceCollection`, not an array; it still
   answers as one.
-
 - `@coven-js/container`'s `Factory` type is `BindingFactory`, so `@coven-js/coven` can export the models' `Factory`.
 - `@coven-js/coven`, the package an app installs, with the rest but testing.
+
+[Unreleased]: https://github.com/innova-ghx/coven-framework/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/innova-ghx/coven-framework/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/innova-ghx/coven-framework/tree/v0.1.0
