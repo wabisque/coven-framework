@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import type { ServerResponse } from "node:http";
+import { basename } from "node:path";
 import type { CookieOptions, HeaderValue, ResponseOptions } from "#http";
 import { dispositionOf, mimeOf, serialiseCookie, validateStatus } from "#internal/http";
 
@@ -111,7 +113,7 @@ export default class Response {
   }
 
   // A value as JSON; one JSON can't write (a function, undefined) is a TypeError.
-  static json(value: unknown, status = 200): Response {
+  static json(value: unknown, status = 200, headers: Readonly<Record<string, HeaderValue | undefined>> = {}): Response {
     const body = JSON.stringify(value);
 
     if(body === undefined)
@@ -119,8 +121,19 @@ export default class Response {
 
     return new Response(body, {
       status,
-      headers: { "content-type": "application/json; charset=utf-8" }
+      headers: { "content-type": "application/json; charset=utf-8", ...headers },
     });
+  }
+
+  // A response of a body, a status and headers, as Laravel's `response($content, $status, $headers)`.
+  static make(body: string | Uint8Array | null = "", status = 200, headers: Readonly<Record<string, HeaderValue | undefined>> = {}): Response {
+    return new Response(body, { status, headers });
+  }
+
+  // A file on disk (H50), as Laravel's `response()->file()`: shown in the browser where it can be (`inline`, unless `inline: false` makes it a download), named by its own name unless `name`
+  // says, its type from the name's extension unless `type` says. Read whole, so for what fits in memory; a missing file is the error `readFile` gives.
+  static async file(path: string, options: { name?: string; type?: string; inline?: boolean } = {}): Promise<Response> {
+    return Response.download(await readFile(path), options.name ?? basename(path), { ...options.type === undefined ? {} : { type: options.type }, inline: options.inline ?? true });
   }
 
   // A file for the browser to save (H41), as Laravel's `response()->download()`: its bytes or text, and the name it's saved under — its type from the name's extension (`.xlsx`,
@@ -137,13 +150,13 @@ export default class Response {
   }
 
   // 204, with no body.
-  static noContent(): Response {
-    return new Response(null, { status: 204 });
+  static noContent(headers: Readonly<Record<string, HeaderValue | undefined>> = {}): Response {
+    return new Response(null, { status: 204, headers });
   }
 
   // A redirect to `url`; a URL with a line break in it is refused by node:http when it's sent.
-  static redirect(url: string, status = 302): Response {
-    return new Response("", { status, headers: { location: url } });
+  static redirect(url: string, status = 302, headers: Readonly<Record<string, HeaderValue | undefined>> = {}): Response {
+    return new Response("", { status, headers: { ...headers, location: url } });
   }
 
   // Adds `charset=utf-8` to a text or JSON Content-Type without one.

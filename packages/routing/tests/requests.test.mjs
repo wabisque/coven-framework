@@ -53,7 +53,7 @@ class SessionController {
   static requests = { store: LoginRequest, update: UpdateLineRequest };
 
   store(request) {
-    return { email: request.validated("email"), validated: request.validated(), input: request.input("email"), form: request instanceof LoginRequest, path: request.path };
+    return { email: request.validated("email"), validated: request.validated(), input: request.input("email"), form: request instanceof LoginRequest, path: request.path, safe: { only: request.safe().only("email"), except: request.safe().except("password"), merged: request.safe().merge({ role: "teacher", email: "x" }).all(), has: [request.safe().has("email"), request.safe().has("admin")], all: request.safe().all() } };
   }
 
   update(request, { invoice }) {
@@ -95,6 +95,7 @@ try {
   const signedIn = await client.postJson("/login?remember=1", { email: "  Ama@Mensah.TEST ", password: "password", admin: true });
   check("the form request given to the method in the request's place, its input the request's", signedIn.status == 200 && signedIn.json("form") === true && signedIn.json("path") == "/login", signedIn.body);
   check("…validated(): only what the rules name, as prepareForValidation() tidied it", JSON.stringify(signedIn.json("validated")) == '{"email":"ama@mensah.test","password":"password"}' && signedIn.json("input") == "ama@mensah.test", signedIn.body);
+  check("…safe() (H50): only(), except(), merge() — a new one, the validated input unchanged — and has(), of what validated() holds and no more", JSON.stringify(signedIn.json("safe")) == '{"only":{"email":"ama@mensah.test"},"except":{"email":"ama@mensah.test"},"merged":{"email":"x","password":"password","role":"teacher"},"has":[true,false],"all":{"email":"ama@mensah.test","password":"password"}}', JSON.stringify(signedIn.json("safe")));
   check("…passedValidation() run once it passed", passed.join() == "ama@mensah.test");
 
   const failed = await client.postJson("/login", { email: "ama", password: "short" });

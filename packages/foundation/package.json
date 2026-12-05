@@ -16,7 +16,9 @@
   "imports": {
     "#foundation": "./build/foundation/index.js",
     "#foundation/index": null,
-    "#foundation/*": "./build/foundation/*.js"
+    "#foundation/*": "./build/foundation/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
   },
   "exports": {
     ".": {

@@ -52,3 +52,12 @@ export const sure: boolean = data.remember;
 export const other: "paid" = data.status;
 // @ts-expect-error A field nothing types is unknown.
 export const text: string = data.notes;
+
+// A rule string that names no rule there is, an error where it's written (H50).
+// @ts-expect-error "requird" is no rule
+await validate({}, { email: "requird|email" });
+// @ts-expect-error a misspelt rule in an array, with parameters
+await validate({}, { email: ["required", "mx:5"] });
+await validate({}, { email: ["required", "max:5", unique], other: "bail|nullable|sometimes|in:a,b" });
+const dynamic: string = "anything";
+await validate({}, { email: dynamic });

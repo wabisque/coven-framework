@@ -14,6 +14,8 @@ export { default as MissingValue } from "#http/MissingValue";
 export { default as Request } from "#http/Request";
 export { default as ResourceCollection } from "#http/ResourceCollection";
 export { default as Response } from "#http/Response";
+export { default as ResponseFactory } from "#http/ResponseFactory";
+export { default as ValidatedInput } from "#http/ValidatedInput";
 
 // What answers a request — the router (H3), or a function given to serve(): given the request and its
 // container scope, it gives back a Response or a value that becomes one (see toResponse()).

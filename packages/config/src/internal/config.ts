@@ -1,7 +1,9 @@
 import { existsSync, readdirSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import type { EnvSchema } from "#config";
 import type Config from "#config/Config";
+import { checkEnvironment, setEnvSchema } from "#internal/env";
 
 // The Config config() reads: the one the app that booted last loaded (H6), as the Route facade's app is.
 let current: Config | null = null;
@@ -121,8 +123,29 @@ export async function loadConfiguration(directory: string): Promise<Record<strin
 
   const files = readdirSync(directory).filter(file => CONFIG_FILE.test(file)).sort();
 
+  // The environment's declaration (H50) is read first, not as configuration: the variables are checked, and the config files' env() reads them as it says.
+  const declaration = files.find(file => basename(file, extname(file)) == "env");
+
+  setEnvSchema(null);
+
+  if(declaration) {
+    const module: unknown = await import(pathToFileURL(join(directory, declaration)).href);
+    const value: unknown = typeof module == "object" && module !== null ? Reflect.get(module, "default") : undefined;
+
+    if(typeof value != "object" || value === null || Array.isArray(value))
+      throw new Error(`config/${declaration} must export its variables, from defineEnv(), as its default export.`);
+
+    const next: EnvSchema = Object.fromEntries(Object.entries(value));
+
+    checkEnvironment(next);
+    setEnvSchema(next);
+  }
+
   for(const file of files) {
     const name = basename(file, extname(file));
+
+    if(file == declaration)
+      continue;
 
     if(Object.hasOwn(items, name))
       throw new Error(`config/ has two files for "${name}"; keep one.`);

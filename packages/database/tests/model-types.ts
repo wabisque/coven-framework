@@ -95,3 +95,15 @@ export async function models() {
 
   return [invoice.isDirty("status"), invoice.toJSON()];
 }
+
+// A key and other columns the model makes (keyType, uniqueIds): create() doesn't ask for them, and takes them when given.
+class Student extends Model.table("students", { keyType: "ulid", uniqueIds: { public_id: "ulid" }, timestamps: false }) {}
+
+export async function madeColumns() {
+  const student = await Student.create({ name: "Ama" });
+
+  await Student.create({ id: "01J", public_id: "01K", name: "Kojo" });
+  same<typeof student.public_id, string>(true);
+  // @ts-expect-error — a column the model doesn't make is still asked for.
+  await Student.create({});
+}

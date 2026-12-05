@@ -193,3 +193,45 @@ const thrown = await validate({ email: "x", lines: [{}, {}] }, { email: "require
 check("validate() throws a ValidationError: each failing field's messages, and the first with how many more", thrown instanceof ValidationError && thrown.status == 422 && thrown.message == "The email field must be a valid email address. (and 2 more errors)" && Object.keys(thrown.errors).join() == "email,lines.0.account,lines.1.account");
 const unknown = await validate({ a: 1 }, { a: "required|shiny" }).then(() => null, error => error);
 check("a rule there's none of: an error saying so", unknown?.message == 'There\'s no validation rule named "shiny" (in "a").');
+
+// ---------- Rule.unique() and Rule.exists() (H50) ----------
+const { Application } = await import("@coven-js/foundation");
+const { DatabaseManager, DatabaseServiceProvider, Model } = await import("@coven-js/database");
+const { Rule } = await import("@coven-js/validation");
+
+const queries = [];
+let counted = 0;
+const driver = () => ({
+  async query(sql, bindings) {
+    queries.push(`${sql} | ${JSON.stringify(bindings)}`);
+
+    return { rows: [{ total: counted }] };
+  },
+  async acquire() { return { query: this.query, release() {} }; },
+  async close() {},
+});
+const lookupApp = new Application({ providers: [DatabaseServiceProvider], config: {} });
+lookupApp.instance(DatabaseManager, new DatabaseManager({ default: "x", connections: { x: { driver: "mysql", host: "127.0.0.1", port: 3306, database: "d", username: "u", password: "" } } }, { driver }));
+
+class Person extends Model.table("people", { keyType: "string" }) {}
+const lookedUp = async (rules, data = { email: "a@b.co" }) => {
+  queries.length = 0;
+
+  return JSON.stringify(await new Validator(data, rules).errors());
+};
+
+counted = 0;
+check("unique: a value no row has passes, asking the table of the field's own name", await lookedUp({ email: [Rule.unique("users")] }) == "{}" && queries[0] == 'select count(*) as total from `users` where `email` = ? | ["a@b.co"]', queries[0]);
+counted = 1;
+check("unique: a value a row has fails as taken", await lookedUp({ email: [Rule.unique("users")] }) == '{"email":["The email has already been taken."]}');
+await lookedUp({ email: [Rule.unique(Person, "mail").ignore(7).where("school_id", 3).where("deleted_at", null)] });
+check("unique: a model's table and key, a column given, conditions, a row left out and null columns", queries[0] == 'select count(*) as total from `people` where `mail` = ? and `school_id` = ? and `deleted_at` is null and `id` <> ? | ["a@b.co",3,7]', queries[0]);
+await lookedUp({ email: [Rule.unique("users").ignore({ getKey: () => 9, getKeyName: () => "uid" })] });
+check("unique: a model to ignore gives its own key", queries[0].endsWith('and `uid` <> ? | ["a@b.co",9]'), queries[0]);
+check("unique: a field in a list asks of the column that's its name", (await lookedUp({ "lines.*.code": [Rule.unique("lines")] }, { lines: [{ code: "x" }] }), queries[0].includes("where `code` = ?")), queries[0]);
+counted = 0;
+check("exists: a value no row has fails as invalid", await lookedUp({ teacher_id: [Rule.exists("teachers", "id")] }, { teacher_id: 4 }) == '{"teacher_id":["The selected teacher id is invalid."]}');
+counted = 2;
+check("exists: a value a row has passes", await lookedUp({ teacher_id: [Rule.exists("teachers", "id").where("active", true)] }, { teacher_id: 4 }) == "{}" && queries[0] == 'select count(*) as total from `teachers` where `id` = ? and `active` = ? | [4,true]', queries[0]);
+const unsafe = await new Validator({ email: "a" }, { email: [Rule.unique("users; drop table users")] }).errors().then(() => null, error => error);
+check("a table or column that isn't a name is refused, not sent", unsafe?.message.includes("isn't a name a rule can look up"), unsafe?.message);

@@ -122,6 +122,9 @@ export interface TransactionFrame {
   readonly level: number;
   ended: boolean;
   nesting: boolean;
+  // One begun with beginTransaction() (H50), which commit() or rollback() ends, and the transaction it's a savepoint in, if it is.
+  readonly manual?: boolean;
+  readonly parent?: TransactionFrame;
 }
 
 export function manager() {

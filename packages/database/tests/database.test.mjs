@@ -159,6 +159,47 @@ check("a port given as the environment gives it, a string of digits, is read as 
   }));
   check("a callback that throws rolls the transaction back, and the error is thrown again", error === thrown && JSON.stringify(log) == JSON.stringify(["tx: start transaction", "tx: select a", "tx: rollback", "released"]));
 
+  // ---- By hand (H50): beginTransaction(), commit(), rollback() ----
+  log.length = 0;
+  await (async () => {
+    await db.beginTransaction();
+    await db.select("select m1");
+    await nestedByHand();
+    await db.commit();
+    await db.select("select after");
+  })();
+
+  async function nestedByHand() {
+    await db.beginTransaction();
+    await db.select("select m2");
+    await db.rollback();
+    await db.select("select m3");
+  }
+
+  check("beginTransaction(): every query after it, in its async context, runs in it; a second is a savepoint, rolled back to; commit() commits; what follows runs on the pool again", JSON.stringify(log) == JSON.stringify(["tx: start transaction", "tx: select m1", "tx: savepoint trans2", "tx: select m2", "tx: rollback to savepoint trans2", "tx: select m3", "tx: commit", "released", "select after"]), JSON.stringify(log));
+
+  log.length = 0;
+  await (async () => {
+    await db.beginTransaction();
+    await db.select("select r1");
+    await db.rollback();
+    await db.select("select r2");
+  })();
+  check("rollback(): rolls back, gives the connection back, and what follows is outside", JSON.stringify(log) == JSON.stringify(["tx: start transaction", "tx: select r1", "tx: rollback", "released", "select r2"]), JSON.stringify(log));
+
+  check("commit() or rollback() with none begun: said; a callback's transaction isn't one to commit by hand", (await rejection(db.commit()))?.message == 'There\'s no transaction begun with beginTransaction() on "x" to commit.' && (await rejection(db.transaction(() => db.rollback())))?.message == 'There\'s no transaction begun with beginTransaction() on "x" to roll back.');
+
+  log.length = 0;
+  const level = await (async () => {
+    await db.beginTransaction();
+    const inside = db.transactionLevel();
+    await db.transaction(() => db.select("select cb"));
+    await db.commit();
+    return [inside, db.transactionLevel()];
+  })();
+  check("a callback transaction inside one begun by hand is a savepoint of it; transactionLevel() follows", level.join() == "1,0" && log.includes("tx: savepoint trans2") && log.includes("tx: release savepoint trans2"), JSON.stringify(log));
+
+
   log.length = 0;
   const levels = [];
   const kept = await db.transaction(async () => {

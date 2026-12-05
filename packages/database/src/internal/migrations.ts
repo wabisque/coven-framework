@@ -117,18 +117,35 @@ export async function writeTableTypes(app: Application, connection: Connection):
 
 // What `make:migration` writes: a table created when the name or --create says so, changed when the name or
 // --table does, else up() and down() to fill in.
-export function migrationStub(name: string, create: string | null, table: string | null) {
+export function migrationStub(name: string, create: string | null, table: string | null, key: "int" | "uuid" | "ulid" = "int") {
   const creating = create ?? /^create_(\w+?)_table$/.exec(name)?.[1] ?? null;
   const changing = creating ? null : table ?? /_(?:to|from|in)_(\w+?)_table$/.exec(name)?.[1] ?? null;
   const head = 'import { Migration, Schema } from "@coven-js/coven";\n\nexport default class extends Migration {\n';
 
   if(creating)
-    return `${head}  async up() {\n    await Schema.create(${JSON.stringify(creating)}, (table) => {\n      table.id();\n      table.timestamps();\n    });\n  }\n\n  async down() {\n    await Schema.dropIfExists(${JSON.stringify(creating)});\n  }\n}\n`;
+    return `${head}  async up() {\n    await Schema.create(${JSON.stringify(creating)}, (table) => {\n      ${key == "int" ? "table.id()" : `table.${key}("id").primary()`};\n      table.timestamps();\n    });\n  }\n\n  async down() {\n    await Schema.dropIfExists(${JSON.stringify(creating)});\n  }\n}\n`;
 
   if(changing)
     return `${head}  async up() {\n    await Schema.table(${JSON.stringify(changing)}, (table) => {\n      //\n    });\n  }\n\n  async down() {\n    await Schema.table(${JSON.stringify(changing)}, (table) => {\n      //\n    });\n  }\n}\n`;
 
   return `${head}  async up() {\n    //\n  }\n\n  async down() {\n    //\n  }\n}\n`;
+}
+
+// A model's class (H50): the table it's for, and a key of its own kind (`--ulid`, `--uuid`) when it has one.
+export function modelStub(name: string, table: string, key: "int" | "uuid" | "ulid") {
+  const options = key == "int" ? "" : `, { keyType: ${JSON.stringify(key)} }`;
+
+  return `import { Model } from "@coven-js/coven";\n\nexport default class ${name} extends Model.table(${JSON.stringify(table)}${options}) {}\n`;
+}
+
+// A class's table, as Laravel says it: snake case, plural — `StudentRecord` is `student_records`, `Category` `categories`.
+export function tableOf(name: string) {
+  const snake = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+
+  if(/[^aeiou]y$/.test(snake))
+    return `${snake.slice(0, -1)}ies`;
+
+  return /(s|x|z|ch|sh)$/.test(snake) ? `${snake}es` : `${snake}s`;
 }
 
 export function seederStub(name: string) {

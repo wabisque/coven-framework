@@ -17,7 +17,8 @@
     "#auth": "./build/auth/index.js",
     "#auth/index": null,
     "#auth/*": "./build/auth/*.js",
-    "#internal/*": "./build/internal/*.js"
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
   },
   "exports": {
     ".": {

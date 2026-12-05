@@ -1,5 +1,6 @@
 import type { Address, AddressLike, MailAttachment, MailContent } from "#mail";
-import { addressOf, attachmentOf, attachmentsOf, emptyContent, renderHtml, renderText } from "#internal/mail";
+import { View } from "@coven-js/view";
+import { addressOf, attachmentOf, attachmentsOf, emptyContent, htmlToText, renderHtml, renderText } from "#internal/mail";
 
 // An email (H21), as Laravel's Mailable, written as its MailMessage is: build() gives its subject and its lines —
 // a greeting, lines, a button, more lines, a salutation — which Coven lays out as text and HTML; or text() and
@@ -56,6 +57,15 @@ export default abstract class Mailable {
     this.content = emptyContent();
     await this.build();
 
+    // A view's pages are made now, as the mail is sent: a queued mail renders in the worker, with the data it was queued with.
+    if(this.content.view && this.content.html === null)
+      this.content.html = await View.render(this.content.view.name, this.content.view.data);
+
+    if(this.content.text === null && this.content.textView)
+      this.content.text = await View.render(this.content.textView.name, this.content.textView.data);
+    else if(this.content.text === null && this.content.view && this.content.html !== null)
+      this.content.text = htmlToText(this.content.html);
+
     const { subject } = this.content;
 
     if(!subject)
@@ -111,6 +121,21 @@ export default abstract class Mailable {
   // A text body of its own, in place of its lines'.
   protected text(text: string): this {
     this.content.text = text;
+
+    return this;
+  }
+
+  // The HTML body from a Mana view (H51), as Laravel's `view()`: `this.view("mail.welcome", { name })` is resources/views/mail/welcome.mana, the data its props. Its text alternative is the HTML's text, unless `textView()` gives
+  // another. Mail clients drop or ignore `<style>`, so a scoped style doesn't style a mail: write what a mail needs as `style=""` on its elements.
+  protected view(name: string, data: Readonly<Record<string, unknown>> = {}): this {
+    this.content.view = { name, data };
+
+    return this;
+  }
+
+  // The text body from a Mana view, in place of the HTML's text.
+  protected textView(name: string, data: Readonly<Record<string, unknown>> = {}): this {
+    this.content.textView = { name, data };
 
     return this;
   }

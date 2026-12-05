@@ -1,7 +1,8 @@
+import { Hash } from "@coven-js/hashing";
 import { Str } from "@coven-js/support";
 import type Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
-import type { AnyModel, Cast, CastName, ModelEvent, ModelOptions, ModelTable } from "#models";
+import type { AnyModel, Cast, CastName, ModelEvent, ModelOptions, ModelTable, UniqueId } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
 import ModelQuery from "#models/ModelQuery";
 import { databaseApplication } from "#internal/database";
@@ -12,6 +13,7 @@ export interface ModelDefinition {
   readonly primaryKey: string;
   readonly incrementing: boolean;
   readonly keyType: "int" | "uuid" | "ulid";
+  readonly uniqueIds: Readonly<Record<string, UniqueId>>;
   readonly timestamps: boolean;
   readonly casts: Readonly<Record<string, CastName | Cast<unknown>>>;
   readonly hidden: readonly string[];
@@ -40,6 +42,7 @@ export function defineModel(model: object, table: string, options: ModelOptions<
     primaryKey: options.primaryKey ?? "id",
     incrementing: options.incrementing ?? options.keyType === undefined,
     keyType: options.keyType ?? "int",
+    uniqueIds: Object.fromEntries(Object.entries(options.uniqueIds ?? {}).filter((entry): entry is [string, UniqueId] => entry[1] !== undefined)),
     timestamps,
     casts: { ...timestamps ? { created_at: "datetime", updated_at: "datetime" } : {}, ...options.casts },
     hidden: options.hidden ?? [],
@@ -209,6 +212,7 @@ function castGet(definition: ModelDefinition, key: string, raw: unknown): unknow
     case "date": return raw instanceof Date ? raw : new Date(`${String(raw).slice(0, 10)}T00:00:00Z`);
     case "datetime": return raw instanceof Date ? raw : parseDateTime(String(raw));
     case "json": return typeof raw == "string" ? JSON.parse(raw) : raw;
+    case "hashed": return String(raw);
   }
 }
 
@@ -232,7 +236,23 @@ function castSet(definition: ModelDefinition, key: string, value: unknown): unkn
     case "date": return value instanceof Date ? value.toISOString().slice(0, 10) : value;
     case "datetime": return value instanceof Date ? dateTimeString(value) : value;
     case "json": return JSON.stringify(value);
+    case "hashed": return value;
   }
+}
+
+// The `hashed` casts' work, as a model is saved (H50): what's set as plain text is hashed; what's already a hash (read from the row, or hashed before) is left, so
+// saving twice doesn't hash a hash. Only what changed, on an update.
+async function hashPending(model: AnyModel, only: readonly string[] | null) {
+  const definition = definitionOf(model.constructor);
+  const state = modelState(model);
+
+  for(const [key, cast] of Object.entries(definition.casts))
+    if(cast == "hashed" && (only === null || only.includes(key))) {
+      const value = state.attributes[key];
+
+      if(typeof value == "string" && !Hash.isHashed(value))
+        state.attributes[key] = await Hash.make(value);
+    }
 }
 
 // A DATETIME's text, which sessions hold in UTC (H9): `2026-11-21 09:30:00`, or with an ISO offset.
@@ -320,6 +340,8 @@ export async function insertModel(model: AnyModel): Promise<boolean> {
   if(!await fire(model, "creating"))
     return false;
 
+  await hashPending(model, null);
+
   if(definition.timestamps) {
     const now = freshTimestamp();
 
@@ -330,6 +352,11 @@ export async function insertModel(model: AnyModel): Promise<boolean> {
   // A UUID or ULID key is made here, by the model, so it's known before the row is (H37).
   if(definition.keyType != "int" && (state.attributes[definition.primaryKey] ?? null) === null)
     state.attributes[definition.primaryKey] = definition.keyType == "uuid" ? Str.orderedUuid() : Str.ulid();
+
+  // So are the other columns the model says are unique ids (Laravel's uniqueIds()).
+  for(const [column, kind] of Object.entries(definition.uniqueIds))
+    if((state.attributes[column] ?? null) === null)
+      state.attributes[column] = typeof kind == "function" ? kind() : kind == "uuid" ? Str.orderedUuid() : Str.ulid();
 
   const values = Object.fromEntries(Object.entries(state.attributes).filter(([, value]) => value !== undefined));
   const query = connectionOf(definition).table(definition.table);
@@ -357,6 +384,8 @@ export async function updateModel(model: AnyModel): Promise<boolean> {
 
   if(!await fire(model, "updating"))
     return false;
+
+  await hashPending(model, Object.keys(dirtyOf(state)));
 
   if(definition.timestamps && !("updated_at" in dirtyOf(state)))
     state.attributes["updated_at"] = freshTimestamp();

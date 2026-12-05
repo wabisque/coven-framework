@@ -106,6 +106,31 @@ app.environment("local", "testing");      // whether app.env (else APP_ENV) is o
 - `env(key)` is the text, or undefined; with a fallback, its type: a boolean reads `true`/`(true)`/`1` and
   `false`/`(false)`/`0`, a number reads a number, and anything else is the fallback. `null` is nothing,
   `empty` an empty string.
+- **Declare the variables** (optional) in `config/env.ts`, which isn't configuration but the environment's schema:
+
+  ```ts
+  import { defineEnv } from "@coven-js/coven";
+
+  export default defineEnv({
+    APP_URL: "string",                                       // must be there
+    DB_PORT: { type: "number", default: 3306 },              // a number; 3306 for nothing
+    MAIL_HOST: "string?",                                    // may be missing
+    APP_ENV: { type: "string", values: ["local", "production"] },
+  });
+  ```
+
+  ```ts
+  // src/config.d.ts, beside CovenConfig
+  declare module "@coven-js/coven" {
+    interface CovenEnv {
+      variables: typeof import("../config/env.ts").default;
+    }
+  }
+  ```
+
+  The app won't boot unless the environment matches (every missing or wrong variable is in one error), `env("DB_PORT")`
+  is a number, `env("MAIL_HOST")` is `string | undefined`, `env("APP_ENV")` is `"local" | "production"`, and
+  a name that isn't declared is a type error. Without `config/env.ts`, `env()` is as above.
 - Configuration is there from the providers' `boot()`, and in the factories they bind; their `register()`
   runs before it's loaded. `config()` reads the app that booted last.
 - `config/` is in the base path unless `configPath` says otherwise (`build/config` for a built app); `.ts`
@@ -142,7 +167,30 @@ see [Errors](#errors).
 `serve()` returns the actual `port` and an idempotent `close()` function. The server closes when
 `app.terminate()` runs. Pass `host` to choose an interface; otherwise Node's default listen behaviour is used.
 
+### Responses
+
+`response()` is Laravel's helper, and `Response` is its facade — the same ways to make a response either way:
+
+```ts
+return response().json({ ok: true }, 201, { "x-trace": id });           // or Response.json(…)
+return response().download(bytes, "report.pdf");                         // an attachment, typed by its extension
+return await response().file("/srv/files/photo.png");                    // from disk, shown inline; { name, inline: false } to save it
+return response().redirect("/login");                                    // 302; a status second
+return response().noContent();                                           // 204
+return response("Created", 201, { "x-id": "4" });                        // a body, a status, headers
+```
+
+The other helpers are as Laravel's: `app()` is the application (`app(Mailer)` makes one), `request()` the request being answered
+(`request("page", 1)` its input) and `auth()` the default guard (`await auth().user()`, `auth("admin")`) — the last two only
+inside a request, wherever it's awaited; `config()`, `env()`, `url()` and `route()` are above and below.
+
+`response()` with no arguments is the factory (`ResponseFactory`); with a body it's a `Response`. A file is read whole, so for
+what fits in memory.
+
 ### API resources
+
+A resource of `null` or `undefined` is `null` — `new UserResource(await User.find(9))` answers `null` for no one, and one
+inside another's `toArray()` is `null` in its place; `toArray()` isn't asked, so it needn't check.
 
 A resource says what a model is as the API answers with it, as Laravel's API resources do — unwrapped, with no
 `data` around it:
@@ -243,6 +291,17 @@ Route.post("/invoices", async request => {
 - **Your own rules:** in an array, beside rule strings — `["required", new UniqueCode()]` — an object with
   `validate(attribute, value, fail, data)`, which may be async; `implicit: true` runs it on a missing field.
   A regex with `|` in it needs the array form too.
+- **`Rule.unique()` and `Rule.exists()`:** the rules that look in the database, given a table's name or a model's
+  class, and a column unless the field's own name is the column's. They go in an array, beside the strings, and
+  don't change the type: `email: ["required", "email", Rule.unique(User)]`, `teacher_id: ["required",
+  Rule.exists(Teacher, "id").where("active", true)]`. `unique` takes `.ignore(user)` (or `.ignore(7, "id")`) for
+  an update, so the row's own value isn't taken; both take `.where(column, value)` (`null` for a null column)
+  and `.connection(name)`.
+- **A typo in a rule is a type error:** `"requird|email"` (or `["required", "mx:5"]`) is refused where it's
+  written — `Type '"requird|email"' is not assignable to type '… & { "There's no validation rule named
+  \"requird\"": never }'` — by `validate()`, `request.validate()` and `FormRequest.rules()`. A rule string that
+  isn't a literal (read from a variable) isn't checked. It's `npm run typecheck` that shows it; Node doesn't
+  read types, so a misspelt rule still fails at the first request when nothing has checked the types.
 - Validation is async, as a rule may look something up: `await request.validate(…)`. Outside a request,
   `await validate(data, rules)`, or `new Validator(data, rules)` with `passes()`, `errors()` and `validate()`.
 
@@ -290,16 +349,71 @@ class InvoiceController {
 Route.post("/organisations/{organisation}/invoices", [InvoiceController, "store"]);
 ```
 
+- **`safe()`**, as Laravel's: `request.safe().only("name", "email")`, `.except("password")`, `.merge({ role: "teacher" })`,
+  `.all()`, `.get("name")`, `.has("name")` — of what validated and no more, each typed by the rules.
 - **In order:** `prepareForValidation()`, then `authorise()` — false is a 403, "This action is unauthorised.",
   or what `failedAuthorisation()` throws — then the rules, a 422 as `request.validate()`'s, with `messages()`
   and `attributes()`; then `passedValidation()`, then the method.
 - **The method's checked:** it must take the form request its controller names for it, and a method taking one
   its controller doesn't name can't be a route's. A method that takes a plain `Request` can be given any.
   Laravel reads the method's parameter; TypeScript's types are gone when Node runs, so the controller says it.
+  A method that takes a form request its controller leaves out is an error where the route names it
+  (`"store: takes a form request its controller's static \`requests\` doesn't name for it"`), not a silent
+  pass. There are no decorators: Node runs TypeScript by stripping types, and a decorator isn't one it strips.
+- **Controllers aren't in the container:** a controller is made for each request — from the request's scope if
+  you've bound it (`app.bind(InvoiceController, …)`, which is how it gets what it needs), otherwise
+  `new InvoiceController()`. Constructors aren't injected (the types that would say what to inject are erased);
+  ask for what you need with `app(Key)` in the method.
+- **Its input is typed by its rules:** `this.input("emial")`, `this.string(…)`, `integer()`, `boolean()`, `has()` and
+  `only()` take the fields the rules name (`lines.0.account` for `lines.*.account`), so a misspelt field is a type error;
+  a plain `Request` takes any. A route's params are typed too: a handler or controller method is given
+  `{ invoice: string }` read from `"/invoices/{invoice}"`, and a method that asks for others isn't a route's.
 - **Rules that depend on the request** go in as rule objects, in an array beside the strings
-  (`email: ["required", "email", new Unique(…)]`), which don't change the type.
+  (`email: ["required", "email", Rule.unique(User)]`), which don't change the type.
 - A form request is the request: `input()`, `route()`, `session()`, `await user()` and the rest are the
   request's. `merge()` changes only its input.
+
+## Views
+
+`ViewServiceProvider` gives an app Mana as its template engine, on the server: a view is a Mana component in
+`resources/views`, and its data is its props.
+
+```html
+<!-- resources/views/invoices/show.mana -->
+<template>
+  <h1>Invoice {{ number }}</h1>
+  <ul><li m-for="line in lines" :key="line">{{ line }}</li></ul>
+</template>
+
+<script setup lang="ts">
+defineProps<{ number: string; lines: string[] }>();
+</script>
+```
+
+```ts
+return view("invoices.show", { number: invoice.number, lines });   // a response of the HTML (a status third)
+await View.render("invoices.show", { … });                          // the HTML as text
+View.exists("invoices.show");                                       // `invoices/show` is the same view
+```
+
+- A view is a `.mana` file, or a `.ts` file that default-exports a component; it's found by its name under
+  `config("view.path")` (`resources/views`). Names are letters, digits, `_` and `-`, joined by `.` or `/`: nothing
+  that goes up a folder. Everything is escaped; `m-if`, `m-for`, components, slots and `<style scoped>`'s marks
+  work as they do in a browser — it's the same renderer, written out instead of shown.
+- **Nothing is mounted:** no `onMounted()` or `onUnmounted()`, no listeners (`@click` is left off), and
+  `<Teleport>` renders where it's written. `m-model` writes `value`, `checked` and `selected` as attributes.
+- **A view's components** are imported in its `<script setup>` as in a browser; `@mana-js/mana` is Coven's own copy,
+  so a project needn't install Mana. Loading `.mana` files needs Node 22.18 or later.
+- **Views aren't Mana's front end:** they run once, on the server, for pages and mails. A page that's alive in the
+  browser is a Mana app, with its own build.
+
+### Views in mail
+
+`this.view("mail.welcome", { name })` in a Mailable's `build()` is its HTML body; the text alternative is the
+HTML's text (links as `label (address)`), or another view's with `this.textView("mail.welcome-text", { name })`.
+The view is rendered as the mail is: a queued mail is rendered when it's queued, and the worker sends what it
+was given. Mail programs drop or ignore `<style>`, so a view's `<style scoped>` won't style a mail: write what
+it needs as `style="…"` on its elements (Coven doesn't inline CSS).
 
 ## Routes
 
@@ -478,6 +592,10 @@ await DB.transaction(async () => {
 - Every query made inside `DB.transaction()`'s callback, however deep, runs in the transaction, which commits
   when the callback's promise resolves and rolls back when it rejects. A transaction inside one is a savepoint,
   rolled back to alone. Wait for each query inside: one that runs after the transaction has ended is an error.
+- By hand, when a callback won't do: `await DB.beginTransaction()`, then `DB.commit()` or `DB.rollback()` (`rollBack()` too).
+  Every query after `beginTransaction()` in that async context is in it; a second `beginTransaction()` is a savepoint.
+  It holds one of the pool's connections until it ends, so end it in a `finally` — `transaction()` does, which is why it's
+  the better way.
 - `DB.connection("reporting")` is another configured connection; `DB.listen(({ sql, bindings, time }) => …)`
   hears each query. `DatabaseManager` and `Connection` are bound in the container.
 
@@ -575,8 +693,10 @@ await invoice.update({ status: "sent" });
 await invoice.delete();
 ```
 
-- Casts: `boolean`, `integer`, `float`, `string`, `date`, `datetime` (a `Date`), `json`, or a cast of the
-  app's own (`{ get(value), set(value) }`). `created_at` and `updated_at` are set as it's saved, and read as
+- Casts: `boolean`, `integer`, `float`, `string`, `date`, `datetime` (a `Date`), `json`, `hashed`, or a cast of the
+  app's own (`{ get(value), set(value) }`). A `hashed` column (`casts: { password: "hashed" }`) is hashed with `Hash` as
+  the model is saved — `user.password = "plain"` then `save()`; what's already a hash is left alone, and an update that
+  doesn't touch it doesn't hash again. `created_at` and `updated_at` are set as it's saved, and read as
   dates, unless `timestamps: false`.
 - `create()` takes the columns a row can't leave out (those without a default that can't be null), by type;
   request input is `unknown` until it's validated, so there's no `fillable` list.
@@ -608,6 +728,9 @@ Str.ulid();          // 26 characters, sorts as text by when it was made
 Str.isUuid(value); Str.isUlid(value);
 ```
 
+- **Other columns** made the same way (Laravel's `uniqueIds()`): `uniqueIds: { public_id: "ulid", token: "uuid" }`, each made as
+  the model is created when it has none (one given is kept), and a function makes its own (`code: () => nanoid()`). `create()`
+  doesn't ask for them or for a `keyType` key. They go through the model: `insert()` of rows skips them, as it skips events.
 - A key of either kind doesn't increment. Ordered UUIDs and ULIDs made in one millisecond keep the order they were made in.
 - Validation has `uuid` and `ulid`; a route's `whereUuid()` and `whereUlid()` keep a parameter to one.
 - A notification's id is an ordered UUID, made for each notifiable it goes to (`notification.id`).
@@ -680,7 +803,7 @@ await organisation.related("members").sync({ 4: { role: "owner" }, 7: { role: "m
 ### Migrations
 
 A migration is a file in `database/migrations/`, named by when it was made, whose default export extends
-`Migration`; `npm run coven make:migration create_invoices_table` makes one.
+`Migration`; `node coven make:migration create_invoices_table` makes one.
 
 ```ts
 // database/migrations/2026_11_21_120000_create_invoices_table.ts
@@ -720,23 +843,29 @@ export default class extends Migration {
 kernel.
 
 ```ts
-// coven.ts — `npm run coven migrate`, with "coven": "node coven.ts" in package.json
+// coven.ts — `node coven migrate`, with "coven": "node coven.ts" in package.json
 import { ConsoleKernel } from "@coven-js/coven";
 import { createApp } from "#bootstrap/app";
 
-process.exitCode = await new ConsoleKernel(createApp(), { name: "npm run coven" }).handle(process.argv.slice(2));
+process.exitCode = await new ConsoleKernel(createApp(), { name: "node coven" }).handle(process.argv.slice(2));
 ```
 
+`node coven` runs the file `coven` at the app's root, which imports `coven.ts` — shorter than `npm run coven`, and
+`npm run` would take flags such as `--seed` for itself. (`./coven` works too; `coven new` makes the file.)
+
 ```sh
-npm run coven                            # the commands there are
-npm run coven migrate                    # run the migrations that haven't run; write database/tables.d.ts
-npm run coven migrate:rollback           # roll back the last batch (--step=2: the last two)
-npm run coven migrate:fresh -- --seed    # drop every table, migrate, seed
-npm run coven migrate:status
-npm run coven make:migration add_due_on_to_invoices_table
-npm run coven db:seed                    # DatabaseSeeder, or --class=ContactSeeder
-npm run coven db:types                   # write the tables' types on their own
-npm run coven key:generate               # the app's key, in .env's APP_KEY
+node coven make:model Student --ulid -m        # app/Models/Student.ts, keyType ulid, and the migration creating `students`
+node coven make:controller Admin/StudentController --resource
+node coven make:request StoreStudentRequest    # …and make:resource, make:command
+node coven                            # the commands there are
+node coven migrate                    # run the migrations that haven't run; write database/tables.d.ts
+node coven migrate:rollback           # roll back the last batch (--step=2: the last two)
+node coven migrate:fresh --seed       # drop every table, migrate, seed (`migrate --seed` seeds after migrating)
+node coven migrate:status
+node coven make:migration add_due_on_to_invoices_table
+node coven db:seed                    # DatabaseSeeder, or --class=ContactSeeder
+node coven db:types                   # write the tables' types on their own
+node coven key:generate               # the app's key, in .env's APP_KEY
 ```
 
 Those that change the database refuse in production without `--force`; each takes `--database=` for another
@@ -1496,7 +1625,7 @@ It can be narrowed by `between("8:00", "17:00")` (the end included; one that end
 `timezone("Africa/Accra")`.
 
 **Running it.** `coven schedule:run` runs the tasks due this minute and ends; a cron entry calls it every minute —
-`* * * * * cd /path/to/app && npm run coven schedule:run >> /dev/null 2>&1`. `coven schedule:work` does that itself at the start of each minute,
+`* * * * * cd /path/to/app && node coven schedule:run >> /dev/null 2>&1`. `coven schedule:work` does that itself at the start of each minute,
 as a process of its own like `queue:work` (for development, or a server under a supervisor): a minute's tasks don't hold up the next
 minute's, and SIGINT and SIGTERM end it once the tasks running have. `coven schedule:list` shows each task, its expression and when it's next due
 by it. `schedule:run --at=2026-11-29T08:00:00Z` runs what would be due then.
@@ -1604,6 +1733,23 @@ URL.temporarySignedRoute("verification.verify", 60, { id: 4, hash });   // /veri
 URL.signedRoute("unsubscribe", { id: 4 });                              // for good
 URL.hasValidSignature(request);
 ```
+
+Paths are paths unless they're told to be absolute — the app's own address (`app.url`, from APP_URL) in front — which
+is what a link in an email or a file needs:
+
+```ts
+URL.route("invoices.show", { invoice: 12 });                  // "/invoices/12"
+URL.route("invoices.show", { invoice: 12 }, true);            // "https://school.test/invoices/12"
+URL.to("/exports/today.pdf", { format: "a4", ids: [1, 2] });  // "https://school.test/exports/today.pdf?format=a4&ids=1&ids=2"
+URL.frontend("/reset-password/abc", { email });               // the front end's (`app.frontendUrl`, FRONTEND_URL)
+URL.signed("/downloads/9", { disk: "s3" }, true);             // any path of the app's, its query signed with it
+URL.temporarySigned("/downloads/9", 30, {}, true);            // …until 30 minutes from now, or a Date
+URL.signedRoute("unsubscribe", { id: 4 }, true);              // absolute and signed
+```
+
+`url()` and `route()` are the helpers, as Laravel's: `url("/exports/today.pdf")` is `URL.to()`, `url()` alone is the `URL`
+facade, and `route("invoices.show", { invoice: 12 })` is absolute unless it's given `false` — unlike `URL.route()`, which
+gives a path unless it's given `true`.
 
 The signature is an HMAC of the path and the query — not the host, Laravel's `signed:relative` — so it checks
 however the request arrives. `signed` answers 403, "Invalid signature.", to one changed or expired.

@@ -49,6 +49,8 @@ export function emptyContent(): MailContent {
     salutation: null,
     text: null,
     html: null,
+    view: null,
+    textView: null,
     from: null,
     replyTo: null,
     attachments: [],
@@ -110,6 +112,21 @@ export async function attachmentsOf(items: readonly (MailAttachment | MailAttach
 
 // A Mailable's text body: its own, or its lines as Laravel's MailMessage writes them — the greeting, the lines, the
 // button as its text and URL, the lines after, the salutation.
+// The text of an HTML body (H51), for the plain alternative a mail needs beside it: no head, style or script; a link as `text (address)`; a line break at each break, paragraph, heading, list item and table row;
+// the entities that mail has decoded; blank lines no more than one.
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<(head|style|script|title)[\s\S]*?<\/\1>/gi, "")
+    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, label: string) => label.replace(/<[^>]+>/g, "").trim() === href ? href : `${label} (${href})`)
+    .replace(/<(br|hr)\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|h[1-6]|li|tr|table|ul|ol|blockquote)>/gi, "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .split("\n").map(line => line.trim()).join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim() + "\n";
+}
+
 export function renderText(content: MailContent, appName: string): string {
   if(content.text !== null)
     return content.text;

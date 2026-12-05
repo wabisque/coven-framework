@@ -2,6 +2,7 @@ import { Config } from "@coven-js/config";
 import { registerCommands } from "@coven-js/console";
 import { ServiceProvider } from "@coven-js/foundation";
 import MakeMigrationCommand from "#commands/MakeMigrationCommand";
+import MakeModelCommand from "#commands/MakeModelCommand";
 import MakeSeederCommand from "#commands/MakeSeederCommand";
 import MigrateCommand from "#commands/MigrateCommand";
 import MigrateFreshCommand from "#commands/MigrateFreshCommand";
@@ -42,6 +43,7 @@ export default class DatabaseServiceProvider extends ServiceProvider {
       MigrateFreshCommand,
       MigrateStatusCommand,
       MakeMigrationCommand,
+      MakeModelCommand,
       MakeSeederCommand,
       SeedCommand,
       TypesCommand,

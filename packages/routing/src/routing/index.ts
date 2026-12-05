@@ -42,14 +42,21 @@ export type ControllerAction<TController extends ControllerClass, TParams> = rea
   ControllerMethod<TController, TParams>,
 ];
 
-type ControllerMethod<TController extends ControllerClass, TParams> = {
+// A method is one a route can have when what it's given — the form request `requests` names for it, or the request — is what its first parameter takes. A method that takes a form
+// request `requests` doesn't name isn't one, and the route is the error (H50): TypeScript says what's wrong in the type it wanted, which names the method and what it lacks.
+type ControllerMethod<TController extends ControllerClass, TParams> = Shown<{
   [TKey in keyof InstanceType<TController>]: InstanceType<TController>[TKey] extends (
-    request: ControllerRequest<TController, TKey>,
-    params: TParams,
+    request: infer IRequest,
+    ...rest: never[]
   ) => unknown
-    ? TKey
+    ? [ControllerRequest<TController, TKey>] extends [IRequest]
+      ? InstanceType<TController>[TKey] extends (request: ControllerRequest<TController, TKey>, params: TParams) => unknown ? TKey : never
+      : `${TKey & string}: takes a form request its controller's static \`requests\` doesn't name for it`
     : never;
-}[keyof InstanceType<TController>] & string;
+}[keyof InstanceType<TController>] & string>;
+
+// A union written out as its members, so TypeScript's message names them and not the alias.
+type Shown<TType> = TType extends unknown ? TType : never;
 
 // What a controller's method is given: the form request its class's `requests` names for it, or the request.
 export type ControllerRequest<TController, TMethod> = TController extends { readonly requests: infer IRequests }

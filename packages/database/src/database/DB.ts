@@ -55,6 +55,24 @@ export default class DB {
     return manager().transaction(callback, attempts);
   }
 
+  // A transaction that stays open until commit() or rollback() ends it, as Laravel's: see Connection.beginTransaction().
+  static beginTransaction(): Promise<void> {
+    return manager().beginTransaction();
+  }
+
+  static commit(): Promise<void> {
+    return manager().commit();
+  }
+
+  static rollback(): Promise<void> {
+    return manager().rollback();
+  }
+
+  // Laravel's spelling of rollback().
+  static rollBack(): Promise<void> {
+    return manager().rollback();
+  }
+
   static transactionLevel(): number {
     return manager().transactionLevel();
   }

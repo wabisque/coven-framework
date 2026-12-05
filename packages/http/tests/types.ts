@@ -4,7 +4,7 @@ import { Container } from "@coven-js/container";
 import { Application } from "@coven-js/foundation";
 import type { Collection } from "@coven-js/collections";
 import type { AnonymousResourceCollection, HttpServer, RequestHandler } from "@coven-js/http";
-import { abort, ErrorHandler, HttpError, JsonResource, Request, Response, serve } from "@coven-js/http";
+import { abort, ErrorHandler, FormRequest, HttpError, JsonResource, Request, Response, serve } from "@coven-js/http";
 import { ValidationError } from "@coven-js/validation";
 
 declare const request: Request;
@@ -77,3 +77,20 @@ export const numbers: Collection<string> = many.collection.map((invoice) => invo
 new InvoiceResource({ number: 1 });
 // @ts-expect-error …and a collection of them, too.
 InvoiceResource.collection([{ id: 1 }]);
+
+// A form request's input is read by its rules' fields (H50): a field that isn't one is an error, a plain request's any.
+class SignupRequest extends FormRequest.rules({ email: "required|email", "lines.*.account": "required|integer", lines: "array" }) {
+  read() {
+    this.input("email");
+    this.input("lines.0.account");
+    this.string("email");
+    this.has("lines");
+    // @ts-expect-error not a field of the rules
+    this.input("emial");
+    // @ts-expect-error
+    this.integer("age");
+  }
+}
+declare const plain: Request;
+plain.input("anything");
+void SignupRequest;

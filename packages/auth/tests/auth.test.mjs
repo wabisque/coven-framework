@@ -12,7 +12,10 @@ const { Response } = await import("@coven-js/http");
 const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
 const { SessionManager, SessionServiceProvider, StartSession, ArraySessionHandler } = await import("@coven-js/session");
 const { CacheServiceProvider } = await import("@coven-js/cache");
-const { Auth, AuthenticationError, AuthServiceProvider } = await import("@coven-js/auth");
+const { Auth, AuthenticationError, AuthServiceProvider, auth } = await import("@coven-js/auth");
+const { request: currentRequest, Request } = await import("@coven-js/http");
+const { app: appHelper } = await import("@coven-js/foundation");
+const { Config } = await import("@coven-js/config");
 const { authConfigOf } = await import("@coven-js/auth/internal/auth");
 const { createTestClient } = await import("@coven-js/testing");
 
@@ -86,6 +89,7 @@ Route.middleware(StartSession).group(router => {
     return { email: first?.email ?? null, same: first === second, queries: log.length - before };
   });
   router.get("/me", async request => ({ id: await Auth.id(), email: (await request.user())?.email, check: await Auth.check(), guest: await Auth.guest() })).middleware("auth");
+  router.get("/helpers", async request => ({ same: currentRequest() === request || currentRequest() instanceof Request, key: currentRequest("page", 1), id: await auth().id(), check: await auth().check(), guest: await auth().guest(), named: (await auth("web").id()) ?? null }));
   router.get("/web", async () => ({ ok: true })).middleware("auth:web");
   router.get("/register", () => ({ ok: true })).middleware("guest");
   router.get("/books", () => ({ ok: true })).middleware("auth", "verified");
@@ -111,6 +115,9 @@ try {
 
   const me = await client.getJson("/me");
   check("auth: let through; Auth.id(), Auth.check(), Auth.guest() and request.user()", me.status == 200 && me.json("id") == 1 && me.json("email") == "ama@mensah.test" && me.json("check") === true && me.json("guest") === false, me.body);
+  const helpers = await client.getJson("/helpers?page=3");
+  check("helpers (H50): request() is the request being answered, request(key, fallback) its input; auth() the default guard, auth(name) another — as Auth's", helpers.json("same") === true && helpers.json("key") == "3" && helpers.json("id") == 1 && helpers.json("check") === true && helpers.json("guest") === false && helpers.json("named") == 1, helpers.body);
+  check("…app(): the application, or what it makes; request() and auth() outside a request: said", appHelper() === app && appHelper(Config) === app.make(Config) && (() => { try { currentRequest(); } catch(error) { return error.message.startsWith("request() answers for the request being answered"); } })() && (() => { try { auth(); } catch(error) { return error.message.startsWith("Auth answers"); } })());
   const whoami = await client.getJson("/whoami");
   check("…the user read once a request, request.user() and Auth.user() the same model", whoami.json("same") === true && whoami.json("queries") == 1, whoami.body);
   check("…auth:web, a guard named", (await client.getJson("/web")).status == 200);

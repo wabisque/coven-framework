@@ -4,11 +4,11 @@
 import { check } from "@coven-js/suite/check";
 
 const { Application } = await import("@coven-js/foundation");
-const { Route, RoutingServiceProvider, URL } = await import("@coven-js/routing");
+const { Route, RoutingServiceProvider, URL, url: urlOf, route } = await import("@coven-js/routing");
 const { createTestClient } = await import("@coven-js/testing");
 
 const key = `base64:${Buffer.alloc(32, 7).toString("base64")}`;
-const app = new Application({ providers: [RoutingServiceProvider], config: { app: { key } } });
+const app = new Application({ providers: [RoutingServiceProvider], config: { app: { key, url: "https://school.test/", frontendUrl: "https://app.school.test" } } });
 
 Route.get("/verify-email/{id}/{hash}", (request, { id, hash }) => ({ id, hash, valid: URL.hasValidSignature(request) })).name("verification.verify").middleware("signed");
 Route.get("/unsubscribe/{id}", (request, { id }) => ({ id })).name("unsubscribe").middleware("signed");
@@ -49,6 +49,18 @@ try {
   const until = URL.temporarySignedRoute("unsubscribe", new Date(Date.now() + 120_000), { id: 9 });
   check("…until a Date", Number(new globalThis.URL(until, "http://x").searchParams.get("expires")) == Math.floor((Date.now() + 120_000) / 1000) && URL.route("unsubscribe", { id: 9 }) == "/unsubscribe/9");
 
+  // H50: absolute URLs, any path signed, the helpers.
+  check("to(): the app's address in front of a path, a query after it (nulls left out, an array repeated), the address's slash not doubled", URL.to("/exports/today.pdf", { format: "a4", skip: null, ids: [1, 2] }) == "https://school.test/exports/today.pdf?format=a4&ids=1&ids=2");
+  check("frontend(): the front end's address", URL.frontend("/reset-password/abc", { email: "a@b.test" }) == "https://app.school.test/reset-password/abc?email=a%40b.test");
+  check("route(): a path, or absolute when told to be", URL.route("unsubscribe", { id: 9 }) == "/unsubscribe/9" && URL.route("unsubscribe", { id: 9 }, true) == "https://school.test/unsubscribe/9");
+  const absolute = URL.signedRoute("unsubscribe", { id: 3 }, true);
+  check("signedRoute(…, true): absolute, and as good as the path — the host isn't signed", absolute.startsWith("https://school.test/unsubscribe/3?signature=") && (await client.getJson(absolute.replace("https://school.test", ""))).status == 200);
+  const anyPath = URL.signed("/unsubscribe/5", { from: "mail" });
+  check("signed(): any path, its query signed with it — changed, it's refused", (await client.getJson(anyPath)).status == 200 && (await client.getJson(anyPath.replace("from=mail", "from=web"))).status == 403);
+  const anyUntil = URL.temporarySigned("/unsubscribe/5", 30, {}, true);
+  check("temporarySigned(): until so many minutes, absolute", Number(new globalThis.URL(anyUntil).searchParams.get("expires")) > Date.now() / 1000 && (await client.getJson(anyUntil.replace("https://school.test", ""))).status == 200);
+  check("helpers: url(path) is to(), url() the facade, route() absolute unless false", urlOf("/a", { b: 1 }) == "https://school.test/a?b=1" && urlOf() === URL && route("unsubscribe", { id: 2 }) == "https://school.test/unsubscribe/2" && route("unsubscribe", { id: 2 }, false) == "/unsubscribe/2");
+
   const message = run => {
     try {
       run();
@@ -59,6 +71,9 @@ try {
   };
   check("params named signature or expires: refused", message(() => URL.temporarySignedRoute("unsubscribe", 5, { id: 1, expires: 1 })) == "A signed route's params can't be named signature or expires: they're the signature's.");
 
+  check("signed() refuses a query with the signature's names", message(() => URL.signed("/x", { expires: 1 })) == "A signed URL's query can't have signature or expires: they're the signature's.");
+  app.make((await import("@coven-js/config")).Config).set("app.url", "");
+  check("no app.url: said, not a URL with nothing in front", message(() => URL.to("/x")) == "The app has no address to put in front of a path: set app.url (APP_URL).");
   app.make((await import("@coven-js/config")).Config).set("app.key", "short");
   check("a key too short to sign with, or none: said", message(() => URL.signedRoute("unsubscribe", { id: 1 })) == "The app's key is too short to sign with: run `coven key:generate` for one of 32 bytes.");
   app.make((await import("@coven-js/config")).Config).set("app.key", "");

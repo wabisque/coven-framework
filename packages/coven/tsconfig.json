@@ -18,6 +18,9 @@
       "path": "../validation"
     },
     {
+      "path": "../view"
+    },
+    {
       "path": "../config"
     },
     {

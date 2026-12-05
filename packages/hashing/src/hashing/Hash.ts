@@ -36,6 +36,11 @@ export default class Hash {
     return sameKey(await derive(password, parsed.salt, parsed.cost, parsed.blockSize, parsed.parallelism), parsed.key);
   }
 
+  // Whether the text is a hash of Hash's — what the `hashed` cast looks at, to hash what isn't one and leave what is.
+  static isHashed(value: unknown): value is string {
+    return typeof value == "string" && parseHash(value) !== null;
+  }
+
   // Whether the hash was made at another cost than the current one (or isn't one of Hash's).
   static needsRehash(hash: string): boolean {
     const parsed = parseHash(hash);

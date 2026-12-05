@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
-import type { Rules, Validated, ValidatorOptions } from "@coven-js/validation";
+import type { Checked, Rules, Validated, ValidatorOptions } from "@coven-js/validation";
 import { validate } from "@coven-js/validation";
 import type { QueryValue, RequestSession, RequestUser } from "#http";
 import HttpError from "#http/HttpError";
@@ -10,7 +10,8 @@ import { dataGet, dataSet, nullObject, parseCookies, originOf, readBody, request
 // A request (H2), over node:http's IncomingMessage, with Laravel's conveniences. Its body is read before the
 // handler runs (load(), which the kernel awaits), so reading input is synchronous. Input is `unknown`: the
 // typed getters (string(), integer(), boolean()) read what they can, and validation (H7) types the rest.
-export default class Request {
+// `TField` is the names of the input's fields: any, for a request, and a form request's (H50) are the fields of its rules, so `input("emial")` is an error.
+export default class Request<TField extends string = string> {
   readonly method: string;
   readonly path: string;
   // What names this request in the log and the response (H34): the `X-Request-Id` it came with, from a proxy or a client, if it's
@@ -74,8 +75,8 @@ export default class Request {
 
   // Input — the body over the query, as Laravel's — by a dot path (`input("lines.0.amount")`), or all of it.
   input(): Readonly<Record<string, unknown>>;
-  input(key: string): unknown;
-  input(key: string, fallback: unknown): unknown;
+  input(key: Field<TField>): unknown;
+  input(key: Field<TField>, fallback: unknown): unknown;
   input(key?: string, fallback?: unknown): unknown {
     if(key === undefined)
       return this.values;
@@ -91,7 +92,7 @@ export default class Request {
   }
 
   // The input at those dot paths, nested as it was: `only("lines.0.amount")` is `{ lines: [{ amount }] }`.
-  only(...keys: string[]): Record<string, unknown> {
+  only(...keys: Field<TField>[]): Record<string, unknown> {
     const selected = nullObject();
 
     for(const key of keys) {
@@ -105,7 +106,7 @@ export default class Request {
   }
 
   // Input as a string: a string, or a number or boolean written as one; the fallback otherwise.
-  string(key: string, fallback = ""): string {
+  string(key: Field<TField>, fallback = ""): string {
     const value = this.input(key);
 
     if(typeof value == "string")
@@ -118,7 +119,7 @@ export default class Request {
   }
 
   // Input as a whole number: a safe integer, or a string of digits that makes one; the fallback otherwise.
-  integer(key: string, fallback = 0): number {
+  integer(key: Field<TField>, fallback = 0): number {
     const value = this.input(key);
     const number = typeof value == "string" && /^[-+]?\d+$/.test(value.trim()) ? Number(value) : value;
 
@@ -127,7 +128,7 @@ export default class Request {
 
   // Input as a boolean, as a form sends one: true, 1, "1", "true", "on", "yes"; false, 0, "0", "false", "off",
   // "no"; the fallback otherwise.
-  boolean(key: string, fallback = false): boolean {
+  boolean(key: Field<TField>, fallback = false): boolean {
     const value = this.input(key);
     const text = typeof value == "string" ? value.toLowerCase() : null;
 
@@ -149,15 +150,15 @@ export default class Request {
   }
 
   // Whether the input has the dot path, null included, as Laravel's has().
-  has(key: string): boolean {
+  has(key: Field<TField>): boolean {
     return this.input(key) !== undefined;
   }
 
   // Validates the input — the body over the query — against Laravel's rules (H7): the validated data, typed
   // from the rules, or a ValidationError, answered with 422 and each failing field's messages.
   // `const { email } = await request.validate({ email: "required|email|max:255" })`.
-  validate<const TRules extends Rules>(rules: TRules, options: ValidatorOptions = {}): Promise<Validated<TRules>> {
-    return validate(this.values, rules, options);
+  validate<const TRules extends Rules>(rules: TRules & Checked<TRules>, options: ValidatorOptions = {}): Promise<Validated<TRules>> {
+    return validate<TRules>(this.values, rules, options);
   }
 
   cookie(name: string): string | undefined {
@@ -322,3 +323,6 @@ export default class Request {
   }
 }
 
+
+// A field's name or a dot path into it.
+type Field<TField extends string> = TField | `${TField}.${string}`;

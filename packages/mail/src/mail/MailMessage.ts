@@ -51,6 +51,18 @@ export default class MailMessage extends Mailable {
     return this;
   }
 
+  override view(name: string, data: Readonly<Record<string, unknown>> = {}): this {
+    this.steps.push(() => super.view(name, data));
+
+    return this;
+  }
+
+  override textView(name: string, data: Readonly<Record<string, unknown>> = {}): this {
+    this.steps.push(() => super.textView(name, data));
+
+    return this;
+  }
+
   override html(html: string): this {
     this.steps.push(() => super.html(html));
 

@@ -6,6 +6,7 @@ import { DB } from "@coven-js/database";
 
 declare module "@coven-js/database" {
   interface CovenTables {
+    students: { id: string; public_id: string; name: string };
     invoices: {
       id: Generated<number>;
       number: string;

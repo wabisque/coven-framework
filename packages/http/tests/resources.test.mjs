@@ -76,6 +76,10 @@ const server = await serve(app, {
       return new TotalsCollection([invoice, { ...invoice, number: "INV-2", total: 500 }]);
     if(request.path == "/additional")
       return InvoiceResource.collection([invoice]).additional({ meta: { count: 1 } });
+    if(request.path == "/nobody")
+      return new InvoiceResource(null).status(200);
+    if(request.path == "/inside")
+      return new JsonResource({ owner: new InvoiceResource(undefined), kept: new InvoiceResource(invoice) });
     if(request.path == "/contact")
       return new ContactResource(contact);
     return Response.noContent();
@@ -104,6 +108,10 @@ try {
   const conditional = await get("/contact");
   check("conditional attributes: when() and whenNotNull() left out when they fail, a fallback kept; mergeWhen() spread in; an array's item left out", JSON.stringify(conditional.body) == '{"name":"Ama","vip":"yes","fallback":"fallback","invoices":[{"number":"INV-1","total":1500,"path":"/contact","tags":[{"tag":"A"}],"nested":{"first":{"tag":"A"}},"at":"2026-11-23T00:00:00.000Z"}],"first":"INV-1","lines":3,"tier":"gold","list":[1,3]}', JSON.stringify(conditional.body));
   check("…whenLoaded(): a relation loaded, a collection of it; one not, left out (the collection too) — no query made; whenCounted() likewise", conditional.body.payments === undefined && conditional.body.notes === undefined && new MissingValue() instanceof MissingValue);
+  const nobody = await fetch(`http://127.0.0.1:${server.port}/nobody`);
+  check("a resource of null (or undefined) is null, toArray() not asked — it'd read a property of null", nobody.status == 200 && await nobody.json() === null);
+  const inside = await (await fetch(`http://127.0.0.1:${server.port}/inside`)).json();
+  check("…and one inside another's data is null in its place, the others as they were", inside.owner === null && inside.kept.number == "INV-1");
 } finally {
   await server.close();
 }

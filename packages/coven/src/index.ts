@@ -26,6 +26,7 @@ export * from "@coven-js/session";
 export * from "@coven-js/spreadsheets";
 export * from "@coven-js/support";
 export * from "@coven-js/validation";
+export * from "@coven-js/view";
 export * from "@coven-js/websockets";
 
 // A resource's model's relations (H24), for JsonResource's whenLoaded(): @coven-js/http can't know models, nor

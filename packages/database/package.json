@@ -82,6 +82,7 @@
     "@coven-js/config": "0.1.0",
     "@coven-js/console": "0.1.0",
     "@coven-js/foundation": "0.1.0",
+    "@coven-js/hashing": "0.1.0",
     "@coven-js/support": "0.1.0",
     "mysql2": "3.24.6"
   }

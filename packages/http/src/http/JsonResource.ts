@@ -26,12 +26,17 @@ import { anonymousCollection, resolved, isProducer } from "#internal/resources";
 //   return new UserResource(user).status(201);
 //   return UserResource.collection(users);                           // a collection of them
 export default class JsonResource<TResource> {
-  readonly resource: TResource;
+  // What it's of: never null within toArray(), which a resource of null isn't asked for.
+  declare readonly resource: TResource;
+  private readonly missing: boolean;
   private statusCode = 200;
   private extra: Readonly<Record<string, unknown>> | null = null;
 
-  constructor(resource: TResource) {
-    this.resource = resource;
+  // A resource of null or undefined is null, as Laravel's: `new UserResource(await User.find(9))` answers null for no one, and a resource within another's toArray() is null the same way —
+  // toArray() isn't asked, so it needn't check.
+  constructor(resource: TResource | null | undefined) {
+    this.missing = resource === null || resource === undefined;
+    Reflect.set(this, "resource", resource);
   }
 
   // What it is as JSON: the resource itself, unless a subclass says otherwise.
@@ -110,6 +115,9 @@ export default class JsonResource<TResource> {
 
   // What toArray() gives, the resources within it worked out and what was left out dropped.
   async resolve(request: Request): Promise<unknown> {
+    if(this.missing)
+      return null;
+
     return resolved(await this.toArray(request), request);
   }
 

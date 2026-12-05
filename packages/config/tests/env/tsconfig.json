@@ -1,0 +1,12 @@
+// What TypeScript checks of declared environment variables: env/types.ts, by `npm test`'s pretest.
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "checkJs": false,
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": [
+    "./**/*.ts"
+  ]
+}

@@ -1,7 +1,8 @@
-import type { Rules, Validated } from "@coven-js/validation";
+import type { Checked, Rules, Validated } from "@coven-js/validation";
 import type { RulesRequest } from "#http";
 import HttpError from "#http/HttpError";
 import Request from "#http/Request";
+import ValidatedInput from "#http/ValidatedInput";
 
 // A form request (H24), as Laravel's: the request a controller's method is given, which says who may make it
 // and what it must send. Its rules are the class it extends — `class LoginRequest extends
@@ -9,7 +10,7 @@ import Request from "#http/Request";
 // controller names it for a method (`static readonly requests = { store: LoginRequest }`), and the router
 // makes it from the request matched, checks authorise() (403 when it's false) and validates its input
 // against the rules (422) before the method runs.
-export default abstract class FormRequest<TRules extends Rules = Rules> extends Request {
+export default abstract class FormRequest<TRules extends Rules = Rules> extends Request<FieldName<keyof TRules & string>> {
   private validatedData: Validated<TRules> | null = null;
 
   // Made from the request the route matched: its input, route parameters, session and user are this one's.
@@ -19,7 +20,7 @@ export default abstract class FormRequest<TRules extends Rules = Rules> extends 
 
   // A form request class to extend, its rules these, kept as they're written, and validated() typed by them.
   // Rules that depend on the request go in as rule objects, in an array, which don't change the type.
-  static rules<const TRules extends Rules>(rules: TRules): abstract new (request: Request) => RulesRequest<TRules> {
+  static rules<const TRules extends Rules>(rules: TRules & Checked<TRules>): abstract new (request: Request) => RulesRequest<TRules> {
     abstract class Ruled extends FormRequest<TRules> {
       rules(): TRules {
         return rules;
@@ -59,6 +60,11 @@ export default abstract class FormRequest<TRules extends Rules = Rules> extends 
     return key === undefined ? data : Reflect.get(data, key);
   }
 
+  // The validated input as Laravel's `safe()` gives it (H50): `only()`, `except()`, `merge()` and the rest, typed by the rules.
+  safe(): ValidatedInput<Validated<TRules>> {
+    return new ValidatedInput(this.validated());
+  }
+
   // Makes ready, authorises and validates the request, in Laravel's order, as the router does before the
   // controller's method runs: prepareForValidation(), authorise() — failedAuthorisation() when false — then
   // the rules, then passedValidation().
@@ -88,3 +94,6 @@ export default abstract class FormRequest<TRules extends Rules = Rules> extends 
     throw new HttpError(403, "This action is unauthorised.");
   }
 }
+
+// The input's fields a rules' keys name: `lines.*.account` is the field `lines`.
+type FieldName<TKey extends string> = TKey extends `${infer IHead}.${string}` ? IHead : TKey;

@@ -11,7 +11,8 @@ export { default as ModelQuery } from "#models/ModelQuery";
 export type ModelTable = keyof Tables & string;
 
 // The built-in casts (H10), as Laravel's: what an attribute is read as, and written back from.
-export type CastName = "boolean" | "integer" | "float" | "string" | "date" | "datetime" | "json";
+// `hashed` is a password: given as it is, hashed with `Hash` as the model is saved (unless it already is a hash), and read as the hash.
+export type CastName = "boolean" | "integer" | "float" | "string" | "date" | "datetime" | "json" | "hashed";
 
 // A cast of an app's own, as Laravel's CastsAttributes: what the database's value is read as, and what's
 // written for a value set.
@@ -37,11 +38,17 @@ export interface ModelOptions<TTable extends ModelTable> {
   // made, so it's kind to an index), `ulid` a ULID; either is made when the model is created and has none, and the model is not incrementing.
   // The column is `table.uuid("id").primary()` or `table.ulid("id").primary()`, and the model's `id` text.
   readonly keyType?: "uuid" | "ulid";
+  // Other columns made the same way (Laravel's `uniqueIds()`): `{ public_id: "ulid", token: "uuid" }`, each made as the model is created, when
+  // it has none (one given is kept); a function makes its own (`() => nanoid()`). Not the primary key, which `keyType` makes.
+  readonly uniqueIds?: { readonly [TColumn in keyof TableOf<TTable> & string]?: UniqueId };
   // Whether `created_at` and `updated_at` are set as it's saved; they are unless said.
   readonly timestamps?: boolean;
   // The connection it's on; the default unless said.
   readonly connection?: string;
 }
+
+// How a column's value is made: a UUID (ordered), a ULID, or by a function.
+export type UniqueId = "uuid" | "ulid" | (() => string);
 
 // A model's attributes, by its table's columns, each read as its cast says, null where it may be. A column
 // named as one of Model's own members is read with getAttribute() instead.
@@ -62,8 +69,12 @@ export type ModelCreate<TTable extends string, TOptions> = Flat<
 >;
 
 type RequiredOnCreate<TTable extends string, TOptions, TColumn> = TColumn extends keyof TableOf<TTable>
-  ? OnInsert<TableOf<TTable>[TColumn]> extends "required" ? TColumn extends Timestamp<TOptions> ? never : TColumn : never
+  ? OnInsert<TableOf<TTable>[TColumn]> extends "required" ? TColumn extends Timestamp<TOptions> | MadeColumns<TOptions> ? never : TColumn : never
   : never;
+
+// The columns the model makes as it creates: its key, if keyType says, and the uniqueIds.
+type MadeColumns<TOptions> = (TOptions extends { readonly keyType: "uuid" | "ulid" } ? PrimaryKey<TOptions> : never)
+  | (TOptions extends { readonly uniqueIds: infer IIds } ? keyof IIds : never);
 
 // The class Model.table() gives, to extend: its instances the model and its attributes, and Model's statics.
 export type ModelClass<TTable extends ModelTable, TOptions> = (new (attributes?: ModelFill<TTable, TOptions>) => Model<TTable, TOptions> & ModelAttributes<TTable, TOptions>)
@@ -125,7 +136,7 @@ type PrimaryKey<TOptions> = TOptions extends { readonly primaryKey: infer IKey }
 export type CastValue<TRaw, TCast> = (
   TCast extends "boolean" ? boolean
     : TCast extends "integer" | "float" ? number
-      : TCast extends "string" ? string
+      : TCast extends "string" | "hashed" ? string
         : TCast extends "date" | "datetime" ? Date
           : TCast extends "json" ? Json
             : TCast extends Cast<infer IValue> ? IValue

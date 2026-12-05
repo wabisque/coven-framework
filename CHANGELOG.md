@@ -14,6 +14,17 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Added
 
+- `@coven-js/view`: Mana templates rendered on the server — `view()`, the `View` facade, `config/view.ts` — and `Mailable.view()` and `textView()` for a mail's body (H51). Needs Mana with `renderToString()`.
+- `URL.to()`, `URL.frontend()`, absolute `route()`, `signedRoute()` and `temporarySignedRoute()`, and `URL.signed()` and `URL.temporarySigned()` for any path; the helpers `url()` and `route()` (H50).
+- Models' `uniqueIds` option, UUIDs and ULIDs for columns beside the key; `create()` no longer asks for a generated key (H50).
+- `make:controller`, `make:request`, `make:resource`, `make:command` and `make:model` (H50).
+- The `hashed` cast, `Hash.isHashed()`, `FormRequest.safe()` (`ValidatedInput`), resources of `null`, and `DB.beginTransaction()`, `commit()` and `rollback()` (H50).
+- The helpers `app()`, `request()` and `auth()` (H50).
+- `response()` and `ResponseFactory`; `Response.make()`, `Response.file()`, and headers on `Response.json()`, `noContent()` and `redirect()` (H50).
+- `Rule.unique()` and `Rule.exists()` (`UniqueRule`, `ExistsRule`), for a table or a model; rule strings are checked by TypeScript, so a typo like `"requird"` is an error where it's written; a form request a controller doesn't name is an error at the route (H50).
+- Typed environment variables: `config/env.ts` with `defineEnv()`, checked at boot and read by `env()` as declared, typed through `CovenEnv` (H50).
+- A form request's input methods take only the fields its rules name (`Request` is generic in its fields) (H50).
+- The starter's `coven` file, so `node coven migrate --seed` works (H50).
 - `@coven-js/container`: the service container. `bind()`, `singleton()`, `scoped()` and `instance()` by a
   class or a key from `bindingKey()`, and `make()`, typed by its key without a cast; `scope()`, a container
   over another, keeping its own scoped values; `ContainerError` for what it can't make, a cycle named.

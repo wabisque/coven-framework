@@ -106,6 +106,9 @@ export interface MailContent {
   salutation: string | null;
   text: string | null;
   html: string | null;
+  // The Mana views the bodies come from (H51), rendered when the mail is, so a queued mail renders as it's sent: `html` from `view`, and `text` from `textView` (the HTML's text unless there is one).
+  view: { readonly name: string; readonly data: Readonly<Record<string, unknown>> } | null;
+  textView: { readonly name: string; readonly data: Readonly<Record<string, unknown>> } | null;
   from: Address | null;
   replyTo: Address | null;
   attachments: (MailAttachment | MailAttachmentFile)[];

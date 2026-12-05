@@ -1,3 +1,4 @@
+import { setCurrentApplication } from "#internal/application";
 import { join } from "node:path";
 import { Config } from "@coven-js/config";
 import { loadConfiguration, loadEnvironment, setCurrentConfig } from "@coven-js/config/internal/config";
@@ -59,6 +60,7 @@ export default class Application extends Container {
   // Boots every provider, in the order they were registered, each after the last has finished. Calling it
   // again gives the same promise, so the providers boot once.
   boot(): Promise<void> {
+    setCurrentApplication(this);
     this.booting ??= this.bootProviders();
 
     return this.booting;

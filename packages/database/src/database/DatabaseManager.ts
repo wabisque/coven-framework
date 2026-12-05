@@ -96,6 +96,18 @@ export default class DatabaseManager {
     return this.connection().transaction(callback, attempts);
   }
 
+  beginTransaction(): Promise<void> {
+    return this.connection().beginTransaction();
+  }
+
+  commit(): Promise<void> {
+    return this.connection().commit();
+  }
+
+  rollback(): Promise<void> {
+    return this.connection().rollback();
+  }
+
   transactionLevel(): number {
     return this.connection().transactionLevel();
   }

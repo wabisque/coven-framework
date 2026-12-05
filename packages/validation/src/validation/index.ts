@@ -1,3 +1,6 @@
+export { default as ExistsRule } from "#validation/ExistsRule";
+export { default as Rule } from "#validation/Rule";
+export { default as UniqueRule } from "#validation/UniqueRule";
 export { default as ValidationError } from "#validation/ValidationError";
 export { default as Validator } from "#validation/Validator";
 
@@ -18,6 +21,27 @@ export type RuleList = string | readonly (string | ValidationRule)[];
 
 // The rules, by field: a dot path, `*` for every item of an array (`"lines.*.amount"`).
 export type Rules = Readonly<Record<string, RuleList>>;
+
+// The rules there are, by name: what a rule string may name (H50), so a typo is an error where it's written, not at the first request.
+export type KnownRule =
+  | "accepted" | "after" | "after_or_equal" | "alpha" | "alpha_dash" | "alpha_num" | "array" | "before"
+  | "before_or_equal" | "between" | "boolean" | "confirmed" | "date" | "date_format" | "decimal" | "declined"
+  | "different" | "digits" | "digits_between" | "distinct" | "email" | "ends_with" | "filled" | "gt"
+  | "gte" | "in" | "integer" | "ip" | "json" | "lowercase" | "lt" | "lte"
+  | "max" | "min" | "not_in" | "not_regex" | "numeric" | "present" | "prohibited" | "regex"
+  | "required" | "required_if" | "required_unless" | "required_with" | "required_with_all" | "required_without" | "required_without_all" | "same"
+  | "size" | "starts_with" | "string" | "ulid" | "uppercase" | "url" | "uuid" | "bail"
+  | "nullable" | "sometimes";
+
+// The rule strings of a field's rules that name no rule there is (a rule string that isn't a literal, or `""`, is let through).
+type Misspelt<TList> = RuleStrings<TList> extends infer IRule
+  ? IRule extends string ? string extends IRule ? never : IRule extends "" ? never : RuleName<IRule> extends KnownRule ? never : RuleName<IRule> : never
+  : never;
+
+// What the rules given must be (`rules: TRules & Checked<TRules>`): themselves, unless a rule string names no rule there is, which then must be an error saying so.
+export type Checked<TRules extends Rules> = {
+  [TKey in keyof TRules]: [Misspelt<TRules[TKey]>] extends [never] ? TRules[TKey] : TRules[TKey] & { readonly [TMessage in `There's no validation rule named "${Misspelt<TRules[TKey]>}"`]: never };
+};
 
 export interface ValidatorOptions {
   // Messages of the app's own, by `field.rule` (`"lines.*.amount.numeric"` too) or by rule (`"required"`).

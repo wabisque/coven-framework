@@ -97,3 +97,23 @@ check("configPath: config files elsewhere (a built app's)", await new Applicatio
 
   await rm(folder, { recursive: true });
 }
+
+// ---------- Declared variables (H50) ----------
+const { loadConfiguration } = await import("@coven-js/config/internal/config");
+const declaredDirectory = fileURLToPath(new URL("./fixtures/declared/config/", import.meta.url));
+const envMessage = async () => (await failure(() => loadConfiguration(declaredDirectory)))?.message;
+
+delete process.env.COVEN_D_URL; delete process.env.COVEN_D_PORT; delete process.env.COVEN_D_DEBUG; delete process.env.COVEN_D_MODE;
+check("config/env.ts: the variables missing are all named, in one error", await envMessage() == "The environment doesn't match config/env.ts:\n- COVEN_D_URL is missing (a string).\n- COVEN_D_MODE is missing (a string).", await envMessage());
+
+Object.assign(process.env, { COVEN_D_URL: "http://x", COVEN_D_PORT: "abc", COVEN_D_DEBUG: "maybe", COVEN_D_MODE: "staging" });
+check("…those that aren't their type, a number, a boolean or one of the values, too", await envMessage() == "The environment doesn't match config/env.ts:\n- COVEN_D_PORT must be a number.\n- COVEN_D_DEBUG must be a boolean.\n- COVEN_D_MODE must be one of local, production.", await envMessage());
+
+Object.assign(process.env, { COVEN_D_PORT: "3307", COVEN_D_DEBUG: "(true)", COVEN_D_MODE: "local" });
+const declaredItems = await loadConfiguration(declaredDirectory);
+check("a matching environment loads, config files reading each as declared; env.ts isn't configuration", JSON.stringify(declaredItems) == '{"app":{"url":"http://x","port":3307,"debug":true,"mode":"local"}}', JSON.stringify(declaredItems));
+
+delete process.env.COVEN_D_PORT; delete process.env.COVEN_D_DEBUG;
+const defaulted = await loadConfiguration(declaredDirectory);
+check("a default stands for nothing, an optional variable with none is undefined", defaulted.app.port === 3306 && defaulted.app.debug === undefined);
+check("a variable that isn't declared is read as ever, once the configuration without a declaration loads", (await loadConfiguration(fixture("undeclared") + "config"), env("COVEN_T_TEXT") === "true"));

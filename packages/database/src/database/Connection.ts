@@ -116,6 +116,90 @@ export default class Connection {
     }
   }
 
+  // Begins a transaction that stays open until commit() or rollback() ends it, as Laravel's `DB::beginTransaction()`, for what a callback doesn't suit: every query made after it — by the
+  // code that called it and what that calls, in the same async context — runs in it. Inside one, a savepoint. It holds one of the pool's connections until it ends: always end it, in a
+  // `finally` or a `catch`; `transaction()` does that itself, and is the better way when a callback will do.
+  beginTransaction(): Promise<void> {
+    const outer = this.current();
+
+    if(outer?.nesting)
+      return Promise.reject(new Error(`A transaction on "${this.name}" was started inside one while another inside it was running; wait for one to end before starting the next, as they'd share one connection.`));
+
+    if(outer) {
+      const level = outer.level + 1;
+      const frame: TransactionFrame = { client: outer.client, level, ended: false, nesting: false, manual: true, parent: outer };
+
+      outer.nesting = true;
+      this.transactions.enterWith(frame);
+
+      return this.control(outer.client, `savepoint trans${level}`).catch((error: unknown) => {
+        frame.ended = true;
+        outer.nesting = false;
+        throw error;
+      });
+    }
+
+    // The frame is made at once, in the caller's async context, so what follows the call is in it; its connection is on its way, and what's asked of it waits for it.
+    const acquiring = this.begin();
+    const client: DriverClient = {
+      query: async (sql, bindings) => (await acquiring).query(sql, bindings),
+      release: (destroy) => void acquiring.then((acquired) => acquired.release(destroy), () => {}),
+    };
+    const frame: TransactionFrame = { client, level: 1, ended: false, nesting: false, manual: true };
+
+    this.transactions.enterWith(frame);
+
+    return acquiring.then(() => {}, (error: unknown) => {
+      frame.ended = true;
+      throw error;
+    });
+  }
+
+  // Commits the transaction beginTransaction() began (a savepoint is released); it ends, and what follows is in the one outside it, or none.
+  async commit(): Promise<void> {
+    const frame = this.manualFrame("commit");
+
+    frame.ended = true;
+
+    if(frame.parent) {
+      try {
+        await this.control(frame.client, `release savepoint trans${frame.level}`);
+      } finally {
+        frame.parent.nesting = false;
+      }
+
+      return;
+    }
+
+    try {
+      await this.control(frame.client, "commit");
+    } catch(error) {
+      await this.rollBack(frame.client);
+      throw error;
+    }
+
+    frame.client.release();
+  }
+
+  // Rolls back the transaction beginTransaction() began (to its savepoint, if it's one).
+  async rollback(): Promise<void> {
+    const frame = this.manualFrame("roll back");
+
+    frame.ended = true;
+
+    if(frame.parent) {
+      try {
+        await this.control(frame.client, `rollback to savepoint trans${frame.level}`);
+      } finally {
+        frame.parent.nesting = false;
+      }
+
+      return;
+    }
+
+    await this.rollBack(frame.client);
+  }
+
   // How deep in transactions the code calling it is: 0 outside one, 1 in one, 2 in one nested in it, ….
   transactionLevel(): number {
     const transaction = this.current();
@@ -294,9 +378,24 @@ export default class Connection {
     }
   }
 
-  // The transaction the caller is in: its own async context's, else a test's.
+  // The transaction the caller is in: its own async context's, else a test's. One that commit() or rollback() has ended is passed over for the one it was in.
   private current(): TransactionFrame | undefined {
-    return this.transactions.getStore() ?? this.pinned ?? undefined;
+    let frame = this.transactions.getStore();
+
+    while(frame?.manual && frame.ended)
+      frame = frame.parent;
+
+    return frame ?? this.pinned ?? undefined;
+  }
+
+  // The transaction commit() or rollback() ends: the one beginTransaction() began.
+  private manualFrame(what: string): TransactionFrame {
+    const frame = this.current();
+
+    if(!frame?.manual)
+      throw new Error(`There's no transaction begun with beginTransaction() on "${this.name}" to ${what}.`);
+
+    return frame;
   }
 
   // Runs one of a transaction's own statements, which listeners aren't given.

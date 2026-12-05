@@ -18,6 +18,9 @@
       "path": "./packages/health"
     },
     {
+      "path": "./packages/view"
+    },
+    {
       "path": "./packages/backup"
     },
     {

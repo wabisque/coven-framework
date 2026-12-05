@@ -3,6 +3,10 @@ import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Application } from "@coven-js/foundation";
 import KeyGenerateCommand from "#commands/KeyGenerateCommand";
+import MakeCommandCommand from "#commands/MakeCommandCommand";
+import MakeControllerCommand from "#commands/MakeControllerCommand";
+import MakeRequestCommand from "#commands/MakeRequestCommand";
+import MakeResourceCommand from "#commands/MakeResourceCommand";
 import type { CommandClass, ConsoleKernelOptions, Writable } from "#console";
 import Command from "#console/Command";
 import CommandError from "#console/CommandError";
@@ -70,7 +74,7 @@ export default class ConsoleKernel {
     return typeof code == "number" ? code : 0;
   }
 
-  // The commands there are, by name: the kernel's own (`key:generate`), the providers', those given, then those
+  // The commands there are, by name: the kernel's own (`key:generate`, `make:controller`, …), the providers', those given, then those
   // found in the load folders, a later one of a name taking an earlier one's place.
   async commands() {
     if(this.found)
@@ -78,6 +82,10 @@ export default class ConsoleKernel {
 
     const classes = [
       KeyGenerateCommand,
+      MakeCommandCommand,
+      MakeControllerCommand,
+      MakeRequestCommand,
+      MakeResourceCommand,
       ...registeredCommands(this.app),
       ...this.settings.commands ?? [],
       ...await this.discover(),

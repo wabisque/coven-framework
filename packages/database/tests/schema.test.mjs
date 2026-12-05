@@ -195,6 +195,11 @@ if(reachable !== true) {
     await rm(join(base, "database", "migrations", madeFile));
     await rm(join(base, "database", "migrations", changingFile));
 
+    const modelMade = await coven(["make:model", "Category", "--ulid", "--migration"]);
+    const modelFile = await readFile(join(base, "app", "Models", "Category.ts"), "utf8");
+    const modelMigration = (await readdir(join(base, "database", "migrations"))).find(name => name.endsWith("_create_categories_table.ts"));
+    check("MySQL: make:model (H50): a model for the plural table, its key a ULID with --ulid, and with --migration the migration that creates it", modelMade.code == 0 && modelFile.includes('Model.table("categories", { keyType: "ulid" })') && modelMigration !== undefined && (await readFile(join(base, "database", "migrations", modelMigration), "utf8")).includes('table.ulid("id").primary()'), modelMade.out);
+    check("…its name's table: students, categories, boxes; --table says another; a model there is kept; a key both ways is refused", (await coven(["make:model", "Student"])).out.includes("for the table students.") && (await coven(["make:model", "Box"])).out.includes("table boxes.") && (await coven(["make:model", "Grade", "--table=marks"])).out.includes("table marks.") && (await coven(["make:model", "Student"])).code == 1 && (await coven(["make:model", "Both", "--ulid", "--uuid"])).code == 1);
     const seeder = await coven(["make:seeder", "ItemSeeder"]);
     check("MySQL: make:seeder", seeder.code == 0 && (await readFile(join(base, "database", "seeders", "ItemSeeder.ts"), "utf8")).includes("export default class ItemSeeder extends Seeder {") && (await coven(["make:seeder", "ItemSeeder"])).code == 1);
 

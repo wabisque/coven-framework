@@ -7,10 +7,13 @@ import { check } from "@coven-js/suite/check";
 const { Application } = await import("@coven-js/foundation");
 const { DatabaseManager, DatabaseServiceProvider, Model } = await import("@coven-js/database");
 const { Str } = await import("@coven-js/support");
+const { Hash } = await import("@coven-js/hashing");
 
 class Post extends Model.table("coven_keys_posts", { keyType: "uuid" }) {}
 class Tag extends Model.table("coven_keys_tags", { keyType: "ulid", timestamps: false }) {}
+class Account extends Model.table("coven_keys_accounts", { casts: { password: "hashed" }, timestamps: false }) {}
 class Plain extends Model.table("coven_keys_plain") {}
+class Student extends Model.table("coven_keys_students", { keyType: "ulid", uniqueIds: { public_id: "ulid", token: "uuid", code: () => "SCH-1" }, timestamps: false }) {}
 
 // ---------- On a fake driver ----------
 const log = [];
@@ -37,6 +40,29 @@ check("…a key it's given is kept", given.id == "11111111-1111-7111-8111-111111
 const plain = await Plain.create({ name: "counted" });
 check("…a model with no keyType is as it was: the database's counter, its insertId the key", plain.id === 41);
 check("…each one made has its own", new Set([post.id, (await Post.create({ title: "x" })).id, (await Post.create({ title: "y" })).id]).size == 3);
+
+const student = await Student.create({ name: "Ama" });
+check("uniqueIds: each column named is made as the model is created — a ULID, an ordered UUID, one by a function — beside the key, and inserted with them", Str.isUlid(student.id) && Str.isUlid(student.public_id) && Str.isUuid(student.token) && student.code == "SCH-1" && [student.public_id, student.token, "SCH-1"].every(value => log.at(-1).bindings.includes(value)));
+const chosen = await Student.create({ name: "Kojo", public_id: "mine" });
+check("…one it's given is kept, the others made", chosen.public_id == "mine" && Str.isUlid(chosen.id) && Str.isUuid(chosen.token));
+check("…and they're each their own", student.public_id != chosen.id && student.token != chosen.token);
+
+// The hashed cast (H50): hashed as it's saved, once.
+Hash.configure({ cost: 10 });
+const account = await Account.create({ name: "Ama", password: "secret-words" });
+const stored = log.at(-1).bindings.find(value => typeof value == "string" && value.startsWith("$scrypt$"));
+check("hashed cast: a password given as it is is hashed as the model is created — what's inserted is a hash that checks, and the model has it", stored !== undefined && account.password == stored && await Hash.check("secret-words", stored) && !log.at(-1).bindings.includes("secret-words"));
+const hashedAlready = await Account.create({ name: "Kojo", password: stored });
+check("…a hash is kept as it is, not hashed again", log.at(-1).bindings.includes(stored) && hashedAlready.password == stored);
+account.password = "another-one";
+await account.save();
+const updated = log.at(-1);
+const newHash = updated.bindings.find(value => typeof value == "string" && value.startsWith("$scrypt$"));
+check("…an update that sets a new one hashes it; one that doesn't touch it leaves it", updated.sql.startsWith("update") && newHash !== undefined && newHash != stored && await Hash.check("another-one", newHash));
+const before = log.length;
+account.name = "Ama B";
+await account.save();
+check("…a save that changes something else doesn't hash again", !log.slice(before).some(entry => JSON.stringify(entry.bindings).includes("$scrypt$")));
 
 // ---------- On MySQL, when there's MySQL at DB_HOST ----------
 const connection = {
