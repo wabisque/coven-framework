@@ -4,7 +4,7 @@
   "description": "Coven's service container",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
     "directory": "packages/container"
   },
   "type": "module",
@@ -45,9 +45,9 @@
     "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/coven-framework/issues"
+    "url": "https://github.com/wabisque/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/container#readme",
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/container#readme",
   "devDependencies": {
     "@coven-js/suite": "0.2.0"
   }

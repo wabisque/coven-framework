@@ -49,14 +49,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/coven-framework.git"
+    "url": "git+https://github.com/wabisque/coven-framework.git"
   },
   "author": "Innova GHX",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/innova-ghx/coven-framework/issues"
+    "url": "https://github.com/wabisque/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/coven-framework#readme",
+  "homepage": "https://github.com/wabisque/coven-framework#readme",
   "devDependencies": {
     "@types/node": "^25.7.0",
     "typescript": "^7.0.2"

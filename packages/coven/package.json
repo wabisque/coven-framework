@@ -4,7 +4,7 @@
   "description": "A framework for web server applications on Node, in the spirit of Laravel",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
     "directory": "packages/coven"
   },
   "type": "module",
@@ -41,9 +41,9 @@
     "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/coven-framework/issues"
+    "url": "https://github.com/wabisque/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/coven#readme",
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/coven#readme",
   "dependencies": {
     "@coven-js/auth": "0.2.0",
     "@coven-js/backup": "0.2.0",

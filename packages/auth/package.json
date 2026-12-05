@@ -4,7 +4,7 @@
   "description": "Authentication for Coven applications",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
     "directory": "packages/auth"
   },
   "type": "module",
@@ -49,9 +49,9 @@
     "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/coven-framework/issues"
+    "url": "https://github.com/wabisque/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/auth#readme",
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/auth#readme",
   "dependencies": {
     "@coven-js/config": "0.2.0",
     "@coven-js/container": "0.2.0",

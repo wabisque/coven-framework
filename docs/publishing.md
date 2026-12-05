@@ -6,7 +6,7 @@ The 28 packages (`@coven-js/*`) are released together, at one version, under the
 
 1. An npm account with **two-factor authentication**.
 2. The organisation `coven-js` (npmjs.com → your avatar → *Add Organization*, the free plan: public packages cost nothing). A scope is the organisation's name, so `@coven-js/coven` can only be published by its members. **If the name is taken**, choose another and the scope is renamed everywhere in one pass (it's the string `@coven-js/`).
-3. For CI: an `NPM_TOKEN` secret in the GitHub repository — a granular access token with read and write on `@coven-js`, "Bypass two-factor authentication" ticked (npm lets a token that can publish last 90 days at most).
+3. For CI, no token: npm trusts this repository's workflow itself ("trusted publishing", OIDC) and signs each version with its provenance. Once, from a terminal where you're logged in (`npm login`), run `node scripts/trust.mjs --apply` (without `--apply` it says what it would do; `--list` shows what's trusted): it runs `npm trust github` for each package, asking for your two-factor code. It needs the packages' `repository.url` to be the GitHub repository's (`wabisque/coven-framework`) and `ci.yml` to be the workflow. **A package npm has never seen can't be trusted yet**, so a new package's first version is published by hand (`node scripts/publish.mjs --publish`, below), then `trust.mjs` is run again. (`@coven-js/view`, new in 0.2.0, is one.)
 
 ## Each release
 

@@ -970,3 +970,11 @@ Ledger's last module off the stub, and its largest: the chart of accounts (G), c
 - **The starter** (coven-project) registers `ViewServiceProvider`, has `config/view.ts` and an example `resources/views/welcome.mana`, checked by booting it and rendering the view.
 - *Not done, and said:* hot reload of a view in development (each is imported once per process; restarting reloads, as `--watch` does), collecting scoped CSS for a page, `<KeepAlive>` on a server.
 
+### H52 — CI publishes without a token
+
+*Decided 2026-12-05, with Wesley (publish Coven, "especially the CI can't publish"), and done:*
+- **What was wrong**: Mana's repository had no `NPM_TOKEN` secret, so a pushed tag could not publish; and its last CI run was red (`pack.test.mjs` didn't allow the `LICENSE` file M12 added, and read `npm pack --json` as a list where newer npm gives an object), which would have stopped a tag's publish job before it began. Both repositories' package URLs named `innova-ghx/…` while GitHub has the repositories under `wabisque/…`, which npm's provenance checks against the repository that ran the build.
+- **Trusted publishing** (OIDC) in place of a token, in both workflows: the publish job has `id-token: write`, `registry-url` is left out of `setup-node` (it writes an auth line for a token that isn't there, which npm would try first), and `NPM_TOKEN` is gone. `scripts/trust.mjs` runs `npm trust github <package> --repo wabisque/<repo> --file ci.yml` for each package (dry by default, `--apply`, `--list`). A package npm has never seen (`@coven-js/view`) can't be trusted before its first publish, which is by hand.
+- **URLs** in the packages, changelogs and docs are `wabisque/…`, and the git remotes too (the old `hex-framework` and `hex-project` addresses had only worked through GitHub's redirects).
+- *Not done, and said:* the trust is configured on npm's side by someone logged in, and so isn't proved until a tag has run.
+

@@ -4,7 +4,7 @@
   "description": "Notifications for Coven applications",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/innova-ghx/coven-framework.git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
     "directory": "packages/notifications"
   },
   "type": "module",
@@ -48,9 +48,9 @@
     "access": "public"
   },
   "bugs": {
-    "url": "https://github.com/innova-ghx/coven-framework/issues"
+    "url": "https://github.com/wabisque/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/coven-framework/tree/main/packages/notifications#readme",
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/notifications#readme",
   "dependencies": {
     "@coven-js/broadcasting": "0.2.0",
     "@coven-js/config": "0.2.0",

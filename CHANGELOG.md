@@ -175,6 +175,6 @@ The first release.
 - `@coven-js/container`'s `Factory` type is `BindingFactory`, so `@coven-js/coven` can export the models' `Factory`.
 - `@coven-js/coven`, the package an app installs, with the rest but testing.
 
-[Unreleased]: https://github.com/innova-ghx/coven-framework/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/innova-ghx/coven-framework/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/innova-ghx/coven-framework/tree/v0.1.0
+[Unreleased]: https://github.com/wabisque/coven-framework/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wabisque/coven-framework/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/wabisque/coven-framework/tree/v0.1.0
