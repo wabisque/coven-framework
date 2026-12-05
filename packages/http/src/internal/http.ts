@@ -8,6 +8,7 @@ import type { CookieOptions, HttpTimeouts, ProxySetting, RequestLogSettings, Req
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
 import JsonResource from "#http/JsonResource";
+import { resolved } from "#internal/resources";
 import type Request from "#http/Request";
 import Response from "#http/Response";
 
@@ -311,10 +312,17 @@ export function safeValue(value: unknown, depth = 0): unknown {
 
 // What a handler gave back, as a response (H2): a Response as it is; bytes as themselves; a string as HTML;
 // null or undefined as 204; anything else as JSON.
-// What a handler or middleware gave back, as a Response: a JsonResource worked out for the request (H23), the
-// rest as toResponse() makes them.
+// What a handler or middleware gave back, as a Response: a JsonResource worked out for the request (H23), and
+// resources within an object or array it gave (`{ user: new UserResource(user), roles: RoleResource.collection(roles) }`)
+// worked out too (H55); the rest as toResponse() makes them.
 export async function answerOf(value: unknown, request: Request): Promise<Response> {
-  return value instanceof JsonResource ? value.toResponse(request) : toResponse(value);
+  if(value instanceof JsonResource)
+    return value.toResponse(request);
+
+  if(typeof value == "object" && value !== null && !(value instanceof Response) && !(value instanceof Uint8Array))
+    return toResponse(await resolved(value, request));
+
+  return toResponse(value);
 }
 
 export function toResponse(value: unknown): Response {

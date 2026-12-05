@@ -243,6 +243,7 @@ return new InvoiceCollection(invoices).additional({ total: invoices.sum("total")
   wraps it in `data` with those keys beside it, as Laravel does.
 - Resources within what `toArray()` gives are worked out too, so a collection of another resource can sit in
   one. `toArray()` may be async.
+- A handler may return an object or array holding resources — `{ user: new UserResource(user), roles: RoleResource.collection(roles) }` — and each is worked out. `Response.json()` can't (it has no request), so given a resource it throws; return it instead.
 
 ## Validation
 

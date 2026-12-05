@@ -82,6 +82,17 @@ const server = await serve(app, {
       return new JsonResource({ owner: new InvoiceResource(undefined), kept: new InvoiceResource(invoice) });
     if(request.path == "/contact")
       return new ContactResource(contact);
+    if(request.path == "/held")
+      return { invoice: new InvoiceResource(invoice), list: InvoiceResource.collection([invoice]), gone: new InvoiceResource(null), left: new MissingValue(), count: 1 };
+    if(request.path == "/listed")
+      return [new InvoiceResource(invoice), { nested: new InvoiceResource(invoice) }];
+    if(request.path == "/wrapped") {
+      try {
+        return Response.json({ invoice: new InvoiceResource(invoice) });
+      } catch(error) {
+        return { refused: error instanceof TypeError && /can't be written as JSON/.test(error.message) };
+      }
+    }
     return Response.noContent();
   },
 });
@@ -112,6 +123,11 @@ try {
   check("a resource of null (or undefined) is null, toArray() not asked — it'd read a property of null", nobody.status == 200 && await nobody.json() === null);
   const inside = await (await fetch(`http://127.0.0.1:${server.port}/inside`)).json();
   check("…and one inside another's data is null in its place, the others as they were", inside.owner === null && inside.kept.number == "INV-1");
+  const held = await get("/held");
+  check("an object a handler gives, holding resources: each worked out, a null resource null, a MissingValue left out (H55)", held.status == 200 && held.body.invoice?.number == "INV-1" && held.body.invoice.path == "/held" && held.body.list?.[0]?.tags?.[0]?.tag == "A" && held.body.gone === null && !("left" in held.body) && held.body.count == 1, JSON.stringify(held.body));
+  const listed = await get("/listed");
+  check("…an array of them, and a resource within an object within it", listed.body[0]?.number == "INV-1" && listed.body[1]?.nested?.number == "INV-1", JSON.stringify(listed.body));
+  check("Response.json() with a resource inside is refused — it can't work one out — not written as its internals", (await get("/wrapped")).body.refused === true);
 } finally {
   await server.close();
 }

@@ -7,6 +7,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Added
 
+- A handler's returned object or array may hold resources: each is worked out for the request, and `Response.json()` refuses one with a message that says to return it (H55).
 - Generated columns (`storedAs()`, `virtualAs()`) and CHECK constraints (`table.check()`, a column's `check()`, `dropCheck()`) in the schema builder (H54).
 - `retention` (days, weeks and months) and `encryptionKey` for backups: encrypted dumps are `.sql.gz.enc`, and old plain ones stay readable beside them (H54).
 - `Num` (`ordinal()`, `currency()`, `currencyFromMinor()`), `Phone.e164()` and `Sms.segments()` in `@coven-js/support` (H54).

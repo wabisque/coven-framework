@@ -113,6 +113,12 @@ export default class JsonResource<TResource> {
     return typeof count == "number" ? count : new MissingValue();
   }
 
+  // A resource is worked out for a request, which JSON.stringify() hasn't: so a resource put into
+  // `Response.json()` is refused, rather than written as its internals. Return it (or an object holding it) from a handler instead.
+  toJSON(): never {
+    throw new TypeError(`${this.constructor.name} can't be written as JSON on its own: return it, or an object holding it, from the handler, which works it out for the request.`);
+  }
+
   // What toArray() gives, the resources within it worked out and what was left out dropped.
   async resolve(request: Request): Promise<unknown> {
     if(this.missing)

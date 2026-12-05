@@ -115,6 +115,8 @@ check("…dropCheck()", (await compiled(() => schema.table("years", table => tab
 check("…what MySQL refuses is refused first: a generated column with a default, an Expression with bindings, a check with no name", (await rejection(schema.create("t", table => table.integer("a").default(1).storedAs("1"))))?.message.includes("can't have a default") && (await rejection(schema.create("t", table => table.integer("a").virtualAs(new Expression("? + 1", [1])))))?.message.includes("can't bind them") && (await rejection(schema.create("t", table => { table.integer("a"); table.check("", "a > 0"); })))?.message.includes("needs a name"));
 
 // ---------- MySQL ----------
+// This file drops every table of its database (`dropAllTables()`, `migrate:fresh`), and `node --test` runs the files together, so it has a
+// database of its own — `coven_test_schema`, made here — rather than wiping the tables the other files are using.
 const connection = {
   ...settings,
   host: process.env.DB_HOST ?? "127.0.0.1",
@@ -125,6 +127,12 @@ const connection = {
 };
 const probe = new DatabaseManager({ default: "mysql", connections: { mysql: connection } });
 const reachable = await probe.select("select 1").then(() => true, error => error);
+
+if(reachable === true) {
+  connection.database = `${connection.database}_schema`;
+  await probe.statement(`create database if not exists \`${connection.database}\``);
+}
+
 await probe.disconnect();
 
 if(reachable !== true) {
