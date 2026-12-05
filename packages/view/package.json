@@ -59,7 +59,7 @@
     "@coven-js/container": "0.2.0",
     "@coven-js/foundation": "0.2.0",
     "@coven-js/http": "0.2.0",
-    "@mana-js/mana": "file:../../../mana-framework/packages/mana"
+    "@mana-js/mana": "0.2.0"
   },
   "devDependencies": {
     "@coven-js/suite": "0.2.0"
