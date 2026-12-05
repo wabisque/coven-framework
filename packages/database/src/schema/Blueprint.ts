@@ -1,3 +1,4 @@
+import type Expression from "#query/Expression";
 import type { BlueprintCommand, ColumnType } from "#schema";
 import ColumnDefinition from "#schema/ColumnDefinition";
 import ForeignIdColumnDefinition from "#schema/ForeignIdColumnDefinition";
@@ -250,6 +251,15 @@ export default class Blueprint {
     return key;
   }
 
+  // A CHECK constraint on the table, as SQL: `table.check("marks_total_range", "total between 0 and 100")`. The name is
+  // required, as MySQL's are one to a database, not to a table.
+  check(name: string, expression: string | Expression) {
+    if(!name)
+      throw new Error(`Schema.${this.creating ? "create" : "table"}("${this.table}")'s check() needs a name: MySQL's constraint names are unique in the database.`);
+
+    this.commands.push({ type: "check", name, expression });
+  }
+
   // ---------- Dropping and renaming ----------
 
   dropColumn(...columns: string[]) {
@@ -275,6 +285,10 @@ export default class Blueprint {
 
   dropFulltext(index: string | readonly string[]) {
     this.commands.push({ type: "dropFulltext", name: typeof index == "string" ? index : indexName(this.table, index, "fulltext") });
+  }
+
+  dropCheck(name: string) {
+    this.commands.push({ type: "dropCheck", name });
   }
 
   dropForeign(key: string | readonly string[]) {

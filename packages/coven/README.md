@@ -735,6 +735,19 @@ Str.isUuid(value); Str.isUlid(value);
 - Validation has `uuid` and `ulid`; a route's `whereUuid()` and `whereUlid()` keep a parameter to one.
 - A notification's id is an ordered UUID, made for each notifiable it goes to (`notification.id`).
 
+### Ordinals, money, phone numbers and SMS
+
+```ts
+Num.ordinal(1); Num.ordinal(12); Num.ordinal(23);      // "1st", "12th", "23rd"
+Num.currency("1234.50");                               // "GH₵1,234.50" — a DECIMAL's text exactly as MySQL gives it; GHS and en-GH unless said
+Num.currencyFromMinor(123450);                         // "GH₵1,234.50" — pesewas, made from digits, never a float division
+Phone.e164("024 123 4567", { countryCode: "233", nationalLength: 9 });   // "+233241234567", or null
+Sms.segments("Dear parent…");                          // { encoding: "gsm7", units: 112, segments: 1, perSegment: 160, remaining: 48 }
+```
+
+- `Phone.e164()` takes a number as it's written — with or without the `0`, the country code, `00` or `+`, with spaces, dots, dashes or brackets — and gives E.164, or `null`. The country is the app's to say (from its configuration), not Ghana's.
+- `Sms.segments()` is what the carrier bills: GSM-7 text is 160 characters to a message (153 when it takes more), `€ [ ] { } \ ^ ~ |` two each; **one character outside GSM — an ɛ or ɔ in a name, a curly quote — makes the whole text UCS-2, 70 characters (67 in pieces)**, so it may cost twice as many messages or more. A character is never split between two.
+
 ### Work on threads
 
 Work that takes seconds — a PDF of thousands of rows, a big workbook, a hash of a large file — blocks the thread that answers requests while it runs. `Threads.run()` runs it on a worker thread instead, as a module whose default export is a function of its input:
@@ -833,6 +846,7 @@ export default class extends Migration {
 - Laravel's columns: `id()`, `foreignId()`, the integers, `boolean()`, `decimal()`, `string()`, the texts,
   `enum()`, `json()`, `uuid()`, `date()`, `dateTime()`, `timestamp()`, `timestamps()`, `softDeletes()` and the
   rest; modifiers `nullable()`, `default()`, `unsigned()`, `useCurrent()`, `unique()`, `index()`, `comment()`.
+- **Generated columns and CHECKs:** `table.tinyInteger("current_marker").nullable().storedAs("if(is_current = 1, 1, null)")` (or `virtualAs()`) is filled by MySQL from the row's other columns — with a unique key on it, "at most one current year per school" — and can't be written to, so `db:types` types it `Generated<…>`, and it can't have a default. `table.check("ck_terms_dates", "end_date > start_date")` is a table CHECK (a name is required: MySQL's are unique in the database), `.check("total >= 0")` on a column is named `{table}_{column}_check`, and `table.dropCheck(name)` drops one. DDL can't bind values, so SQL is written out, not bound.
 - MySQL commits each change to a table as it's made, so a migration isn't run in a transaction.
 - A seeder is a file in `database/seeders/` whose default export extends `Seeder`, with `run()`;
   `DatabaseSeeder` calls the rest (`await this.call(ContactSeeder)`).
@@ -1485,6 +1499,8 @@ cache, queue, mail or log being the development ones, debug-level logging, `.env
 ```ts
 // config/backup.ts: where, and how many
 export default { path: env("BACKUP_PATH", "storage/backups"), keep: env("BACKUP_KEEP", 14) };
+// or by period, with the dumps encrypted:
+// export default { retention: { daily: 7, weekly: 4, monthly: 12 }, encryptionKey: env("BACKUP_KEY") };
 // routes/console.ts
 schedule.command("backup:run").dailyAt("02:00").onOneServer().withoutOverlapping(180);
 ```
@@ -1493,6 +1509,8 @@ schedule.command("backup:run").dailyAt("02:00").onOneServer().withoutOverlapping
   It's compressed as it comes and written to a `.partial` file, **moved into place only when the program ended 0, the dump has its own closing line (one cut short lacks it) and the file reads back whole as
   gzip** — so a half-written file never has a good one's name. The newest `keep` of *this database's* dumps are kept; another's, or anything else in the folder, isn't touched. `latest.json` says how the last went (`health`
   reads it: a dump over 26 hours old, or one that failed, is a failing check).
+- **`retention`** (in place of `keep`; both is an error) keeps the newest dump of each of the last `daily` days, `weekly` ISO weeks and `monthly` months that have one (UTC), and always the newest of all, as restic's `--keep-daily` does; `backup:clean --keep=N` is still a count.
+- **`encryptionKey`** (`BACKUP_KEY`, 16 characters or more) encrypts each dump (AES-256-GCM, a key from scrypt, a salt and IV of its own): `….sql.gz.enc`. Old plain dumps stay in the same set, and which a file is comes from its name. `backup:restore` reads a whole encrypted dump through, its tag checked, before it feeds `mysql` a byte; a wrong key or a damaged file is said then. **A lost key can't be recovered and takes every encrypted dump with it**: keep it off the server the dumps are on.
 - **The password is never on a command line** (where every user's `ps` shows it): it goes to the MySQL programs in a `0600` options file in a `0700` folder, removed when they're done. A program that takes
   longer than `timeout` (an hour) is killed, with whatever it started.
 - `coven backup:list`, `backup:clean [--keep=7]`, and **`backup:restore [name] --force`**: loads a dump into the database, over what's there (a dump has `DROP TABLE` for each). It does nothing without `--force`,

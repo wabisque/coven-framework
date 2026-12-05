@@ -117,25 +117,6 @@ check("…a belongs-to-many's attach(): the pivot's rows, by key or model", log[
 await acme.related("users").detach();
 check("…detach() of all", log.at(-1) == "delete from `organisation_user` where `organisation_id` = ? | [1]");
 
-// forTenant(): one tenant's rows, qualified by the table; the tenant's id filled into what's made through it.
-class Bill extends Model.table("invoices", { timestamps: false, tenant: "contact_id" }) {}
-
-const tenant = Bill.forTenant(7);
-check("forTenant(): the model's rows of one tenant, the column qualified by its table", tenant.toSql().sql == "select * from `invoices` where `invoices`.`contact_id` = ?" && JSON.stringify(tenant.toSql().bindings) == "[7]" && Bill.forTenant(7).where("number", "A").toSql().sql == "select * from `invoices` where `invoices`.`contact_id` = ? and `number` = ?");
-log.length = 0;
-await tenant.create({ number: "Z" });
-check("…create() fills the tenant column in", log[0] == 'insert into `invoices` (`number`, `contact_id`) values (?, ?) | ["Z",7]', log[0]);
-log.length = 0;
-await tenant.create({ number: "Y", contact_id: 7 });
-check("…and keeps one that's the tenant's own", log[0] == 'insert into `invoices` (`number`, `contact_id`) values (?, ?) | ["Y",7]', log[0]);
-check("…another tenant's id refused, nothing written", String(log.length) == "1" && (await failure(() => tenant.create({ number: "X", contact_id: 8 })))?.message == "A Bill of contact_id 8 can't be saved for contact_id 7." && log.length == 1);
-check("…a model read from another tenant refused to save", (await failure(() => tenant.save(new Bill({ id: 9, contact_id: 8 }))))?.message == "A Bill of contact_id 8 can't be saved for contact_id 7.");
-log.length = 0;
-answer = sql => sql.startsWith("insert") ? { write: { affectedRows: 1, insertId: 99 } } : { rows: [] };
-const created = await tenant.firstOrCreate({ number: "N" });
-check("firstOrCreate(): looked up within the tenant, made with its id when there's none", log[0] == "select * from `invoices` where `invoices`.`contact_id` = ? and `number` = ? limit 1 | [7,\"N\"]" && log[1] == 'insert into `invoices` (`number`, `contact_id`) values (?, ?) | ["N",7]' && created.getAttributes().contact_id === 7, log.join(" || "));
-check("a model without a tenant: forTenant() refuses, naming how", (await failure(() => Invoice.forTenant(1)))?.message == 'Invoice has no tenant: name its column, as Model.table("invoices", { tenant: "school_id" }).');
-
 // ---------- MySQL ----------
 const connection = {
   driver: "mysql",

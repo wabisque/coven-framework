@@ -7,9 +7,14 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Added
 
+- Generated columns (`storedAs()`, `virtualAs()`) and CHECK constraints (`table.check()`, a column's `check()`, `dropCheck()`) in the schema builder (H54).
+- `retention` (days, weeks and months) and `encryptionKey` for backups: encrypted dumps are `.sql.gz.enc`, and old plain ones stay readable beside them (H54).
+- `Num` (`ordinal()`, `currency()`, `currencyFromMinor()`), `Phone.e164()` and `Sms.segments()` in `@coven-js/support` (H54).
 - A provider's `passwordColumn` in `config/auth.ts`: where a user's password hash is, `password` unless said (H53).
-- `SessionManager.resolveColumnsWith()`: extra columns the database driver writes to every session's row, `school_id` say (H53).
-- Models' `tenant` option, `Model.forTenant(id)` and `TenantQuery`: one tenant's rows, and what's made through them with the tenant's id in its column (H53, amending H26).
+
+### Fixed
+
+- A backup's file may not have been fully written when the dump program ended: the run waits for its last stage (H54).
 
 ## [0.2.0] - 2026-12-05
 

@@ -33,6 +33,10 @@ export interface ColumnAttributes {
   charset?: string;
   collation?: string;
   change?: boolean;
+  // A generated column's expression (`storedAs()`, `virtualAs()`), and whether it's kept in the table.
+  generated?: { readonly expression: string | Expression; readonly stored: boolean };
+  // A CHECK on the column alone (`check()`), by its SQL.
+  check?: string | Expression;
 }
 
 // What a column defaults to: a value, or SQL (`DB.raw("(uuid())")`).
@@ -48,7 +52,8 @@ export type BlueprintCommand =
   | { readonly type: "dropColumn"; readonly columns: readonly string[] }
   | { readonly type: "renameColumn"; readonly from: string; readonly to: string }
   | { readonly type: "dropPrimary" }
-  | { readonly type: "dropIndex" | "dropUnique" | "dropFulltext" | "dropForeign"; readonly name: string }
+  | { readonly type: "dropIndex" | "dropUnique" | "dropFulltext" | "dropForeign" | "dropCheck"; readonly name: string }
+  | { readonly type: "check"; readonly name: string; readonly expression: string | Expression }
   | { readonly type: "renameIndex"; readonly from: string; readonly to: string }
   | { readonly type: "rename"; readonly to: string };
 

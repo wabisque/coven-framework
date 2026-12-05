@@ -61,12 +61,7 @@ export interface SessionMeta {
   userId: number | string | null;
   ipAddress: string | null;
   userAgent: string | null;
-  // The columns an app's resolver (SessionManager.resolveColumnsWith) asked to be written beside these.
-  columns: SessionColumns;
 }
-
-// Columns of the sessions table the app keeps beside the ones the driver does, by their values.
-export type SessionColumns = Readonly<Record<string, string | number | null>>;
 
 export interface ValidateCsrfTokenOptions {
   // Paths whose requests aren't checked, as Laravel's `except`: a whole path, or one ending in `*` for those

@@ -77,8 +77,19 @@ export function compileBlueprint(blueprint: Blueprint): string[] {
     }
   }
 
+  for(const column of blueprint.columns) {
+    if(column.attributes.check !== undefined)
+      statements.push(checkStatement(table, `${blueprint.table}_${column.name}_check`, column.attributes.check));
+  }
+
   for(const command of blueprint.commands) {
     switch(command.type) {
+      case "check":
+        statements.push(checkStatement(table, command.name, command.expression));
+        break;
+      case "dropCheck":
+        statements.push(`alter table ${table} drop check ${wrap(command.name)}`);
+        break;
       case "primary":
       case "unique":
       case "index":
@@ -126,6 +137,21 @@ function indexStatement(table: string, type: "primary" | "unique" | "index" | "f
   return type == "primary" ? `alter table ${table} add primary key (${list})` : `alter table ${table} add ${type} ${wrap(name)}(${list})`;
 }
 
+function checkStatement(table: string, name: string, expression: string | Expression) {
+  return `alter table ${table} add constraint ${wrap(name)} check (${ddl(expression, `the check ${name}`)})`;
+}
+
+// SQL for a definition: DDL can't take bindings, so an Expression with any is refused.
+function ddl(expression: string | Expression, what: string) {
+  if(typeof expression == "string")
+    return expression;
+
+  if(expression.bindings.length)
+    throw new Error(`${what} is an Expression with bindings, and DDL can't bind them: write the values into the SQL.`);
+
+  return expression.sql;
+}
+
 function foreignStatement(table: string, key: Readonly<ForeignKeyAttributes>) {
   if(!key.on)
     throw new Error(`The foreign key ${key.name} doesn't say the table it references: add .on("table").`);
@@ -151,6 +177,13 @@ function definitionOf(column: ColumnDefinition) {
 
   if(attributes.collation)
     parts.push(`collate ${quote(attributes.collation)}`);
+
+  if(attributes.generated) {
+    if("default" in attributes || attributes.useCurrent || attributes.autoIncrement)
+      throw new Error(`The generated column ${column.name} can't have a default, useCurrent() or autoIncrement(): MySQL fills it from its expression.`);
+
+    parts.push(`as (${ddl(attributes.generated.expression, `The generated column ${column.name}'s expression`)}) ${attributes.generated.stored ? "stored" : "virtual"}`);
+  }
 
   parts.push(attributes.nullable ? "null" : "not null");
 

@@ -15,7 +15,7 @@ const { DatabaseManager, DatabaseServiceProvider, Schema } = await import("@cove
 const { FormRequest } = await import("@coven-js/http");
 const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
 const { ArraySessionHandler, SessionManager, SessionServiceProvider, StartSession, ValidateCsrfToken } = await import("@coven-js/session");
-const { columnsOf, sessionConfigOf } = await import("@coven-js/session/internal/session");
+const { sessionConfigOf } = await import("@coven-js/session/internal/session");
 const { createTestClient } = await import("@coven-js/testing");
 
 const silence = console.error;
@@ -121,16 +121,6 @@ try {
   await client.close();
 }
 
-const refused = value => {
-  try {
-    columnsOf(value);
-    return null;
-  } catch(error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-};
-check("a columns resolver's result is kept, and its own columns and non-values are refused", columnsOf({ school_id: 3, note: null }).school_id === 3 && refused({ user_id: 1 })?.includes("user_id") && refused({ payload: "x" })?.includes("payload") && refused({ school_id: {} })?.includes("school_id") && refused("school") !== null);
-
 const handler = new ArraySessionHandler(1);
 const now = Date.now;
 await handler.write("a".repeat(40), "{}", {});
@@ -196,18 +186,15 @@ if(reachable !== true) {
     table.text("user_agent").nullable();
     table.longText("payload");
     table.integer("last_activity").index();
-    table.foreignId("school_id").nullable().index();
   });
   await db.table("coven_sessions").insert({ id: "z".repeat(40), user_id: null, ip_address: null, user_agent: null, payload: "{}", last_activity: 1 });
 
   live.make(SessionManager).resolveUserIdWith(session => session.get("user") ?? null);
-  live.make(SessionManager).resolveColumnsWith(session => ({ school_id: session.get("school") ?? null }));
   Route.middleware(StartSession, ValidateCsrfToken).group(router => {
     router.get("/db/count", counted);
     router.post("/db/sign-in", request => {
       request.session().regenerate();
       request.session().put("user", 7);
-      request.session().put("school", 3);
       return { id: request.session().id };
     });
   });
@@ -219,13 +206,11 @@ if(reachable !== true) {
     const second = await mysqlClient.getJson("/db/count");
     const row = await db.table("coven_sessions").where("id", first.json("id")).first();
     check("MySQL: a session written to its table and read back, with the IP address and user agent", second.json("count") == 2 && second.json("id") == first.json("id") && row?.user_agent == "Ledger tests" && typeof row?.ip_address == "string" && row?.user_id === null && JSON.parse(row?.payload ?? "{}").count == 2, JSON.stringify(row));
-    check("MySQL: an anonymous session's row has the columns the app's resolver asked for, null before one is chosen", row?.school_id === null);
     check("MySQL: expired sessions cleared out on the lottery's chances", await db.table("coven_sessions").where("id", "z".repeat(40)).exists() === false);
 
     const signedIn = await mysqlClient.postJson("/db/sign-in");
     const rows = await db.table("coven_sessions").pluck("user_id");
     check("MySQL: regenerate() removes the old row; the new one's user_id from authentication's resolver", signedIn.status == 200 && rows.length == 1 && rows[0] == 7, JSON.stringify(rows));
-    check("MySQL: a signed-in session's row has the resolver's school_id", await db.table("coven_sessions").where("school_id", 3).where("user_id", 7).exists());
   } finally {
     await mysqlClient.close();
     await Schema.dropIfExists("coven_sessions");

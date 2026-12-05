@@ -1,6 +1,6 @@
 import { randomInt, timingSafeEqual } from "node:crypto";
 import type { CookieOptions, Request } from "@coven-js/http";
-import type { SessionColumns, SessionConfig, SessionValue } from "#session";
+import type { SessionConfig, SessionValue } from "#session";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -158,29 +158,6 @@ export function sessionConfigOf(value: unknown): SessionConfig {
     httpOnly,
     sameSite,
   };
-}
-
-// The columns the driver writes itself, which `columns` can't name.
-const OWN_COLUMNS = ["id", "user_id", "ip_address", "user_agent", "payload", "last_activity"];
-
-// What a columns resolver gave, checked: only values a column holds, and none of the driver's own.
-export function columnsOf(value: unknown): SessionColumns {
-  if(!isRecord(value))
-    throw new TypeError("A session columns resolver's result must give an object of columns by their values.");
-
-  const columns: Record<string, string | number | null> = {};
-
-  for(const [column, columnValue] of Object.entries(value)) {
-    if(OWN_COLUMNS.includes(column))
-      throw new Error(`A session columns resolver's result can't set ${column}: the sessions table's own.`);
-
-    if(columnValue !== null && typeof columnValue != "string" && typeof columnValue != "number")
-      throw new TypeError(`A session columns resolver's result.${column} must be a string, a number or null; it's ${describe(columnValue)}.`);
-
-    columns[column] = columnValue;
-  }
-
-  return columns;
 }
 
 function isCount(value: unknown): value is number {

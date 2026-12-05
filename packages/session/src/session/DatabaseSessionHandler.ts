@@ -4,8 +4,7 @@ import { now } from "#internal/session";
 
 // Sessions kept in a table (the "database" driver, H16), as Laravel's DatabaseSessionHandler: `id`, `user_id`,
 // `ip_address`, `user_agent`, `payload` and `last_activity` (seconds since 1970), as `make:session-table`
-// makes it, and any columns the app's resolver adds (`school_id`; SessionManager.resolveColumnsWith). A session unused for
-// longer than its lifetime reads as none, and gc() deletes it.
+// makes it. A session unused for longer than its lifetime reads as none, and gc() deletes it.
 export default class DatabaseSessionHandler implements SessionHandler {
   private readonly connection: Connection;
   private readonly table: string;
@@ -31,7 +30,6 @@ export default class DatabaseSessionHandler implements SessionHandler {
 
   async write(id: string, payload: string, meta: SessionMeta): Promise<void> {
     await this.connection.table(this.table).upsert({
-      ...meta.columns,
       id,
       user_id: meta.userId,
       ip_address: meta.ipAddress,

@@ -19,7 +19,6 @@ export interface ModelDefinition {
   readonly hidden: readonly string[];
   readonly appends: readonly string[];
   readonly connection: string | null;
-  readonly tenant: string | null;
 }
 
 // A model's own state: its attributes as the database holds them (casts undone), as they were when it was
@@ -49,7 +48,6 @@ export function defineModel(model: object, table: string, options: ModelOptions<
     hidden: options.hidden ?? [],
     appends: options.appends ?? [],
     connection: options.connection ?? null,
-    tenant: options.tenant ?? null,
   });
 }
 

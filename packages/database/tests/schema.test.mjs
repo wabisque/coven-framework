@@ -10,8 +10,12 @@ import { check } from "@coven-js/suite/check";
 
 const { Application } = await import("@coven-js/foundation");
 const { ConsoleKernel } = await import("@coven-js/console");
-const { DatabaseManager, DatabaseServiceProvider, Expression, Schema } = await import("@coven-js/database");
+const { DatabaseManager, DatabaseServiceProvider, Expression, Schema, tableTypes } = await import("@coven-js/database");
 
+const schema_dropSchool = async builder => {
+  for(const name of ["sessions", "payments", "bands", "guardians", "years", "users", "schools"])
+    await builder.dropIfExists(`coven_sch_${name}`);
+};
 const rejection = promise => promise.then(() => null, error => error);
 const settings = { driver: "mysql", host: "127.0.0.1", port: 3306, database: "ledger", username: "root", password: "" };
 
@@ -92,6 +96,23 @@ check("a foreignId() table's name made plural as Laravel's: `category_id` → ca
   table.foreignId("box_id").constrained();
 }))).at(-1).includes("references `boxes` (`id`)"));
 check("create() with no columns, and a foreign key with no table: errors", (await rejection(schema.create("t", () => {})))?.message == 'Schema.create("t") was given no columns.' && (await rejection(schema.table("t", table => table.foreign("x_id"))))?.message == 'The foreign key t_x_id_foreign doesn\'t say the table it references: add .on("table").');
+
+// Generated columns and CHECK constraints.
+const generated = await compiled(() => schema.create("years", table => {
+  table.id();
+  table.bigInteger("school_id").unsigned();
+  table.boolean("is_current").default(false);
+  table.tinyInteger("current_marker").nullable().storedAs("if(is_current = 1, 1, null)");
+  table.string("initials", 3).virtualAs(new Expression("left(`name`, 3)"));
+  table.date("start_date");
+  table.date("end_date");
+  table.integer("total").check("total >= 0");
+  table.unique(["school_id", "current_marker"]);
+  table.check("ck_years_dates", "end_date > start_date");
+}));
+check("storedAs() and virtualAs(): `as (expression) stored` or `virtual` after the type, before null; check(): a named constraint added", generated[0].includes("`current_marker` tinyint as (if(is_current = 1, 1, null)) stored null,") && generated[0].includes("`initials` varchar(3) as (left(`name`, 3)) virtual not null,") && generated.includes("alter table `years` add constraint `ck_years_dates` check (end_date > start_date)") && generated.includes("alter table `years` add constraint `years_total_check` check (total >= 0)") && generated.includes("alter table `years` add unique `years_school_id_current_marker_unique`(`school_id`, `current_marker`)"), generated.join("\n"));
+check("…dropCheck()", (await compiled(() => schema.table("years", table => table.dropCheck("ck_years_dates"))))[0] == "alter table `years` drop check `ck_years_dates`");
+check("…what MySQL refuses is refused first: a generated column with a default, an Expression with bindings, a check with no name", (await rejection(schema.create("t", table => table.integer("a").default(1).storedAs("1"))))?.message.includes("can't have a default") && (await rejection(schema.create("t", table => table.integer("a").virtualAs(new Expression("? + 1", [1])))))?.message.includes("can't bind them") && (await rejection(schema.create("t", table => { table.integer("a"); table.check("", "a > 0"); })))?.message.includes("needs a name"));
 
 // ---------- MySQL ----------
 const connection = {
@@ -210,6 +231,77 @@ if(reachable !== true) {
     const facade = db();
     check("MySQL: Schema, the facade, on the app that registered the database", await Schema.hasTable("coven_m_contacts") && !await Schema.hasTable("nope"));
     await facade.disconnect();
+
+    // The school system's schema (its planning documents): single-current markers, composite keys that cascade, a session
+    // that is anonymous until someone signs in, and CHECKs on marks and money.
+    await schema_dropSchool(builder);
+    await builder.create("coven_sch_schools", table => {
+      table.id();
+      table.string("code", 30).unique();
+    });
+    await builder.create("coven_sch_users", table => {
+      table.id();
+      table.bigInteger("school_id").unsigned();
+      table.string("username", 60);
+      table.foreign("school_id").references("id").on("coven_sch_schools");
+      table.unique(["school_id", "id"], "uq_sch_users_tenant");
+      table.unique(["school_id", "username"]);
+    });
+    await builder.create("coven_sch_years", table => {
+      table.id();
+      table.bigInteger("school_id").unsigned();
+      table.date("start_date");
+      table.date("end_date");
+      table.tinyInteger("is_current").default(0);
+      table.tinyInteger("current_marker").nullable().storedAs("if(is_current = 1, 1, null)");
+      table.foreign("school_id").references("id").on("coven_sch_schools");
+      table.unique(["school_id", "current_marker"], "uq_sch_years_current");
+      table.check("ck_sch_years_dates", "end_date > start_date");
+    });
+    await builder.create("coven_sch_guardians", table => {
+      table.bigInteger("school_id").unsigned();
+      table.bigInteger("student_id").unsigned();
+      table.bigInteger("guardian_id").unsigned();
+      table.tinyInteger("is_primary").default(0);
+      table.tinyInteger("primary_marker").nullable().storedAs("if(is_primary = 1, 1, null)");
+      table.primary(["school_id", "student_id", "guardian_id"]);
+      table.unique(["school_id", "student_id", "primary_marker"], "uq_sch_primary");
+    });
+    await builder.create("coven_sch_sessions", table => {
+      table.string("id", 64).primary();
+      table.bigInteger("school_id").unsigned().nullable();
+      table.bigInteger("user_id").unsigned().nullable();
+      table.foreign(["school_id", "user_id"]).references("school_id", "id").on("coven_sch_users").cascadeOnDelete();
+    });
+    await builder.create("coven_sch_bands", table => {
+      table.id();
+      table.decimal("min_score", 5, 2);
+      table.decimal("max_score", 5, 2);
+      table.check("ck_sch_bands_range", "min_score >= 0 and max_score <= 100 and min_score <= max_score");
+    });
+    await builder.create("coven_sch_payments", table => {
+      table.id();
+      table.bigInteger("amount_pesewas").unsigned();
+      table.enum("method", ["cash", "momo"]);
+      table.string("momo_network", 20).nullable();
+      table.check("ck_sch_payments_amount", "amount_pesewas > 0");
+      table.check("ck_sch_payments_network", "method = 'momo' or momo_network is null");
+    });
+
+    const school = await live.table("coven_sch_schools").insertGetId({ code: "brightstars" });
+    const insert = (table, row) => live.table(table).insert(row).then(() => null, error => error.message);
+    await live.table("coven_sch_users").insert({ school_id: school, username: "ama" });
+    await insert("coven_sch_years", { school_id: school, start_date: "2026-09-01", end_date: "2027-07-31", is_current: 1 });
+    check("MySQL: a generated marker is filled by the database; a second current year for the school is refused, a non-current one isn't", (await live.table("coven_sch_years").first()).current_marker === 1 && String(await insert("coven_sch_years", { school_id: school, start_date: "2027-09-01", end_date: "2028-07-31", is_current: 1 })).includes("Duplicate entry") && await insert("coven_sch_years", { school_id: school, start_date: "2027-09-01", end_date: "2028-07-31", is_current: 0 }) === null && await insert("coven_sch_years", { school_id: school, start_date: "2028-09-01", end_date: "2029-07-31", is_current: 0 }) === null);
+    check("MySQL: a table CHECK refuses what it forbids", String(await insert("coven_sch_years", { school_id: school, start_date: "2030-09-01", end_date: "2030-01-01" })).includes("ck_sch_years_dates") && String(await insert("coven_sch_bands", { min_score: 50, max_score: 40 })).includes("ck_sch_bands_range") && await insert("coven_sch_bands", { min_score: 40, max_score: 49.99 }) === null && String(await insert("coven_sch_payments", { amount_pesewas: 1000, method: "cash", momo_network: "mtn" })).includes("ck_sch_payments_network") && await insert("coven_sch_payments", { amount_pesewas: 1000, method: "momo", momo_network: "mtn" }) === null);
+    check("MySQL: a column's check()", String(await insert("coven_sch_payments", { amount_pesewas: 0, method: "cash" })).includes("ck_sch_payments_amount"));
+    check("MySQL: a composite primary key, and one primary guardian for a student by a generated marker", await insert("coven_sch_guardians", { school_id: school, student_id: 1, guardian_id: 1, is_primary: 1 }) === null && String(await insert("coven_sch_guardians", { school_id: school, student_id: 1, guardian_id: 2, is_primary: 1 })).includes("Duplicate entry") && await insert("coven_sch_guardians", { school_id: school, student_id: 1, guardian_id: 2, is_primary: 0 }) === null && String(await insert("coven_sch_guardians", { school_id: school, student_id: 1, guardian_id: 1 })).includes("Duplicate entry"));
+    const user = await live.table("coven_sch_users").first();
+    check("MySQL: a composite foreign key that cascades, null while a session is anonymous", await insert("coven_sch_sessions", { id: "a", school_id: null, user_id: null }) === null && await insert("coven_sch_sessions", { id: "b", school_id: school, user_id: user.id }) === null && String(await insert("coven_sch_sessions", { id: "c", school_id: school, user_id: 999 })).includes("foreign key constraint") && await live.table("coven_sch_users").delete(user.id) == 1 && await live.table("coven_sch_sessions").count() == 1);
+    check("MySQL: dropCheck() lifts a check", await builder.table("coven_sch_bands", table => table.dropCheck("ck_sch_bands_range")).then(() => null) === null && await insert("coven_sch_bands", { min_score: 50, max_score: 40 }) === null);
+    const schoolTypes = await tableTypes(live.connection());
+    check("MySQL: tableTypes() reads a generated column as Generated<>, so it can't be written", schoolTypes.includes("current_marker: Generated<number | null>;") && schoolTypes.includes("primary_marker: Generated<number | null>;"), schoolTypes.slice(0, 600));
+    await schema_dropSchool(builder);
 
     await builder.dropAllTables();
     await live.disconnect();

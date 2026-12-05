@@ -14,7 +14,7 @@ const { Application } = await import("@coven-js/foundation");
 const { ConsoleKernel } = await import("@coven-js/console");
 const { DatabaseManager, DatabaseServiceProvider } = await import("@coven-js/database");
 const { Backups, BackupServiceProvider } = await import("@coven-js/backup");
-const { backupConfigOf, fileNameOf, isBackupName, withCredentials } = await import("@coven-js/backup/internal/backup");
+const { backupConfigOf, fileNameOf, isBackupName, keptBy, withCredentials } = await import("@coven-js/backup/internal/backup");
 
 const throws = async run => run().then(() => null, error => error.message);
 const root = await mkdtemp(join(tmpdir(), "backup-"));
@@ -133,6 +133,80 @@ check("credentials are in a file only this user can read — not on any command 
   const cleaned = await run(app, ["backup:clean", "--keep=1"]);
   check("backup:clean --keep=1: removes the older ones", cleaned.code == 0 && cleaned.text.includes("Removed") && (await readdir(folder)).filter(name => name.endsWith(".gz")).length == 1, cleaned.text);
   check("backup:clean with nothing over says so", (await run(app, ["backup:clean"])).text.includes("Nothing to remove"));
+}
+
+// ---------- Retention: days, weeks, months (H54) ----------
+{
+  const attempt = value => { try { return backupConfigOf(value); } catch(error) { return error.message; } };
+  check("the configuration: retention and encryptionKey, null unless given; keep with retention, a retention of nothing, one with a word it hasn't, a short key: each said", (() => {
+    const config = backupConfigOf(undefined);
+
+    return config.retention === null && config.encryptionKey === null && backupConfigOf({ retention: { daily: 7, weekly: 4, monthly: 12 } }).retention.monthly == 12 && backupConfigOf({ retention: { weekly: 4 } }).retention.daily == 0
+      && attempt({ keep: 3, retention: { daily: 1 } }).includes("both keep and retention") && attempt({ retention: {} }).includes("keeps nothing") && attempt({ retention: { hourly: 3 } }).includes('no "hourly"') && attempt({ retention: { daily: -1 } }).includes("retention.daily") && attempt({ encryptionKey: "short" }).includes("16 characters");
+  })());
+
+  const names = ["20261205-020000", "20261205-010000", "20261204-020000", "20261203-020000", "20261130-020000", "20261129-020000", "20261122-020000", "20261031-020000", "20260930-020000", "20260831-020000"].map(stamp => `coven_backup_test-${stamp}.sql.gz`);
+  const stampOf = name => /(\d{8}-\d{6})/.exec(name)[1];
+  const kept = retention => names.filter(name => keptBy(names, retention).has(name)).map(stampOf).join();
+  check("keptBy(): the newest of each of the last N days, ISO weeks and months that have a dump (UTC), and always the newest of all", kept({ daily: 2, weekly: 2, monthly: 2 }) == "20261205-020000,20261204-020000,20261130-020000,20261129-020000", kept({ daily: 2, weekly: 2, monthly: 2 }));
+  check("…months only: this one's newest, and the months before it", kept({ daily: 0, weekly: 0, monthly: 3 }).split(",").length == 3 && keptBy(names, { daily: 0, weekly: 0, monthly: 3 }).has(names[0]) && keptBy(names, { daily: 0, weekly: 0, monthly: 3 }).has(names[4]) && keptBy(names, { daily: 0, weekly: 0, monthly: 3 }).has(names[7]) && !keptBy(names, { daily: 0, weekly: 0, monthly: 3 }).has(names[8]));
+  check("…a week the server was off isn't counted: the weeks kept are weeks with dumps; a Sunday is the week before the Monday after it", keptBy(names, { daily: 0, weekly: 3, monthly: 0 }).has(names[5]) && keptBy(names, { daily: 0, weekly: 3, monthly: 0 }).has(names[6]) && !keptBy(names, { daily: 0, weekly: 3, monthly: 0 }).has(names[7]) && keptBy(["a-20270103-020000.sql.gz", "a-20270104-020000.sql.gz"], { daily: 0, weekly: 1, monthly: 0 }).size == 1);
+
+  const folder = join(root, "retained");
+  const backups = make({ path: folder, retention: { daily: 2, weekly: 2, monthly: 2 } }).make(Backups);
+  await mkdir(folder, { recursive: true });
+  for(const name of names)
+    await writeFile(join(folder, name), gzipSync(name));
+  await writeFile(join(folder, "notes.txt"), "mine");
+  const removed = await backups.clean();
+  check("clean() with a retention: the dumps no day, week or month keeps are removed, the rest and other files are left", removed.length == 6 && (await backups.list()).length == 4 && (await readdir(folder)).includes("notes.txt") && (await backups.list())[0].name == names[0], removed.join());
+  check("…a number given (backup:clean --keep) is still a count of the newest; the newest is never removed", (await backups.clean(2)).length == 2 && (await backups.list()).length == 2 && (await backups.clean(0)).length == 1 && (await backups.list()).length == 1);
+  await rm(folder, { recursive: true });
+}
+
+// ---------- Encrypted dumps (H54) ----------
+{
+  const key = "a-long-secret-key-1234";
+  const folder = join(root, "encrypted");
+  const restoredAt = join(root, "restored-encrypted.sql");
+  const dump = await fake("dump-secret.sh", 'echo "-- the books: GHS 450.00 for Ama Mensah"; echo "-- Dump completed on 2026-12-05"');
+  const options = { path: folder, mysqldump: dump, mysql: await fake("mysql-secret.sh", `cat > ${restoredAt}`) };
+  const app = make({ ...options, encryptionKey: key });
+  const backups = app.make(Backups);
+
+  const result = await backups.run();
+  const raw = await readFile(join(folder, result.file));
+  check("a dump made with a key is named .sql.gz.enc, mode 0600, and starts with CVBK and its version", result.ok && /^coven_backup_test-\d{8}-\d{6}\.sql\.gz\.enc$/.test(result.file) && isBackupName(result.file) && !isBackupName(`${result.file}.partial`) && raw.subarray(0, 4).toString() == "CVBK" && raw[4] == 1 && ((await stat(join(folder, result.file))).mode & 0o777) == 0o600, result.error);
+  check("…nothing readable in it: not the text, not as gzip", !raw.toString("latin1").includes("Mensah") && (() => { try { gunzipSync(raw); return false; } catch { return true; } })() && !(await readdir(folder)).some(name => name.endsWith(".partial")));
+  check("…two made of the same text differ: a salt and IV of its own each", Buffer.compare((await (async () => { await new Promise(done => setTimeout(done, 1100)); const second = await backups.run(); return readFile(join(folder, second.file)); })()).subarray(5, 33), raw.subarray(5, 33)) != 0);
+
+  const file = (await backups.list()).find(each => each.name == result.file);
+  check("verify(): reads it through and its tag; the wrong key, no key, a damaged byte (body, header, tag), a short file: each refused and said", await throws(() => backups.verify(file)) === null
+    && (await throws(() => make({ ...options, encryptionKey: "another-secret-key-0000" }).make(Backups).verify(file))).includes("couldn't be decrypted")
+    && (await throws(() => make(options).make(Backups).verify(file))).includes("no key is set")
+    && await (async () => {
+      const damage = async (at, name) => { const copy = Buffer.from(raw); copy[at < 0 ? copy.length + at : at] ^= 1; const path = join(folder, name); await writeFile(path, copy); return throws(() => backups.verify({ path })); };
+      const messages = [await damage(60, "coven_backup_test-20200101-000001.sql.gz.enc"), await damage(10, "coven_backup_test-20200101-000002.sql.gz.enc"), await damage(-3, "coven_backup_test-20200101-000003.sql.gz.enc")];
+      await writeFile(join(folder, "coven_backup_test-20200101-000004.sql.gz.enc"), raw.subarray(0, 40));
+      return messages.every(message => message?.includes("couldn't be decrypted")) && (await throws(() => backups.verify({ path: join(folder, "coven_backup_test-20200101-000004.sql.gz.enc") }))).includes("too short");
+    })());
+
+  const cmd = await run(app, ["backup:restore", result.file, "--force"]);
+  check("restore: an encrypted dump decrypted and gunzipped is what mysql is fed", cmd.code == 0 && (await readFile(restoredAt, "utf8")).includes("GHS 450.00 for Ama Mensah"), cmd.text);
+  await rm(restoredAt);
+  const tampered = await run(app, ["backup:restore", "coven_backup_test-20200101-000001.sql.gz.enc", "--force"]);
+  check("…a tampered one is refused before mysql is fed a byte (its tag is checked first)", tampered.code != 0 && tampered.text.includes("couldn't be decrypted") && !(await readFile(restoredAt, "utf8").then(() => true, () => false)), tampered.text);
+
+  await writeFile(join(folder, "coven_backup_test-20250101-020000.sql.gz"), gzipSync("-- an old plain dump\nSELECT 1;"));
+  const stampOf = name => /(\d{8}-\d{6})/.exec(name)[1];
+  const mixed = await backups.list();
+  check("old plain and new encrypted dumps are one set: listed together, newest first by their time", mixed.some(each => each.name.endsWith(".sql.gz.enc")) && mixed.some(each => each.name.endsWith(".sql.gz")) && mixed.map(each => each.name).join() == [...mixed].map(each => each.name).sort((a, b) => stampOf(b).localeCompare(stampOf(a))).join());
+  const plain = await run(app, ["backup:restore", "coven_backup_test-20250101-020000.sql.gz", "--force"]);
+  check("…a plain one restored with a key set: chosen by its name, not by the setting", plain.code == 0 && (await readFile(restoredAt, "utf8")).includes("an old plain dump"), plain.text);
+  const keepOne = await backups.clean(1);
+  check("…a count rotates both kinds", keepOne.length == (mixed.length - 1) && (await backups.list()).length == 1);
+  await rm(folder, { recursive: true });
+  await rm(restoredAt, { force: true });
 }
 
 // ---------- With the real MySQL ----------

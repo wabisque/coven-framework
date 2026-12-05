@@ -1,3 +1,4 @@
+import type Expression from "#query/Expression";
 import type { ColumnAttributes, ColumnDefault, ColumnType } from "#schema";
 
 // A column a blueprint adds or changes (H12), and Laravel's modifiers for it: `table.string("email")
@@ -55,6 +56,28 @@ export default class ColumnDefinition {
 
   comment(text: string): this {
     this.attributes.comment = text;
+
+    return this;
+  }
+
+  // A generated column: its value the expression's, of the row's other columns (`storedAs("if(is_current, 1, null)")`),
+  // kept in the table (stored) or worked out as it's read (virtual). MySQL refuses a write to one, and a default.
+  storedAs(expression: string | Expression): this {
+    this.attributes.generated = { expression, stored: true };
+
+    return this;
+  }
+
+  virtualAs(expression: string | Expression): this {
+    this.attributes.generated = { expression, stored: false };
+
+    return this;
+  }
+
+  // A CHECK constraint on the column, as SQL (`check("score between 0 and 100")`), named `{table}_{column}_check`.
+  // One of several columns is the blueprint's: `table.check(name, sql)`.
+  check(expression: string | Expression): this {
+    this.attributes.check = expression;
 
     return this;
   }
