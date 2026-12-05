@@ -14,9 +14,11 @@ import type {
   ModelTable,
   ScopeOfModel,
   TableOfModel,
+  TenantOfModel,
 } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
 import ModelQuery from "#models/ModelQuery";
+import TenantQuery from "#models/TenantQuery";
 import type { ColumnRef, ColumnValue, Direction, Operator, WhereValue } from "#query";
 import type QueryBuilder from "#query/QueryBuilder";
 import type {
@@ -117,6 +119,22 @@ export default abstract class Model<TTable extends string = string, TOptions = u
     const definition = definitionOf(this);
 
     return new ModelQuery<TModel>(connectionOf(definition), emptyState(definition.table), this);
+  }
+
+  // One tenant's rows (H26, amended): a query of the models whose tenant column — named by the `tenant` option,
+  // `Model.table("students", { tenant: "school_id" })` — is this id, and the tenant's models made through it with
+  // that id in the column. A model that names no tenant is refused.
+  static forTenant<TModel extends AnyModel>(this: ModelConstructor<TModel>, id: number | string): TenantQuery<TModel, TenantOfModel<TModel>> {
+    const definition = definitionOf(this);
+
+    if(definition.tenant === null)
+      throw new Error(`${this.name} has no tenant: name its column, as Model.table("${definition.table}", { tenant: "school_id" }).`);
+
+    const state = emptyState(definition.table);
+
+    state.wheres.push({ type: "basic", boolean: "and", column: `${definition.table}.${definition.tenant}`, operator: "=", value: id });
+
+    return new TenantQuery(connectionOf(definition), state, this, { column: definition.tenant, id });
   }
 
   static where<TModel extends AnyModel, TRef extends ColumnRef<ScopeOfModel<TModel>>>(this: ModelConstructor<TModel>, column: TRef, value: WhereValue<ColumnValue<ScopeOfModel<TModel>, TRef>>): ModelQuery<TModel>;

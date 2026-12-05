@@ -115,7 +115,8 @@ export type UserModelClass = ModelConstructor<AnyModel> & Omit<typeof Model, "pr
 // Authentication, as `config/auth.ts` gives it, Laravel's config/auth.php's (H20):
 // - `defaults.guard`: the guard used unless another is named;
 // - `guards`: each guard's driver ("session", the one there is) and the provider of its users;
-// - `providers`: each provider's driver ("model") and the model;
+// - `providers`: each provider's driver ("model"), the model and the column of its password hash (`passwordColumn`,
+//   "password");
 // - `rehashOnLogin`: whether a password hashed at an old cost is hashed again as its user signs in (true);
 // - `passwords`: each password broker's provider, its tokens' table, the minutes a token lasts (60) and the seconds
 //   before another can be asked for (60); `defaults.passwords`, the one used unless another is named.
@@ -143,6 +144,9 @@ export interface GuardConfig {
 export interface ProviderConfig {
   driver: "model";
   model: UserModelClass;
+  // The column holding a user's password hash ("password"): `password_hash` when the table calls it that. What
+  // Auth.attempt() is given stays `password`; only where it is read from, and a rehash written to, changes.
+  passwordColumn: string;
 }
 
 // A user that says whether its email is confirmed, for the `verified` middleware, as Laravel's

@@ -6,6 +6,7 @@ import type { Json, OnInsert, Scope, ScopeOf, Selectable, TableOf, Tables } from
 export { default as Model } from "#models/Model";
 export { default as ModelNotFoundError } from "#models/ModelNotFoundError";
 export { default as ModelQuery } from "#models/ModelQuery";
+export { default as TenantQuery } from "#models/TenantQuery";
 
 // A table a model can be of.
 export type ModelTable = keyof Tables & string;
@@ -43,6 +44,9 @@ export interface ModelOptions<TTable extends ModelTable> {
   readonly uniqueIds?: { readonly [TColumn in keyof TableOf<TTable> & string]?: UniqueId };
   // Whether `created_at` and `updated_at` are set as it's saved; they are unless said.
   readonly timestamps?: boolean;
+  // The column naming the tenant a row belongs to — `school_id` — which `forTenant(id)` queries by, and makes and
+  // saves models into (H26, amended). A model with none has no tenant.
+  readonly tenant?: keyof TableOf<TTable> & string;
   // The connection it's on; the default unless said.
   readonly connection?: string;
 }
@@ -129,6 +133,9 @@ type CastsOf<TOptions> = TOptions extends { readonly casts: infer ICasts } ? ICa
 type Timestamp<TOptions> = TOptions extends { readonly timestamps: false } ? never : "created_at" | "updated_at";
 
 type EffectiveCasts<TOptions> = Omit<{ [TColumn in Timestamp<TOptions>]: "datetime" }, keyof CastsOf<TOptions>> & CastsOf<TOptions>;
+
+// A model's tenant column's name, as `tenant` says, or never when it has none.
+export type TenantOfModel<TModel> = OptionsOfModel<TModel> extends { readonly tenant: infer IColumn extends string } ? IColumn : never;
 
 type PrimaryKey<TOptions> = TOptions extends { readonly primaryKey: infer IKey } ? IKey : "id";
 

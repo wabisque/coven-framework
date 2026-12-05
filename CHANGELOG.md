@@ -5,6 +5,12 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ## [Unreleased]
 
+### Added
+
+- A provider's `passwordColumn` in `config/auth.ts`: where a user's password hash is, `password` unless said (H53).
+- `SessionManager.resolveColumnsWith()`: extra columns the database driver writes to every session's row, `school_id` say (H53).
+- Models' `tenant` option, `Model.forTenant(id)` and `TenantQuery`: one tenant's rows, and what's made through them with the tenant's id in its column (H53, amending H26).
+
 ## [0.2.0] - 2026-12-05
 
 ### Added

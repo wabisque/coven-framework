@@ -29,17 +29,18 @@ export function isUserModelClass(value: unknown): value is UserModelClass {
   return typeof value == "function" && value.prototype instanceof Model;
 }
 
-// A user's password hash: its `password` attribute, as Laravel's getAuthPassword().
-export function passwordOf(user: AnyModel): string | null {
-  const password = user.getAttributes().password;
+// A user's password hash: its `password` attribute, as Laravel's getAuthPassword(), or the provider's
+// `passwordColumn` when the table names it otherwise (`password_hash`).
+export function passwordOf(user: AnyModel, column = "password"): string | null {
+  const password = user.getAttributes()[column];
 
   return typeof password == "string" ? password : null;
 }
 
 // What a session keeps of the password it was signed in with (H20): a SHA-256 of its hash — so a password
 // changed since signs the session out, and the hash itself isn't kept in the session.
-export function fingerprintOf(user: AnyModel): string {
-  return createHash("sha256").update(passwordOf(user) ?? "").digest("hex");
+export function fingerprintOf(user: AnyModel, column = "password"): string {
+  return createHash("sha256").update(passwordOf(user, column) ?? "").digest("hex");
 }
 
 // Whether a user's email is confirmed: its own hasVerifiedEmail(), as Laravel's MustVerifyEmail, or else its
@@ -113,7 +114,12 @@ function providerConfigOf(name: string, value: unknown): ProviderConfig {
   if(!isUserModelClass(value.model))
     throw new Error(`${at}.model must be a model class, as User.`);
 
-  return { driver: "model", model: value.model };
+  const { passwordColumn = "password" } = value;
+
+  if(typeof passwordColumn != "string" || !passwordColumn)
+    throw new Error(`${at}.passwordColumn must name the column holding the password hash ("password").`);
+
+  return { driver: "model", model: value.model, passwordColumn };
 }
 
 function guardConfigOf(name: string, value: unknown, providers: Readonly<Record<string, ProviderConfig>>): GuardConfig {

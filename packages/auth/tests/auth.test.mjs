@@ -26,6 +26,7 @@ Hash.configure({ cost: 10 });
 const users = [
   { id: 1, email: "ama@mensah.test", name: "Ama", password: await Hash.make("password"), email_verified_at: "2026-11-01 09:00:00" },
   { id: 2, email: "kofi@mensah.test", name: "Kofi", password: await Hash.make("secret"), email_verified_at: null },
+  { id: 3, email: "esi@mensah.test", name: "Esi", password: null, password_hash: await Hash.make("hunter2"), email_verified_at: null },
 ];
 Hash.configure({ cost: 11 });
 
@@ -56,13 +57,15 @@ const fake = () => ({
 });
 
 class User extends Model.table("users", { hidden: ["password"], timestamps: false }) {}
+// Another model over the same fake table, whose hash is in `password_hash`.
+class Staff extends Model.table("users", { hidden: ["password_hash"], timestamps: false }) {}
 
 const written = [];
 const handler = new ArraySessionHandler(120);
 const recording = { read: id => handler.read(id), write: (id, payload, meta) => (written.push(meta.userId), handler.write(id, payload)), destroy: id => handler.destroy(id), gc: lifetime => handler.gc(lifetime) };
 
 const config = {
-  auth: { defaults: { guard: "web" }, guards: { web: { driver: "session", provider: "users" } }, providers: { users: { driver: "model", model: User } } },
+  auth: { defaults: { guard: "web" }, guards: { web: { driver: "session", provider: "users" }, staff: { driver: "session", provider: "staff" } }, providers: { users: { driver: "model", model: User }, staff: { driver: "model", model: Staff, passwordColumn: "password_hash" } } },
   session: { driver: "array" },
   cache: { default: "array", stores: { array: { driver: "array" } } },
   database: { default: "fake", connections: { fake: { driver: "mysql", host: "h", port: 1, database: "d", username: "u", password: "" } } },
@@ -88,6 +91,8 @@ Route.middleware(StartSession).group(router => {
     const [first, second] = await Promise.all([request.user(), Auth.user()]);
     return { email: first?.email ?? null, same: first === second, queries: log.length - before };
   });
+  router.post("/staff/login", async request => ({ signedIn: await Auth.guard("staff").attempt({ email: request.string("email"), password: request.string("password") }) }));
+  router.get("/staff/me", async () => ({ email: (await Auth.guard("staff").user())?.email ?? null }));
   router.get("/me", async request => ({ id: await Auth.id(), email: (await request.user())?.email, check: await Auth.check(), guest: await Auth.guest() })).middleware("auth");
   router.get("/helpers", async request => ({ same: currentRequest() === request || currentRequest() instanceof Request, key: currentRequest("page", 1), id: await auth().id(), check: await auth().check(), guest: await auth().guest(), named: (await auth("web").id()) ?? null }));
   router.get("/web", async () => ({ ok: true })).middleware("auth:web");
@@ -150,6 +155,23 @@ try {
   await client.close();
 }
 
+// A provider's passwordColumn: the hash is read from `password_hash`, not `password` (which this user hasn't).
+const staffClient = await createTestClient(app);
+
+try {
+  const wrong = await staffClient.postJson("/staff/login", { email: "esi@mensah.test", password: "nope" });
+  const right = await staffClient.postJson("/staff/login", { email: "esi@mensah.test", password: "hunter2" });
+  check("passwordColumn: the right password for `password_hash` signs in, a wrong one doesn't", wrong.json("signedIn") === false && right.json("signedIn") === true, `${wrong.body} ${right.body}`);
+  check("…the hash made at an old cost hashed again, into `password_hash`", Hash.needsRehash(users[2].password_hash) === false && users[2].password_hash.includes("ln=11") && users[2].password === null, JSON.stringify(users[2]));
+  check("…the session survives the next request: its fingerprint is of `password_hash`", (await staffClient.getJson("/staff/me")).json("email") == "esi@mensah.test");
+
+  users[2].password_hash = await Hash.make("changed");
+  check("…and is signed out once `password_hash` changes", (await staffClient.getJson("/staff/me")).json("email") === null);
+  check("…a user with a hash only in `password` isn't signed in through the other column", (await staffClient.postJson("/staff/login", { email: "ama@mensah.test", password: "changed elsewhere" })).json("signedIn") === false);
+} finally {
+  await staffClient.close();
+}
+
 let outside = null;
 try {
   await Auth.user();
@@ -175,7 +197,8 @@ const refusal = value => {
     return error.message;
   }
 };
-check("the configuration: what it can't be, said", refusal(undefined) == "The auth configuration is missing: add config/auth.ts, exporting its guards and providers." && refusal({ ...config.auth, providers: { users: { driver: "model", model: class {} } } }) == "The auth configuration's providers.users.model must be a model class, as User." && refusal({ ...config.auth, guards: { web: { driver: "session", provider: "admins" } } }) == "The auth configuration's guards.web.provider must name one of its providers (users)." && refusal({ ...config.auth, defaults: { guard: "api" } }) == "The auth configuration's defaults.guard must name one of its guards (web).");
+check("the configuration: what it can't be, said", refusal(undefined) == "The auth configuration is missing: add config/auth.ts, exporting its guards and providers." && refusal({ ...config.auth, providers: { users: { driver: "model", model: class {} } } }) == "The auth configuration's providers.users.model must be a model class, as User." && refusal({ ...config.auth, guards: { web: { driver: "session", provider: "admins" } } }) == "The auth configuration's guards.web.provider must name one of its providers (users, staff)." && refusal({ ...config.auth, defaults: { guard: "api" } }) == "The auth configuration's defaults.guard must name one of its guards (web, staff).");
+check("…passwordColumn: \"password\" unless said, or a column's name", authConfigOf(config.auth).providers.users.passwordColumn == "password" && authConfigOf(config.auth).providers.staff.passwordColumn == "password_hash" && refusal({ ...config.auth, providers: { users: { driver: "model", model: User, passwordColumn: "" } } }) == "The auth configuration's providers.users.passwordColumn must name the column holding the password hash (\"password\").");
 check("…rehashOnLogin on unless said", authConfigOf(config.auth).rehashOnLogin === true);
 
 console.error = silence;

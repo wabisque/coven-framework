@@ -34,7 +34,7 @@ export default class AuthManager {
     if(!provider)
       throw new Error(`The auth guard ${name}'s provider, ${settings.provider}, isn't configured.`);
 
-    const guard = new SessionGuard(name, new ModelUserProvider(provider.model), this.request, {
+    const guard = new SessionGuard(name, new ModelUserProvider(provider.model, provider.passwordColumn), this.request, {
       rehashOnLogin: this.config.rehashOnLogin,
     });
 

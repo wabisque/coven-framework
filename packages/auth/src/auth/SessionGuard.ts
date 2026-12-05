@@ -2,7 +2,7 @@ import type { AnyModel } from "@coven-js/database";
 import type { Request } from "@coven-js/http";
 import type { AuthUser, Credentials } from "#auth";
 import type ModelUserProvider from "#auth/ModelUserProvider";
-import { fingerprintOf, isAuthUser, keyOf } from "#internal/auth";
+import { isAuthUser, keyOf } from "#internal/auth";
 
 // Signing in by the session (the "session" guard, H20), as Laravel's SessionGuard, for one request: the
 // signed-in user's key kept in the session (`login_{guard}`), with a fingerprint of their password hash
@@ -72,7 +72,7 @@ export default class SessionGuard {
 
     session.regenerate();
     session.put(this.idKey(), keyOf(user));
-    session.put(this.passwordKey(), fingerprintOf(user));
+    session.put(this.passwordKey(), this.provider.fingerprintOf(user));
     this.loading = Promise.resolve(user);
   }
 
@@ -131,7 +131,7 @@ export default class SessionGuard {
       return null;
     }
 
-    if(session.get(this.passwordKey()) !== fingerprintOf(user)) {
+    if(session.get(this.passwordKey()) !== this.provider.fingerprintOf(user)) {
       session.invalidate();
 
       return null;

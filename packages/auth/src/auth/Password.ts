@@ -40,7 +40,7 @@ export default class Password {
     const connection = app.make(DatabaseManager).connection(settings.connection ?? undefined);
 
     return new PasswordBroker(
-      new ModelUserProvider(provider.model),
+      new ModelUserProvider(provider.model, provider.passwordColumn),
       new DatabaseTokenRepository(connection, settings.table, settings.expire, settings.throttle),
     );
   }

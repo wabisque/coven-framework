@@ -76,6 +76,22 @@ class Organisation extends Model.table("organisations", { timestamps: false }) {
   };
 }
 
+// A model naming its tenant column: forTenant() gives its query, making models with the tenant filled in.
+class Tenanted extends Model.table("invoices", { tenant: "contact_id" }) {}
+
+export async function tenancy() {
+  const mine = Tenanted.forTenant(7);
+  const made = await mine.create({ number: "A-1", status: "sent", total: 500, rate: null, meta: {} });
+  same<typeof made, Tenanted>(true);
+  // @ts-expect-error: total is missing; contact_id is filled in.
+  await mine.create({ number: "A-2", status: "sent", rate: null, meta: {} });
+  // @ts-expect-error: a status the column hasn't.
+  await mine.create({ number: "A-3", status: "void", total: 1, rate: null, meta: {} });
+  await mine.where("status", "sent").get();
+
+  return [mine];
+}
+
 export async function relations() {
   // Checked keys keep their relations typed.
   const checked = await Checked.with("contact.parent", "lines").findOrFail(4);
