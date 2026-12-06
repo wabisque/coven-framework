@@ -12,7 +12,7 @@ The 28 packages (`@coven-js/*`) are released together, at one version, under the
 
 1. In `CHANGELOG.md`, move what's under **Unreleased** under the new version, dated (`## [0.2.0] - 2026-12-01`), and commit it.
 2. `npm run release -- 0.2.0` (add `--dry-run` to see it): every package's version, and their dependencies on each other, a commit, and the tag `v0.2.0`. It stops, changing nothing, if the working tree isn't clean or the changelog has no dated entry for the version.
-3. `git push --follow-tags`. `.github/workflows/ci.yml` builds and tests (against a MySQL) and, for a tag, publishes with `NPM_TOKEN`.
+3. `git push --follow-tags`. `.github/workflows/ci.yml` builds and tests (against a MySQL) and, for a tag, publishes by trusted publishing (no token; see *Once*, step 3).
 
 **A published version can never be changed or reused** (npm allows unpublishing only within 72 hours, and the number is spent for good). A fix after publishing is a new version.
 
