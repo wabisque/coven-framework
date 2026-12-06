@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Colour } from "#internal/pdf";
 
 // ---------- The tree HTML is read into ----------
@@ -8,6 +9,8 @@ export interface HtmlElement {
   readonly attrs: Record<string, string>;
   readonly children: HtmlNode[];
   parent: HtmlElement | null;
+  // A `<body>` the markup didn't have: the page's own rules for `body` reach it, a browser's don't (markup without one has no margin).
+  readonly synthetic?: boolean;
 }
 
 export interface HtmlText {
@@ -97,7 +100,38 @@ export interface Computed {
   breakBefore: boolean;
   breakAfter: boolean;
   avoidBreak: boolean;
+  // A flex row: `display: flex` (or `inline-flex`) that isn't a column.
   flexRow: boolean;
+  // A grid: `display: grid` with `grid-template-columns` it can read.
+  gridContainer: boolean;
+  // `float: left` or `right` (H58): beside what follows it, not text running round it.
+  float: "none" | "left" | "right";
+  // How it lays its children out if it's a flex row or a grid, and how it takes part in one if it's a child of either (H58).
+  arrange: Arrange;
+}
+
+// One track of `grid-template-columns`: a length, a share of the width, `fr` of what's left, or as wide as what's in it.
+export type GridTrack =
+  | { readonly kind: "points"; readonly points: number }
+  | { readonly kind: "fraction"; readonly fraction: number }
+  | { readonly kind: "fr"; readonly weight: number }
+  | { readonly kind: "auto" };
+
+export interface Arrange {
+  readonly reverse: boolean;
+  readonly justify: "start" | "end" | "centre" | "between" | "around" | "evenly";
+  // `align-items` of a container and `align-self` of a child (null: the container's); "stretch" is the default.
+  readonly items: "stretch" | "start" | "centre" | "end";
+  readonly self: "stretch" | "start" | "centre" | "end" | null;
+  readonly rowGap: number;
+  readonly columnGap: number;
+  // As a child: `flex-grow`, whether its basis is nothing (`flex: 1`) rather than its content, and `flex-basis` if it's a length.
+  readonly grow: number;
+  readonly fromZero: boolean;
+  readonly basis: { readonly points: number } | { readonly fraction: number } | null;
+  // `grid-template-columns`, and as a child how many tracks `grid-column: span n` takes.
+  readonly columns: readonly GridTrack[] | null;
+  readonly span: number;
 }
 
 // What a page asks for in `@page`: its size, if it says, and its margin.
@@ -225,8 +259,72 @@ export interface HtmlOptions {
   readonly colour?: string;
   // Gives a picture's bytes (or its path) for an `<img src>` that isn't a `data:` address; none means it isn't loaded. Files and addresses are the app's to allow.
   readonly resolveImage?: (src: string) => Uint8Array | string | null | undefined;
+  // Gives a font's bytes (or its path) for a `url()` of an `@font-face` that isn't a `data:` address (H58); none means it isn't loaded, the way `resolveImage` is.
+  readonly resolveFont?: (src: string) => Uint8Array | string | null | undefined;
   // CSS added after the page's own `<style>`.
   readonly css?: string;
+}
+
+// An `@font-face` rule, as the sheet read it: the family, which face of it, and the addresses of its `src`.
+export interface FontFaceRule {
+  readonly family: string;
+  readonly bold: boolean;
+  readonly italic: boolean;
+  readonly sources: readonly string[];
+}
+
+// The fonts of `@font-face` rules, by family: for each face the first of its sources that gives a usable font — a `data:` address's bytes, or what the app's `resolveFont`
+// gives; nothing is fetched or read from disk otherwise, as with pictures. A source that's missing, can't be read, or isn't a TrueType font (WOFF and OpenType/CFF, the
+// web's formats, aren't) is skipped, and a face with none is left out: the text falls back to the next family, not an error. A family with a bold face and no regular one
+// takes that face for regular too, as the browser's nearest match would.
+export function fontFamiliesOf(
+  rules: readonly FontFaceRule[],
+  resolve: HtmlOptions["resolveFont"],
+  usable: (bytes: Uint8Array) => boolean,
+): Map<string, { regular: Uint8Array; bold?: Uint8Array; italic?: Uint8Array; boldItalic?: Uint8Array }> {
+  const families = new Map<string, { regular?: Uint8Array; bold?: Uint8Array; italic?: Uint8Array; boldItalic?: Uint8Array }>();
+
+  for(const rule of rules) {
+    const key = rule.bold && rule.italic ? "boldItalic" : rule.bold ? "bold" : rule.italic ? "italic" : "regular";
+
+    for(const source of rule.sources) {
+      let bytes: Uint8Array | null | undefined;
+
+      try {
+        const data = /^data:[^,;]*(?:;[^,]*)?;base64,(.*)$/is.exec(source);
+
+        if(data)
+          bytes = Buffer.from(data[1] ?? "", "base64");
+        else {
+          const given = resolve?.(source);
+
+          bytes = typeof given == "string" ? readFileSync(given) : given;
+        }
+      } catch {
+        bytes = null;
+      }
+
+      if(bytes && usable(bytes)) {
+        const entry = families.get(rule.family) ?? {};
+
+        entry[key] ??= bytes;
+        families.set(rule.family, entry);
+
+        break;
+      }
+    }
+  }
+
+  const complete = new Map<string, { regular: Uint8Array; bold?: Uint8Array; italic?: Uint8Array; boldItalic?: Uint8Array }>();
+
+  for(const [family, entry] of families) {
+    const regular = entry.regular ?? entry.bold ?? entry.italic ?? entry.boldItalic;
+
+    if(regular)
+      complete.set(family, { ...entry, regular });
+  }
+
+  return complete;
 }
 
 // The marker of a list item: its bullet or its number as the list's style says.

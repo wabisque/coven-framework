@@ -1,6 +1,6 @@
 import type { Colour } from "#internal/pdf";
 import { colourOf } from "#internal/pdf";
-import type { Computed, CssBorder, Declaration, Entry, HtmlElement, Rule } from "#internal/html";
+import type { Arrange, Computed, CssBorder, Declaration, Entry, GridTrack, HtmlElement, Rule } from "#internal/html";
 import { FONT_SIZES, lengthOf, SIDES } from "#internal/html";
 import StyleSheet from "#pdf/StyleSheet";
 
@@ -21,7 +21,8 @@ export default class Cascade {
       align: "left", textIndent: 0, whiteSpace: "normal", transform: "none", listStyle: "disc",
       margin: { top: 0, right: 0, bottom: 0, left: 0 }, marginAuto: { left: false, right: false }, padding: { top: 0, right: 0, bottom: 0, left: 0 },
       border: { top: null, right: null, bottom: null, left: null }, width: null, maxWidth: null, height: null, collapse: false, verticalAlign: "middle",
-      breakBefore: false, breakAfter: false, avoidBreak: false, flexRow: false,
+      breakBefore: false, breakAfter: false, avoidBreak: false, flexRow: false, gridContainer: false, float: "none",
+      arrange: { reverse: false, justify: "start", items: "stretch", self: null, rowGap: 0, columnGap: 0, grow: 0, fromZero: false, basis: null, columns: null, span: 1 },
     };
   }
 
@@ -35,7 +36,7 @@ export default class Cascade {
     const entries: Entry[] = [];
 
     for(const { rule, origin } of this.rules)
-      if(StyleSheet.matches(element, rule.selector))
+      if((origin > 0 || !element.synthetic) && StyleSheet.matches(element, rule.selector))
         for(const declaration of rule.declarations)
           entries.push({ ...declaration, origin, specificity: rule.selector.specificity, order: rule.order });
 
@@ -181,6 +182,47 @@ export default class Cascade {
     if(name == "list-style")
       return [["list-style-type", parts(value).find(token => /^(disc|circle|square|decimal|lower-alpha|upper-alpha|lower-roman|upper-roman|none|decimal-leading-zero|lower-latin|upper-latin)$/i.test(token)) ?? "disc"]];
 
+    if(name == "gap" || name == "grid-gap") {
+      const [row = "0", column = row] = parts(value);
+
+      return [["row-gap", row], ["column-gap", column]];
+    }
+
+    if(name == "grid-row-gap")
+      return [["row-gap", value]];
+
+    if(name == "grid-column-gap")
+      return [["column-gap", value]];
+
+    if(name == "flex") {
+      const [first = "", second, third] = parts(value.toLowerCase());
+      const number = (text: string | undefined) => text !== undefined && /^[\d.]+$/.test(text);
+
+      if(first == "none" || first == "initial")
+        return [["flex-grow", "0"], ["flex-basis", "auto"]];
+
+      if(first == "auto")
+        return [["flex-grow", "1"], ["flex-basis", "auto"]];
+
+      if(!number(first))
+        return [["flex-grow", "1"], ["flex-basis", first]];
+
+      return [["flex-grow", first], ["flex-basis", third ?? (second !== undefined && !number(second) ? second : "0%")]];
+    }
+
+    if(name == "flex-flow")
+      return [["flex-direction", parts(value.toLowerCase()).find(token => /^(row|row-reverse|column|column-reverse)$/.test(token)) ?? "row"]];
+
+    if(name == "place-items")
+      return [["align-items", parts(value)[0] ?? "stretch"]];
+
+    if(name == "grid-column") {
+      const span = /span\s+(\d+)/i.exec(value) ?? null;
+      const range = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(value);
+
+      return [["grid-column-span", span ? span[1]! : range ? String(Math.max(1, parseInt(range[2]!, 10) - parseInt(range[1]!, 10))) : "1"]];
+    }
+
     if(name == "page-break-before" || name == "break-before")
       return [["break-before", value]];
 
@@ -281,6 +323,9 @@ export default class Cascade {
     const breakAfter = get("break-after")?.toLowerCase();
     const margin = (side: typeof SIDES[number]) => get(`margin-${side}`)?.toLowerCase() == "auto" ? 0 : length(`margin-${side}`, 0);
     const vertical = get("vertical-align")?.toLowerCase();
+    const arrange = this.arrangement(get, length, size, root);
+    const floated = get("float")?.toLowerCase();
+    const reverse = /row-reverse/.test(get("flex-direction") ?? "");
 
     return {
       display,
@@ -311,7 +356,92 @@ export default class Cascade {
       breakAfter: breakAfter == "page" || breakAfter == "always" || breakAfter == "left" || breakAfter == "right",
       avoidBreak: /avoid/.test(get("break-inside") ?? ""),
       flexRow: /flex/.test(display) && !/column/.test(get("flex-direction") ?? ""),
+      float: floated === "left" || floated === "right" ? floated : "none",
+      gridContainer: /grid/.test(display) && arrange.columns !== null && arrange.columns.length > 0,
+      arrange: { ...arrange, reverse },
     };
+  }
+
+  // How an element arranges its children if it's a flex row or a grid, and how it behaves as a child of either: what the flex and grid properties come to.
+  private arrangement(get: (name: string) => string | undefined, length: (name: string, fallback: number) => number, size: number, root: number): Arrange {
+    const side = (name: string): Arrange["items"] | null => {
+      const value = get(name)?.toLowerCase();
+
+      return value === undefined ? null : value == "center" ? "centre" : value == "flex-end" || value == "end" || value == "self-end" ? "end" : value == "flex-start" || value == "start" || value == "self-start" || value == "baseline" ? "start" : value == "stretch" || value == "normal" ? "stretch" : null;
+    };
+    const justify = get("justify-content")?.toLowerCase();
+    const basisText = get("flex-basis")?.toLowerCase();
+    const percent = basisText ? /^([\d.]+)%$/.exec(basisText) : null;
+    const points = basisText && !percent && basisText != "auto" && basisText != "content" ? lengthOf(basisText, size, root) : null;
+    const zero = percent ? parseFloat(percent[1]!) == 0 : points == 0;
+    const span = parseInt(get("grid-column-span") ?? "1", 10);
+
+    return {
+      reverse: false,
+      justify: justify == "center" ? "centre" : justify == "flex-end" || justify == "end" || justify == "right" ? "end" : justify == "space-between" ? "between" : justify == "space-around" ? "around" : justify == "space-evenly" ? "evenly" : "start",
+      items: side("align-items") ?? "stretch",
+      self: side("align-self"),
+      rowGap: Math.max(0, length("row-gap", 0)),
+      columnGap: Math.max(0, length("column-gap", 0)),
+      grow: Math.max(0, parseFloat(get("flex-grow") ?? "0") || 0),
+      fromZero: zero,
+      basis: zero ? null : percent ? { fraction: parseFloat(percent[1]!) / 100 } : points !== null ? { points } : null,
+      columns: Cascade.tracks(get("grid-template-columns"), size, root),
+      span: Number.isFinite(span) && span > 1 ? Math.min(span, 100) : 1,
+    };
+  }
+
+  // `grid-template-columns` as tracks: lengths, percentages, `fr`, `auto`, `repeat(n, …)` and `minmax(…)` (its upper bound); null if there's none or a word it doesn't know (`auto-fill`, names).
+  private static tracks(text: string | undefined, size: number, root: number): GridTrack[] | null {
+    if(text === undefined || text.toLowerCase() == "none")
+      return null;
+
+    const words = (value: string) => value.trim().split(/\s+(?![^(]*\))/).filter(Boolean);
+    const one = (word: string): GridTrack[] | null => {
+      const lower = word.toLowerCase();
+      const repeat = /^repeat\(\s*(\d+)\s*,\s*(.+)\)$/i.exec(lower);
+
+      if(repeat) {
+        const inner = Cascade.tracks(repeat[2], size, root);
+        const count = Math.min(parseInt(repeat[1]!, 10), 100);
+
+        return inner ? Array.from({ length: count }, () => inner).flat() : null;
+      }
+
+      const minmax = /^minmax\(\s*([^,]+)\s*,\s*([^)]+)\)$/i.exec(lower);
+
+      if(minmax)
+        return one(minmax[2]!.trim());
+
+      if(lower == "auto" || lower == "min-content" || lower == "max-content" || /^fit-content\(/.test(lower))
+        return [{ kind: "auto" }];
+
+      const fr = /^([\d.]+)fr$/.exec(lower);
+
+      if(fr)
+        return [{ kind: "fr", weight: parseFloat(fr[1]!) }];
+
+      const percent = /^([\d.]+)%$/.exec(lower);
+
+      if(percent)
+        return [{ kind: "fraction", fraction: parseFloat(percent[1]!) / 100 }];
+
+      const points = lengthOf(lower, size, root);
+
+      return points === null ? null : [{ kind: "points", points }];
+    };
+    const tracks: GridTrack[] = [];
+
+    for(const word of words(text)) {
+      const found = one(word);
+
+      if(!found)
+        return null;
+
+      tracks.push(...found);
+    }
+
+    return tracks;
   }
 }
 

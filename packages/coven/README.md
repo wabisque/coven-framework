@@ -1623,20 +1623,33 @@ return Response.download(Pdf.html(template, { author: "Ledger" }).toBuffer(), "I
 
   `fallback: true` makes it the face for any character the face asked for lacks, in the same line; without it, a character no face has is a `?`. A variant not given is the regular face, not an imitation.
   Coven ships no font files: licensing them is the app's. Text can still be searched and copied.
-- **HTML and CSS:** `Pdf.html(markup, options)` (or `document.html(markup, options)`) — `options` are the document's and `{ fontSize (12), font, colour, css, resolveImage }`. On a document with
+- **HTML and CSS:** `Pdf.html(markup, options)` (or `document.html(markup, options)`) — `options` are the document's and `{ fontSize (12), font, colour, css, resolveImage, resolveFont }`. On a document with
   nothing in it, `@page { size: A4 landscape; margin: 15mm }` sets the paper and margins (unless the document was given them) and `<title>` the title.
 
   | Read | |
   | --- | --- |
   | **HTML** | tolerantly: any case, unclosed `p`, `li`, `td`, `tr`, entities, comments, `<style>`, `style=""`; `div`, `p`, `h1`–`h6`, `span`, `a`, `b`/`strong`, `i`/`em`, `u`, `s`/`del`, `small`, `big`, `code`, `pre`, `blockquote`, `br`, `hr`, `ul`/`ol`/`li` (`start`, `value`, `type`), `dl`, `table` with `thead`/`tbody`/`tfoot`, `tr`, `th`/`td` (`colspan`, `rowspan`), `caption`, `img`, `center`, `font`; the old attributes `align`, `valign`, `bgcolor`, `width`, `height`, `border`, `cellpadding` |
   | **Selectors** | type, `*`, `.class`, `#id`, `[attr]`, `[attr=v]` (`^=`, `$=`, `*=`, `~=`), `:first-child`, `:last-child`, `:only-child`, `:nth-child(odd, even, 2n+1, 3)`, `:not()`, descendant, `>`, `+`, `~`, comma lists; specificity, source order, `!important`, `style=""` |
-  | **At-rules** | `@media print` and `all` (screen and width queries are left out), `@page` (`size`, `margin`) |
-  | **Properties** | `color`, `background(-color)`, `font` (+ `-family`, `-size`, `-weight`, `-style`), `line-height`, `text-align`, `text-indent`, `text-transform`, `text-decoration`, `white-space` (`pre` and `pre-wrap` keep spaces and breaks; lines still wrap), `margin`, `padding`, `border` (+ sides, width, style, colour), `width`, `max-width`, `height` (a minimum), `border-collapse`, `vertical-align` in cells, `list-style(-type)`, `display` (`none`, `block`, `inline`, `inline-block`, `list-item`, `table*`, `flex`), `page-break-before/after/inside`, `break-before/after/inside` |
+  | **At-rules** | `@media print` and `all` (screen and width queries are left out), `@page` (`size`, `margin`), `@font-face` (`font-family`, `font-weight`, `font-style`, `src: url()` — TrueType only, see below) |
+  | **Properties** | `color`, `background(-color)`, `font` (+ `-family`, `-size`, `-weight`, `-style`), `line-height`, `text-align`, `text-indent`, `text-transform`, `text-decoration`, `white-space` (`pre` and `pre-wrap` keep spaces and breaks; lines still wrap), `margin`, `padding`, `border` (+ sides, width, style, colour), `width`, `max-width`, `height` (a minimum), `border-collapse`, `vertical-align` in cells, `list-style(-type)`, `display` (`none`, `block`, `inline`, `inline-block`, `list-item`, `table*`, `flex`, `grid`), `page-break-before/after/inside`, `break-before/after/inside` |
+  | **Flex, grid, float** | `display: flex` rows (`flex`, `flex-grow`, `flex-basis`, `flex-direction: row`/`row-reverse`, `justify-content`, `align-items`, `align-self`, `gap`); `display: grid` with `grid-template-columns` (lengths, `%`, `fr`, `auto`, `repeat(n, …)`, `minmax()`), `gap`/`row-gap`/`column-gap`, `grid-column: span n`; `float: left`/`right` |
   | **Units** | `px` (3/4 pt), `pt`, `pc`, `in`, `cm`, `mm`, `em`, `rem`, `%`, and the font-size keywords |
 
-  **Not a browser, and says so:** no `float`, `position`, `grid`, transforms, shadows, rounded corners, gradients, pseudo-elements (`::before`), `@font-face` (register fonts with the document), CSS variables
-  or `calc()`, scripts, forms, SVG. `display: flex` is a row of cells (children side by side, the whole width); `inline-block` is inline text; a `rowspan` is the spanned cell and empty ones under it — use
-  tables for layout, as invoice templates do. Anything it doesn't read is left out, not an error; each of the above is tested not to throw.
+  **Not a browser, and says so:** no `position`, transforms, shadows, rounded corners, gradients, pseudo-elements (`::before`), CSS variables or `calc()`, scripts, forms, SVG. Layout is boxes, tables, and
+  three approximations of the modern kind, all built on table rows — so a row stays whole on a page if it fits one:
+  - **`display: flex`** is a row. Items are as wide as what's in them (or their `width` or `flex-basis`), room over is shared by `flex-grow` (`flex: 1` items come out equal), or placed by `justify-content`,
+    `gap` is between them, and they stretch to the row's height (their backgrounds and borders too) unless `align-items` or `align-self` says otherwise. `flex-direction: column` is stacked blocks.
+    **No `flex-wrap`**: the items stay in one row, shrunk to their longest word, and no `order`. (Before H58 a flex row gave its surplus to the items; now it stays empty, as in a browser — use
+    `justify-content: space-between` or `flex: 1` for the old look.)
+  - **`display: grid`** needs `grid-template-columns` (otherwise it's stacked blocks). Items are placed a row at a time, a `grid-column: span n` taking n tracks; `1fr` columns are equal whatever is in them.
+    No `grid-template-areas`, named lines, `auto-fill`/`auto-fit`, `grid-row` or explicit placement, and rows are as tall as their tallest item.
+  - **`float: left`/`right`** is a row too: the floats, then the next block (or run of text) beside them, taking what they leave, and what comes after starts below the tallest. **Text doesn't run round
+    a float or under it, and `clear` is ignored.** It suits a logo beside a heading, or a date at the right of a line.
+  - `inline-block` is inline text; a `rowspan` is the spanned cell and empty ones under it. Anything it doesn't read is left out, not an error; each of the above is tested not to throw.
+- **Fonts in HTML are never fetched or read from disk either:** `@font-face { font-family: "Akan"; src: url(akan.ttf) }` registers a family, for text that names it (`font-family: Akan, Helvetica`), when the
+  `src` is a `data:` address or the app's `resolveFont(src)` gives its bytes or a path (or `null`: the next `src` is tried, and then the text is set in the next family). A `bold` or `italic` face is the
+  family's own; a family the app has already registered with `registerFont()` keeps its font. **TrueType only** (`.ttf`): WOFF, WOFF2 and OpenType/CFF are skipped, so
+  give a `.ttf`. Coven ships no fonts, and a family with only a regular face isn't made bold by imitation. A template with user content can't make the PDF read `/etc/passwd`.
 - **Pictures in HTML are never fetched or read from disk:** `<img src>` takes a `data:` address, and for any other `src` only what the app's `resolveImage(src)` returns — bytes, a path, or `null` (the
   `alt` text shows instead). A template with user content can't make the PDF read `/etc/passwd`. JPEG goes in as it is; PNG as pixels (grey, colour, palette, alpha, 1–16 bits; not interlaced).
 - Not done: forms, encryption, bookmarks, PDF/A, accessibility tags, text shaping (Arabic and Indic scripts), right-to-left, kerning, OpenType/CFF fonts, GIF and WebP.

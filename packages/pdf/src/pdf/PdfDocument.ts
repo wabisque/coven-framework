@@ -3,6 +3,7 @@ import { writeFile } from "node:fs/promises";
 import type { Node, ParagraphNode, Run, TableCell, TextStyle } from "#internal/pdf";
 import { BLACK, colourOf, edgesOf, NO_BORDER, pdfDate, pdfName, textString } from "#internal/pdf";
 import { pageRuleOf, pageSizeOf, uriString } from "#internal/document";
+import { fontFamiliesOf } from "#internal/html";
 import type { PdfBoxOptions, PdfColumn, PdfFontSource, PdfHtmlOptions, PdfImageOptions, PdfMargin, PdfOptions, PdfPageText, PdfRun, PdfTableOptions, PdfTextOptions } from "#pdf";
 import FontSet from "#pdf/FontSet";
 import ImageFile from "#pdf/ImageFile";
@@ -184,6 +185,11 @@ export default class PdfDocument {
   html(markup: string, options: PdfHtmlOptions = {}): this {
     const html = { ...options, font: options.font ?? this.options.font, colour: options.colour ?? this.options.colour, fontSize: options.fontSize ?? this.given.fontSize ?? 12 };
     const prepared = HtmlRenderer.prepare(markup, html);
+
+    for(const [family, variants] of fontFamiliesOf(prepared.sheets.flatMap(sheet => sheet.fontFaces), html.resolveFont, FontSet.usable)) {
+      if(!this.fonts.has(family))
+        this.fonts.register(family, variants);
+    }
 
     if(this.root.length == 0 && this.target === this.root) {
       const rule = pageRuleOf(prepared.page);

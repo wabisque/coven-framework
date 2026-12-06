@@ -36,6 +36,22 @@ export default class FontSet {
       this.fallbacks.push(family.toLowerCase());
   }
 
+  // Whether a family is registered, by the app or by an `@font-face`.
+  has(family: string): boolean {
+    return this.families.has(family.toLowerCase());
+  }
+
+  // Whether bytes are a TrueType font Coven can embed (not WOFF, not OpenType with PostScript outlines).
+  static usable(bytes: Uint8Array): boolean {
+    try {
+      TrueType.parse(bytes);
+
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // The faces to set text in, best first: the families asked for (the first that exists, and the others after it), then the fallbacks, then Helvetica.
   faces(families: readonly string[], bold: boolean, italic: boolean): Face[] {
     const found: Face[] = [];

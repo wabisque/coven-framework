@@ -15,6 +15,6 @@ Pdf.html("<h1>Invoice</h1><table>…</table>");     // HTML and CSS
 
 - Standard fonts (Helvetica, Times, Courier) cost nothing; a TrueType font registered with `registerFont()` is embedded in part, for ɛ, ɔ, ŋ and other scripts.
 - JPEG and PNG pictures; links; headers and footers; tables whose heading repeats on each page; lists; boxes; page breaks.
-- HTML is read as a subset: see the README for which, and what isn't. Pictures in HTML are never fetched or read from disk unless the app's `resolveImage` gives them.
+- HTML is read as a subset: see the README for which, and what isn't. Pictures and `@font-face` fonts in HTML are never fetched or read from disk unless the app's `resolveImage` or `resolveFont` gives them (or they're `data:` addresses). Flex rows, grids and floats are supported as rows of a table: no `flex-wrap`, no text running round a float.
 
 See [PDF](../coven/README.md#pdf) for more.

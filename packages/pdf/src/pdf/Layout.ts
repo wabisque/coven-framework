@@ -1,5 +1,5 @@
 import type { BoxNode, Edges, Face, ImageData, ImageNode, LaidOutPage, Line, LineItem, Node, ParagraphNode, RuleNode, Run, Segment, TableCell, TableNode } from "#internal/pdf";
-import { colourOperands, EPSILON, LINES, num, pdfName } from "#internal/pdf";
+import { colourOperands, EPSILON, LINES, NO_EDGES, num, pdfName } from "#internal/pdf";
 import type FontSet from "#pdf/FontSet";
 
 // Lays a tree of paragraphs, boxes, tables, rules and images out on pages (H41), as a browser lays out a page for print: blocks one under another, each box's margins collapsing
@@ -353,8 +353,11 @@ export default class Layout {
       column += span;
     }
 
-    for(const { x, width, cell } of placed)
-      this.decorate({ page: startPage, y: startY }, { page: endPage, y: endY }, x, width, cell.background, cell.border);
+    for(const { x, width, cell } of placed) {
+      const margin = cell.margin ?? NO_EDGES;
+
+      this.decorate({ page: startPage, y: startY + margin.top }, { page: endPage, y: endY - margin.bottom }, x + margin.left, Math.max(0, width - margin.left - margin.right), cell.background, cell.border);
+    }
 
     if(table.grid)
       for(const { x, width } of placed)
@@ -366,12 +369,13 @@ export default class Layout {
     this.atTop = false;
   }
 
+  // What a cell keeps its content in from: its margin, border and padding.
   private insets(cell: TableCell): Edges {
     return {
-      top: cell.padding.top + (cell.border.top?.width ?? 0),
-      right: cell.padding.right + (cell.border.right?.width ?? 0),
-      bottom: cell.padding.bottom + (cell.border.bottom?.width ?? 0),
-      left: cell.padding.left + (cell.border.left?.width ?? 0),
+      top: (cell.margin?.top ?? 0) + cell.padding.top + (cell.border.top?.width ?? 0),
+      right: (cell.margin?.right ?? 0) + cell.padding.right + (cell.border.right?.width ?? 0),
+      bottom: (cell.margin?.bottom ?? 0) + cell.padding.bottom + (cell.border.bottom?.width ?? 0),
+      left: (cell.margin?.left ?? 0) + cell.padding.left + (cell.border.left?.width ?? 0),
     };
   }
 
@@ -399,12 +403,20 @@ export default class Layout {
     const fixed = new Array<number | null>(count).fill(null);
     const minimum = new Array<number>(count).fill(0);
     const maximum = new Array<number>(count).fill(0);
+    // A column's share of the room over (`flex-grow`, `fr`), and whether it starts from nothing rather than from what's in it.
+    const grow = new Array<number>(count).fill(0);
+    const fromZero = new Array<boolean>(count).fill(false);
 
     for(const row of node.rows) {
       let column = 0;
 
       for(const cell of row) {
         if(cell.colspan == 1) {
+          if((cell.grow ?? 0) > grow[column]!) {
+            grow[column] = cell.grow!;
+            fromZero[column] = cell.growFromZero === true;
+          }
+
           const given = cell.width === null ? null : "points" in cell.width ? cell.width.points : cell.width.fraction * target;
           const insets = this.insets(cell);
           const { min, max } = this.intrinsic(cell.children);
@@ -440,10 +452,40 @@ export default class Layout {
       }
     }
 
-    const widths = maximum.map((max, index) => fixed[index] ?? max);
+    const widths = maximum.map((max, index) => fixed[index] ?? (grow[index]! > 0 && fromZero[index] ? 0 : max));
+    const growing = grow.some(each => each > 0);
+    const goal = growing ? target : node.width === null && !fixed.every(each => each !== null) ? Math.min(widths.reduce((sum, each) => sum + each, 0), target) : target;
+
+    if(growing) {
+      // The room over shared by weight among the columns that grow, none below its longest word: one that would come out narrower than that keeps that and the rest share again.
+      const base = [...widths];
+      const frozen = grow.map(each => !(each > 0));
+
+      for(;;) {
+        const free = goal - widths.reduce((sum, each, index) => sum + (frozen[index] ? each : base[index]!), 0);
+        const weight = grow.reduce((sum, each, index) => sum + (frozen[index] ? 0 : each), 0);
+
+        if(weight <= 0)
+          break;
+
+        const candidate = (index: number) => base[index]! + free * grow[index]! / weight;
+        const low = grow.map((_, index) => index).filter(index => !frozen[index] && candidate(index) < minimum[index]! - EPSILON);
+
+        if(!low.length) {
+          grow.forEach((_, index) => { if(!frozen[index]) widths[index] = candidate(index); });
+
+          break;
+        }
+
+        for(const index of low) {
+          widths[index] = minimum[index]!;
+          frozen[index] = true;
+        }
+      }
+    }
+
     const wanted = widths.reduce((sum, each) => sum + each, 0);
-    const explicit = node.width !== null || fixed.some(each => each !== null);
-    const goal = node.width === null && !fixed.every(each => each !== null) ? Math.min(wanted, target) : target;
+    const explicit = !node.packed && !growing && (node.width !== null || fixed.some(each => each !== null));
 
     if(wanted > goal + EPSILON) {
       // Too wide: the columns that aren't fixed shrink toward their longest word, in proportion to how far they can.
@@ -491,9 +533,14 @@ export default class Layout {
 
         own = node.width !== null ? { min: node.width + node.margin.left + node.margin.right, max: node.width + node.margin.left + node.margin.right } : { min: inner.min + extra, max: inner.max + extra };
       } else if(node.kind == "image")
-        own = { min: node.width, max: node.width };
+        own = { min: node.width + node.margin.left + node.margin.right, max: node.width + node.margin.left + node.margin.right };
       else if(node.kind == "table") {
-        const rows = node.rows.map(row => row.reduce((sum, cell) => ({ min: sum.min + this.intrinsic(cell.children).min + cell.padding.left + cell.padding.right, max: sum.max + this.intrinsic(cell.children).max + cell.padding.left + cell.padding.right }), { min: 0, max: 0 }));
+        const rows = node.rows.map(row => row.reduce((sum, cell) => {
+          const inner = this.intrinsic(cell.children);
+          const insets = this.insets(cell);
+
+          return { min: sum.min + inner.min + insets.left + insets.right, max: sum.max + inner.max + insets.left + insets.right };
+        }, { min: 0, max: 0 }));
 
         own = { min: Math.max(0, ...rows.map(row => row.min)), max: Math.max(0, ...rows.map(row => row.max)) };
       }
@@ -801,6 +848,12 @@ export default class Layout {
     if(width <= 0 || height <= 0)
       return;
 
-    this.page[layer].push(`${colourOperands(colour)} rg ${num(x)} ${num(this.pageHeight - top - height)} ${num(width)} ${num(height)} re f`);
+    const operation = `${colourOperands(colour)} rg ${num(x)} ${num(this.pageHeight - top - height)} ${num(width)} ${num(height)} re f`;
+
+    // A box's background is drawn once what's in it is laid out, so it goes behind: first in the layer, under the backgrounds of what's inside it.
+    if(layer == "back")
+      this.page.back.unshift(operation);
+    else
+      this.page.front.push(operation);
   }
 }

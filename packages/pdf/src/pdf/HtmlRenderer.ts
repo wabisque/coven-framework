@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { Computed, HtmlElement, HtmlOptions, PageRule } from "#internal/html";
+import type { Computed, HtmlElement, HtmlNode, HtmlOptions, PageRule } from "#internal/html";
 import { lengthOf, markerText, USER_AGENT_CSS } from "#internal/html";
 import type { BoxNode, Node, ParagraphNode, Run, TableCell, TextStyle } from "#internal/pdf";
 import { BLACK, colourOf, NO_BORDER, NO_EDGES } from "#internal/pdf";
@@ -12,9 +12,10 @@ import StyleSheet from "#pdf/StyleSheet";
 // attributes, and a browser's own defaults — and turned into the same blocks the document builder makes: boxes with margins, padding, borders and backgrounds; paragraphs of runs in
 // their own fonts, sizes, colours and decorations, links, images; lists with their markers; tables with their columns fitted, spans and heading rows; rules; page breaks.
 //
-// What it isn't is a browser. Not read: scripts, forms, `float`, `position`, `grid`, transforms, shadows, rounded corners, pseudo-elements (`::before`), `@font-face` (fonts are
-// registered with the document), CSS variables and `calc()`. `display: flex` is a row of cells (a table), `inline-block` is inline text, `rowspan` is the spanned cell and empty
-// ones under it. Pictures are `data:` addresses or what `resolveImage` gives; nothing is fetched. What isn't read is left out, not an error.
+// What it isn't is a browser. Not read: scripts, forms, `position`, transforms, shadows, rounded corners, pseudo-elements (`::before`), CSS variables and `calc()`. Flex rows, grids with
+// `grid-template-columns` and floats are tables, a row each (H58): no `flex-wrap`, no text round a float. `@font-face` registers TrueType fonts the app's `resolveFont` or a `data:` address gives.
+// `inline-block` is inline text, `rowspan` is the spanned cell and empty ones under it. Pictures are `data:` addresses or what `resolveImage` gives; nothing is fetched. What isn't read is left
+// out, not an error.
 export default class HtmlRenderer {
   private readonly cascade: Cascade;
   private readonly styles = new Map<HtmlElement, Computed>();
@@ -29,7 +30,7 @@ export default class HtmlRenderer {
     this.options = options;
     this.containerWidth = containerWidth;
     this.nextImageId = nextImageId;
-    this.body = HtmlRenderer.find(root, "body") ?? HtmlRenderer.find(root, "html") ?? root;
+    this.body = HtmlRenderer.find(root, "body") ?? HtmlRenderer.wrap(HtmlRenderer.find(root, "html") ?? root);
     this.cascade = new Cascade(agent.rules, sheets.flatMap(sheet => sheet.rules), {
       size: options.fontSize ?? 12,
       families: [options.font ?? "Helvetica"],
@@ -80,6 +81,22 @@ export default class HtmlRenderer {
     return [renderer.box(renderer.blocks(renderer.body, style, undefined), style, null)];
   }
 
+  // The `<body>` markup without one has, as a browser makes it: everything but the `<head>` moved into one, so the page's own rules for `body` reach it and its children inherit from it (not a browser's: it has no margin).
+  private static wrap(holder: HtmlElement): HtmlElement {
+    const body: HtmlElement = { type: "element", tag: "body", attrs: {}, children: [], parent: holder, synthetic: true };
+    const kept = holder.children.filter(child => child.type == "element" && child.tag == "head");
+
+    for(const child of holder.children)
+      if(!kept.includes(child)) {
+        child.parent = body;
+        body.children.push(child);
+      }
+
+    holder.children.splice(0, holder.children.length, ...kept, body);
+
+    return body;
+  }
+
   private static find(element: HtmlElement, tag: string): HtmlElement | null {
     for(const child of element.children) {
       if(child.type != "element")
@@ -125,7 +142,9 @@ export default class HtmlRenderer {
     };
     let first = true;
 
-    for(const child of element.children) {
+    for(let index = 0; index < element.children.length; index++) {
+      const child = element.children[index]!;
+
       if(child.type == "text") {
         let text = child.text;
 
@@ -145,6 +164,17 @@ export default class HtmlRenderer {
 
       first = false;
 
+      if(computed.float != "none") {
+        flush();
+
+        const placed = this.floats(element, index, style, link);
+
+        out.push(placed.node);
+        index = placed.next - 1;
+
+        continue;
+      }
+
       if(this.isInline(child, computed)) {
         this.inline(child, computed, runs, link);
 
@@ -158,6 +188,53 @@ export default class HtmlRenderer {
     flush();
 
     return out;
+  }
+
+  // Floats (H58): the elements from `index` that are floated, and what follows them — the next block, or the run of text and inline elements up to the next block or float — as one row,
+  // the left floats before it and the right floats after, each as wide as it is and what's beside them taking the rest. It isn't text running round them: what comes after that row
+  // starts below the tallest of them, and the row stays whole on a page if it fits one.
+  private floats(element: HtmlElement, index: number, style: Computed, link: string | undefined): { node: Node; next: number } {
+    const children = element.children;
+    const lefts: TableCell[] = [];
+    const rights: TableCell[] = [];
+    let at = index;
+
+    for(; at < children.length; at++) {
+      const child = children[at]!;
+
+      if(child.type == "text" && child.text.trim() == "")
+        continue;
+
+      const own = child.type == "element" ? this.style(child) : null;
+
+      if(!own || own.float == "none")
+        break;
+
+      if(own.display == "none")
+        continue;
+
+      const cell: TableCell = { children: this.block(child as HtmlElement, own, link), colspan: 1, padding: NO_EDGES, border: NO_BORDER, background: null, valign: "top", width: own.width && "fraction" in own.width ? own.width : null };
+
+      if(own.float == "left")
+        lefts.push(cell);
+      else
+        rights.unshift(cell);
+    }
+
+    const start = at;
+    const inline = (child: HtmlNode) => child.type == "text" || (this.style(child).display != "none" && this.style(child).float == "none" && this.isInline(child, this.style(child)));
+
+    if(at < children.length && !inline(children[at]!))
+      at++;
+    else
+      while(at < children.length && (children[at]!.type == "text" || this.style(children[at] as HtmlElement).display == "none" || inline(children[at]!)))
+        at++;
+
+    const beside: HtmlElement = { type: "element", tag: "div", attrs: {}, children: children.slice(start, at), parent: element };
+    const nodes = beside.children.some(child => child.type == "element" || (child.type == "text" && child.text.trim() != "")) ? this.blocks(beside, style, link) : [];
+    const middle: TableCell[] = nodes.length ? [{ children: nodes, colspan: 1, padding: NO_EDGES, border: NO_BORDER, background: null, valign: "top", width: null, grow: 1, growFromZero: false }] : [this.spacer(null, 1)];
+
+    return { node: { kind: "table", rows: [[...lefts, ...middle, ...rights]], headerRows: 0, grid: null, width: { fraction: 1 }, margin: NO_EDGES, align: "left", packed: true }, next: at };
   }
 
   // Whether an element is part of a line of text: inline, or an inline-block with no block inside it.
@@ -297,11 +374,19 @@ export default class HtmlRenderer {
     if(style.flexRow)
       return this.flex(element, style, link);
 
-    const marker = style.display == "list-item" ? this.marker(element, style) : null;
-    const href = element.tag == "a" ? element.attrs.href : undefined;
-    const target = href && /^(https?:|mailto:|tel:)/i.test(href.trim()) ? href.trim() : link;
+    if(style.gridContainer)
+      return this.grid(element, style, link);
 
-    return [this.box(this.blocks(element, style, target), style, marker)];
+    const marker = style.display == "list-item" ? this.marker(element, style) : null;
+
+    return [this.box(this.blocks(element, style, this.target(element, link)), style, marker)];
+  }
+
+  // Where text inside an element links to: its own address if it's a link to somewhere a PDF can send you, otherwise where the text around it does.
+  private target(element: HtmlElement, link: string | undefined): string | undefined {
+    const href = element.tag == "a" ? element.attrs.href : undefined;
+
+    return href && /^(https?:|mailto:|tel:)/i.test(href.trim()) ? href.trim() : link;
   }
 
   // A box with an element's margin, padding, border, background and size round children.
@@ -422,31 +507,145 @@ export default class HtmlRenderer {
     return [...captions, this.box([table], { ...style, width: null }, null)];
   }
 
-  // A flex row as a row of cells, one for each child, over the whole width.
+  // ---------- Flex rows and grids (H58) ----------
+
+  // A flex row: a row of cells, one for each child, with the space between them a `gap` and the room over shared among those that grow — or, if none does, as `justify-content` says.
   private flex(element: HtmlElement, style: Computed, link: string | undefined): Node[] {
-    const cells: TableCell[] = [];
+    const { arrange } = style;
+    const children = arrange.reverse ? [...element.children].reverse() : element.children;
+    const items: TableCell[] = [];
 
-    for(const child of element.children) {
-      if(child.type == "text") {
-        if(child.text.trim())
-          cells.push({ children: [this.paragraph(this.textRuns(child.text, style, link), style)], colspan: 1, padding: NO_EDGES, border: NO_BORDER, background: null, valign: "top", width: null });
+    for(const child of children) {
+      const own = child.type == "element" ? this.style(child) : null;
 
-        continue;
-      }
-
-      const childStyle = this.style(child);
-
-      if(childStyle.display == "none")
+      if(!this.shown(child, own))
         continue;
 
-      cells.push({ children: this.block(child, childStyle, link), colspan: 1, padding: NO_EDGES, border: NO_BORDER, background: null, valign: "top", width: childStyle.width });
+      items.push(this.item(child, own, style, link, 1, false));
     }
 
-    if(!cells.length)
+    if(!items.length)
       return [];
 
-    const row: Node = { kind: "table", rows: [cells], headerRows: 0, grid: null, width: { fraction: 1 }, margin: NO_EDGES, align: "left" };
+    const flipped = { start: "end", end: "start" } as const;
+    const justify = arrange.reverse ? (flipped[arrange.justify as "start" | "end"] ?? arrange.justify) : arrange.justify;
+    const grows = items.some(item => (item.grow ?? 0) > 0);
+    const space = grows ? { lead: 0, between: 0, trail: 0 } : justify == "end" ? { lead: 1, between: 0, trail: 0 } : justify == "centre" ? { lead: 1, between: 0, trail: 1 } : justify == "between" ? { lead: 0, between: 1, trail: 0 } : justify == "around" ? { lead: 0.5, between: 1, trail: 0.5 } : justify == "evenly" ? { lead: 1, between: 1, trail: 1 } : { lead: 0, between: 0, trail: 0 };
+    const cells: TableCell[] = [];
 
-    return [this.box([row], { ...style, width: style.width, display: "block" }, null)];
+    if(space.lead)
+      cells.push(this.spacer(null, space.lead));
+
+    items.forEach((item, index) => {
+      if(index && space.between)
+        cells.push(this.spacer(null, space.between));
+
+      if(index && arrange.columnGap)
+        cells.push(this.spacer({ points: arrange.columnGap }, 0));
+
+      cells.push(item);
+    });
+
+    if(space.trail)
+      cells.push(this.spacer(null, space.trail));
+
+    const row: Node = { kind: "table", rows: [cells], headerRows: 0, grid: null, width: { fraction: 1 }, margin: NO_EDGES, align: "left", packed: true };
+
+    return [this.box([row], { ...style, display: "block" }, null)];
+  }
+
+  // A grid: `grid-template-columns` as the columns (a column between each for the `column-gap`), the children placed a row at a time, a `grid-column: span n` taking n tracks, and a row between
+  // rows for the `row-gap`. A first row of no height says how wide each track is, which the cells below can't if they all span.
+  private grid(element: HtmlElement, style: Computed, link: string | undefined): Node[] {
+    const tracks = style.arrange.columns!;
+    const gap = style.arrange.columnGap;
+    const stride = gap > 0 ? 2 : 1;
+    const columns = tracks.length * stride - (stride - 1);
+    const rows: TableCell[][] = [];
+    const head: TableCell[] = [];
+    let current: TableCell[] = [];
+    let used = 0;
+
+    tracks.forEach((track, index) => {
+      if(index && gap > 0)
+        head.push(this.spacer({ points: gap }, 0));
+
+      head.push({
+        ...this.spacer(track.kind == "points" ? { points: track.points } : track.kind == "fraction" ? { fraction: track.fraction } : null, track.kind == "fr" ? track.weight : 0),
+        growFromZero: true, height: 0,
+      });
+    });
+
+    const finish = () => {
+      if(current.length)
+        rows.push(current);
+
+      current = [];
+      used = 0;
+    };
+
+    for(const child of element.children) {
+      const own = child.type == "element" ? this.style(child) : null;
+
+      if(!this.shown(child, own))
+        continue;
+
+      const span = Math.min(own?.arrange.span ?? 1, tracks.length);
+
+      if(used + span > tracks.length)
+        finish();
+
+      if(used > 0 && gap > 0)
+        current.push(this.spacer(null, 0));
+
+      current.push(this.item(child, own, style, link, span * stride - (stride - 1), true));
+      used += span;
+    }
+
+    finish();
+
+    const body: TableCell[][] = [head];
+
+    rows.forEach((row, index) => {
+      if(index && style.arrange.rowGap > 0)
+        body.push([{ ...this.spacer(null, 0), colspan: columns, height: style.arrange.rowGap }]);
+
+      body.push(row);
+    });
+
+    const table: Node = { kind: "table", rows: body, headerRows: 0, grid: null, width: { fraction: 1 }, margin: NO_EDGES, align: "left", packed: !tracks.some(track => track.kind == "auto") };
+
+    return [this.box([table], { ...style, display: "block" }, null)];
+  }
+
+  // Whether a child of a flex row or grid is there at all: not `display: none`, and not only whitespace.
+  private shown(child: HtmlNode, style: Computed | null): boolean {
+    return child.type == "text" ? child.text.trim() != "" : style!.display != "none";
+  }
+
+  // An empty cell for the space in a flex row or grid: a gap if it's given a width, or the room over, in a share of it.
+  private spacer(width: TableCell["width"], grow: number): TableCell {
+    return { children: [], colspan: 1, padding: NO_EDGES, border: NO_BORDER, background: null, valign: "top", width, grow, growFromZero: true };
+  }
+
+  // A child of a flex row or grid as a cell. One that stretches (the default) is the cell itself — its margin, border, padding and background are the cell's, so they fill the row's height
+  // as a browser's do; one aligned to the start, middle or end keeps its own box, as tall as what's in it, placed in the cell.
+  private item(child: HtmlNode, style: Computed | null, parent: Computed, link: string | undefined, colspan: number, inGrid: boolean): TableCell {
+    if(child.type == "text" || !style)
+      return { children: [this.paragraph(this.textRuns((child as { text: string }).text, parent, link), parent)], colspan, padding: NO_EDGES, border: NO_BORDER, background: null, valign: "top", width: null };
+
+    const align = style.arrange.self ?? parent.arrange.items;
+    const plain = child.tag != "img" && child.tag != "hr" && child.tag != "table" && style.display != "table" && !style.flexRow && !style.gridContainer;
+    const stretch = plain && align == "stretch";
+    const side = { stretch: "top", start: "top", centre: "middle", end: "bottom" } as const;
+    const base = { colspan, valign: side[align], height: style.height, grow: inGrid ? 0 : style.arrange.grow, growFromZero: !inGrid && style.arrange.fromZero };
+    const insets = style.margin.left + style.margin.right + style.padding.left + style.padding.right + (style.border.left?.width ?? 0) + (style.border.right?.width ?? 0);
+    const asked = inGrid ? null : style.arrange.basis ?? style.width;
+    const width = asked && "points" in asked ? { points: asked.points + insets } : asked;
+
+    if(stretch)
+      return { ...base, children: this.blocks(child, style, this.target(child, link)), padding: style.padding, border: style.border, background: style.background, margin: style.margin, width };
+
+    return { ...base, children: this.block(child, style, link), padding: NO_EDGES, border: NO_BORDER, background: null, width };
   }
 }

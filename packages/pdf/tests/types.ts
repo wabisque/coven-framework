@@ -30,7 +30,7 @@ export function pdfs(lines: Line[]) {
     .box({ padding: 8, background: "#FFF2CC", border: { width: 1, colour: "#BF9000" } }, inner => inner.text("in a box"))
     .header("{page}")
     .footer({ text: (page, pages) => `${page}/${pages}`, align: "right" })
-    .html("<p>hi</p>", { fontSize: 11, css: "p { color: red }", resolveImage: src => src == "logo" ? new Uint8Array(0) : null })
+    .html("<p>hi</p>", { fontSize: 11, css: "p { color: red }", resolveImage: src => src == "logo" ? new Uint8Array(0) : null, resolveFont: src => src == "akan.ttf" ? "/fonts/akan.ttf" : src == "bold" ? new Uint8Array(0) : null })
     .registerFont("Noto", { regular: "noto.ttf", bold: { path: "bold.ttf" } }, { fallback: true });
 
   // @ts-expect-error: a heading's level is a number.

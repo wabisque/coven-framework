@@ -119,4 +119,6 @@ export interface PdfHtmlOptions {
   readonly colour?: string;
   readonly css?: string;
   readonly resolveImage?: (src: string) => Uint8Array | string | null | undefined;
+  // Gives the bytes (or the path) of a `url()` in an `@font-face` that isn't a `data:` address (H58): a TrueType font — WOFF and OpenType/CFF aren't read. Nothing is loaded unless it says.
+  readonly resolveFont?: (src: string) => Uint8Array | string | null | undefined;
 }

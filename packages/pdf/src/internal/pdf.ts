@@ -245,6 +245,11 @@ export interface TableCell {
   readonly valign: "top" | "middle" | "bottom";
   // As tall as this at least, in points.
   readonly height?: number | null;
+  // Room outside its border and background, which the row leaves round it (a flex or grid item's margin).
+  readonly margin?: Edges;
+  // A share of the room left over, as `flex-grow` or `fr` is; `growFromZero` for one that starts from nothing (`flex: 1`, `1fr`) rather than from what's in it.
+  readonly grow?: number;
+  readonly growFromZero?: boolean;
   // A width asked for, in points, or as a fraction of the table (0 to 1).
   readonly width: { readonly points: number } | { readonly fraction: number } | null;
 }
@@ -260,6 +265,8 @@ export interface TableNode {
   // The lines of a grid, round every cell, if any.
   readonly grid: BorderSide | null;
   readonly align: "left" | "centre" | "right";
+  // Columns as wide as they ask, and room over left empty rather than shared out, as a flex row's is (H58).
+  readonly packed?: boolean;
 }
 
 export type Node = ParagraphNode | BoxNode | RuleNode | ImageNode | SpaceNode | BreakNode | TableNode;

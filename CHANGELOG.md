@@ -7,6 +7,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Added
 
+- PDF from HTML: `@font-face` (TrueType, from a `data:` address or the app's new `resolveFont(src)` option; nothing is read or fetched otherwise), `display: grid` with `grid-template-columns` (`fr`, lengths, `%`, `auto`, `repeat()`), `gap` and `grid-column: span n`, `float: left` and `right` beside the next block, and for flex rows `flex`, `flex-grow`, `flex-basis`, `justify-content`, `align-items`, `align-self`, `gap` and `row-reverse`. Not read: `flex-wrap`, `order`, text round a float (H58).
 - Views and triggers in migrations: `Schema.createView()`, `createOrReplaceView()`, `dropView()`, `createTrigger()`, `dropTrigger()`, `hasView()`, `hasTrigger()`, `getViews()` and `getTriggers()`; models' `readOnly` option; `db:types` writes a view's columns as `Generated<…>`; `migrate:fresh` drops views (H57).
 - Sessions: `absoluteLifetime`, and `SessionManager.endUserSessions()` (H56).
 - `Hash.configure({ driver: "argon2id" })`, argon2id hashes in the standard form; scrypt hashes still check and are rehashed (H56).
@@ -19,10 +20,14 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Changed
 
+- **PDF from HTML: a `display: flex` row no longer shares its room over among its items.** Items are as wide as their content (or `width`, `flex-basis`), as in a browser; use `justify-content: space-between` or `flex: 1` where the old behaviour was wanted. A stretched flex item's background and border now fill the row's height (H58).
 - The database session driver keeps the SHA-256 of a session's id, not the id: sessions already in the table end when this is deployed (H56).
 
 ### Fixed
 
+- PDF from HTML: a rule for `body` (`body { font-family: … }`) now reaches markup that has no `<body>` tag, without the browser's margin (H58).
+- PDF from HTML: a column holding a picture with a margin, or a nested table with bordered cells, is as wide as that needs; it was a few points short (H58).
+- PDF from HTML: a box's background was drawn over the backgrounds of what was inside it (a shaded band in a shaded card, a shaded cell in a shaded table); it is behind them now (H58).
 - A backup's file may not have been fully written when the dump program ended: the run waits for its last stage (H54).
 
 ## [0.2.0] - 2026-12-05

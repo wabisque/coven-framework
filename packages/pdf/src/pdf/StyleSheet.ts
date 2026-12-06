@@ -1,4 +1,4 @@
-import type { Declaration, HtmlElement, PageRule, Rule, Selector, Step } from "#internal/html";
+import type { Declaration, FontFaceRule, HtmlElement, PageRule, Rule, Selector, Step } from "#internal/html";
 import { lengthOf } from "#internal/html";
 
 // CSS read, and selectors matched (H41): rules with their selectors — a tag, `*`, `.class`, `#id`, `[attribute]` and `[attribute=value]` (also ^=, $=, *=, ~=), the pseudo-classes
@@ -8,6 +8,8 @@ import { lengthOf } from "#internal/html";
 export default class StyleSheet {
   readonly rules: Rule[] = [];
   readonly page: PageRule = {};
+  // The `@font-face` rules (H58): a family, whether it's the bold or italic face, and the addresses its `src` gives, in order.
+  readonly fontFaces: FontFaceRule[] = [];
   private order = 0;
 
   constructor(css: string, firstOrder = 0) {
@@ -282,6 +284,15 @@ export default class StyleSheet {
       if(prelude.startsWith("@media")) {
         if(/\b(print|all)\b/i.test(prelude) && !/\bnot\b/i.test(prelude) && !/\bscreen\b.*\bonly\b/i.test(prelude) && !/\(\s*(min|max)-/.test(prelude))
           this.read(body);
+      } else if(/^@font-face\b/i.test(prelude)) {
+        const declarations = StyleSheet.declarations(body);
+        const get = (name: string) => declarations.find(declaration => declaration.name == name)?.value;
+        const family = get("font-family")?.replace(/^["']|["']$/g, "").trim();
+        const weight = get("font-weight")?.toLowerCase() ?? "normal";
+        const sources = [...(get("src") ?? "").matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/gi)].map(match => (match[1] ?? match[2] ?? match[3] ?? "").trim()).filter(Boolean);
+
+        if(family && sources.length)
+          this.fontFaces.push({ family, bold: /^(bold|bolder)$/.test(weight) || /^\d+$/.test(weight) && parseInt(weight, 10) >= 600, italic: /italic|oblique/i.test(get("font-style") ?? ""), sources });
       } else if(prelude.startsWith("@page")) {
         for(const { name, value } of StyleSheet.declarations(body)) {
           if(name == "size")

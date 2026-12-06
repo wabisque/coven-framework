@@ -1,7 +1,7 @@
 // HTML to PDF (H41): the markup read tolerantly; the cascade — selectors, specificity, order, !important, inheritance, units, shorthands, @media and @page; blocks laid out with their
 // margins, padding, borders and backgrounds; text in its fonts, sizes, colours and decorations; lists, tables (spans, widths, heading rows on every page), flex rows, pictures, links,
 // rules and page breaks; and what isn't read, left out without a word — and nothing read from disk or fetched unless the app says.
-import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,6 +16,7 @@ const A4 = { width: 595.28, height: 841.89 };
 const page = (html, options = {}) => read(Pdf.html(html, { margin: 0, css: "body{margin:0}", ...options }).toBuffer()).pages[0];
 const flat = (html, options) => lines(page(html, options)).join("|").replace(/\s+/g, " ");
 const find = (shown, text) => shown.find(item => item.text == text);
+const near = (a, b) => Math.abs(a - b) < 0.02;
 const throws = run => { try { run(); return null; } catch(error) { return error.message; } };
 
 // ---------- Reading HTML ----------
@@ -76,8 +77,76 @@ check("<caption> is its own line above the table", flat("<table><caption>Cap</ca
 check("a table nested in a cell", flat("<table><tr><td><table><tr><td>in1<td>in2</table><td>out</table>").replace(/ /g, "") == "in1in2out");
 
 // ---------- Flex rows ----------
-const row = page('<div style="display:flex"><div>left</div><div style="text-align:right;width:50%">right</div></div>').shown;
-check("display: flex is a row of cells: the children side by side from the same line", find(row, "left").y == find(row, "right").y && find(row, "right").x > 300);
+const row = page('<div style="display:flex"><div>left</div><div>right</div></div>').shown;
+check("display: flex is a row: the children side by side from the same line, each as wide as what's in it (Helvetica 12pt 'left' is 16.008 points) — room over stays empty, as in a browser", find(row, "left").y == find(row, "right").y && Math.abs(find(row, "left").x) < 0.01 && Math.abs(find(row, "right").x - 16.008) < 0.01, row.map(item => `${item.text}@${item.x}`).join());
+
+// ---------- Flex rows and grids (H58) ----------
+const at = (html, ...texts) => { const shown = page(html).shown; return texts.map(text => find(shown, text)); };
+const flexed = (style, inner) => `<div style="display:flex;${style}">${inner}</div>`;
+const gridded = (style, inner) => `<div style="display:grid;${style}">${inner}</div>`;
+check("flex: justify-content: space-between puts the first at the start and the last at the end (the width of 'right' is 23.344)", (() => { const [left, right] = at(flexed("justify-content:space-between", "<div>left</div><div>right</div>"), "left", "right"); return near(left.x, 0) && near(right.x, A4.width - 23.344); })());
+check("…centre, end, space-around and space-evenly", (() => {
+  const x = style => at(flexed(`justify-content:${style}`, "<div>aa</div><div>bb</div>"), "aa", "bb");
+  const [centreA, centreB] = x("center");
+  const [endA, endB] = x("flex-end");
+  const [aroundA, aroundB] = x("space-around");
+  const [evenA, evenB] = x("space-evenly");
+  const width = 13.344;
+  const free = A4.width - 2 * width;
+
+  return near(centreA.x, free / 2) && near(centreB.x, free / 2 + width) && near(endB.x, A4.width - width) && near(endA.x, A4.width - 2 * width) && near(aroundA.x, free / 4) && near(aroundB.x, A4.width - free / 4 - width) && near(evenA.x, free / 3) && near(evenB.x, 2 * free / 3 + width);
+})());
+check("flex: an item that grows takes the room over: `flex: 1` between two others, its text centred, is centred between them", (() => { const [mid] = at(flexed("", '<div>Name</div><div style="flex:1;text-align:center">Mid</div><div>Date</div>'), "Mid"); return near(mid.x, (32.008 + (A4.width - 25.344)) / 2 - 9.668); })());
+check("flex: `flex: 1` items are equal whatever is in them; `flex-grow: 2` takes twice the others' share; `flex: none` keeps its size; with a fixed width, grow is of what's left", (() => {
+  const equal = at(flexed("", '<div style="flex:1">a</div><div style="flex:1">b</div><div style="flex:1">c</div>'), "a", "b", "c");
+  const twice = at(flexed("", '<div style="flex:1">a</div><div style="flex:2">b</div>'), "a", "b");
+  const none = at(flexed("", '<div style="flex:none">a</div><div style="flex:1">b</div>'), "a", "b");
+  const fixed = at(flexed("", '<div style="width:100px">a</div><div style="flex:1">b</div><div style="flex:1">c</div>'), "a", "b", "c");
+
+  return near(equal[1].x, A4.width / 3) && near(equal[2].x, 2 * A4.width / 3) && near(twice[1].x, A4.width / 3) && near(none[1].x, 6.672) && near(fixed[1].x, 75) && near(fixed[2].x, 75 + (A4.width - 75) / 2);
+})());
+check("flex: `gap` is the space between items, and `gap: row column` its column", (() => { const [, plain] = at(flexed("gap:20px", "<div>left</div><div>right</div>"), "left", "right"); const [, both] = at(flexed("gap:3px 20px", "<div>left</div><div>right</div>"), "left", "right"); return near(plain.x, 16.008 + 15) && near(both.x, 16.008 + 15); })());
+check("flex: a margin, padding and border are room round an item, and its width is that of its content (content-box)", (() => { const [, right] = at(flexed("", '<div style="width:100px;padding:0 8px;border:2px solid #000;margin-right:10px">a</div><div>right</div>'), "a", "right"); return near(right.x, 75 + 12 + 3 + 7.5); })(), "");
+check("flex: items stretch to the row's height — a background fills the row — unless align-items says otherwise; align-items: centre puts a short one in the middle of a tall one", (() => {
+  const rectangles = html => [...page(html).content.matchAll(/([\d.]+) ([\d.]+) rg ([\d.-]+) ([\d.-]+) ([\d.]+) ([\d.]+) re f/g)].map(match => ({ x: parseFloat(match[3]), y: parseFloat(match[4]), width: parseFloat(match[5]), height: parseFloat(match[6]) })).sort((a, b) => a.x - b.x);
+  const html = style => flexed(style, '<div style="background:#ff0000">one</div><div style="background:#00ff00">a<br>b<br>c</div>');
+  const stretched = rectangles(html(""));
+  const short = rectangles(html("align-items:flex-start"));
+  const middle = at(html("align-items:center"), "one", "b");
+
+  return stretched.length == 2 && near(stretched[0].height, 43.2) && near(stretched[1].height, 43.2) && short.length == 2 && near(short[0].height, 14.4) && near(middle[0].y, middle[1].y);
+})());
+check("flex: `align-self` for one item; `flex-direction: row-reverse` puts the first last; `column` stays stacked", (() => {
+  const [one, three] = at(flexed("align-items:flex-start", '<div>one</div><div style="align-self:flex-end">a<br>b<br>c</div>'), "one", "a");
+  const [first, second] = at(flexed("flex-direction:row-reverse;justify-content:flex-start", "<div>first</div><div>second</div>"), "first", "second");
+  const [top, bottom] = at(flexed("flex-direction:column", "<div>top</div><div>bottom</div>"), "top", "bottom");
+
+  return one.y > three.y - 1 && first.x > second.x && near(top.x, bottom.x) && top.y > bottom.y;
+})());
+check("flex inside a flex, an image and a table as items, text beside elements", (() => {
+  const html = flexed("gap:6px", `Text<img src="${DATA}" width=24 height=16><table><tr><td>cell</td></tr></table><div style="display:flex"><div>in</div><div>side</div></div>`);
+  const shown = page(html).shown;
+
+  return ["Text", "cell", "in", "side"].every(word => find(shown, word)) && find(shown, "Text").y == find(shown, "side").y;
+})());
+check("grid: `repeat(4, 1fr)` is four equal columns, however much is in them; the next item starts a new row", (() => { const [a, b, c, d, e] = at(gridded("grid-template-columns:repeat(4,1fr)", "<div>a</div><div>bbb bbb bbb bbb bbb bbb</div><div>c</div><div>d</div><div>e</div>"), "a", "c", "d", "e").concat(); return near(b.x, A4.width / 4 * 2) && near(c.x, A4.width / 4 * 3) && near(a.x, 0) && near(d.x, 0) && d.y < a.y - 10 && e === undefined; })());
+check("…`gap` is between the columns and the rows ('gap: 24px 12px' is 18 points between rows and 9 between columns)", (() => { const [a, b, , , e] = at(gridded("grid-template-columns:repeat(4,1fr);gap:24px 12px", "<div>a</div><div>b</div><div>c</div><div>d</div><div>e</div>"), "a", "b", "c", "d", "e"); return near(b.x, (A4.width - 27) / 4 + 9) && near(a.y - e.y, 14.4 + 18); })());
+check("…fixed, percentage, auto and fr columns: `100px 1fr`, `25% 1fr 2fr`, `auto 1fr`", (() => {
+  const [, fr] = at(gridded("grid-template-columns:100px 1fr", "<div>a</div><div>b</div>"), "a", "b");
+  const [, one, two] = at(gridded("grid-template-columns:25% 1fr 2fr", "<div>a</div><div>b</div><div>c</div>"), "a", "b", "c");
+  const [, rest] = at(gridded("grid-template-columns:auto 1fr", "<div>name</div><div>b</div>"), "name", "b");
+
+  return near(fr.x, 75) && near(one.x, A4.width / 4) && near(two.x, A4.width / 4 + (A4.width * 0.75) / 3) && near(rest.x, 30.016);
+})());
+check("…`grid-column: span 2` takes two columns (and the gap between), the rest after it", (() => { const [a, b, c, d] = at(gridded("grid-template-columns:repeat(4,1fr);gap:12px", '<div style="grid-column:span 2">a</div><div>b</div><div>c</div><div>d</div>'), "a", "b", "c", "d"); const track = (A4.width - 27) / 4; return near(a.x, 0) && near(b.x, 2 * (track + 9)) && near(c.x, 3 * (track + 9)) && near(d.x, 0) && d.y < a.y; })());
+check("…its items stretch to the row's height and their borders and backgrounds are their cells: cards of different heights in a row are as tall as the tallest", (() => {
+  const html = gridded("grid-template-columns:1fr 1fr;gap:10px", '<div style="border:1px solid #000;padding:4px">a</div><div style="border:1px solid #000;padding:4px">a<br>b<br>c</div>');
+  const heights = [...page(html).content.matchAll(/ ([\d.]+) re f/g)].map(match => parseFloat(match[1]));
+
+  // Three lines of 14.4, 3 points of padding, and 0.75 of border, top and bottom, on the left edge and the right edge of each of the two cards.
+  return heights.filter(height => near(height, 43.2 + 6 + 1.5)).length == 4;
+})());
+check("a grid that can't be read as columns (`auto-fill`, no template) is a block of its children, not an error", flat('<div style="display:grid;grid-template-columns:repeat(auto-fill,100px)"><div>a</div><div>b</div></div>') == "a|b" && flat('<div style="display:grid"><div>a</div><div>b</div></div>') == "a|b");
 
 // ---------- Pictures ----------
 const withImage = read(Pdf.html(`<p>text <img src="${DATA}" width=48 height=32> after</p><img src="${DATA}" style="width:100px;display:block;margin:0 auto">`, { margin: 0 }).toBuffer());
@@ -96,7 +165,138 @@ check("@page is read only before anything is in the document; after, the page ke
 check("HTML and the builder mix in one document, in order, in one page flow", lines(read(Pdf.document().heading("Builder").html("<p>from html</p><ul><li>item</li></ul>").text("builder again").toBuffer()).pages[0]).join("|") == "Builder|from html|• item|builder again");
 check("a document's registered fonts are the ones the CSS's font-family names", (() => { try { const doc = read(Pdf.html('<p style="font-family: Noto, Helvetica">Ɛ</p>', { margin: 0 }).registerFont("Noto", { regular: "/System/Library/Fonts/Supplemental/Arial Unicode.ttf" }).toBuffer()); return Object.values(doc.pages[0].fonts).some(font => font.type == "type0"); } catch(error) { return String(error.code) == "ENOENT"; } })());
 
+check("a rule for `body` reaches markup that has no <body>, as a browser's does — its children inherit from it — but not the browser's own margin", (() => { const shown = page("<style>body{font-family:Courier;padding-left:10px}</style><p>x</p><div>y</div>").shown; return shown.every(item => item.font == "Courier") && near(shown[0].x, 7.5) && read(Pdf.html("<p>a</p>", { margin: 0 }).toBuffer()).pages[0].shown[0].x == 0; })());
+check("a background is behind the backgrounds of what's inside the box — a shaded band in a shaded card, a shaded cell in a shaded table — and not over them", (() => {
+  const order = html => [...page(html).content.matchAll(/([\d.]+ [\d.]+ [\d.]+) rg [\d.-]+ [\d.-]+ [\d.]+ [\d.]+ re f/g)].map(match => match[1]);
+  const card = order('<div style="background:#f7fafc;padding:8px"><div style="background:#dde7f0;padding:4px">band</div>text</div>');
+  const cell = order('<table style="background:#f7fafc;padding:4px"><tr><td style="background:#dde7f0">cell</td></tr></table>');
+
+  return card.join() == "0.9686 0.9804 0.9882,0.8667 0.9059 0.9412" && cell.join() == "0.9686 0.9804 0.9882,0.8667 0.9059 0.9412";
+})());
+// ---------- @font-face (H58) ----------
+const UNICODE = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf";
+const ARIAL = "/System/Library/Fonts/Supplemental/Arial.ttf";
+const ARIAL_BOLD = "/System/Library/Fonts/Supplemental/Arial Bold.ttf";
+const embeddedFonts = built => Object.values(built.fonts).filter(font => font.type == "type0");
+const asked = [];
+
+check("@font-face: the font a `src` names is the one the app's resolveFont gives, embedded for the family the CSS names; nothing is asked of the disk otherwise", (() => {
+  if(!existsSync(UNICODE))
+    return true;
+
+  const built = page('<style>@font-face { font-family: "Akan"; src: url("fonts/akan.ttf") format("truetype") }</style><p style="font-family: Akan">Ɛkɔ ɔdɔ</p>', { resolveFont: src => (asked.push(src), UNICODE) });
+
+  return asked.join() == "fonts/akan.ttf" && embeddedFonts(built).length == 1 && lines(built).join("").replace(/\s/g, "") == "Ɛkɔɔdɔ";
+})());
+check("…its `src` as a list: `local()` is skipped, a source that isn't there or isn't TrueType is skipped, the first that works is used", (() => {
+  if(!existsSync(UNICODE))
+    return true;
+
+  asked.length = 0;
+
+  const html = '<style>@font-face { font-family: Akan; src: local("Noto"), url(a.woff2) format("woff2"), url(b.ttf), url(c.ttf) }</style><p style="font-family: Akan">Ɛ</p>';
+  const built = page(html, { resolveFont: src => (asked.push(src), src == "a.woff2" ? Buffer.from("wOF2not a font") : src == "b.ttf" ? null : UNICODE) });
+
+  return asked.join() == "a.woff2,b.ttf,c.ttf" && embeddedFonts(built).length == 1;
+})());
+check("…a `data:` address is read as it is, without the resolver", (() => {
+  if(!existsSync(ARIAL))
+    return true;
+
+  const html = `<style>@font-face { font-family: Inline; src: url(data:font/ttf;base64,${readFileSync(ARIAL).toString("base64")}) }</style><p style="font-family: Inline">Hello</p>`;
+  const built = page(html, { resolveFont: () => { throw new Error("asked"); } });
+
+  return embeddedFonts(built).length == 1 && flat(html) == "Hello";
+})());
+check("…bold and italic faces are the family's own: `font-weight: bold` takes the bold file, the others the regular one", (() => {
+  if(!existsSync(ARIAL) || !existsSync(ARIAL_BOLD))
+    return true;
+
+  const faces = { "regular.ttf": ARIAL, "bold.ttf": ARIAL_BOLD };
+  const html = '<style>@font-face { font-family: F; src: url(regular.ttf) } @font-face { font-family: F; font-weight: 700; src: url(bold.ttf) } p { font-family: F }</style><p>plain <b>bold</b></p>';
+  const built = page(html, { resolveFont: src => faces[src] });
+  const base = names => Object.values(built.fonts).filter(font => font.type == "type0").map(font => font.dictionary.match(/BaseFont \/[^ ]*/)?.[0]);
+
+  return embeddedFonts(built).length == 2 && new Set(base()).size == 2 && find(built.shown, "bold").font != find(built.shown, "plain").font;
+})());
+check("what it can't use falls back, not an error: no resolver, one that says null, a path that isn't a font, a face with no `src`, `font-family` missing, WOFF — the text is set in the next family", (() => {
+  const sheet = family => `<style>@font-face { font-family: Lost; src: url(${family}) }</style><p style="font-family: Lost, Helvetica">Hi</p>`;
+  const attempts = [
+    [sheet("/etc/passwd"), {}],
+    [sheet("file:///etc/passwd"), { resolveFont: () => null }],
+    [sheet("x.ttf"), { resolveFont: () => "/etc/hosts" }],
+    [sheet("x.ttf"), { resolveFont: () => "/no/such/file.ttf" }],
+    [sheet("x.ttf"), { resolveFont: () => { throw new Error("no"); } }],
+    ['<style>@font-face { src: url(x.ttf) } @font-face { font-family: A } @font-face { }</style><p>Hi</p>', {}],
+  ];
+
+  return attempts.every(([html, options]) => throws(() => Pdf.html(html, options).toBuffer()) === null && embeddedFonts(page(html, options)).length == 0 && flat(html, options).endsWith("Hi"));
+})());
+check("…a hostile `src` is only ever handed to the app's resolver: it isn't read from disk, whatever it says", (() => {
+  const given = [];
+
+  page('<style>@font-face { font-family: X; src: url("/etc/passwd"), url("../../etc/passwd"), url(file:///etc/passwd), url(http://example.test/x.ttf) }</style><p style="font-family:X">x</p>', { resolveFont: src => (given.push(src), null) });
+
+  return given.join() == "/etc/passwd,../../etc/passwd,file:///etc/passwd,http://example.test/x.ttf";
+})());
+check("…a path or `file:` address in a `src` is never read from disk: with a real TrueType font at that path and no resolver, there's no embedded font and the text falls back", (() => {
+  if(!existsSync(ARIAL))
+    return true;
+
+  const sheet = src => `<style>@font-face { font-family: Disk; src: url("${src}") }</style><p style="font-family: Disk, Helvetica">Hello</p>`;
+
+  return [ARIAL, `file://${ARIAL}`, ARIAL.replace("/System", "../../System"), ARIAL.split("/").pop()].every(src => embeddedFonts(page(sheet(src))).length == 0 && embeddedFonts(page(sheet(src), { resolveFont: () => null })).length == 0)
+    && embeddedFonts(page(sheet(ARIAL), { resolveFont: src => src })).length == 1;
+})());
+check("…a `data:` address is read without asking the resolver at all", (() => {
+  if(!existsSync(ARIAL))
+    return true;
+
+  const asks = [];
+  const html = `<style>@font-face { font-family: Inline; src: url(data:font/ttf;base64,${readFileSync(ARIAL).toString("base64")}), url(never.ttf) }</style><p style="font-family: Inline">Hello</p>`;
+
+  return embeddedFonts(page(html, { resolveFont: src => (asks.push(src), null) })).length == 1 && asks.length == 0;
+})());
+check("a family the app registered keeps its own font: an `@font-face` of the same name doesn't replace it", (() => {
+  if(!existsSync(UNICODE))
+    return true;
+
+  asked.length = 0;
+
+  const doc = Pdf.document({ margin: 0 }).registerFont("Mine", { regular: UNICODE }).html('<style>@font-face { font-family: Mine; src: url(other.ttf) }</style><p style="font-family: Mine">Ɛ</p>', { resolveFont: src => (asked.push(src), UNICODE) });
+
+  return read(doc.toBuffer()).pages[0] && embeddedFonts(read(doc.toBuffer()).pages[0]).length == 1;
+})());
+
 // ---------- What isn't read ----------
-check("what isn't read is left out, not an error: float, position, grid, flex-wrap, ::before, transforms, forms, svg, iframe, unknown tags and properties", (() => { const html = '<style>p::before{content:"x"} .f{float:right;position:absolute;transform:rotate(3deg);display:grid;box-shadow:0 0 2px #000;border-radius:4px;opacity:.5;background:linear-gradient(#000,#fff)}</style><div class=f><p>kept</p></div><form><input value=no><button>b</button></form><svg><text>no</text></svg><iframe src="x"></iframe><blink>old</blink><custom-tag>new</custom-tag>'; return flat(html) == "kept|old new" || flat(html).startsWith("kept"); })());
+check("what isn't read is left out, not an error: position, flex-wrap, `clear`, ::before, transforms, forms, svg, iframe, unknown tags and properties", (() => { const html = '<style>p::before{content:"x"} .f{position:absolute;clear:both;flex-wrap:wrap;transform:rotate(3deg);box-shadow:0 0 2px #000;border-radius:4px;opacity:.5;background:linear-gradient(#000,#fff)}</style><div class=f><p>kept</p></div><form><input value=no><button>b</button></form><svg><text>no</text></svg><iframe src="x"></iframe><blink>old</blink><custom-tag>new</custom-tag>'; return flat(html).startsWith("kept") && !flat(html).includes("no|") ; })(), flat('<style>.f{position:absolute;flex-wrap:wrap}</style><div class=f><p>kept</p></div><svg><text>no</text></svg><blink>old</blink>'));
+check("flex-wrap: wrap is not read: the items stay in one row, shrunk to fit, rather than breaking onto another", (() => { const shown = page('<div style="display:flex;flex-wrap:wrap">' + Array.from({ length: 6 }, (_, i) => `<div style="width:120px">item${i}</div>`).join("") + "</div>").shown; return new Set(shown.map(item => item.y.toFixed(1))).size == 1; })());
+// float (H58)
+check("float: left puts a picture beside what follows it — the next block starts after it and its margin (an 18-point picture and 7.5 of margin); the block after that starts below the picture if it's the taller", (() => {
+  const html = `<img src="${DATA}" width=24 height=16 style="float:left;margin-right:10px"><p style="margin:0">beside</p><p style="margin:0">below</p>`;
+  const [beside, below] = at(html, "beside", "below");
+
+  return near(beside.x, 25.5) && near(below.x, 0) && below.y < beside.y;
+})());
+check("…float: right is at the right edge; a left float, a block and a right float are in one row, the block between them taking what they leave (20.016, 28.008 and 35.344 points of Helvetica 12)", (() => {
+  const [date] = at('<div style="float:right">Date</div><h1 style="margin:0">Title</h1>', "Date");
+  const [left, middle, right] = at('<div style="float:left">Left</div><div style="float:right">Right</div><p style="margin:0;text-align:center">Middle</p>', "Left", "Middle", "Right");
+
+  return near(date.x, A4.width - 25.344) && near(left.x, 0) && near(right.x, A4.width - 28.008) && near(middle.x, 20.016 + (A4.width - 48.024 - 35.344) / 2) && left.y == middle.y && middle.y == right.y;
+})());
+check("…text after a float is what's beside it (a float's margin, 4.5 points, between), and what follows starts below the float if it's the taller: it isn't text running round it", (() => {
+  const text = at('<div style="float:left;margin-right:6px">N</div>Some words <b>bold</b> after', "Some", "bold");
+  const next = at('<div style="float:left;height:100px">N</div><p style="margin:0">first</p><p style="margin:0">second</p>', "first", "second");
+
+  return text.every(Boolean) && near(text[0].x, 8.664 + 4.5) && text[0].y == text[1].y && near(next[0].y - next[1].y, 75);
+})());
+check("…a float with nothing after it is alone in its row, and floats in a row of flex children are the flex row's", (() => {
+  const [alone] = at('<div style="float:right">Alone</div>', "Alone");
+  const [inside] = at('<div style="display:flex"><div style="float:right">Inside</div><div>Other</div></div>', "Inside");
+
+  return near(alone.x, A4.width - 30.684) && inside.x < 50;
+})());
+
+
 check("garbage in: unbalanced tags, a < alone, an unterminated tag or attribute, empty input, deep nesting — all lay out, none throws", (() => { const attempts = ["<p>a < b</p>", "<div><div><div>x", "<p a='b", "<<>>", "", "   ", "<b><i>x</b></i>", "<table><td>x</table></td>", "<ul><li><ul><li><ul><li>deep</ul></ul></ul>", "<p style=color:>x</p>", "<style>p{</style><p>x</p>", "<style>@media{</style>x", "&", "</p></div>text"]; return attempts.every(html => throws(() => Pdf.html(html).toBuffer()) === null); })());
 check("100 levels of nesting and 2,000 paragraphs are laid out in under 3 seconds", (() => { const started = Date.now(); Pdf.html("<div>".repeat(100) + "x" + "</div>".repeat(100)).toBuffer(); Pdf.html(Array.from({ length: 2000 }, (_, index) => `<p>Paragraph ${index} with some words to wrap around the line a little.</p>`).join("")).toBuffer(); return Date.now() - started < 3000; })());
