@@ -9,7 +9,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Fixed
 
-- The publish script no longer asks for an `npm login` inside a GitHub Actions workflow that npm trusts (OIDC), which stopped 0.3.0's release before anything was sent: 0.3.0 was never published, and 0.3.1 is its contents (the entries below) with this fix.
+- The publish script no longer asks for an `npm login` inside a GitHub Actions workflow that npm trusts (OIDC), which stopped the first attempt at 0.3.0's release before anything was sent. 0.3.0 was then published from the fixed commit, and 0.3.1 is the same contents again: use either.
 
 ## [0.3.0] - 2026-12-06
 
