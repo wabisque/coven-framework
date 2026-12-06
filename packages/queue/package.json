@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/queue",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Queues for Coven applications",
   "repository": {
     "type": "git",
@@ -54,15 +54,15 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/queue#readme",
   "dependencies": {
-    "@coven-js/cache": "0.3.0",
-    "@coven-js/config": "0.3.0",
-    "@coven-js/console": "0.3.0",
-    "@coven-js/container": "0.3.0",
-    "@coven-js/database": "0.3.0",
-    "@coven-js/foundation": "0.3.0",
-    "@coven-js/log": "0.3.0"
+    "@coven-js/cache": "0.3.1",
+    "@coven-js/config": "0.3.1",
+    "@coven-js/console": "0.3.1",
+    "@coven-js/container": "0.3.1",
+    "@coven-js/database": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/log": "0.3.1"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.3.0"
+    "@coven-js/suite": "0.3.1"
   }
 }
