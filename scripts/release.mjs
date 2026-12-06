@@ -4,9 +4,12 @@
 // `git push --follow-tags` to publish. `npm version` can't: it leaves the packages' dependencies on each
 // other at the old version. `--dry-run` says what it would do and changes nothing.
 //
-// It stops, having changed nothing, if the version isn't one, the working tree isn't clean, the tag is
+// It stops, having changed nothing, if it isn't on `main` (CI publishes a tag only if its commit is on `main`; `--allow-branch` skips the check, for a rehearsal), the version isn't one, the working tree isn't clean, the tag is
 // already there, or CHANGELOG.md has no dated entry for the version (moving Unreleased's entries there is
 // done by hand, so what's said about a release is written, not generated).
+//
+// The installer (`@coven-js/installer`, in the coven-project repository) is released at the same version: if that repository is beside this one, its installer's version is set too — a file in the
+// other repository, which this commit doesn't hold — and it says what's left to do there (commit it, tag it `v<version>`, push), where its own workflow publishes it.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,6 +36,12 @@ const git = (...gitArgs) => {
 
 if(!version || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version))
   fail("give the version to release, as in `npm run release -- 0.2.0`.");
+
+// CI publishes a tag only if its commit is on main, so a release is cut there (`--allow-branch` for a rehearsal on another branch, which CI will refuse to publish).
+const branch = git("rev-parse", "--abbrev-ref", "HEAD").trim();
+
+if(branch != "main" && !args.includes("--allow-branch"))
+  fail(`releases are cut on main, and this is ${branch}: merge it into main (a pull request, which CI tests) and release from there.`);
 
 if(git("status", "--porcelain").trim())
   fail("the working tree has changes; commit or stash them first.");
@@ -87,10 +96,16 @@ if(unreleased) {
 if(linked != changelog)
   changed.push({ path: "CHANGELOG.md", text: linked });
 
+// The installer beside this repository, if it's there.
+const installerPath = join(root, "..", "coven-project", "installer", "package.json");
+const installer = existsSync(installerPath) ? JSON.parse(readFileSync(installerPath, "utf8")) : null;
+const installerChanges = installer !== null && installer.version != version;
+
 console.log(changed.length ? `release: ${dry ? "would change" : "changing"} ${changed.map(({ path }) => path).join(", ")}` : `release: every package is at ${version} already`);
 
 if(dry) {
   console.log(`release: would ${changed.length ? `commit "Release ${version}" and ` : ""}tag it v${version}`);
+  console.log(installer === null ? "release: no coven-project beside this repository, so the installer's version isn't set" : installerChanges ? `release: would set the installer (${installerPath}) to ${version}, in its own repository` : `release: the installer is at ${version} already`);
   process.exit(0);
 }
 
@@ -117,3 +132,10 @@ if(changed.length) {
 
 git("tag", "--annotate", `v${version}`, "--message", `Release ${version}`);
 console.log(`release: tagged v${version}. Push it with \`git push --follow-tags\`, and CI publishes it.`);
+
+if(installerChanges) {
+  installer.version = version;
+  writeFileSync(installerPath, JSON.stringify(installer, null, 2) + "\n");
+  console.log(`release: set the installer to ${version} in ${installerPath}. In coven-project, once the framework's CI has published: commit it ("Release ${version}"), tag it v${version}, and \`git push --follow-tags\`: its workflow publishes @coven-js/installer.`);
+} else if(installer === null)
+  console.log("release: no coven-project beside this repository, so the installer's version wasn't set; release it at the same version by hand.");
