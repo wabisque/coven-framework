@@ -1,5 +1,5 @@
 // Publishes the Coven packages to npm, in dependency order: `node scripts/publish.mjs` checks everything and publishes nothing (a dry run); `node scripts/publish.mjs --publish` publishes, from a
-// terminal where you're logged in (`npm login`), asking for your two-factor code as npm does, or from CI with NODE_AUTH_TOKEN. A version already on the registry is skipped, so a run that
+// terminal where you're logged in (`npm login`), asking for your two-factor code as npm does, or from CI with NODE_AUTH_TOKEN, or from a GitHub Actions workflow npm trusts (OIDC, `scripts/trust.mjs`). A version already on the registry is skipped, so a run that
 // stopped halfway can be run again.
 //
 // It refuses to go on if: the packages' versions differ; a dependency is a `file:` or `workspace:` path (it wouldn't resolve for whoever installs); a package has no LICENSE, no build, or
@@ -100,14 +100,17 @@ if(!publish) {
   process.exit(0);
 }
 
-const who = run("npm", ["whoami"]);
+// In GitHub Actions with `id-token: write`, npm signs in by trusted publishing (OIDC) when it publishes, so there is no login for `npm whoami` to see: a package that doesn't trust the workflow
+// is refused by `npm publish` itself, with npm's own message. Anywhere else, someone has to be logged in.
+const trusted = Boolean(process.env.ACTIONS_ID_TOKEN_REQUEST_URL) && !process.env.NODE_AUTH_TOKEN;
+const who = trusted ? null : run("npm", ["whoami"]);
 
-if(who.status !== 0) {
+if(who && who.status !== 0) {
   console.error("\nYou're not logged in to npm: run `npm login` (or set NODE_AUTH_TOKEN), then this again.");
   process.exit(1);
 }
 
-console.log(`\nPublishing as ${who.stdout.trim()}…\n`);
+console.log(trusted ? "\nPublishing by trusted publishing (this workflow's OIDC identity)…\n" : `\nPublishing as ${who.stdout.trim()}…\n`);
 
 for(const each of ordered) {
   const spec = `${each.json.name}@${each.json.version}`;
