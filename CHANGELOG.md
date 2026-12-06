@@ -7,6 +7,7 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Added
 
+- Views and triggers in migrations: `Schema.createView()`, `createOrReplaceView()`, `dropView()`, `createTrigger()`, `dropTrigger()`, `hasView()`, `hasTrigger()`, `getViews()` and `getTriggers()`; models' `readOnly` option; `db:types` writes a view's columns as `Generated<…>`; `migrate:fresh` drops views (H57).
 - Sessions: `absoluteLifetime`, and `SessionManager.endUserSessions()` (H56).
 - `Hash.configure({ driver: "argon2id" })`, argon2id hashes in the standard form; scrypt hashes still check and are rehashed (H56).
 - Scopes (H55): local scopes as `scope…` methods, called `Student.scope("inGrade", 3)`; global scopes as classes (`scopedBy`, or `addGlobalScope()` in `booted()`) with `withoutGlobalScope()` and `withoutGlobalScopes()`; observers in the options (`observedBy`). An appended name a model has no getter for is an error.

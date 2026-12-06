@@ -540,6 +540,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Inserts a row, or rows; a column a row leaves out is given its default.
   async insert(values: Insertable<TableOf<TTable>> | readonly Insertable<TableOf<TTable>>[]): Promise<void> {
+    this.assertWritable();
+
     const rows = rowsOf(values);
 
     if(rows.length) {
@@ -551,6 +553,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Inserts a row, giving back the id the database made for it.
   async insertGetId(values: Insertable<TableOf<TTable>>): Promise<number> {
+    this.assertWritable();
+
     const query = compileInsert(this.state.from, rowsOf(values));
 
     return (await this.connection.insert(query.sql, query.bindings)).insertId;
@@ -558,6 +562,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Inserts the rows, leaving out any a unique key already has (`insert ignore`); gives back how many it added.
   async insertOrIgnore(values: Insertable<TableOf<TTable>> | readonly Insertable<TableOf<TTable>>[]): Promise<number> {
+    this.assertWritable();
+
     const rows = rowsOf(values);
 
     if(!rows.length)
@@ -571,6 +577,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   // Inserts the rows, updating those a unique key already has: their `update` columns, or every column given.
   // Gives back what MySQL counts — 1 for each row added, 2 for each changed.
   async upsert(values: Insertable<TableOf<TTable>> | readonly Insertable<TableOf<TTable>>[], update: readonly (keyof Insertable<TableOf<TTable>> & string)[] = []): Promise<number> {
+    this.assertWritable();
+
     const rows = rowsOf(values);
 
     if(!rows.length)
@@ -583,6 +591,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Updates the rows the query matches, giving back how many it matched.
   async update(values: Updatable<TableOf<TTable>>): Promise<number> {
+    this.assertWritable();
+
     const query = compileUpdate(this.executable(), recordOf(values));
 
     return this.connection.update(query.sql, query.bindings);
@@ -590,6 +600,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Adds to a column of numbers (and sets others too), giving back how many rows it matched.
   async increment(column: NumericColumnRef<TScope>, amount = 1, extra: Updatable<TableOf<TTable>> = {}): Promise<number> {
+    this.assertWritable();
+
     if(!Number.isFinite(amount))
       throw new RangeError(`increment() adds a number; it was given ${amount}.`);
 
@@ -604,6 +616,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Deletes the rows the query matches — or the row whose `id` is this — giving back how many it deleted.
   async delete(id?: KeyOf<TTable>): Promise<number> {
+    this.assertWritable();
+
     const state = copyState(this.executable());
 
     if(id !== undefined)
@@ -616,6 +630,8 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Empties the table, every row of it, whatever the query matches.
   async truncate(): Promise<void> {
+    this.assertWritable();
+
     const query = compileTruncate(this.state);
 
     await this.connection.statement(query.sql, query.bindings);
@@ -624,6 +640,9 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   // ---------- Within ----------
 
   // The connection it runs on, for a builder extending it.
+  // Says no to a write the query's model can't make (a read-only model, H57); a plain builder writes whatever it's asked.
+  protected assertWritable(): void {}
+
   protected connectionOf(): Connection {
     return this.connection;
   }

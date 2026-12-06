@@ -1,4 +1,5 @@
 import DatabaseManager from "#database/DatabaseManager";
+import type { TriggerEvent, TriggerOrder, ViewOptions, ViewQuery } from "#schema";
 import type Blueprint from "#schema/Blueprint";
 import type SchemaBuilder from "#schema/SchemaBuilder";
 import { databaseApplication } from "#internal/database";
@@ -48,6 +49,50 @@ export default class Schema {
 
   static getTables(): Promise<string[]> {
     return Schema.connection().getTables();
+  }
+
+  static createView(name: string, query: ViewQuery, options?: ViewOptions): Promise<void> {
+    return Schema.connection().createView(name, query, options);
+  }
+
+  static createOrReplaceView(name: string, query: ViewQuery, options?: ViewOptions): Promise<void> {
+    return Schema.connection().createOrReplaceView(name, query, options);
+  }
+
+  static dropView(name: string): Promise<void> {
+    return Schema.connection().dropView(name);
+  }
+
+  static dropViewIfExists(name: string): Promise<void> {
+    return Schema.connection().dropViewIfExists(name);
+  }
+
+  static hasView(name: string): Promise<boolean> {
+    return Schema.connection().hasView(name);
+  }
+
+  static getViews(): Promise<string[]> {
+    return Schema.connection().getViews();
+  }
+
+  static createTrigger(name: string, table: string, event: TriggerEvent, body: string | readonly string[], order?: TriggerOrder): Promise<void> {
+    return Schema.connection().createTrigger(name, table, event, body, order);
+  }
+
+  static dropTrigger(name: string): Promise<void> {
+    return Schema.connection().dropTrigger(name);
+  }
+
+  static dropTriggerIfExists(name: string): Promise<void> {
+    return Schema.connection().dropTriggerIfExists(name);
+  }
+
+  static hasTrigger(name: string): Promise<boolean> {
+    return Schema.connection().hasTrigger(name);
+  }
+
+  static getTriggers(): Promise<string[]> {
+    return Schema.connection().getTriggers();
   }
 
   static dropAllTables(): Promise<void> {

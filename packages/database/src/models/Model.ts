@@ -44,6 +44,7 @@ import BelongsToMany from "#relations/BelongsToMany";
 import HasOneOrMany from "#relations/HasOneOrMany";
 import {
   addGlobalScope,
+  assertWritable,
   connectionOf,
   definitionOf,
   defineModel,
@@ -470,6 +471,8 @@ export default abstract class Model<TTable extends string = string, TOptions = u
   // Deletes its row — `deleting`, then `deleted` — giving back false when there's none, or a listener stopped
   // it.
   async delete(): Promise<boolean> {
+    assertWritable(this.constructor, "deleted");
+
     const state = modelState(this);
 
     if(!state.exists || !await fire(this, "deleting"))

@@ -18,6 +18,7 @@ export interface ModelDefinition {
   readonly casts: Readonly<Record<string, CastName | Cast<unknown>>>;
   readonly hidden: readonly string[];
   readonly appends: readonly string[];
+  readonly readOnly: boolean;
   readonly observedBy: readonly (ModelObserver<never> | (new () => ModelObserver<never>))[];
   readonly scopedBy: readonly GlobalScopeEntry[];
   readonly connection: string | null;
@@ -49,6 +50,7 @@ export function defineModel(model: object, table: string, options: ModelOptions<
     casts: { ...timestamps ? { created_at: "datetime", updated_at: "datetime" } : {}, ...options.casts },
     hidden: options.hidden ?? [],
     appends: options.appends ?? [],
+    readOnly: options.readOnly ?? false,
     observedBy: options.observedBy ?? [],
     scopedBy: options.scopedBy ?? [],
     connection: options.connection ?? null,
@@ -65,6 +67,12 @@ export function definitionOf(model: unknown): ModelDefinition {
   }
 
   throw new Error(`${typeof model == "function" ? model.name : String(model)} isn't a model: extend Model.table("…").`);
+}
+
+// Says no to a write of a read-only model (H57): one over a view, say.
+export function assertWritable(model: unknown, action: string) {
+  if(definitionOf(model).readOnly)
+    throw new Error(`${typeof model == "function" ? model.name : "This model"} is read-only: it can't be ${action}.`);
 }
 
 // The connection a model's queries run on.
@@ -411,6 +419,8 @@ export const MODEL_EVENTS: readonly ModelEvent[] = ["creating", "created", "upda
 // Inserts a new model's row, after `creating`, with its timestamps; its key from the database, when it makes
 // it. False when a listener stopped it.
 export async function insertModel(model: AnyModel): Promise<boolean> {
+  assertWritable(model.constructor, "saved");
+
   const definition = definitionOf(model.constructor);
   const state = modelState(model);
 
@@ -453,6 +463,8 @@ export async function insertModel(model: AnyModel): Promise<boolean> {
 // Updates a model's row with what's changed, after `updating`, `updated_at` with it; nothing when nothing has.
 // False when a listener stopped it.
 export async function updateModel(model: AnyModel): Promise<boolean> {
+  assertWritable(model.constructor, "saved");
+
   const definition = definitionOf(model.constructor);
   const state = modelState(model);
 

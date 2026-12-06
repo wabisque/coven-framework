@@ -7,7 +7,7 @@ import Expression from "#query/Expression";
 import QueryBuilder from "#query/QueryBuilder";
 import type { AsModel, Counted, Loaded, RelatedAt, RelationConstraints, RelationName, RelationPath } from "#relations";
 import { compileUpdate } from "#internal/grammar";
-import { applyScope, bootModel, definitionOf, freshTimestamp, globalScopesOf, hydrate, isModelClass, scopeTargetOf, setRelation } from "#internal/models";
+import { applyScope, assertWritable, bootModel, definitionOf, freshTimestamp, globalScopesOf, hydrate, isModelClass, scopeTargetOf, setRelation } from "#internal/models";
 import type { QueryState, Where } from "#internal/query";
 import { operatorOf, recordOf } from "#internal/query";
 import type { Constraint, EagerLoad } from "#internal/relations";
@@ -94,6 +94,10 @@ export default class ModelQuery<TModel extends AnyModel> extends QueryBuilder<Sc
     }
 
     return copy.state;
+  }
+
+  protected override assertWritable(): void {
+    assertWritable(this.model, "written to");
   }
 
   protected override executable(): QueryState {
@@ -237,6 +241,8 @@ export default class ModelQuery<TModel extends AnyModel> extends QueryBuilder<Sc
   // Updates the rows it matches, `updated_at` with them when the model has timestamps — without the models'
   // events, as Eloquent's does.
   override async update(values: Updatable<TableOf<TableOfModel<TModel>>>): Promise<number> {
+    this.assertWritable();
+
     const record = recordOf(values);
     const touched = definitionOf(this.model).timestamps && !("updated_at" in record) ? { ...record, updated_at: freshTimestamp() } : record;
     const query = compileUpdate(this.executable(), touched);

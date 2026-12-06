@@ -31,6 +31,9 @@ export interface ModelOptions<TTable extends ModelTable> {
   // Getters of the model's added to toJSON(): a value worked out of its columns (`get full_name() { return \`${this.first_name} ${this.last_name}\`; }`),
   // or a column read another way. A name the model has no getter for is an error when it's written, not a key left out.
   readonly appends?: readonly string[];
+  // A model nothing is written through (H57): one over a view (`Model.table("active_students", { readOnly: true })`). `save()`, `create()`, `update()`, `delete()` and a query's writes
+  // throw, saying so, instead of MySQL refusing them — or, for a simple view, letting them through.
+  readonly readOnly?: boolean;
   // Observers, as Laravel's `#[ObservedBy]` (H55): classes (made once) or objects with a method for each event they listen to. What an option
   // can check is the shape, not the model — an observer of another model is accepted; `Model.observe()` is typed by the model.
   readonly observedBy?: readonly (ModelObserver<never> | (new () => ModelObserver<never>))[];

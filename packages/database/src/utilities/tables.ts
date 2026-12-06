@@ -6,14 +6,15 @@ import type Connection from "#database/Connection";
 //
 // A column's type is what the driver gives back for it: an integer, FLOAT or DOUBLE a number (a BIGINT among
 // them); a DECIMAL, text, a date or time a string; an ENUM its values; JSON `Json`; bytes a Buffer. One that
-// may be null is `| null`. AUTO_INCREMENT and generated columns are `Generated<…>`; those with a default,
-// `Default<…>`.
+// may be null is `| null`. AUTO_INCREMENT and generated columns are `Generated<…>`, and so is every column of a view (H57), so nothing can be
+// written to one by type; those with a default, `Default<…>`.
 export async function tableTypes(connection: Connection, options: TableTypesOptions = {}): Promise<string> {
   const module = options.module ?? "@coven-js/coven";
   const exclude = new Set(options.exclude ?? []);
   const rows = await connection.select(`select table_name as \`table\`, column_name as \`column\`, data_type as \`type\`,
     column_type as \`definition\`, is_nullable as \`nullable\`, column_default as \`default\`, extra as \`extra\`
     from information_schema.columns where table_schema = database() order by table_name, ordinal_position`);
+  const views = new Set((await connection.select("select table_name as `name` from information_schema.views where table_schema = database()")).map((row) => String(row["name"])));
   const tables = new Map<string, string[]>();
   const used = new Set<string>();
 
@@ -31,7 +32,7 @@ export async function tableTypes(connection: Connection, options: TableTypesOpti
     if(column.nullable && type != "Json")
       type += " | null";
 
-    if(/auto_increment|virtual generated|stored generated/i.test(column.extra)) {
+    if(views.has(column.table) || /auto_increment|virtual generated|stored generated/i.test(column.extra)) {
       type = `Generated<${type}>`;
       used.add("Generated");
     } else if(column.default !== null || /default_generated/i.test(column.extra)) {

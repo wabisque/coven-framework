@@ -1,4 +1,5 @@
-import type { ColumnDefault, ForeignKeyAttributes } from "#schema";
+import type { Binding } from "#database";
+import type { ColumnDefault, ForeignKeyAttributes, TriggerEvent, TriggerOrder, ViewOptions } from "#schema";
 import Expression from "#query/Expression";
 import type Blueprint from "#schema/Blueprint";
 import type ColumnDefinition from "#schema/ColumnDefinition";
@@ -274,4 +275,123 @@ function quote(text: string) {
 
 export function compileDrop(table: string, ifExists: boolean) {
   return `drop table ${ifExists ? "if exists " : ""}${wrap(table)}`;
+}
+
+// ---------- Views and triggers (H57) ----------
+
+// A value as SQL text, for what DDL can't bind: a view's query has no placeholders, so the values it was built with are written into it, quoted.
+function bound(value: Binding): string {
+  if(value === null)
+    return "null";
+
+  if(typeof value == "boolean")
+    return value ? "1" : "0";
+
+  if(typeof value == "number") {
+    if(!Number.isFinite(value))
+      throw new RangeError(`A view's query can't hold ${value}.`);
+
+    return String(value);
+  }
+
+  if(typeof value == "bigint")
+    return value.toString();
+
+  if(typeof value == "string")
+    return quote(value);
+
+  if(value instanceof Date) {
+    const text = value.toISOString();
+
+    return quote(`${text.slice(0, 10)} ${text.slice(11, value.getUTCMilliseconds() ? 23 : 19)}`);
+  }
+
+  throw new TypeError("A view's query can only hold text, numbers, booleans, dates and null as values.");
+}
+
+// A query's SQL with its placeholders replaced by its values, skipping any `?` inside a quoted string or name.
+export function inlineBindings(sql: string, bindings: readonly Binding[]): string {
+  let out = "";
+  let used = 0;
+
+  for(let index = 0; index < sql.length; index++) {
+    const char = sql.charAt(index);
+
+    if(char == "'" || char == '"' || char == "`") {
+      let end = index + 1;
+
+      while(end < sql.length) {
+        const here = sql.charAt(end);
+
+        if(here == "\\" && char != "`")
+          end += 2;
+        else if(here == char && sql.charAt(end + 1) == char)
+          end += 2;
+        else if(here == char)
+          break;
+        else
+          end++;
+      }
+
+      out += sql.slice(index, end + 1);
+      index = end;
+    } else if(char == "?") {
+      if(used >= bindings.length)
+        throw new Error("A view's query has more placeholders than values.");
+
+      out += bound(bindings[used++] as Binding);
+    } else
+      out += char;
+  }
+
+  if(used != bindings.length)
+    throw new Error("A view's query has more values than placeholders.");
+
+  return out;
+}
+
+export function compileView(name: string, select: string, bindings: readonly Binding[], options: ViewOptions, replace: boolean): string {
+  if(!name)
+    throw new Error("A view needs a name.");
+
+  const query = inlineBindings(select, bindings).trim().replace(/;+$/, "");
+
+  if(!/^\(*\s*(select|with)\b/i.test(query))
+    throw new Error(`The view "${name}" must be made of a select.`);
+
+  const columns = options.columns?.length ? ` (${options.columns.map(wrap).join(", ")})` : "";
+  const check = options.check ? ` with ${options.check == "local" ? "local" : "cascaded"} check option` : "";
+
+  return `create${replace ? " or replace" : ""} view ${wrap(name)}${columns} as ${query}${check}`;
+}
+
+export function compileDropView(name: string, ifExists: boolean) {
+  return `drop view ${ifExists ? "if exists " : ""}${wrap(name)}`;
+}
+
+const TRIGGER_EVENT = /^(before|after) (insert|update|delete)$/;
+
+// A trigger as one statement: for each row, its body one statement, or several in a `begin … end` (MySQL takes the whole statement at once, so no
+// DELIMITER is needed). Triggers are named per database, not per table.
+export function compileTrigger(name: string, table: string, event: TriggerEvent, body: string | readonly string[], order: TriggerOrder): string {
+  if(!name || !table)
+    throw new Error("A trigger needs a name and a table.");
+
+  if(!TRIGGER_EVENT.test(event))
+    throw new Error(`A trigger's event is "before" or "after" insert, update or delete, as "after update"; it was ${JSON.stringify(event)}.`);
+
+  const statements = (typeof body == "string" ? [body] : body).map((statement) => statement.trim().replace(/;+$/, "")).filter(Boolean);
+
+  if(!statements.length)
+    throw new Error(`The trigger "${name}" has no body.`);
+
+  // One statement goes as it is (a `begin … end` of the app's own too); several are wrapped.
+  const whole = statements.length == 1 ? statements.join() : `begin ${statements.join("; ")}; end`;
+  const position = order.follows ? ` follows ${wrap(order.follows)}` : order.precedes ? ` precedes ${wrap(order.precedes)}` : "";
+
+  return `create trigger ${wrap(name)} ${event} on ${wrap(table)} for each row${position} ${whole}`;
+}
+
+export function compileDropTrigger(name: string, ifExists: boolean) {
+  return `drop trigger ${ifExists ? "if exists " : ""}${wrap(name)}`;
 }

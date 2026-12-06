@@ -10,7 +10,7 @@ import { check } from "@coven-js/suite/check";
 
 const { Application } = await import("@coven-js/foundation");
 const { ConsoleKernel } = await import("@coven-js/console");
-const { DatabaseManager, DatabaseServiceProvider, Expression, Schema, tableTypes } = await import("@coven-js/database");
+const { DatabaseManager, DatabaseServiceProvider, Expression, Model, Schema, tableTypes } = await import("@coven-js/database");
 
 const schema_dropSchool = async builder => {
   for(const name of ["sessions", "payments", "bands", "guardians", "years", "users", "schools"])
@@ -113,6 +113,28 @@ const generated = await compiled(() => schema.create("years", table => {
 check("storedAs() and virtualAs(): `as (expression) stored` or `virtual` after the type, before null; check(): a named constraint added", generated[0].includes("`current_marker` tinyint as (if(is_current = 1, 1, null)) stored null,") && generated[0].includes("`initials` varchar(3) as (left(`name`, 3)) virtual not null,") && generated.includes("alter table `years` add constraint `ck_years_dates` check (end_date > start_date)") && generated.includes("alter table `years` add constraint `years_total_check` check (total >= 0)") && generated.includes("alter table `years` add unique `years_school_id_current_marker_unique`(`school_id`, `current_marker`)"), generated.join("\n"));
 check("…dropCheck()", (await compiled(() => schema.table("years", table => table.dropCheck("ck_years_dates"))))[0] == "alter table `years` drop check `ck_years_dates`");
 check("…what MySQL refuses is refused first: a generated column with a default, an Expression with bindings, a check with no name", (await rejection(schema.create("t", table => table.integer("a").default(1).storedAs("1"))))?.message.includes("can't have a default") && (await rejection(schema.create("t", table => table.integer("a").virtualAs(new Expression("? + 1", [1])))))?.message.includes("can't bind them") && (await rejection(schema.create("t", table => { table.integer("a"); table.check("", "a > 0"); })))?.message.includes("needs a name"));
+
+// ---------- Views and triggers (H57) ----------
+const students = () => schema.connection.table("students");
+const view = async (...args) => (await compiled(() => schema.createView(...args)))[0];
+check("createView(): a view of SQL, a query builder's query — its values written into it, quoted, as a view has no placeholders — or raw SQL", await view("passing", "select id, score from grades where score >= 50;") == "create view `passing` as select id, score from grades where score >= 50"
+  && await view("active_students", students().where("status", "active").where("grade", ">", 3).where("born", ">=", new Date(Date.UTC(2010, 0, 5))).whereNull("left_on")) == "create view `active_students` as select * from `students` where `status` = 'active' and `grade` > 3 and `born` >= '2010-01-05 00:00:00' and `left_on` is null"
+  && await view("raw_view", new Expression("select ? as a, 'is it ?' as b", ["it's"])) == "create view `raw_view` as select 'it''s' as a, 'is it ?' as b");
+check("…columns, `with check option` (cascaded, or local), and create or replace", await view("v", "select 1 as a, 2 as b", { columns: ["x", "y"], check: true }) == "create view `v` (`x`, `y`) as select 1 as a, 2 as b with cascaded check option"
+  && await view("v", "select 1", { check: "local" }) == "create view `v` as select 1 with local check option"
+  && (await compiled(() => schema.createOrReplaceView("v", "(select 1) union (select 2)")))[0] == "create or replace view `v` as (select 1) union (select 2)");
+check("…what isn't a select, a name that isn't there, values that don't match the placeholders, and bytes: refused first", (await rejection(schema.createView("v", "drop table students"))).message == 'The view "v" must be made of a select.' && (await rejection(schema.createView("", "select 1"))).message == "A view needs a name."
+  && (await rejection(schema.createView("v", new Expression("select ?, ?", [1])))).message == "A view's query has more placeholders than values." && (await rejection(schema.createView("v", new Expression("select 1", [1])))).message == "A view's query has more values than placeholders."
+  && (await rejection(schema.createView("v", new Expression("select ?", [new Uint8Array(1)])))) instanceof TypeError);
+check("dropView() and dropViewIfExists()", (await compiled(() => schema.dropView("v")))[0] == "drop view `v`" && (await compiled(() => schema.dropViewIfExists("v")))[0] == "drop view if exists `v`");
+const trigger = async (...args) => (await compiled(() => schema.createTrigger(...args)))[0];
+check("createTrigger(): for each row, one statement as it is, several in a begin … end, the event named `before` or `after` an insert, update or delete", await trigger("grades_au", "grades", "after update", "insert into audits (id) values (OLD.id);") == "create trigger `grades_au` after update on `grades` for each row insert into audits (id) values (OLD.id)"
+  && await trigger("grades_bi", "grades", "before insert", ["set NEW.student = trim(NEW.student)", "set NEW.score = least(NEW.score, 100);"]) == "create trigger `grades_bi` before insert on `grades` for each row begin set NEW.student = trim(NEW.student); set NEW.score = least(NEW.score, 100); end"
+  && await trigger("grades_bd", "grades", "before delete", "begin insert into a values (1); insert into a values (2); end") == "create trigger `grades_bd` before delete on `grades` for each row begin insert into a values (1); insert into a values (2); end");
+check("…its order among a table's others, dropTrigger() and dropTriggerIfExists(); an event that isn't one, or no body: refused", await trigger("t2", "grades", "after update", "set @a = 1", { follows: "t1" }) == "create trigger `t2` after update on `grades` for each row follows `t1` set @a = 1"
+  && await trigger("t0", "grades", "after update", "set @a = 1", { precedes: "t1" }) == "create trigger `t0` after update on `grades` for each row precedes `t1` set @a = 1"
+  && (await compiled(() => schema.dropTrigger("t2")))[0] == "drop trigger `t2`" && (await compiled(() => schema.dropTriggerIfExists("t2")))[0] == "drop trigger if exists `t2`"
+  && (await rejection(schema.createTrigger("t", "grades", "during update", "select 1"))).message.startsWith("A trigger's event is") && (await rejection(schema.createTrigger("t", "grades", "after update", [" ; "]))).message == 'The trigger "t" has no body.');
 
 // ---------- MySQL ----------
 // This file drops every table of its database (`dropAllTables()`, `migrate:fresh`), and `node --test` runs the files together, so it has a
@@ -309,6 +331,67 @@ if(reachable !== true) {
     check("MySQL: dropCheck() lifts a check", await builder.table("coven_sch_bands", table => table.dropCheck("ck_sch_bands_range")).then(() => null) === null && await insert("coven_sch_bands", { min_score: 50, max_score: 40 }) === null);
     const schoolTypes = await tableTypes(live.connection());
     check("MySQL: tableTypes() reads a generated column as Generated<>, so it can't be written", schoolTypes.includes("current_marker: Generated<number | null>;") && schoolTypes.includes("primary_marker: Generated<number | null>;"), schoolTypes.slice(0, 600));
+
+    // Views and triggers (H57): a view of a builder's query, read through a read-only model; triggers that run whoever writes.
+    {
+      await builder.create("coven_sch_grades", table => {
+        table.id();
+        table.string("student", 40);
+        table.integer("score");
+        table.boolean("archived").default(false);
+      });
+      await builder.create("coven_sch_grade_audits", table => {
+        table.id();
+        table.bigInteger("grade_id");
+        table.integer("old_score");
+        table.integer("new_score");
+      });
+      await live.table("coven_sch_grades").insert([{ student: "Ama", score: 72 }, { student: "Kofi", score: 41 }, { student: "Esi", score: 90, archived: 1 }]);
+
+      await builder.createView("coven_sch_passing", live.table("coven_sch_grades").where("score", ">=", 50).where("archived", 0).select("id", "student", "score"));
+      check("MySQL: createView() of a builder's query, its values written into the view; hasView(), getViews() — and a view isn't a table", await builder.hasView("coven_sch_passing") && (await builder.getViews()).join() == "coven_sch_passing" && !await builder.hasTable("coven_sch_passing") && (await live.table("coven_sch_passing").pluck("student")).join() == "Ama");
+      check("MySQL: a view that already exists is an error; createOrReplaceView() changes it", String(await rejection(builder.createView("coven_sch_passing", "select 1 as id"))).includes("already exists")
+        && await builder.createOrReplaceView("coven_sch_passing", live.table("coven_sch_grades").where("score", ">=", 40).select("id", "student", "score"), { check: true }).then(() => true) && await live.table("coven_sch_passing").count() == 3);
+
+      // The models read through the database of the app that last registered it: this one's, which is closed with the rest.
+      const modelsDb = db();
+
+      class Passing extends Model.table("coven_sch_passing", { timestamps: false, readOnly: true }) {}
+      class Grade extends Model.table("coven_sch_grades", { timestamps: false }) {}
+      const reached = await Passing.where("score", ">", 50).orderBy("score").get();
+      check("MySQL: a model over a view reads, as any", reached.map(grade => grade.student).join() == "Ama,Esi" && reached[0].score === 72);
+      const refused = async run => String((await rejection(run())).message);
+      check("MySQL: …and, read-only, refuses every write: save(), create(), update(), delete(), a query's writes", await refused(() => new Passing({ student: "Yaw", score: 60 }).save()) == "Passing is read-only: it can't be saved."
+        && await refused(() => Passing.create({ student: "Yaw", score: 60 })) == "Passing is read-only: it can't be saved." && await refused(() => reached[0].update({ score: 1 })) == "Passing is read-only: it can't be saved."
+        && await refused(() => reached[0].delete()) == "Passing is read-only: it can't be deleted." && await refused(() => Passing.where("score", ">", 1).update({ score: 1 })) == "Passing is read-only: it can't be written to."
+        && await refused(() => Passing.query().delete()) == "Passing is read-only: it can't be written to." && await refused(() => Passing.query().insert({ student: "Yaw", score: 60 })) == "Passing is read-only: it can't be written to.");
+      check("MySQL: …a view's column is Generated<> in the types, so the query builder can't be told to write one either", (await tableTypes(live.connection())).includes("coven_sch_passing: {\n      id: Generated<number>;\n      student: Generated<string>;\n      score: Generated<number>;"));
+
+      await builder.createTrigger("coven_sch_grades_audit", "coven_sch_grades", "after update", "insert into coven_sch_grade_audits (grade_id, old_score, new_score) values (OLD.id, OLD.score, NEW.score)");
+      await builder.createTrigger("coven_sch_grades_clean", "coven_sch_grades", "before insert", ["set NEW.student = trim(NEW.student)", "set NEW.score = least(NEW.score, 100)"]);
+      check("MySQL: createTrigger(); hasTrigger(), getTriggers()", await builder.hasTrigger("coven_sch_grades_audit") && (await builder.getTriggers()).join() == "coven_sch_grades_audit,coven_sch_grades_clean" && !await builder.hasTrigger("nope"));
+      const ama = await Grade.where("student", "Ama").firstOrFail();
+      await ama.update({ score: 75 });
+      await live.table("coven_sch_grades").where("student", "Kofi").update({ score: 44 });
+      await live.statement("update coven_sch_grades set score = score + 1 where student = 'Esi'");
+      const audits = await live.table("coven_sch_grade_audits").orderBy("id").get();
+      check("MySQL: a trigger runs whoever writes — a model, a query, a plain statement — and sees OLD and NEW", audits.length == 3 && audits[0].old_score == 72 && audits[0].new_score == 75 && audits[1].new_score == 44 && audits[2].new_score == 91, JSON.stringify(audits));
+      await Grade.create({ student: "  Yaw  ", score: 140 });
+      const yaw = await Grade.where("score", 100).first();
+      check("MySQL: …a before-insert trigger of several statements changes what's written (trimmed, capped)", yaw?.student == "Yaw");
+
+      await builder.dropTrigger("coven_sch_grades_audit");
+      await builder.dropTriggerIfExists("coven_sch_grades_audit");
+      await builder.dropView("coven_sch_passing");
+      check("MySQL: dropTrigger(), dropView(); a trigger's name is the database's, so one made twice is refused", (await builder.getTriggers()).join() == "coven_sch_grades_clean" && !await builder.hasView("coven_sch_passing")
+        && String(await rejection(builder.createTrigger("coven_sch_grades_clean", "coven_sch_grade_audits", "before insert", "set @a = 1"))).includes("already exists"));
+
+      await builder.createView("coven_sch_left", "select id from coven_sch_grades");
+      await builder.dropAllTables();
+      await modelsDb.disconnect();
+      check("MySQL: dropAllTables() — migrate:fresh's — drops views too, and a table's triggers go with it", (await builder.getViews()).length == 0 && (await builder.getTables()).length == 0 && (await builder.getTriggers()).length == 0);
+    }
+
     await schema_dropSchool(builder);
 
     await builder.dropAllTables();

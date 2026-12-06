@@ -1,3 +1,4 @@
+import type { CompiledQuery } from "#query";
 import type Expression from "#query/Expression";
 
 export { default as Blueprint } from "#schema/Blueprint";
@@ -64,4 +65,24 @@ export interface ForeignKeyAttributes {
   references: readonly string[];
   onDelete: ForeignAction | null;
   onUpdate: ForeignAction | null;
+}
+
+// What a view is told besides its query (H57): its columns' names (the query's own unless given), and whether a row written through it must stay in it
+// (`with check option`: "cascaded", the default for `true`, or "local").
+export interface ViewOptions {
+  readonly columns?: readonly string[];
+  readonly check?: boolean | "local" | "cascaded";
+}
+
+// What a view is made of: SQL, a query of the query builder (`DB.table("students").where("status", "active")`, or a model's `query()`), or raw SQL (`DB.raw(…)`).
+// MySQL's views have no placeholders, so the values a query was built with are written into the view.
+export type ViewQuery = string | Expression | { toSql(): CompiledQuery };
+
+// When a trigger runs, and for which write: `before` or `after` an `insert`, `update` or `delete`.
+export type TriggerEvent = `${"before" | "after"} ${"insert" | "update" | "delete"}`;
+
+// Where a trigger runs among those of the same table and event: after, or before, another by name.
+export interface TriggerOrder {
+  readonly follows?: string;
+  readonly precedes?: string;
 }
