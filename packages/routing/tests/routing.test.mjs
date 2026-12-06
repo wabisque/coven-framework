@@ -77,7 +77,7 @@ Route.prefix("/api").name("api.").middleware("auth").group(() => {
 const router = app.make(Router);
 router.aliasMiddleware("auth", (request, next) => next(request)).aliasMiddleware("throttle", (request, next) => next(request));
 
-const server = await serve(app, { port: 0 });
+const server = await serve(app, { port: 0, host: "127.0.0.1" });
 const base = `http://127.0.0.1:${server.port}`;
 const get = (path, init) => fetch(base + path, init);
 const json = (path, init) => get(path, init).then(response => response.json());

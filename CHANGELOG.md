@@ -7,6 +7,10 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+### Fixed
+
+- `createTestClient()` listens on `127.0.0.1`, where its client asks, not on every address: with test files running side by side, a port free on `::` could already be another process's on `127.0.0.1`, and a request went to that server (a stray 404, or no answer at all) (H62).
+
 ## [0.3.1] - 2026-12-06
 
 ### Fixed

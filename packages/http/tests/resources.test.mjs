@@ -63,6 +63,7 @@ const invoice = { number: "INV-1", total: 1500, tags: ["a", "b"], secret: "kept 
 const app = new Application();
 const server = await serve(app, {
   port: 0,
+  host: "127.0.0.1",
   handler: request => {
     if(request.path == "/one")
       return new InvoiceResource(invoice);

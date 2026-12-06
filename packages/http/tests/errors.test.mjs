@@ -74,7 +74,7 @@ const routes = {
   },
 };
 
-const server = await serve(app, { port: 0, handler: request => (routes[request.path] ?? (() => null))() });
+const server = await serve(app, { port: 0, host: "127.0.0.1", handler: request => (routes[request.path] ?? (() => null))() });
 const base = `http://127.0.0.1:${server.port}`;
 const get = path => fetch(base + path);
 
@@ -133,7 +133,7 @@ await server.close();
 // ---------- The default handler, and the configuration's app.debug (H6) ----------
 const quiet = new Application({ config: { app: { debug: false } } });
 const debugging = new Application({ config: { app: { debug: true } } });
-const [quietServer, debugServer] = await Promise.all([quiet, debugging].map(each => serve(each, { port: 0, handler: () => {
+const [quietServer, debugServer] = await Promise.all([quiet, debugging].map(each => serve(each, { port: 0, host: "127.0.0.1", handler: () => {
   throw new TypeError("configured detail");
 } })));
 const silence = console.error;
@@ -146,7 +146,7 @@ check("without a handler bound, the default one shows a 500's details when the c
 // ---------- The default handler writes to the app's log, when it has one (H27) ----------
 const { LogManager, LogServiceProvider } = await import("@coven-js/log");
 const logging = new Application({ providers: [LogServiceProvider], config: { app: { env: "testing" }, logging: { default: "array", channels: { array: { driver: "array" } } } } });
-const loggingServer = await serve(logging, { port: 0, handler: () => {
+const loggingServer = await serve(logging, { port: 0, host: "127.0.0.1", handler: () => {
   throw new TypeError("went wrong");
 } });
 await fetch(`http://127.0.0.1:${loggingServer.port}/api/invoices?token=secret`, { method: "POST" });
@@ -156,7 +156,7 @@ check("…an error reported goes to it as an error, with the request's method an
 
 // ---------- request.validate() (H7) ----------
 const validating = new Application({ config: {} });
-const validatingServer = await serve(validating, { port: 0, handler: async request => request.validate({ email: "required|email", age: "nullable|integer|min:18" }) });
+const validatingServer = await serve(validating, { port: 0, host: "127.0.0.1", handler: async request => request.validate({ email: "required|email", age: "nullable|integer|min:18" }) });
 const post = body => fetch(`http://127.0.0.1:${validatingServer.port}/`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const invalid = await post({ email: "nobody", age: 12 });
 const valid = await post({ email: "ama@mensah.test", age: "30" });

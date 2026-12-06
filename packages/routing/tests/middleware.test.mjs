@@ -127,7 +127,7 @@ Route.get("/missing-inside", () => {
 
 app.instance(ErrorHandler, new ErrorHandler({ log: error => reported.push(error) }));
 
-const server = await serve(app, { port: 0 });
+const server = await serve(app, { port: 0, host: "127.0.0.1" });
 const base = `http://127.0.0.1:${server.port}`;
 const get = path => fetch(base + path);
 

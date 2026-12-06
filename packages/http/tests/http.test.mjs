@@ -10,6 +10,7 @@ class RequestToken {}
 const invalidApp = new Application();
 const invalidOptions = await serve(invalidApp, {
   port: 0,
+  host: "127.0.0.1",
   maxBodyBytes: -1,
   handler: () => null
 }).then(() => null, error => error);
@@ -23,6 +24,7 @@ app.scoped(RequestToken, () => ({ id: ++sequence }));
 
 const server = await serve(app, {
   port: 0,
+  host: "127.0.0.1",
   maxBodyBytes: 256,
   handler: async (request, scope) => {
     if(request.path == "/input") {
@@ -198,7 +200,7 @@ const scalar = await fetch(`${base}/array`, { method: "POST", headers: { "conten
 check("…a JSON body that's neither an object nor an array is a 400", scalar.status == 400);
 
 // Nesting, on a server with the default limit: 256 levels are read, more aren't.
-const roomy = await serve(new Application(), { port: 0, handler: () => null });
+const roomy = await serve(new Application(), { port: 0, host: "127.0.0.1", handler: () => null });
 const nested = depth => fetch(`http://127.0.0.1:${roomy.port}/`, { method: "POST", headers: { "content-type": "application/json" }, body: "[".repeat(depth) + "]".repeat(depth) });
 const [allowed, deep] = await Promise.all([nested(256), nested(100_000)]);
 await roomy.close();

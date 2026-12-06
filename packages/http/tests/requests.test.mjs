@@ -26,7 +26,7 @@ const routes = {
 const handler = request => (routes[request.path] ?? (() => Response.json({}, 404)))(request);
 const withLog = async (requests, extra = {}) => {
   const app = new Application({ providers: [LogServiceProvider], config: { app: { env: "testing" }, logging: { default: "array", channels: { array: { driver: "array" } }, ...extra, ...requests === undefined ? {} : { requests } } } });
-  const server = await serve(app, { port: 0, handler });
+  const server = await serve(app, { port: 0, host: "127.0.0.1", handler });
   const get = (path, headers = {}) => fetch(`http://127.0.0.1:${server.port}${path}`, { headers });
 
   return { app, server, get, records: () => app.make(LogManager).channel().records.filter(record => record.context.request !== undefined && /^[A-Z]+ \//.test(record.message)) };
@@ -96,7 +96,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 30));
   check("…nor with it disabled", disabled.records().length == 0);
 
   const bare = new Application({ config: { logging: { requests: { enabled: true } } } });
-  const server = await serve(bare, { port: 0, handler });
+  const server = await serve(bare, { port: 0, host: "127.0.0.1", handler });
   const answer = await fetch(`http://127.0.0.1:${server.port}/ok`);
   await settle();
   await server.close();
@@ -106,7 +106,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 30));
   const written = [];
   const stderr = process.stderr.write;
   process.stderr.write = text => { written.push(String(text)); return true; };
-  const badServer = await serve(wrong, { port: 0, handler });
+  const badServer = await serve(wrong, { port: 0, host: "127.0.0.1", handler });
   const bad = await fetch(`http://127.0.0.1:${badServer.port}/ok`);
   await settle();
   process.stderr.write = stderr;
