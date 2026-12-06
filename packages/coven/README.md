@@ -408,6 +408,28 @@ View.exists("invoices.show");                                       // `invoices
 - **Views aren't Mana's front end:** they run once, on the server, for pages and mails. A page that's alive in the
   browser is a Mana app, with its own build.
 
+### Views as PDFs
+
+```ts
+return pdf("invoices.pdf", { invoice }, { filename: `${invoice.number}.pdf` });   // a response of the PDF
+
+const document = await View.pdf("invoices.pdf", { invoice }, { margin: 36 });    // a PdfDocument: the view's HTML, laid out
+```
+
+`View.pdf(name, data, options)` renders the view and gives its HTML to `Pdf.html()`, so what a PDF reads (the
+[HTML and CSS above](#pdf), flex rows, grids, `@font-face` through `resolveFont`) is what the view can use, and
+`options` are `Pdf.html()`'s: the document's, `css`, `resolveImage`, `resolveFont`.
+
+`pdf(name, data, options)` is the response, as `view()` is for a page: `application/pdf`, shown in the browser (`inline: false`
+makes it a download), saved as `filename` (`document.pdf` unless said), and not kept by shared caches, as `Response.download()`
+makes it. Its other options are `View.pdf()`'s.
+
+- **Make the view the whole page,** `<html>` to `</html>`, with its styles in a `<style>` in its template: the `<title>`
+  is the document's, and an `@page { size: A4 landscape }` rule sets the paper.
+- **A `<style scoped>` block isn't there.** Mana's server renderer writes the markup, not the styles (the same reason it
+  doesn't style a mail), so style a PDF's view with a `<style>` in its template, `style=""`, or the `css` option.
+- A PDF view needn't be `.mana`: a `.ts` view that default-exports a component works, as for any view.
+
 ### Views in mail
 
 `this.view("mail.welcome", { name })` in a Mailable's `build()` is its HTML body; the text alternative is the

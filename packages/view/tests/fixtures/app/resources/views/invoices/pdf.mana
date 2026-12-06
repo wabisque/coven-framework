@@ -1,0 +1,24 @@
+<template>
+  <html>
+    <head>
+      <title>Invoice {{ number }}</title>
+      <style>
+        body { font-family: Helvetica; font-size: 11pt }
+        .head { display: flex; justify-content: space-between; border-bottom: 1px solid #333 }
+        th { background: #eee }
+      </style>
+    </head>
+    <body>
+      <div class="head"><h1 style="margin:0">Invoice {{ number }}</h1><div>{{ date }}</div></div>
+      <table>
+        <thead><tr><th>Item</th><th>Amount</th></tr></thead>
+        <tbody><tr m-for="line in lines" :key="line.name"><td>{{ line.name }}</td><td>{{ line.amount.toFixed(2) }}</td></tr></tbody>
+      </table>
+    </body>
+  </html>
+</template>
+
+<script setup lang="ts">
+const props = defineProps<{ number: string; date: string; lines: { name: string; amount: number }[] }>();
+const { number, date, lines } = props;
+</script>

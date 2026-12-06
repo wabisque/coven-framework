@@ -7,6 +7,8 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Added
 
+- `pdf(name, data, options)`: a view's PDF as a response, shown in the browser or (`inline: false`) saved under `filename` (H60).
+- `View.pdf(name, data, options)`: a view laid out as a PDF document, with `Pdf.html()`'s options; `@coven-js/view` now depends on `@coven-js/pdf` (H59).
 - PDF from HTML: `@font-face` (TrueType, from a `data:` address or the app's new `resolveFont(src)` option; nothing is read or fetched otherwise), `display: grid` with `grid-template-columns` (`fr`, lengths, `%`, `auto`, `repeat()`), `gap` and `grid-column: span n`, `float: left` and `right` beside the next block, and for flex rows `flex`, `flex-grow`, `flex-basis`, `justify-content`, `align-items`, `align-self`, `gap` and `row-reverse`. Not read: `flex-wrap`, `order`, text round a float (H58).
 - Views and triggers in migrations: `Schema.createView()`, `createOrReplaceView()`, `dropView()`, `createTrigger()`, `dropTrigger()`, `hasView()`, `hasTrigger()`, `getViews()` and `getTriggers()`; models' `readOnly` option; `db:types` writes a view's columns as `Generated<…>`; `migrate:fresh` drops views (H57).
 - Sessions: `absoluteLifetime`, and `SessionManager.endUserSessions()` (H56).
