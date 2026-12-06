@@ -1,0 +1,59 @@
+{
+  "name": "@coven-js/events",
+  "version": "0.3.1",
+  "description": "Events for Coven applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/events"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#events": "./build/events/index.js",
+    "#events/index": null,
+    "#events/*": "./build/events/*.js",
+    "#internal/*": "./build/internal/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "events",
+    "listeners"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/events#readme",
+  "dependencies": {
+    "@coven-js/config": "0.3.1",
+    "@coven-js/container": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/queue": "0.3.1"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  }
+}

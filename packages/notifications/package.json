@@ -1,0 +1,67 @@
+{
+  "name": "@coven-js/notifications",
+  "version": "0.3.1",
+  "description": "Notifications for Coven applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/notifications"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#notifications": "./build/notifications/index.js",
+    "#notifications/index": null,
+    "#notifications/*": "./build/notifications/*.js",
+    "#commands/*": "./build/commands/*.js",
+    "#internal/*": "./build/internal/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/notifications": {
+      "types": "./build/internal/notifications.d.ts",
+      "default": "./build/internal/notifications.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "notifications"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/notifications#readme",
+  "dependencies": {
+    "@coven-js/broadcasting": "0.3.1",
+    "@coven-js/config": "0.3.1",
+    "@coven-js/console": "0.3.1",
+    "@coven-js/container": "0.3.1",
+    "@coven-js/database": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/mail": "0.3.1",
+    "@coven-js/support": "0.3.1"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  }
+}

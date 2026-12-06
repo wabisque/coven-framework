@@ -1,0 +1,58 @@
+{
+  "name": "@coven-js/foundation",
+  "version": "0.3.1",
+  "description": "Coven's application and service providers",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/foundation"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#foundation": "./build/foundation/index.js",
+    "#foundation/index": null,
+    "#foundation/*": "./build/foundation/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "application",
+    "service providers"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/foundation#readme",
+  "dependencies": {
+    "@coven-js/config": "0.3.1",
+    "@coven-js/container": "0.3.1"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "name": "@coven-js/testing",
+  "version": "0.3.1",
+  "description": "Laravel-style HTTP tests for Coven apps, on Node's test runner",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/testing"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#testing": "./build/testing/index.js",
+    "#testing/index": null,
+    "#testing/*": "./build/testing/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "testing",
+    "http",
+    "assertions"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/testing#readme",
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  },
+  "dependencies": {
+    "@coven-js/database": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/http": "0.3.1"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "@coven-js/http",
+  "version": "0.3.1",
+  "description": "HTTP requests, responses, and serving for Coven applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/http"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#http": "./build/http/index.js",
+    "#http/index": null,
+    "#http/*": "./build/http/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/http": {
+      "types": "./build/internal/http.d.ts",
+      "default": "./build/internal/http.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "http",
+    "server"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/http#readme",
+  "dependencies": {
+    "@coven-js/collections": "0.3.1",
+    "@coven-js/config": "0.3.1",
+    "@coven-js/container": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/log": "0.3.1",
+    "@coven-js/validation": "0.3.1"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  }
+}

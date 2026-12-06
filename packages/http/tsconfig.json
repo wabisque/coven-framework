@@ -1,0 +1,33 @@
+// @coven-js/http: built by `tsc -b` (from the repository's root), after the container and foundation.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "./build",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "./tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "./src/**/*"
+  ],
+  "references": [
+    {
+      "path": "../collections"
+    },
+    {
+      "path": "../validation"
+    },
+    {
+      "path": "../config"
+    },
+    {
+      "path": "../container"
+    },
+    {
+      "path": "../foundation"
+    },
+    {
+      "path": "../log"
+    }
+  ]
+}

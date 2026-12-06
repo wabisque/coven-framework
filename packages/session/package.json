@@ -1,0 +1,68 @@
+{
+  "name": "@coven-js/session",
+  "version": "0.3.1",
+  "description": "Sessions, cookies and CSRF protection for Coven applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/session"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#session": "./build/session/index.js",
+    "#session/index": null,
+    "#session/*": "./build/session/*.js",
+    "#commands/*": "./build/commands/*.js",
+    "#internal/*": "./build/internal/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/session": {
+      "types": "./build/internal/session.d.ts",
+      "default": "./build/internal/session.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "session",
+    "csrf",
+    "cookies"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/session#readme",
+  "dependencies": {
+    "@coven-js/config": "0.3.1",
+    "@coven-js/console": "0.3.1",
+    "@coven-js/container": "0.3.1",
+    "@coven-js/database": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/http": "0.3.1",
+    "@coven-js/routing": "0.3.1"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  }
+}

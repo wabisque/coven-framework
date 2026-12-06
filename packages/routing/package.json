@@ -1,0 +1,65 @@
+{
+  "name": "@coven-js/routing",
+  "version": "0.3.1",
+  "description": "Coven's router, the Route facade, controllers and middleware",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/routing"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#routing": "./build/routing/index.js",
+    "#routing/index": null,
+    "#routing/*": "./build/routing/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/security": {
+      "types": "./build/internal/security.d.ts",
+      "default": "./build/internal/security.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "routing",
+    "router",
+    "controllers"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/routing#readme",
+  "dependencies": {
+    "@coven-js/config": "0.3.1",
+    "@coven-js/container": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/http": "0.3.1"
+  },
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  }
+}

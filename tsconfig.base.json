@@ -1,0 +1,29 @@
+// The compiler options every package shares; each package's tsconfig.json adds where its files are. Coven runs
+// on Node alone, so it has Node's types and module resolution, and no DOM.
+{
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "checkJs": true,
+    "declaration": true,
+    "declarationMap": true,
+    "isolatedModules": true,
+    "lib": [
+      "ES2023"
+    ],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "resolvePackageJsonImports": true,
+    "rewriteRelativeImportExtensions": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "es2023",
+    "types": [
+      "node"
+    ],
+    "verbatimModuleSyntax": true
+  }
+}

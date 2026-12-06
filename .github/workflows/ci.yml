@@ -1,0 +1,106 @@
+# Coven's continuous integration. Every push to main and pull request into it is built and tested, every package together, against a real MySQL (the database, cache, queue, health and backup tests use one). A version
+# tag (`v0.1.0`), made by `npm run release`, is published to npm too, every package at that version, once its tests have passed — the same way Mana's is.
+name: CI
+
+# Only `main` is built and tested: a push to it, and a pull request into it (which is how work on another branch, `staging` say, is checked before it's merged). A version tag is built and
+# published, and only if its commit is on `main`.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+# A newer push to the same branch or pull request makes an older run pointless, so that one is cancelled. A tag's run never is: it may be publishing.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # One version failing shouldn't hide how the others do.
+      fail-fast: false
+      matrix:
+        # Node runs the TypeScript itself (type stripping): 22.18 or later, and the current LTS lines.
+        node: [24, 26]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: coven_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_USERNAME: root
+      DB_PASSWORD: ""
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      # `pretest` builds every package, then type-checks each one's type tests; then every package's suites run.
+      - run: npm test
+
+  publish:
+    name: Publish to npm
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # `id-token` is what lets npm's trusted publishing know this run is this repository's workflow.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Check the tag's commit is on main
+        run: |
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME isn't on main: merge the branch into main, and release from there."
+            exit 1
+          fi
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Check the tag is every package's version, and the changelog has it
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for manifest in packages/*/package.json; do
+            found=$(node -p "require('./$manifest').version")
+            if [ "$version" != "$found" ]; then
+              echo "::error::The tag is $GITHUB_REF_NAME, but $manifest is at $found."
+              exit 1
+            fi
+          done
+          if ! grep -Eq "^## \[${version//./\\.}\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no entry headed \"## [$version] - YYYY-MM-DD\"."
+            exit 1
+          fi
+      - run: npm ci
+      # The suites ran in the job above (they need MySQL); this one builds what's sent, and the script checks the tarballs before sending any.
+      - run: npx tsc -b
+      # Every package, in the order they depend on each other, skipping any npm already has at its version, so a run that stopped halfway can be run again.
+      # No token is kept anywhere: npm trusts this workflow itself (OIDC, "trusted publishing"), once each package says so on npmjs.com (`npm trust github`, see docs/publishing.md), and
+      # signs each version with its provenance. `registry-url` is left out of setup-node on purpose: it writes an auth line for a token that isn't there, and npm would try that before OIDC.
+      - run: node scripts/publish.mjs --publish

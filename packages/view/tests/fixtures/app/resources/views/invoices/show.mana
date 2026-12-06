@@ -1,0 +1,18 @@
+<template>
+  <h1>Invoice {{ number }}</h1>
+  <p m-if="paid">Paid</p>
+  <p m-else>Due: {{ amount.toFixed(2) }}</p>
+  <ul><li m-for="line in lines" :key="line">{{ line }}</li></ul>
+  <Badge :text="status" />
+</template>
+
+<script setup lang="ts">
+import Badge from "./Badge.mana";
+
+const props = defineProps<{ number: string; paid: boolean; amount: number; lines: string[]; status: string }>();
+const { number, paid, amount, lines, status } = props;
+</script>
+
+<style scoped>
+h1 { color: red; }
+</style>

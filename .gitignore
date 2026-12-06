@@ -1,3 +1,8 @@
 node_modules
 .DS_Store
+build/
+*.tsbuildinfo
 .old
+graphify-out/
+*.tgz
+packages/database/tests/fixtures/tmp-*

@@ -1,52 +1,64 @@
 {
-  "name": "@ighx/hex",
-  "version": "0.0.0",
-  "description": "A framework for creating web server applications with Node.js",
-  "main": "index.js",
-  "imports": {
-    "#~/*": "./*",
-    "#config/*": "./src/config/*",
-    "#core/*": "./src/core/*",
-    "#util/*": "./src/util/*"
-  },
-  "exports": {
-    ".": {
-      "types": "./types/index.d.ts",
-      "import": "./index.js"
-    }
-  },
-  "files": [
-    "./index.js",
-    "./src/**/*",
-    "./types/**/*"
+  "name": "coven-framework",
+  "version": "0.3.1",
+  "private": true,
+  "description": "Coven's packages: npm workspaces, built together and released together",
+  "type": "module",
+  "workspaces": [
+    "packages/support",
+    "packages/websockets",
+    "packages/spreadsheets",
+    "packages/pdf",
+    "packages/health",
+    "packages/backup",
+    "packages/broadcasting",
+    "packages/collections",
+    "packages/config",
+    "packages/container",
+    "packages/console",
+    "packages/foundation",
+    "packages/database",
+    "packages/hashing",
+    "packages/http",
+    "packages/routing",
+    "packages/session",
+    "packages/cache",
+    "packages/mail",
+    "packages/log",
+    "packages/queue",
+    "packages/events",
+    "packages/notifications",
+    "packages/schedule",
+    "packages/auth",
+    "packages/validation",
+    "packages/view",
+    "packages/testing",
+    "packages/coven",
+    "suite"
   ],
   "scripts": {
-    "build": "tsc",
-    "watch": "tsc --watch"
+    "prebuild": "node --eval \"const { readdirSync, rmSync } = require('node:fs'); for(const name of readdirSync('packages')) for(const path of ['build', 'tsconfig.tsbuildinfo']) rmSync('packages/' + name + '/' + path, { recursive: true, force: true })\"",
+    "build": "tsc -b",
+    "dev": "tsc -b --watch",
+    "pretest": "npm run build && tsc -p packages/config/tests && tsc -p packages/config/tests/env && tsc -p packages/container/tests && tsc -p packages/foundation/tests && tsc -p packages/http/tests && tsc -p packages/routing/tests && tsc -p packages/validation/tests && tsc -p packages/testing/tests && tsc -p packages/database/tests && tsc -p packages/console/tests && tsc -p packages/session/tests && tsc -p packages/cache/tests && tsc -p packages/auth/tests && tsc -p packages/mail/tests && tsc -p packages/log/tests && tsc -p packages/queue/tests && tsc -p packages/events/tests && tsc -p packages/notifications/tests && tsc -p packages/support/tests && tsc -p packages/websockets/tests && tsc -p packages/spreadsheets/tests && tsc -p packages/pdf/tests && tsc -p packages/health/tests && tsc -p packages/backup/tests && tsc -p packages/broadcasting/tests && tsc -p packages/schedule/tests && tsc -p packages/view/tests && tsc -p packages/coven/tests",
+    "test": "node --test --test-timeout=120000 \"packages/*/tests/**/*.test.mjs\"",
+    "release": "node scripts/release.mjs"
   },
   "engines": {
-    "node": ">=25.6.0"
+    "node": ">=22"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/innova-ghx/hex-framework.git"
+    "url": "git+https://github.com/wabisque/coven-framework.git"
   },
-  "keywords": [
-    "hex",
-    "framework",
-    "server",
-    "application",
-    "app",
-    "backend"
-  ],
   "author": "Innova GHX",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bugs": {
-    "url": "https://github.com/innova-ghx/hex-framework/issues"
+    "url": "https://github.com/wabisque/coven-framework/issues"
   },
-  "homepage": "https://github.com/innova-ghx/hex-framework#readme",
+  "homepage": "https://github.com/wabisque/coven-framework#readme",
   "devDependencies": {
-    "@types/node": "^25.2.3",
-    "typescript": "^5.9.3"
+    "@types/node": "^25.7.0",
+    "typescript": "^7.0.2"
   }
 }

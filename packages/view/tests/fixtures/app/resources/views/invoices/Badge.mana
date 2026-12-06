@@ -1,0 +1,7 @@
+<template>
+  <b class="badge">{{ text }}</b>
+</template>
+
+<script setup lang="ts">
+defineProps<{ text: string }>();
+</script>

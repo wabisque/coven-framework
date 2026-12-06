@@ -1,0 +1,58 @@
+{
+  "name": "@coven-js/websockets",
+  "version": "0.3.1",
+  "description": "WebSocket server for Coven applications",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/websockets"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#websockets": "./build/websockets/index.js",
+    "#websockets/index": null,
+    "#websockets/*": "./build/websockets/*.js",
+    "#internal/*": "./build/internal/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/frames": {
+      "types": "./build/internal/frames.d.ts",
+      "default": "./build/internal/frames.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "websocket",
+    "websockets"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/websockets#readme",
+  "dependencies": {},
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  }
+}

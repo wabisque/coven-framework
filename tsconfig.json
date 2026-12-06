@@ -1,19 +1,93 @@
+// The whole repository, for `tsc -b`: every package, each built after the ones it imports.
 {
-  "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "declaration": true,
-    "declarationMap": true,
-    "emitDeclarationOnly": true,
-    "outDir": "./types",
-    "skipLibCheck": true,
-    "strict": true,
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "rootDir": ".",
-    "target": "esnext",
-    "types": ["node"]
-  },
-  "include": ["./index.js", "./src/**/*.js"],
-  "exclude": ["node_modules"]
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/support"
+    },
+    {
+      "path": "./packages/websockets"
+    },
+    {
+      "path": "./packages/spreadsheets"
+    },
+    {
+      "path": "./packages/pdf"
+    },
+    {
+      "path": "./packages/health"
+    },
+    {
+      "path": "./packages/view"
+    },
+    {
+      "path": "./packages/backup"
+    },
+    {
+      "path": "./packages/broadcasting"
+    },
+    {
+      "path": "./packages/config"
+    },
+    {
+      "path": "./packages/container"
+    },
+    {
+      "path": "./packages/foundation"
+    },
+    {
+      "path": "./packages/log"
+    },
+    {
+      "path": "./packages/queue"
+    },
+    {
+      "path": "./packages/events"
+    },
+    {
+      "path": "./packages/notifications"
+    },
+    {
+      "path": "./packages/schedule"
+    },
+    {
+      "path": "./packages/validation"
+    },
+    {
+      "path": "./packages/collections"
+    },
+    {
+      "path": "./packages/console"
+    },
+    {
+      "path": "./packages/database"
+    },
+    {
+      "path": "./packages/hashing"
+    },
+    {
+      "path": "./packages/http"
+    },
+    {
+      "path": "./packages/session"
+    },
+    {
+      "path": "./packages/cache"
+    },
+    {
+      "path": "./packages/mail"
+    },
+    {
+      "path": "./packages/auth"
+    },
+    {
+      "path": "./packages/routing"
+    },
+    {
+      "path": "./packages/testing"
+    },
+    {
+      "path": "./packages/coven"
+    }
+  ]
 }

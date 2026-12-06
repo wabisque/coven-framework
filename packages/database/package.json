@@ -1,0 +1,89 @@
+{
+  "name": "@coven-js/database",
+  "version": "0.3.1",
+  "description": "Coven's database: connections, the query builder, the schema builder, migrations and models",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/database"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#database": "./build/database/index.js",
+    "#database/index": null,
+    "#database/*": "./build/database/*.js",
+    "#factories": "./build/factories/index.js",
+    "#factories/index": null,
+    "#factories/*": "./build/factories/*.js",
+    "#query": "./build/query/index.js",
+    "#query/index": null,
+    "#query/*": "./build/query/*.js",
+    "#relations": "./build/relations/index.js",
+    "#relations/index": null,
+    "#relations/*": "./build/relations/*.js",
+    "#schema": "./build/schema/index.js",
+    "#schema/index": null,
+    "#schema/*": "./build/schema/*.js",
+    "#migrations": "./build/migrations/index.js",
+    "#migrations/index": null,
+    "#migrations/*": "./build/migrations/*.js",
+    "#models": "./build/models/index.js",
+    "#models/index": null,
+    "#models/*": "./build/models/*.js",
+    "#commands/*": "./build/commands/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/migrations": {
+      "types": "./build/internal/migrations.d.ts",
+      "default": "./build/internal/migrations.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "database",
+    "mysql",
+    "query builder",
+    "orm",
+    "migrations"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/database#readme",
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  },
+  "dependencies": {
+    "@coven-js/collections": "0.3.1",
+    "@coven-js/config": "0.3.1",
+    "@coven-js/console": "0.3.1",
+    "@coven-js/foundation": "0.3.1",
+    "@coven-js/hashing": "0.3.1",
+    "@coven-js/support": "0.3.1",
+    "mysql2": "3.24.6"
+  }
+}

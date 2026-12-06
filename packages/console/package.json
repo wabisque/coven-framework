@@ -1,0 +1,63 @@
+{
+  "name": "@coven-js/console",
+  "version": "0.3.1",
+  "description": "Coven's command line: commands with Laravel's signatures, typed, and the kernel that runs them",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wabisque/coven-framework.git",
+    "directory": "packages/console"
+  },
+  "type": "module",
+  "main": "build/index.js",
+  "files": [
+    "build",
+    "src"
+  ],
+  "imports": {
+    "#console": "./build/console/index.js",
+    "#console/index": null,
+    "#console/*": "./build/console/*.js",
+    "#commands/*": "./build/commands/*.js",
+    "#internal/*": "./build/internal/*.js",
+    "#utilities/*": "./build/utilities/*.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./build/index.js"
+    },
+    "./internal/console": {
+      "types": "./build/internal/console.d.ts",
+      "default": "./build/internal/console.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test \"tests/**/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "coven",
+    "console",
+    "cli",
+    "commands"
+  ],
+  "author": "Innova GHX",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "bugs": {
+    "url": "https://github.com/wabisque/coven-framework/issues"
+  },
+  "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/console#readme",
+  "devDependencies": {
+    "@coven-js/suite": "0.3.1"
+  },
+  "dependencies": {
+    "@coven-js/foundation": "0.3.1"
+  }
+}

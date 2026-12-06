@@ -1,0 +1,96 @@
+// @coven-js/coven: built by `tsc -b` (from the repository's root, or here), after the packages it gathers.
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "./build",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "./tsconfig.tsbuildinfo"
+  },
+  "include": [
+    "./src/**/*"
+  ],
+  "references": [
+    {
+      "path": "../collections"
+    },
+    {
+      "path": "../validation"
+    },
+    {
+      "path": "../view"
+    },
+    {
+      "path": "../config"
+    },
+    {
+      "path": "../container"
+    },
+    {
+      "path": "../console"
+    },
+    {
+      "path": "../foundation"
+    },
+    {
+      "path": "../database"
+    },
+    {
+      "path": "../hashing"
+    },
+    {
+      "path": "../http"
+    },
+    {
+      "path": "../log"
+    },
+    {
+      "path": "../queue"
+    },
+    {
+      "path": "../events"
+    },
+    {
+      "path": "../notifications"
+    },
+    {
+      "path": "../schedule"
+    },
+    {
+      "path": "../support"
+    },
+    {
+      "path": "../websockets"
+    },
+    {
+      "path": "../spreadsheets"
+    },
+    {
+      "path": "../pdf"
+    },
+    {
+      "path": "../health"
+    },
+    {
+      "path": "../backup"
+    },
+    {
+      "path": "../broadcasting"
+    },
+    {
+      "path": "../routing"
+    },
+    {
+      "path": "../session"
+    },
+    {
+      "path": "../cache"
+    },
+    {
+      "path": "../auth"
+    },
+    {
+      "path": "../mail"
+    }
+  ]
+}
