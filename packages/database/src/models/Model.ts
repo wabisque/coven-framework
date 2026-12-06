@@ -12,6 +12,10 @@ import type {
   ModelObserver,
   ModelOptions,
   ModelTable,
+  GlobalScope,
+  GlobalScopeId,
+  LocalScopeArgs,
+  LocalScopeName,
   ScopeOfModel,
   TableOfModel,
 } from "#models";
@@ -39,6 +43,7 @@ import BelongsTo from "#relations/BelongsTo";
 import BelongsToMany from "#relations/BelongsToMany";
 import HasOneOrMany from "#relations/HasOneOrMany";
 import {
+  addGlobalScope,
   connectionOf,
   definitionOf,
   defineModel,
@@ -47,6 +52,7 @@ import {
   hydrate,
   insertModel,
   isAttributeValue,
+  isConstructor,
   isModelClass,
   isModelQuery,
   isSerialisable,
@@ -54,6 +60,7 @@ import {
   listen,
   MODEL_EVENTS,
   modelState,
+  observeModel,
   proxyModel,
   readAttribute,
   sameRaw,
@@ -117,6 +124,41 @@ export default abstract class Model<TTable extends string = string, TOptions = u
     const definition = definitionOf(this);
 
     return new ModelQuery<TModel>(connectionOf(definition), emptyState(definition.table), this);
+  }
+
+  // A query with one of the model's local scopes applied (H55), as Laravel's `User::active()`: `Student.scope("inGrade", 3)` calls the model's
+  // `scopeInGrade(query, 3)`. The name and the arguments are checked by its type.
+  static scope<TModel extends AnyModel, TName extends LocalScopeName<TModel>>(this: ModelConstructor<TModel>, name: TName, ...args: LocalScopeArgs<TModel, TName>): ModelQuery<TModel> {
+    return Model.queryOf(this).scope(name, ...args);
+  }
+
+  // Adds a global scope (H55), as Laravel's `static::addGlobalScope()`, in `booted()`: a class made once, an object with `apply(query, model)`, or a
+  // name and a function of the query. One added again under the same class or name takes its place.
+  static addGlobalScope<TModel extends AnyModel>(this: ModelConstructor<TModel>, scope: GlobalScope<TModel> | (new () => GlobalScope<TModel>)): void;
+  static addGlobalScope<TModel extends AnyModel>(this: ModelConstructor<TModel>, name: string, scope: (query: ModelQuery<TModel>) => unknown): void;
+  static addGlobalScope<TModel extends AnyModel>(this: ModelConstructor<TModel>, ...args: [GlobalScope<TModel> | (new () => GlobalScope<TModel>)] | [string, (query: ModelQuery<TModel>) => unknown]): void {
+    const [first, second] = args;
+
+    if(typeof first == "string") {
+      if(second)
+        addGlobalScope(this, first, second);
+
+      return;
+    }
+
+    if(isConstructor(first))
+      addGlobalScope(this, first, new first());
+    else
+      addGlobalScope(this, first.constructor, first);
+  }
+
+  // A query without a global scope — or, given none, without any (H55).
+  static withoutGlobalScope<TModel extends AnyModel>(this: ModelConstructor<TModel>, ...scopes: GlobalScopeId[]): ModelQuery<TModel> {
+    return scopes.length ? Model.queryOf(this).withoutGlobalScope(...scopes) : Model.queryOf(this).withoutGlobalScopes();
+  }
+
+  static withoutGlobalScopes<TModel extends AnyModel>(this: ModelConstructor<TModel>): ModelQuery<TModel> {
+    return Model.queryOf(this).withoutGlobalScopes();
   }
 
   static where<TModel extends AnyModel, TRef extends ColumnRef<ScopeOfModel<TModel>>>(this: ModelConstructor<TModel>, column: TRef, value: WhereValue<ColumnValue<ScopeOfModel<TModel>, TRef>>): ModelQuery<TModel>;
@@ -311,16 +353,10 @@ export default abstract class Model<TTable extends string = string, TOptions = u
     Model.on(this, "deleted", listener);
   }
 
-  // Registers each of an observer's methods named for an event: an object, or a class, made once.
+  // Registers each of an observer's methods named for an event: an object, or a class, made once. Typed by the model, where the `observedBy` option can only
+  // check its shape (the option is read before the class exists).
   static observe<TModel extends AnyModel>(this: ModelConstructor<TModel>, observer: ModelObserver<TModel> | (new () => ModelObserver<TModel>)) {
-    const made = typeof observer == "function" ? new observer() : observer;
-
-    for(const event of MODEL_EVENTS) {
-      const method = made[event];
-
-      if(method)
-        Model.on(this, event, (model) => Reflect.apply(method, made, [model]));
-    }
+    observeModel(this, observer);
   }
 
   // ---------- An instance ----------
@@ -578,8 +614,12 @@ export default abstract class Model<TTable extends string = string, TOptions = u
         values[key] = readAttribute(this, key);
     }
 
-    for(const key of definition.appends)
+    for(const key of definition.appends) {
+      if(!(key in this))
+        throw new Error(`${this.constructor.name} appends "${key}", which it has no getter for.`);
+
       values[key] = Reflect.get(this, key);
+    }
 
     for(const [name, value] of modelState(this).relations)
       values[name] = isSerialisable(value) ? value.toJSON() : value;

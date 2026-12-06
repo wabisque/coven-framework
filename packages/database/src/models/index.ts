@@ -28,8 +28,15 @@ export interface ModelOptions<TTable extends ModelTable> {
   readonly casts?: { readonly [TColumn in keyof TableOf<TTable> & string]?: CastName | Cast<unknown> };
   // Columns left out of toJSON(), as a password is.
   readonly hidden?: readonly (keyof TableOf<TTable> & string)[];
-  // Getters of the model's added to toJSON().
+  // Getters of the model's added to toJSON(): a value worked out of its columns (`get full_name() { return \`${this.first_name} ${this.last_name}\`; }`),
+  // or a column read another way. A name the model has no getter for is an error when it's written, not a key left out.
   readonly appends?: readonly string[];
+  // Observers, as Laravel's `#[ObservedBy]` (H55): classes (made once) or objects with a method for each event they listen to. What an option
+  // can check is the shape, not the model — an observer of another model is accepted; `Model.observe()` is typed by the model.
+  readonly observedBy?: readonly (ModelObserver<never> | (new () => ModelObserver<never>))[];
+  // Global scopes, as Laravel's `#[ScopedBy]` (H55): classes (made once) or objects with `apply(query, model)`, applied to every query of the model
+  // unless it says `withoutGlobalScope()`. A scope added by a closure, `this.addGlobalScope("active", (query) => …)`, goes in `booted()`.
+  readonly scopedBy?: readonly GlobalScopeEntry[];
   // Its primary key, `id` unless said, and whether the database makes it (AUTO_INCREMENT), as it does unless
   // said.
   readonly primaryKey?: keyof TableOf<TTable> & string;
@@ -85,6 +92,29 @@ export type ModelConstructor<TModel> = new (attributes?: never) => TModel;
 
 // Any model.
 export type AnyModel = Model<string, unknown>;
+
+// A global scope, as Laravel's `Scope` (H55): it constrains every query of a model — `apply()` is given the query and the model's class, and adds
+// what it likes (wheres, an order) — except one that says `withoutGlobalScope()`. Applied when the query runs, so it can't be undone by what's
+// chained after it, and to relations' queries, `has()` and `withCount()` too; not to saving, deleting or refreshing a model it has.
+export interface GlobalScope<TModel extends AnyModel = AnyModel> {
+  apply(query: ModelQuery<TModel>, model: ModelConstructor<TModel>): unknown;
+}
+
+// A scope as `scopedBy` and `addGlobalScope()` take it: an object, or a class made once.
+export type GlobalScopeEntry = GlobalScope<never> | (new () => GlobalScope<never>);
+
+// What names a global scope for `withoutGlobalScope()`: its class, or the name it was added under.
+export type GlobalScopeId = string | (abstract new (...args: never[]) => unknown);
+
+// A model's local scopes, as Laravel's: methods named `scope…` that take the model's query first — `scopeInGrade(query: ModelQuery<Student>, grade: number)` —
+// called `Student.scope("inGrade", 3)` or `query.scope("inGrade", 3)`, the name and the arguments checked.
+export type LocalScopes<TModel> = {
+  [TKey in keyof TModel & string as TKey extends `scope${infer IName}`
+    ? IName extends "" ? never : IName extends Capitalize<IName> ? TModel[TKey] extends (query: never, ...args: never[]) => unknown ? Uncapitalize<IName> : never : never
+    : never]: TModel[TKey];
+};
+export type LocalScopeName<TModel> = keyof LocalScopes<TModel> & string;
+export type LocalScopeArgs<TModel, TName extends LocalScopeName<TModel>> = LocalScopes<TModel>[TName] extends (query: never, ...args: infer IArgs) => unknown ? IArgs : never;
 
 // A model's table, its options, its tables' scope for queries, and its key.
 export type TableOfModel<TModel> = TModel extends Model<infer ITable, infer _IOptions> ? ITable : never;

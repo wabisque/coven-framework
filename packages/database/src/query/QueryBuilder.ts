@@ -416,18 +416,18 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // The query's SQL and bindings, as get() would run them.
   toSql(): CompiledQuery {
-    return compileSelect(this.state);
+    return compileSelect(this.executable());
   }
 
   // ---------- Reading ----------
 
   async get(): Promise<TRow[]> {
-    return this.rows(compileSelect(this.state));
+    return this.rows(compileSelect(this.executable()));
   }
 
   // The first row, or null.
   async first(): Promise<TRow | null> {
-    const state = copyState(this.state);
+    const state = copyState(this.executable());
 
     state.limit = 1;
 
@@ -437,7 +437,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   // The one row there is: a RecordsNotFoundError when there's none, a MultipleRecordsFoundError when there's
   // more.
   async sole(): Promise<TRow> {
-    const state = copyState(this.state);
+    const state = copyState(this.executable());
 
     state.limit = 2;
 
@@ -455,7 +455,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // The row whose `id` is this, or null.
   async find(id: KeyOf<TTable>): Promise<TRow | null> {
-    const state = copyState(this.state);
+    const state = copyState(this.executable());
 
     state.wheres.push({ type: "basic", boolean: "and", column: `${aliasOf(state.from)}.id`, operator: "=", value: id });
     state.limit = 1;
@@ -465,7 +465,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // The first row's value of the column, or null.
   async value<TRef extends ColumnRef<TScope>>(column: TRef): Promise<ColumnValue<TScope, TRef> | null> {
-    const state = copyState(this.state);
+    const state = copyState(this.executable());
 
     state.columns = [`${column} as coven_value`];
     state.limit = 1;
@@ -479,7 +479,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Each row's value of the column.
   async pluck<TRef extends ColumnRef<TScope>>(column: TRef): Promise<ColumnValue<TScope, TRef>[]> {
-    const state = copyState(this.state);
+    const state = copyState(this.executable());
 
     state.columns = [`${column} as coven_value`];
 
@@ -490,7 +490,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   }
 
   async exists(): Promise<boolean> {
-    const query = compileExists(this.state);
+    const query = compileExists(this.executable());
 
     return Boolean(await this.connection.scalar(query.sql, query.bindings));
   }
@@ -583,7 +583,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Updates the rows the query matches, giving back how many it matched.
   async update(values: Updatable<TableOf<TTable>>): Promise<number> {
-    const query = compileUpdate(this.state, recordOf(values));
+    const query = compileUpdate(this.executable(), recordOf(values));
 
     return this.connection.update(query.sql, query.bindings);
   }
@@ -593,7 +593,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
     if(!Number.isFinite(amount))
       throw new RangeError(`increment() adds a number; it was given ${amount}.`);
 
-    const query = compileUpdate(this.state, { ...recordOf(extra), [column]: new Expression(`${wrap(column)} + ?`, [amount]) });
+    const query = compileUpdate(this.executable(), { ...recordOf(extra), [column]: new Expression(`${wrap(column)} + ?`, [amount]) });
 
     return this.connection.update(query.sql, query.bindings);
   }
@@ -604,7 +604,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
 
   // Deletes the rows the query matches — or the row whose `id` is this — giving back how many it deleted.
   async delete(id?: KeyOf<TTable>): Promise<number> {
-    const state = copyState(this.state);
+    const state = copyState(this.executable());
 
     if(id !== undefined)
       state.wheres.push({ type: "basic", boolean: "and", column: `${aliasOf(state.from)}.id`, operator: "=", value: id });
@@ -636,8 +636,13 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
     return this.current;
   }
 
+  // The state a query runs with: its own — a model query's has its model's global scopes applied (H55), without changing the query itself.
+  protected executable(): QueryState {
+    return this.state;
+  }
+
   // Hands the state on to the builder a select or a join gives back, so this one can't be used again.
-  protected retire() {
+  protected retire(_scoped = true) {
     const state = this.state;
 
     this.current = null;
@@ -694,7 +699,7 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
   }
 
   private async aggregate(fn: "count" | "min" | "max" | "sum" | "avg", column: string | null): Promise<unknown> {
-    const query = compileAggregate(this.state, fn, column);
+    const query = compileAggregate(this.executable(), fn, column);
 
     return this.connection.scalar(query.sql, query.bindings);
   }

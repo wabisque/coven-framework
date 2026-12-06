@@ -7,11 +7,18 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ### Added
 
+- Sessions: `absoluteLifetime`, and `SessionManager.endUserSessions()` (H56).
+- `Hash.configure({ driver: "argon2id" })`, argon2id hashes in the standard form; scrypt hashes still check and are rehashed (H56).
+- Scopes (H55): local scopes as `scope…` methods, called `Student.scope("inGrade", 3)`; global scopes as classes (`scopedBy`, or `addGlobalScope()` in `booted()`) with `withoutGlobalScope()` and `withoutGlobalScopes()`; observers in the options (`observedBy`). An appended name a model has no getter for is an error.
 - A handler's returned object or array may hold resources: each is worked out for the request, and `Response.json()` refuses one with a message that says to return it (H55).
 - Generated columns (`storedAs()`, `virtualAs()`) and CHECK constraints (`table.check()`, a column's `check()`, `dropCheck()`) in the schema builder (H54).
 - `retention` (days, weeks and months) and `encryptionKey` for backups: encrypted dumps are `.sql.gz.enc`, and old plain ones stay readable beside them (H54).
 - `Num` (`ordinal()`, `currency()`, `currencyFromMinor()`), `Phone.e164()` and `Sms.segments()` in `@coven-js/support` (H54).
 - A provider's `passwordColumn` in `config/auth.ts`: where a user's password hash is, `password` unless said (H53).
+
+### Changed
+
+- The database session driver keeps the SHA-256 of a session's id, not the id: sessions already in the table end when this is deployed (H56).
 
 ### Fixed
 

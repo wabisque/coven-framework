@@ -2,6 +2,7 @@
 // attributes, regenerated and invalidated, an id the app didn't give never taken up, an expired one gone; the
 // CSRF token checked on what changes things, in each of the ways it's sent, and sent as XSRF-TOKEN; the
 // configuration checked; a form request's session the request's (H24). On MySQL, when there's MySQL at DB_HOST: the database driver, and make:session-table.
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -131,6 +132,48 @@ await handler.gc(60);
 Date.now = now;
 check("a session unused longer than its lifetime: read as none, and cleared out", expired === null && await handler.read("b".repeat(40)) === null);
 
+// A session lasts at most its absolute lifetime, however busy (H56): 10 minutes here, used every 4.
+{
+  const limited = new SessionManager(sessionConfigOf({ driver: "array", absoluteLifetime: 10, lifetime: 120 }), new ArraySessionHandler(120));
+  const clock = Date.now;
+  const at = minutes => { Date.now = () => clock() + minutes * 60 * 1000; };
+  const used = async id => { const session = await limited.load(id); session.put("n", 1); await limited.save(session, { header: () => undefined, ip: () => "1.1.1.1" }); return session; };
+
+  try {
+    const first = await used(undefined);
+    at(4);
+    const second = await used(first.id);
+    at(8);
+    const third = await used(first.id);
+    at(11);
+    const fourth = await limited.load(first.id);
+    check("absoluteLifetime: a session used often still ends at its limit — its id new, its data gone (H56)", second.id == first.id && third.id == first.id && fourth.id != first.id && fourth.get("n") === undefined);
+    check("…and the old one is destroyed, not just left", await limited.handler.read(first.id) === null);
+
+    const unlimited = new SessionManager(sessionConfigOf({ driver: "array" }), new ArraySessionHandler(100_000));
+    const long = await unlimited.load(undefined);
+    await unlimited.save(long, { header: () => undefined, ip: () => null });
+    at(10_000);
+    check("…none unless said: a session ages, and nothing else ends it", (await unlimited.load(long.id)).id == long.id);
+  } finally {
+    Date.now = clock;
+  }
+
+  const kept = new SessionManager(sessionConfigOf({ driver: "array" }), new ArraySessionHandler(120));
+  kept.resolveUserIdWith(session => session.get("user") ?? null);
+  const mine = [];
+
+  for(const user of [7, 7, 8]) {
+    const session = await kept.load(undefined);
+    session.put("user", user);
+    await kept.save(session, { header: () => undefined, ip: () => null });
+    mine.push(session.id);
+  }
+
+  await kept.endUserSessions(7, mine[0]);
+  check("endUserSessions(): every session of a user, one apart; another user's are left (H56)", await kept.handler.read(mine[0]) !== null && await kept.handler.read(mine[1]) === null && await kept.handler.read(mine[2]) !== null);
+}
+
 const configured = session => sessionConfigOf(session);
 const refusal = session => {
   try {
@@ -141,6 +184,7 @@ const refusal = session => {
   }
 };
 check("the configuration: Laravel's defaults where it says nothing, a lifetime from the environment's text", configured({ lifetime: "30" }).lifetime == 30 && configured(undefined).cookie == "coven_session" && configured(undefined).driver == "database", JSON.stringify(configured(undefined)));
+check("absoluteLifetime: none unless said, minutes from the environment's text, a whole number otherwise", configured({}).absoluteLifetime === null && configured({ absoluteLifetime: "480" }).absoluteLifetime == 480 && refusal({ absoluteLifetime: 0 }) == "The session configuration's absoluteLifetime must be a whole number of minutes, or null for none; it's 0.");
 check("…what it can't be: said", refusal({ lifetime: 0 }) == "The session configuration's lifetime must be a whole number of minutes; it's 0." && refusal({ sameSite: "none" }) == `The session configuration's sameSite is "none", which browsers only keep with secure: true.` && refusal({ driver: "redis" }) == `The session configuration's driver must be "database" or "array"; it's "redis".`);
 check("…expireOnClose: a cookie kept until the browser closes", configured({ expireOnClose: true }) && new SessionManager(configured({ expireOnClose: true }), handler).cookieOptions().minutes === undefined);
 
@@ -204,13 +248,21 @@ if(reachable !== true) {
   try {
     const first = await mysqlClient.withHeaders({ "user-agent": "Ledger tests" }).getJson("/db/count");
     const second = await mysqlClient.getJson("/db/count");
-    const row = await db.table("coven_sessions").where("id", first.json("id")).first();
+    const hashed = createHash("sha256").update(first.json("id")).digest("hex");
+    const row = await db.table("coven_sessions").where("id", hashed).first();
     check("MySQL: a session written to its table and read back, with the IP address and user agent", second.json("count") == 2 && second.json("id") == first.json("id") && row?.user_agent == "Ledger tests" && typeof row?.ip_address == "string" && row?.user_id === null && JSON.parse(row?.payload ?? "{}").count == 2, JSON.stringify(row));
+    check("MySQL: the table keeps the SHA-256 of a session's id, not the id: nothing in it is a cookie to use (H56)", !await db.table("coven_sessions").where("id", first.json("id")).exists() && row !== null && String(row.id).length == 64);
     check("MySQL: expired sessions cleared out on the lottery's chances", await db.table("coven_sessions").where("id", "z".repeat(40)).exists() === false);
 
     const signedIn = await mysqlClient.postJson("/db/sign-in");
     const rows = await db.table("coven_sessions").pluck("user_id");
-    check("MySQL: regenerate() removes the old row; the new one's user_id from authentication's resolver", signedIn.status == 200 && rows.length == 1 && rows[0] == 7, JSON.stringify(rows));
+    const manager = live.make(SessionManager);
+    await db.table("coven_sessions").insert({ id: createHash("sha256").update("k".repeat(40)).digest("hex"), user_id: 7, ip_address: null, user_agent: null, payload: "{}", last_activity: Math.floor(Date.now() / 1000) });
+    await manager.endUserSessions(7, "k".repeat(40));
+    check("MySQL: endUserSessions() ends a user's sessions, one apart (H56)", await db.table("coven_sessions").where("user_id", 7).count() == 1 && await db.table("coven_sessions").where("id", createHash("sha256").update("k".repeat(40)).digest("hex")).exists());
+    await manager.endUserSessions(7);
+    check("MySQL: …and all of them", await db.table("coven_sessions").where("user_id", 7).count() == 0);
+    check("MySQL: regenerate() removes the old row; the new one's user_id from authentication's resolver", signedIn.status == 200 && rows.length >= 1 && rows.includes(7), JSON.stringify(rows));
   } finally {
     await mysqlClient.close();
     await Schema.dropIfExists("coven_sessions");

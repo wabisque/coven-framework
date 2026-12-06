@@ -1,11 +1,20 @@
-import { randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import type { CookieOptions, Request } from "@coven-js/http";
 import type { SessionConfig, SessionValue } from "#session";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
+// The key a session keeps when it began, in seconds: what `absoluteLifetime` counts from (H56).
+export const STARTED_AT = "_started_at";
+
 // A session's id: 40 letters and digits, as Laravel's are.
 export const SESSION_ID = /^[A-Za-z0-9]{40}$/;
+
+// What the database keeps in place of a session's id (H56): its SHA-256, in hex, so reading the table doesn't give a cookie to use. An id is 40 random
+// letters and digits, so a plain hash can't be guessed back.
+export function storedIdOf(id: string): string {
+  return createHash("sha256").update(id).digest("hex");
+}
 
 // What a session's values are read back as: put() keeps only a key's declared type, and what's read is the
 // JSON a session of this app wrote — so a value read for a key is the key's type, as far as JSON keeps it.
@@ -93,6 +102,7 @@ export function sessionConfigOf(value: unknown): SessionConfig {
   const {
     driver = "database",
     lifetime = 120,
+    absoluteLifetime = null,
     expireOnClose = false,
     connection = null,
     table = "sessions",
@@ -111,6 +121,11 @@ export function sessionConfigOf(value: unknown): SessionConfig {
 
   if(typeof lifetimeMinutes != "number" || !Number.isInteger(lifetimeMinutes) || lifetimeMinutes < 1)
     throw new Error(`${at("lifetime")} must be a whole number of minutes; it's ${describe(lifetime)}.`);
+
+  const absoluteMinutes = typeof absoluteLifetime == "string" && /^\d+$/.test(absoluteLifetime) ? Number(absoluteLifetime) : absoluteLifetime;
+
+  if(absoluteMinutes !== null && (typeof absoluteMinutes != "number" || !Number.isInteger(absoluteMinutes) || absoluteMinutes < 1))
+    throw new Error(`${at("absoluteLifetime")} must be a whole number of minutes, or null for none; it's ${describe(absoluteLifetime)}.`);
 
   if(typeof expireOnClose != "boolean")
     throw new Error(`${at("expireOnClose")} must be true or false; it's ${describe(expireOnClose)}.`);
@@ -147,6 +162,7 @@ export function sessionConfigOf(value: unknown): SessionConfig {
   return {
     driver,
     lifetime: lifetimeMinutes,
+    absoluteLifetime: absoluteMinutes,
     expireOnClose,
     connection,
     table,

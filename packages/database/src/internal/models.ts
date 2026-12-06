@@ -2,7 +2,7 @@ import { Hash } from "@coven-js/hashing";
 import { Str } from "@coven-js/support";
 import type Connection from "#database/Connection";
 import DatabaseManager from "#database/DatabaseManager";
-import type { AnyModel, Cast, CastName, ModelEvent, ModelOptions, ModelTable, UniqueId } from "#models";
+import type { AnyModel, Cast, CastName, GlobalScopeEntry, ModelEvent, ModelObserver, ModelOptions, ModelTable, UniqueId } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
 import ModelQuery from "#models/ModelQuery";
 import { databaseApplication } from "#internal/database";
@@ -18,6 +18,8 @@ export interface ModelDefinition {
   readonly casts: Readonly<Record<string, CastName | Cast<unknown>>>;
   readonly hidden: readonly string[];
   readonly appends: readonly string[];
+  readonly observedBy: readonly (ModelObserver<never> | (new () => ModelObserver<never>))[];
+  readonly scopedBy: readonly GlobalScopeEntry[];
   readonly connection: string | null;
 }
 
@@ -47,6 +49,8 @@ export function defineModel(model: object, table: string, options: ModelOptions<
     casts: { ...timestamps ? { created_at: "datetime", updated_at: "datetime" } : {}, ...options.casts },
     hidden: options.hidden ?? [],
     appends: options.appends ?? [],
+    observedBy: options.observedBy ?? [],
+    scopedBy: options.scopedBy ?? [],
     connection: options.connection ?? null,
   });
 }
@@ -78,10 +82,83 @@ export function bootModel(model: object) {
 
   booted.add(model);
 
+  const definition = definitionOf(model);
+
+  for(const observer of definition.observedBy)
+    observeModel(model, observer);
+
+  for(const scope of definition.scopedBy) {
+    if(isConstructor(scope))
+      addGlobalScope(model, scope, new scope());
+    else
+      addGlobalScope(model, scope.constructor, scope);
+  }
+
   const hook: unknown = Reflect.get(model, "booted");
 
   if(typeof hook == "function")
     Reflect.apply(hook, model, []);
+}
+
+export function isConstructor<TValue extends object>(value: TValue | (new () => TValue)): value is new () => TValue {
+  return typeof value == "function";
+}
+
+// ---------- Global scopes, and the empty model local scopes are called on (H55) ----------
+
+// A scope with its model's types erased, as the registry holds it: an object with `apply()`, or a function of the query.
+type ScopeLike = { apply(query: never, model: never): unknown } | ((query: never) => unknown);
+
+interface RegisteredScope {
+  readonly id: string | object;
+  readonly scope: ScopeLike;
+}
+
+const globalScopes = new WeakMap<object, readonly RegisteredScope[]>();
+
+// Adds a global scope to a model class, in place of one of the same id (its class, or the name it was added under).
+export function addGlobalScope(model: object, id: string | object, scope: ScopeLike) {
+  globalScopes.set(model, [...(globalScopes.get(model) ?? []).filter((each) => each.id !== id), { id, scope }]);
+}
+
+export function globalScopesOf(model: object): readonly RegisteredScope[] {
+  return globalScopes.get(model) ?? [];
+}
+
+// Applies a registered scope to a query.
+export function applyScope(registered: RegisteredScope, query: object, model: object) {
+  if(typeof registered.scope == "function")
+    Reflect.apply(registered.scope, undefined, [query]);
+  else
+    Reflect.apply(registered.scope.apply, registered.scope, [query, model]);
+}
+
+const scopeTargets = new WeakMap<object, object>();
+
+// An empty model of a class, which its `scope…` methods are called on, as Laravel's are on `$this->model`.
+export function scopeTargetOf(model: new () => object): object {
+  const found = scopeTargets.get(model);
+
+  if(found)
+    return found;
+
+  const made = new model();
+
+  scopeTargets.set(model, made);
+
+  return made;
+}
+
+// Registers each of an observer's methods named for an event: an object, or a class, made once.
+export function observeModel(model: object, observer: ModelObserver<never> | (new () => ModelObserver<never>)) {
+  const made = typeof observer == "function" ? new observer() : observer;
+
+  for(const event of MODEL_EVENTS) {
+    const method = made[event];
+
+    if(method)
+      listen(model, event, (each) => typeof model == "function" && each instanceof model ? Reflect.apply(method, made, [each]) : undefined);
+  }
 }
 
 // ---------- State, and the Proxy that gives a model its attributes as properties ----------

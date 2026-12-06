@@ -28,11 +28,13 @@ export type SessionValue<TKey extends string> = TKey extends keyof CovenSession 
 //   named), or "array", in memory, for tests;
 // - `lifetime`: the minutes a session lasts unused (120), and `expireOnClose`, whether its cookie goes when the
 //   browser closes;
+// - `absoluteLifetime`: the minutes a session may last in all, however busy (none unless said), as OWASP asks of one that holds a sign-in;
 // - `lottery`: the chances a request clears out expired sessions (2 in 100);
 // - `cookie`, `path`, `domain`, `secure`, `httpOnly`, `sameSite`: the session cookie's.
 export interface SessionConfig {
   driver: "database" | "array";
   lifetime: number;
+  absoluteLifetime: number | null;
   expireOnClose: boolean;
   connection: string | null;
   table: string;
@@ -51,6 +53,9 @@ export interface SessionHandler {
   read(id: string): Promise<string | null>;
   write(id: string, payload: string, meta: SessionMeta): Promise<void>;
   destroy(id: string): Promise<void>;
+  // Ends every session a user has (H56), the one with this id apart: a password changed, an account disabled. A handler without it can't end a user's
+  // sessions, and `endUserSessions()` says so.
+  destroyForUser?(userId: number | string, except?: string): Promise<void>;
   // Clears out the sessions unused for longer than `lifetime` seconds.
   gc(lifetime: number): Promise<void>;
 }

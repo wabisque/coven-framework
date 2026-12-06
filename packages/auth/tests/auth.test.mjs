@@ -12,7 +12,7 @@ const { Response } = await import("@coven-js/http");
 const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
 const { SessionManager, SessionServiceProvider, StartSession, ArraySessionHandler } = await import("@coven-js/session");
 const { CacheServiceProvider } = await import("@coven-js/cache");
-const { Auth, AuthenticationError, AuthServiceProvider, auth } = await import("@coven-js/auth");
+const { Auth, AuthenticationError, AuthServiceProvider, ModelUserProvider, auth } = await import("@coven-js/auth");
 const { request: currentRequest, Request } = await import("@coven-js/http");
 const { app: appHelper } = await import("@coven-js/foundation");
 const { Config } = await import("@coven-js/config");
@@ -62,7 +62,7 @@ class Staff extends Model.table("users", { hidden: ["password_hash"], timestamps
 
 const written = [];
 const handler = new ArraySessionHandler(120);
-const recording = { read: id => handler.read(id), write: (id, payload, meta) => (written.push(meta.userId), handler.write(id, payload)), destroy: id => handler.destroy(id), gc: lifetime => handler.gc(lifetime) };
+const recording = { read: id => handler.read(id), write: (id, payload, meta) => (written.push(meta.userId), handler.write(id, payload, meta)), destroy: id => handler.destroy(id), gc: lifetime => handler.gc(lifetime) };
 
 const config = {
   auth: { defaults: { guard: "web" }, guards: { web: { driver: "session", provider: "users" }, staff: { driver: "session", provider: "staff" } }, providers: { users: { driver: "model", model: User }, staff: { driver: "model", model: Staff, passwordColumn: "password_hash" } } },
@@ -178,6 +178,19 @@ try {
 } catch(error) {
   outside = error.message;
 }
+// A user a global scope hides (an account disabled, H55) is no one to the guard, so their sessions end with no more than the scope: the provider reads through the model's queries.
+{
+  class Enabled { apply(query) { query.where("disabled", 0); } }
+  class Gated extends Model.table("users", { timestamps: false, scopedBy: [Enabled] }) {}
+  const gated = new ModelUserProvider(Gated);
+  users[1].disabled = 0;
+  const present = await gated.retrieveById(users[1].id);
+  users[1].disabled = 1;
+  const hidden = await gated.retrieveById(users[1].id);
+  delete users[1].disabled;
+  check("an account a global scope hides isn't found by the guard's provider: its sessions end (H56)", present?.id == users[1].id && hidden === null);
+}
+
 check("Auth outside a request: an error saying so", outside == "Auth answers for the request being answered, and there's none here: use it in a route, a controller or middleware.");
 
 const plain = new Application({ providers: [RoutingServiceProvider] });

@@ -47,6 +47,37 @@ class Invoice extends Model.table("invoices", {
 
 class Contact extends Model.table("contacts", { timestamps: false, primaryKey: "code", incrementing: false }) {}
 
+// A value worked out of columns (H55): a getter, appended to its JSON, and a setter that writes the columns back; scopes, static methods of the query.
+class Person extends Model.table("contacts", {
+  timestamps: false,
+  appends: ["title", "initials"],
+}) {
+  scopeNamed(query, name) {
+    return query.where("name", name);
+  }
+
+  scopeReachable(query) {
+    return query.whereNotNull("email").orderBy("name");
+  }
+
+  get title() {
+    return `${this.name} <${this.email ?? "no email"}>`;
+  }
+
+  set title(value) {
+    const [, name, email] = /^(.*) <(.*)>$/.exec(value) ?? [];
+
+    this.name = name;
+    this.email = email;
+  }
+
+  get initials() {
+    return this.name.split(" ").map(word => word[0]).join("");
+  }
+}
+
+class Typo extends Model.table("contacts", { timestamps: false, appends: ["ful_name"] }) {}
+
 // ---------- Attributes ----------
 const invoice = new Invoice({ number: "INV-1", archived: true, total: { amount: 1250 }, sent_at: new Date(Date.UTC(2026, 10, 21, 9, 30)), due_on: new Date(Date.UTC(2026, 11, 1)), meta: { lines: 2 } });
 check("a model's class boots once, before its first instance", events.join() == "booted");
@@ -57,9 +88,31 @@ invoice.count = "7.9";
 check("…set as properties, through their casts; a missing one is undefined", invoice.getAttribute("status") == "sent" && invoice.count === 7 && invoice.missing === undefined && "status" in invoice && !("missing" in invoice));
 check("its own members, getters and fields are its own, not attributes", invoice.late === true && invoice.label == "made" && !("label" in invoice.getAttributes()) && typeof invoice.save == "function");
 check("toJSON(): cast attributes, the hidden left out, the appended added", JSON.stringify(Object.assign(new Invoice({ number: "A", secret: "x" }))) == '{"number":"A","late":false}' && invoice.toJSON().sent_at instanceof Date);
+const ama = new Person({ name: "Ama Mensah", email: "ama@example.com" });
+check("a custom attribute is a getter on the class: worked out of the columns, and in its JSON when appended (H55)", ama.title == "Ama Mensah <ama@example.com>" && JSON.stringify(ama) == '{"name":"Ama Mensah","email":"ama@example.com","title":"Ama Mensah <ama@example.com>","initials":"AM"}', JSON.stringify(ama));
+ama.title = "Kofi Boateng <kofi@example.com>";
+check("…and a setter writes the columns back, so the model is dirty by them, not by the attribute", ama.name == "Kofi Boateng" && ama.email == "kofi@example.com" && Object.keys(ama.getDirty()).sort().join() == "email,name" && !("title" in ama.getAttributes()));
+check("an appended name the model has no getter for is an error, not a key left out", (() => { try { new Typo({ name: "A" }).toJSON(); return null; } catch(error) { return error.message; } })() == 'Typo appends "ful_name", which it has no getter for.');
 check("spread and Object.keys() see its attributes", Object.keys(new Invoice({ number: "A", total: { amount: 1 } })).includes("total") && { ...new Invoice({ number: "B" }) }.number == "B");
 check("a new model doesn't exist; it's dirty", !invoice.exists && invoice.isDirty() && invoice.isDirty("status") && !invoice.isDirty("secret"));
 check("a class not made by Model.table(): an error that says so", (() => { try { class Loose extends Model {} new Loose(); return null; } catch(error) { return error.message; } })() == "Loose isn't a model: extend Model.table(\"…\").");
+
+// A DECIMAL column comes from the database as text (`"41.50"`, so no digit is lost); the `float` cast reads it as a number, for a mark that's added or compared.
+class Mark extends Model.table("marks", { timestamps: false, casts: { score: "float" } }) {}
+const mark = new Mark({ score: 41.5 });
+check("a number set through the `float` cast is held and read as one (H56)", mark.getAttributes().score === 41.5 && mark.score === 41.5);
+answer = () => ({ rows: [{ id: 1, score: "41.50" }, { id: 2, score: null }] });
+const marks = await Mark.all();
+check("…a DECIMAL column, which the database gives as text (`\"41.50\"`), is read as a number; null stays null", marks[0].score === 41.5 && marks[1].score === null && marks.sum("score") == 41.5);
+
+// ---------- Scopes (H55) ----------
+log.length = 0;
+answer = () => ({ rows: [] });
+await Person.scope("named", "Ama").get();
+await Person.query().scope("reachable").where("id", ">", 3).get();
+await Person.where("parent_id", 1).scope("named", "Kofi").scope("reachable").get();
+check("a scope constrains a query, with what it's given: `query.scope(Person.named, \"Ama\")`", log[0] == "select * from `contacts` where `name` = ? | [\"Ama\"]", log[0]);
+check("…and chains, with the query's own methods and other scopes", log[1] == "select * from `contacts` where `email` is not null and `id` > ? order by `name` asc | [3]" && log[2] == "select * from `contacts` where `parent_id` = ? and `name` = ? and `email` is not null order by `name` asc | [1,\"Kofi\"]", log.slice(1).join("\n"));
 
 // ---------- Saving ----------
 answer = sql => sql.startsWith("insert") ? { write: { affectedRows: 1, insertId: 41 } } : sql.startsWith("update") || sql.startsWith("delete") ? { write: { affectedRows: 1, insertId: 0 } } : { rows: [] };

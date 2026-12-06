@@ -27,16 +27,18 @@
 
 ## 2026-12-05
 
-- [ ] There is no guard mechanism for models—fillables, guarded. I am not sure if this is needed.
-- [ ] There is no attribute casting for model columns. I'm not sure if a regular method counts; what do attribute casts really do?
-- [ ] Resources don't normalise when put in a json response.
+- [x] There is no guard mechanism for models—fillables, guarded. I am not sure if this is needed. — *Not added, by a decision that still stands (H10): `create()` and `fill()` take only the table's columns, checked by type, and request input is `unknown` until `validate()` gives only the fields that have rules, so a stray `is_admin` never reaches a model; a `fillable` list would be a second list to keep (H55)*
+- [x] There is no attribute casting for model columns. I'm not sure if a regular method counts; what do attribute casts really do? — *Casts exist (`Model.table("t", { casts })`: one column read and written another way). The question was of custom attributes — a `full_name` of `first_name` and `last_name`: a getter on the class, a setter that writes the columns, `appends` to put it in the JSON (a name with no getter is now an error), and a generated column when it must be searched (H55)*
+- [x] Resources don't normalise when put in a json response. — *A handler's returned object or array holding resources has each worked out, and `Response.json()` given a resource refuses it with a message to return it instead (H55)*
 - [x] A user table whose password column is not `password` (the school system's `users.password_hash`) cannot sign in: Auth reads the `password` attribute only. — *`passwordColumn` on a provider in `config/auth.ts` (`passwordColumn: "password_hash"`); `Auth.attempt()` is still given `password`. Rehashing and the session's password fingerprint use it too*
-- [ ] A session lasts only while it is used: it has an idle lifetime but no absolute one, so a busy session never ends. There is no way to end every session of a user (a password change, a disabled account).
-- [ ] The database session driver stores the raw session id, so anyone who can read the sessions table can use its sessions.
-- [ ] Hashing is scrypt only. There is no argon2id or bcrypt driver.
+- [x] A session lasts only while it is used: it has an idle lifetime but no absolute one, so a busy session never ends. There is no way to end every session of a user (a password change, a disabled account). — *`absoluteLifetime` in `config/session.ts`; `SessionManager.endUserSessions(userId, except?)`; a password change already ended the others (the password fingerprint), and a global scope on the user model ends a disabled account's (H56)*
+- [x] The database session driver stores the raw session id, so anyone who can read the sessions table can use its sessions. — *the table keeps the SHA-256 of the id; live sessions ended when this came (H56)*
+- [x] Hashing is scrypt only. There is no argon2id or bcrypt driver. — *`Hash.configure({ driver: "argon2id" })` on Node 24.7 or newer; scrypt hashes still check and are rehashed at sign-in (H56)*
 - [ ] Models have a single primary key, so a table whose key is several columns (`user_roles`, `student_guardians`) cannot be a model. I am undecided whether it should.
 - [ ] A PDF with a name that has ɛ or ɔ in it needs a TrueType font registered, because the standard fonts are WinAnsi only; the renderer also has no flex, grid, float or `@font-face`.
-- [ ] MySQL `DECIMAL` columns come back as strings (`"41.50"`), so a mark or an amount needs parsing before it is used as a number.
+- [x] MySQL `DECIMAL` columns come back as strings (`"41.50"`), so a mark or an amount needs parsing before it is used as a number. — *kept as text on purpose, so no digit is lost; the `float` cast reads one as a number on a model, and money is better in integer minor units (H56)*
 - [x] The schema builder cannot write the school schema's generated "marker" columns (one current year, one primary guardian) or its CHECK constraints. — *`storedAs()` and `virtualAs()` on a column, `table.check(name, sql)` and `.check(sql)` on a column, `table.dropCheck(name)`; checked against the school's tables on MySQL (H54)*
 - [x] Backups keep only the newest N dumps and are not encrypted. — *`retention: { daily, weekly, monthly }` and `encryptionKey` in `config/backup.ts`; getting the files offsite is still the app's, and `health` already fails a backup more than 26 hours old (H54)*
 - [x] There are no helpers for ordinals, money, phone numbers or SMS length. — *`Num.ordinal()`, `Num.currency()`, `Num.currencyFromMinor()`, `Phone.e164()` and `Sms.segments()` (H54)*
+- [x] Models have no scopes. — *Local scopes `scopeInGrade(query, …)` called `Student.scope("inGrade", 3)`; global scopes as classes (`scopedBy` in the options, or `addGlobalScope()` in `booted()`), `withoutGlobalScope()`; observers in the options (`observedBy`) (H55)*
+- [ ] A migration can't create a view or a trigger, `db:types` doesn't read a view as a table, and `migrate:fresh` may not drop views. Whether to tie them to models is undecided (H55).

@@ -292,10 +292,14 @@ export function relationSubquery(model: ModelConstructor<AnyModel>, name: string
       state.wheres.push({ type: "column", boolean: "and", first: `${alias}.${relation.foreignKey}`, operator: "=", second: `${outer}.${relation.localKey}` });
   }
 
-  if(constraint)
-    Reflect.apply(constraint, undefined, [new ModelQuery(connectionOf(definitionOf(relation.related)), state, relation.related)]);
+  const query = new ModelQuery(connectionOf(definitionOf(relation.related)), state, relation.related);
 
-  return count ? compileAggregate(state, "count", null) : compileSelect(state);
+  if(constraint)
+    Reflect.apply(constraint, undefined, [query]);
+
+  const scoped = query.scopedState();
+
+  return count ? compileAggregate(scoped, "count", null) : compileSelect(scoped);
 }
 
 // Whether attach() and the like were given a list, rather than one key or model.

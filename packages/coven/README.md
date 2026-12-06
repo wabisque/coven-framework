@@ -699,6 +699,24 @@ await invoice.delete();
   the model is saved — `user.password = "plain"` then `save()`; what's already a hash is left alone, and an update that
   doesn't touch it doesn't hash again. `created_at` and `updated_at` are set as it's saved, and read as
   dates, unless `timestamps: false`.
+  A `DECIMAL` column comes from MySQL as text (`"41.50"`, so no digit is lost); `casts: { score: "float" }` reads it as a number. Money is better kept in whole minor units (`amount_pesewas`, an integer), shown with `Num.currencyFromMinor()`.
+- Custom attributes are getters (and setters) on the class — `get full_name() { return \`\${this.first_name} \${this.last_name}\`; }` — typed as
+  any getter is. List one in `appends: ["full_name"]` to put it in the JSON (a name the class has no getter for is an error when the model is
+  written, not a key left out); a setter, `set full_name(value) { … this.first_name = …; }`, writes the columns, so the model is dirty by them. A value
+  that should be searched or sorted by is a generated column in the database instead (`table.string("full_name").storedAs(…)`).
+- **Local scopes** are methods named `scope…` that take the model's query first, as Laravel's are, called by their names without `scope`:
+  `scopeInGrade(query: ModelQuery<Student>, grade: number) { return query.where("grade", grade); }`, then
+  `Student.scope("inGrade", 3)` or, chained, `Student.where("status", "active").scope("inGrade", 3).get()` — the name and its arguments are checked by the
+  model's type, as `related("invoices")` is by its relations'. (Laravel's `Student.inGrade(3)` is a method TypeScript can't see, so it's spelt `scope()`.)
+- **Global scopes** are Laravel's scope classes: `{ apply(query, model) }`, given as `scopedBy: [ActiveScope]` in the options (a class, made once, or an
+  object), or added in `booted()` — `this.addGlobalScope(new ActiveScope())`, or by name, `this.addGlobalScope("active", (query) => query.where("active", 1))`.
+  They apply to every query of the model when it runs — reads, `update()`, `delete()` of a query, counts, relations (eager loaded, `related()`,
+  `has()`, `whereHas()`, `withCount()`) — and a query's own `or` stays inside its own group. They don't apply to a model's `save()`, `delete()`,
+  `refresh()` or `fresh()`, or a pivot's `attach()` and `detach()`. `withoutGlobalScope(ActiveScope)` (or its name) and `withoutGlobalScopes()` leave them out,
+  on the model or its query.
+- **Observers** can be in the options, as Laravel's `#[ObservedBy]`: `observedBy: [InvoiceObserver]` — classes (made once) or objects with a method for each
+  event. The option can check an observer's shape, not that it's for this model (the options are read before the class exists); `Invoice.observe(InvoiceObserver)`
+  is typed by the model, and does the same.
 - `create()` takes the columns a row can't leave out (those without a default that can't be null), by type;
   request input is `unknown` until it's validated, so there's no `fillable` list.
 - Statics: `query()`, `where()`, `whereIn()`, `orderBy()`, `latest()`, `all()`, `find()`, `findOrFail()`,
@@ -957,6 +975,9 @@ request.session().get("cart");   // number[] | undefined
 ```
 
 - An id the app didn't give, or one that has expired, is never taken up: the browser gets a new session.
+- `absoluteLifetime` in `config/session.ts` (minutes, none unless said) ends a session after that long however busy it is: its id new, its data gone. It counts from the session's start — `invalidate()` on signing out begins a new one.
+- The database driver keeps the SHA-256 of a session's id, not the id, so reading the `sessions` table doesn't give a cookie to use. (Sessions made before this ended when it came.)
+- `SessionManager.endUserSessions(userId, exceptId?)` ends every session a user has (the `user_id` column), one apart — for a password changed, a device lost. A password change already ends the others by itself, since a session keeps a fingerprint of its password hash; an account disabled ends its sessions when the user provider can no longer find it, as a global scope on the user model (`where("disabled", 0)`) makes it.
 - `ValidateCsrfToken` answers 419 ("CSRF token mismatch.") to a POST, PUT, PATCH or DELETE without the session's
   token — the `_token` input, or the X-CSRF-TOKEN or X-XSRF-TOKEN header — and sends the token as the
   `XSRF-TOKEN` cookie, which the app's own pages can read and send back as X-XSRF-TOKEN (axios does so by
@@ -1899,3 +1920,5 @@ UserFactory.new().sequence({ name: "Ama" }, { name: "Kofi" }).count(4);  // stat
 
 `Hash` hashes passwords with scrypt, Node's own: `await Hash.make(password)`, `await Hash.check(password,
 hash)`, and `Hash.needsRehash(hash)` once `Hash.configure({ cost })` has changed the cost.
+
+`Hash.configure({ driver: "argon2id" })` makes new hashes with argon2id (Node 24.7 or newer; OWASP's smallest settings, `memory: 19456` KiB, `passes: 2`, changeable) in the standard `$argon2id$v=19$…` form. A scrypt hash still checks, and `needsRehash()` is true for it, so `Auth.attempt()` rewrites it as argon2id the next time its user signs in; the other way round too. On an older Node, `configure()` says so and scrypt stays.

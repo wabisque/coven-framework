@@ -31,6 +31,36 @@ export class Invoice extends Model.table("invoices", {
 
 export class Contact extends Model.table("contacts", { timestamps: false }) {}
 
+export class ActivePeople {
+  apply(query: ModelQuery<Person>) {
+    return query.whereNotNull("email");
+  }
+}
+
+// A custom attribute is a getter; local scopes are methods `scope…` of the query, global ones classes in the options.
+export class Person extends Model.table("contacts", {
+  timestamps: false,
+  appends: ["title"],
+}) {
+  get title() {
+    return `${this.name} <${this.email ?? ""}>`;
+  }
+
+  scopeNamed(query: ModelQuery<Person>, name: string) {
+    return query.where("name", name);
+  }
+
+  scopeReachable(query: ModelQuery<Person>) {
+    return query.whereNotNull("email");
+  }
+
+  // Not scopes: a lowercase name after `scope`, and a value that isn't a function.
+  scopedBy = "someone";
+  scopeless(_query: ModelQuery<Person>) {
+    return 1;
+  }
+}
+
 export async function models() {
   const invoice = await Invoice.findOrFail(4);
   same<typeof invoice, Invoice>(true);
@@ -46,6 +76,35 @@ export async function models() {
   invoice.status = "void";
   // @ts-expect-error: a column the table hasn't.
   invoice.totl;
+
+  // Local scopes: methods `scope…`, called by their names without it, their arguments as the method declares them, a query of the model back.
+  const named = Person.scope("named", "Ama");
+  same<typeof named, ModelQuery<Person>>(true);
+  const chained = await Person.where("id", 1).scope("reachable").scope("named", "Ama").get();
+  same<typeof chained, Collection<Person>>(true);
+  same<Person["title"], string>(true);
+  // @ts-expect-error: a scope the model hasn't.
+  Person.scope("nope");
+  // @ts-expect-error: `named` takes a name, text.
+  Person.scope("named", 4);
+  // @ts-expect-error: `reachable` takes nothing more.
+  Person.scope("reachable", 1);
+  // @ts-expect-error: `named` needs its argument.
+  Person.query().scope("named");
+  // @ts-expect-error: a model with no scopes has none to name.
+  Contact.scope("named", "Ama");
+  // @ts-expect-error: a column that begins `scope` isn't a scope.
+  Person.scope("dBy");
+  // @ts-expect-error: nor is a method whose name after `scope` isn't capitalised.
+  Person.scope("less");
+
+  // Global scopes are objects with `apply(query, model)`; leaving one out takes its class or its name.
+  Person.withoutGlobalScope(ActivePeople).where("id", 1);
+  Person.withoutGlobalScope("active");
+  Person.addGlobalScope(new ActivePeople());
+  Person.addGlobalScope("named", (query) => query.where("name", "Ama"));
+  // @ts-expect-error: a scope is an object with apply(), or a name and a function.
+  Person.addGlobalScope("named");
 
   // A model without timestamps keeps its columns as they are.
   const contact = await Contact.find(1);
@@ -107,3 +166,19 @@ export async function madeColumns() {
   // @ts-expect-error — a column the model doesn't make is still asked for.
   await Student.create({});
 }
+
+// Observers and scopes in the options: the shape is checked there, the model is by Model.observe() and addGlobalScope(), which the class's own type gives.
+export class PersonObserver {
+  created(person: Person) {
+    return person.name;
+  }
+}
+
+export class WithObservers extends Model.table("contacts", { timestamps: false, observedBy: [PersonObserver, { deleted: (person: Person) => person.id }], scopedBy: [ActivePeople] }) {}
+// @ts-expect-error: an observer's method takes a model, not text.
+export class Mistaken extends Model.table("contacts", { timestamps: false, observedBy: [{ created: (_: never, extra: string) => extra }] }) {}
+// @ts-expect-error: a scope needs an `apply()`.
+export class Aimless extends Model.table("contacts", { timestamps: false, scopedBy: [{ nope: 1 }] }) {}
+Person.observe({ created: (person) => person.title });
+// @ts-expect-error: Model.observe() is typed by its model: a method's argument is a Person, not an Invoice.
+Person.observe({ created: (invoice: Invoice) => invoice.number });
