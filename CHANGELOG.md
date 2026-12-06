@@ -3,6 +3,8 @@
 Every package in this repository is released at the same version, so they share one changelog.
 Changes go under **Unreleased** as they're made; a release moves them under its own version and date.
 
+A change an app has to do something about (a renamed option, a migration to run, behaviour that now differs) also gets a bullet under **### Upgrading**: `coven upgrade` (the installer) shows those, and **Changed**, **Removed**, **Deprecated** and **Security**, for the versions between a project's and the one it moves to.
+
 ## [Unreleased]
 
 ## [0.3.1] - 2026-12-06
