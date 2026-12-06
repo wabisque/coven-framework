@@ -5,6 +5,8 @@ Changes go under **Unreleased** as they're made; a release moves them under its 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-06
+
 ### Added
 
 - `pdf(name, data, options)`: a view's PDF as a response, shown in the browser or (`inline: false`) saved under `filename` (H60).
