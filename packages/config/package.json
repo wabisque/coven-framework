@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/config",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Coven's environment and configuration",
   "repository": {
     "type": "git",
@@ -55,6 +55,6 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/config#readme",
   "devDependencies": {
-    "@coven-js/suite": "0.2.0"
+    "@coven-js/suite": "0.3.0"
   }
 }

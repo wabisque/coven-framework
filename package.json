@@ -1,6 +1,6 @@
 {
   "name": "coven-framework",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Coven's packages: npm workspaces, built together and released together",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/log",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Logging for Coven applications",
   "repository": {
     "type": "git",
@@ -52,11 +52,11 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/log#readme",
   "dependencies": {
-    "@coven-js/config": "0.2.0",
-    "@coven-js/container": "0.2.0",
-    "@coven-js/foundation": "0.2.0"
+    "@coven-js/config": "0.3.0",
+    "@coven-js/container": "0.3.0",
+    "@coven-js/foundation": "0.3.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.2.0"
+    "@coven-js/suite": "0.3.0"
   }
 }
