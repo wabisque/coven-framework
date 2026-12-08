@@ -202,7 +202,7 @@ How it works, as built:
 2. That page posts `token`, `email`, `password`, `password_confirmation` to `POST /api/reset-password`.
 3. The password changes, and **every session of that user is signed out**. A wrong or expired token (they last 60 minutes) is a `422` on `email`.
 
-In development `MAIL_MAILER=log` writes the mail into `storage/logs` instead of sending it: open the log and copy the link out. See the mail chapter for real sending.
+In development `MAIL_MAILER=log` prints each mail in the terminal that runs the server (between `---- Mail (…) ----` and `---- End of mail ----`) instead of sending it: copy the link out of there. If the queue is `database`, it's the terminal running `queue:work` that prints it. See [Mail](09-mail.md) for real sending.
 
 ## Confirming an email
 

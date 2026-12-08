@@ -92,7 +92,7 @@ checks the app is set up to run in production and says what to do about each thi
 - **`SESSION_SECURE_COOKIE=true`** on a site served over plain `http`: the browser drops the cookie, so nobody stays signed in (and every POST is a 419).
 - **`SESSION_DOMAIN`/`CORS_ORIGINS`** forgotten when the front end and API are on different subdomains.
 - **Queued mail never arrives**: `QUEUE_CONNECTION=database` queues it for `node coven queue:work`, which must be running (as a service). `sync` sends it inside the request.
-- **Mail is written to the log**: `MAIL_MAILER=log` is the default, so set `smtp` and the `MAIL_*` values.
+- **Mail is only printed, never sent**: `MAIL_MAILER=log` is the default (it prints in the server's terminal), so set `smtp` and the `MAIL_*` values ([Mail](09-mail.md)).
 - **The schedule never runs**: `schedule:run` must be called every minute (cron), or `schedule:work` kept running.
 
 ## All the commands
@@ -113,3 +113,5 @@ Not there yet: a command that lists your routes (read `routes/api.ts`), and gene
 ## If you're stuck
 
 Write the smallest test that shows it (a request and the response you expected). If it's a mistake in this guide, or something you'd have wanted explained, say so: the guide is meant to answer the question you would otherwise have to ask.
+
+**Next: [Mail](09-mail.md).**
