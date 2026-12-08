@@ -2,7 +2,11 @@ import type { Container } from "@coven-js/container";
 import type { AnyModel, ColumnOfModel, Model, ModelConstructor } from "@coven-js/database";
 import type AuthorisationResponse from "#auth/AuthorisationResponse";
 import type Policy from "#auth/Policy";
+import type SessionGuard from "#auth/SessionGuard";
+import type TokenGuard from "#auth/TokenGuard";
 
+export { default as AccessToken } from "#auth/AccessToken";
+export { default as AccessTokenRepository } from "#auth/AccessTokenRepository";
 export { default as Auth } from "#auth/Auth";
 export { default as AuthManager } from "#auth/AuthManager";
 export { default as AuthServiceProvider } from "#auth/AuthServiceProvider";
@@ -13,6 +17,8 @@ export { default as AuthorisationGate } from "#auth/AuthorisationGate";
 export { default as AuthorisationResponse } from "#auth/AuthorisationResponse";
 export { default as Gate } from "#auth/Gate";
 export { default as Policy } from "#auth/Policy";
+export { default as CheckAbilities } from "#auth/CheckAbilities";
+export { default as CheckForAnyAbility } from "#auth/CheckForAnyAbility";
 export { default as EnsureEmailIsVerified } from "#auth/EnsureEmailIsVerified";
 export { default as EnsureGuest } from "#auth/EnsureGuest";
 export { default as DatabaseTokenRepository } from "#auth/DatabaseTokenRepository";
@@ -20,6 +26,9 @@ export { default as ModelUserProvider } from "#auth/ModelUserProvider";
 export { default as Password } from "#auth/Password";
 export { default as PasswordBroker } from "#auth/PasswordBroker";
 export { default as SessionGuard } from "#auth/SessionGuard";
+export { default as Token } from "#auth/Token";
+export type { NewAccessToken } from "#auth/Token";
+export { default as TokenGuard } from "#auth/TokenGuard";
 
 declare module "@coven-js/http" {
   // A request's user(): the model CovenAuth names.
@@ -114,7 +123,7 @@ export type UserModelClass = ModelConstructor<AnyModel> & Omit<typeof Model, "pr
 
 // Authentication, as `config/auth.ts` gives it, Laravel's config/auth.php's (H20):
 // - `defaults.guard`: the guard used unless another is named;
-// - `guards`: each guard's driver ("session", the one there is) and the provider of its users;
+// - `guards`: each guard's driver ("session" or "token", H66) and the provider of its users;
 // - `providers`: each provider's driver ("model"), the model and the column of its password hash (`passwordColumn`,
 //   "password");
 // - `rehashOnLogin`: whether a password hashed at an old cost is hashed again as its user signs in (true);
@@ -136,10 +145,29 @@ export interface PasswordsConfig {
   throttle: number;
 }
 
-export interface GuardConfig {
+// A guard, as `config/auth.ts` gives it (H20, H66): by the session — the front end on the app's own domain, with its cookie and CSRF token — or by a personal access token, which a client on another
+// domain, or an app that isn't a browser, sends as `Authorization: Bearer <token>`.
+// - `driver`: "session" or "token";
+// - `provider`: the provider of its users;
+// - a token guard's `table`: where its tokens are kept ("personal_access_tokens", which `make:token-table` makes); `connection`: the database connection it's on, null for the default;
+//   `expire`: the whole minutes a token lasts from when it was made, whatever its own end, or null.
+export type GuardConfig = SessionGuardConfig | TokenGuardConfig;
+
+export interface SessionGuardConfig {
   driver: "session";
   provider: string;
 }
+
+export interface TokenGuardConfig {
+  driver: "token";
+  provider: string;
+  table: string;
+  connection: string | null;
+  expire: number | null;
+}
+
+// What a guard is: signs in by the session or by a token. Both read their user once a request; only a session guard signs one in and out, and only a token guard has the token.
+export type Guard = SessionGuard | TokenGuard;
 
 export interface ProviderConfig {
   driver: "model";

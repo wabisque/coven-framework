@@ -7,6 +7,14 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 // The key a session keeps when it began, in seconds: what `absoluteLifetime` counts from (H56).
 export const STARTED_AT = "_started_at";
 
+// Whether a request is an API client's, not a browser's (H66): it carries a bearer token (`Authorization: Bearer …`) and no session cookie. Such a request has no session, and no CSRF token to send — a
+// browser sends its cookie with every request, and can't be made to add the header by another site, so one with a cookie is a browser's whatever else it carries.
+export function isTokenRequest(request: Request, cookie: string): boolean {
+  const authorization = request.header("authorization");
+
+  return typeof authorization == "string" && /^Bearer\s+\S/i.test(authorization) && request.cookie(cookie) === undefined;
+}
+
 // A session's id: 40 letters and digits, as Laravel's are.
 export const SESSION_ID = /^[A-Za-z0-9]{40}$/;
 

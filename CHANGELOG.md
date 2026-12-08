@@ -7,6 +7,25 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+### Added
+
+- **Personal access tokens, as Laravel Sanctum's (H66).** A `token` guard (`{ driver: "token", provider: "users" }` in `config/auth.ts`) signs a client in by `Authorization: Bearer <token>`, for a front end on another domain, a mobile app or a script; `Token.create(user, name, { abilities, expiresAt })` makes one (the app's own endpoint calls it), `Token.current()`, `Token.can()`, `Token.for()`, `Token.revoke()` and `Token.revokeAll()` use them, the `abilities:` and `ability:` middleware check what a token may do, and `node coven make:token-table` writes the table's migration. The secret is shown once and only its SHA-256 is kept.
+- `Auth.sessionGuard()`, the guard signing in and out is done through.
+
+### Changed
+
+- **A request with a bearer token and no session cookie gets no session and no CSRF check:** `StartSession` and `ValidateCsrfToken` pass it by, so a token client doesn't write a row of `sessions` a request or need a CSRF token. A request with the session cookie is as before (H66).
+
+### Upgrading
+
+- **`Auth.guard()` and `auth()` are typed as a session guard or a token guard (H66),** so `Auth.guard("web").login(user)` no longer compiles: use `Auth.sessionGuard("web")` (or the `Auth.login()` facade). Behaviour is the same for the session guard.
+- **The starter has one kit, Auth (H65).** `coven new` no longer asks for a kit, and None and Organisations are gone; `coven upgrade` on a project made with either bumps its packages and shows this changelog, and says there is no starter to compare it with. The Auth kit is one `AuthenticationController` (`register`, `login`, `logout`, `user`, `forgotPassword`, `resetPassword`, `verifyEmail`, `resendVerification`) with no profile; a project made earlier keeps its controllers.
+- **`config/cors.ts` allows the `Authorization` header** in a new project's `allowedHeaders`: add it to a project's own if a page on another origin is to send a token.
+
+### Removed
+
+- **The Organisations starter kit, the None kit and the kit choice in `coven new` (H65):** `--kit=none` and `--kit=organisations` are refused ("gone"); every project has the Auth kit. The Auth kit's profile (name, email change, password change) is gone with them: it was the starter's, not the framework's, and an app that wants one writes it.
+
 ### Fixed
 
 - `createTestClient()` listens on `127.0.0.1`, where its client asks, not on every address: with test files running side by side, a port free on `::` could already be another process's on `127.0.0.1`, and a request went to that server (a stray 404, or no answer at all) (H62).

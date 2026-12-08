@@ -1098,6 +1098,63 @@ Laravel; outside a request it throws. The user is read once a request, by its fi
   signed in."), `verified` (403, unless the user's `hasVerifiedEmail()`, or its `email_verified_at`, says it's
   confirmed). `throttle` counts a signed-in user by their key.
 
+### API tokens
+
+The session guard is for a front end on the app's own domain: a cookie and a CSRF token, as Laravel Sanctum's single-page app has. A client on another domain, a mobile app, a script, Postman — anything that
+isn't that page — signs in with a **personal access token** instead, sent as `Authorization: Bearer <token>`: no cookie, no CSRF token. Add a token guard beside the session one, and a table for its tokens
+(`node coven make:token-table`, then `node coven migrate`):
+
+```ts
+// config/auth.ts
+guards: {
+  web: { driver: "session", provider: "users" },
+  api: { driver: "token", provider: "users" },   // table: "personal_access_tokens", expire: minutes a token lasts, or none
+},
+```
+
+Coven gives no endpoint for making a token: yours is a route like any other, after whatever proves who the client is (their password, an invitation, an admin's say):
+
+```ts
+// a controller action; `Token.create()` is Sanctum's `$user->createToken()`
+const user = await User.where("email", request.validated("email")).first();
+
+if(!user || !await Hash.check(request.validated("password"), user.password))
+  throw new ValidationError({ email: ["Wrong email or password."] });
+
+const { plainText } = await Token.create(user, request.validated("device_name"), { abilities: ["orders:read"], expiresAt: null });
+
+return { token: plainText };   // "7|Yq…": the only time the secret is known — only its SHA-256 is kept
+```
+
+The route that makes tokens is called by a client that has no cookie and no CSRF token yet, so it goes outside the session middleware the `api` group has (the token's own routes need no such care: a request with a bearer
+token and no cookie is passed by already):
+
+```ts
+Route.post("/token", [TokenController, "store"]).withoutMiddleware(StartSession, ValidateCsrfToken);
+```
+
+```ts
+// routes/api.ts
+Route.middleware("auth:api").group(() => {                       // a token's request, or none: 401
+  Route.get("/orders", [OrderController, "index"]).middleware("ability:orders:read,orders:write");   // any one of them
+  Route.post("/orders", [OrderController, "store"]).middleware("abilities:orders:write");           // all of them (403 otherwise)
+});
+Route.middleware("auth:web,api").group(...);                     // the session's page, or a token: whichever has a user
+
+await Token.current();             // the request's AccessToken: name, abilities, lastUsedAt, expiresAt
+await Token.can("orders:read");    // true for a session's request, which is the app's own page
+await Token.for(user);             // their tokens, the newest first — never the secrets
+await Token.revoke(user, id);      // take one back (a user's own only); Token.revokeAll(user)
+```
+
+- `request.user()` is the token's user. A token guard has no `login()` or `logout()` — signing out is taking the token back.
+- A request with a bearer token **and no session cookie** gets no session and no CSRF check (`StartSession` and `ValidateCsrfToken` pass it by): a token client doesn't write a row of `sessions` a request, and has no
+  CSRF token to send. One with the session cookie is a browser's, whatever else it carries, and gets both.
+- A token is found by its row's id (the number before the `|`), then its secret's SHA-256 is compared in constant time; `last_used_at` is written at most once a minute. `AccessTokenRepository.deleteExpired()`
+  deletes the ended ones — schedule it if you give tokens an end.
+- From a page on another origin, list it in `CORS_ORIGINS` (`config/cors.ts`, which lets `Authorization` through).
+- `Auth.guard()` and `auth()` give a session guard or a token guard; `Auth.sessionGuard()` the one that signs in and out.
+
 ## Authorisation
 
 What someone may do is a model's **policy**, as in Laravel: a class for one model, each ability a method given
