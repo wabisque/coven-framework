@@ -51,5 +51,6 @@ node scripts/publish.mjs --publish  # in dependency order, asking for your 2FA c
 
 ## What has been checked
 
-- Every package packs; all 28 installed from their tarballs, as real copies with no links into the monorepo, into a clean copy of coven-project: it typechecks and its 330 tests pass.
-- **Not checked:** `.github/workflows/ci.yml` has never run (its MySQL service and Node 24 and 26 are a reading of how the suites connect); nothing has been published, so the first `npm install` from the real registry is the first time npm's own resolution is used.
+- Every package packs; all 28 (then) installed from their tarballs, as real copies with no links into the monorepo, into a clean copy of coven-project: it typechecks and its 330 tests pass.
+- **0.4.0, from the real registry (2026-12-09):** `npx @coven-js/installer@0.4.0 new` made a project, `npm install` took `@coven-js/coven@0.4.0` and its `@coven-js/storage@0.4.0` from npm itself, and the project typechecked, migrated and passed its 42 tests. `.github/workflows/ci.yml` has run, on a pull request (MySQL service, Node 24 and 26) and on a tag, which published 29 packages by trusted publishing (`@coven-js/storage` was already there, published by hand).
+- **A new version appears on npm gradually.** `npm publish` and CI say it's published a few minutes before every package serves it: `npm view` or a `404` for a version just published isn't a failure, it's the registry catching up (0.4.0 took about ten minutes for all 30). Wait before installing from it, and before tagging the installer, which needs the framework's packages to be there.
