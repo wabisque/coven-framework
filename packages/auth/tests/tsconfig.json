@@ -9,6 +9,10 @@
   "include": [
     "./**/*.ts"
   ],
+  "exclude": [
+    "./undeclared",
+    "./declared-policies"
+  ],
   "references": [
     {
       "path": ".."

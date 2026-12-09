@@ -2,8 +2,7 @@
 // Auth.attempt() taking its columns and a password; and of authorisation (H25): the Gate's abilities checked
 // against the policy CovenAuth names for the model given, and what each takes. Checked by
 // `tsc -p packages/auth/tests`, never run.
-import type { AuthorisationResponse } from "@coven-js/auth";
-import { Auth, Gate, Password, Policy } from "@coven-js/auth";
+import { Auth, AuthorisationResponse, Gate, Password, Policy } from "@coven-js/auth";
 import { Model } from "@coven-js/database";
 import type { Request } from "@coven-js/http";
 
@@ -44,6 +43,8 @@ declare module "@coven-js/auth" {
   interface CovenAuth {
     user: Member;
     policies: [SeatPolicy, TeamPolicy];
+    // Abilities on no model (H71): each name to what it's asked with after the user.
+    abilities: { "view-reports": []; "view-term": [year: string]; "close-team": [team: Team]; "move-seat": [seat: Seat, to: Team] };
   }
 }
 
@@ -133,3 +134,51 @@ Gate.before(() => "admin");
 Gate.before(() => 1);
 // @ts-expect-error: and is given a callback, not a role.
 Gate.before("admin");
+
+// Gate.define() and the abilities CovenAuth names on no model (H71): a name from `abilities`, its function given the user and what that name says it takes; asked by that name with those arguments.
+export async function definedAbilities(seat: Seat, team: Team, member: Member) {
+  Gate.define("view-reports", (user) => user.email.length > 0);
+  Gate.define("view-term", async (user, year) => user.id > 0 && year.length == 4);
+  Gate.define("close-team", (_user, each) => (each.name == "" ? Gate.forUser(null).inspect("view-reports") : true));
+  Gate.define("move-seat", (_user, moved, to) => moved.team_id == to.id ? AuthorisationResponse.deny("That seat is already there.") : true);
+  // @ts-expect-error: a name CovenAuth's abilities don't have.
+  Gate.define("view-repots", () => true);
+  // @ts-expect-error: a function given the term's year as a number, though it takes a string.
+  Gate.define("view-term", (_user, year: number) => year > 2000);
+  // @ts-expect-error: a function that answers text.
+  Gate.define("view-reports", () => "yes");
+  // @ts-expect-error: and one that isn't a function.
+  Gate.define("view-reports", true);
+
+  same<Awaited<ReturnType<typeof Gate.allows<"view-reports">>>, boolean>(true);
+  same<Awaited<ReturnType<typeof Gate.inspect<"view-reports">>>, AuthorisationResponse>(true);
+
+  await Gate.allows("view-reports");
+  await Gate.denies("view-term", "2026");
+  await Gate.authorise("close-team", team);
+  await Gate.inspect("move-seat", seat, team);
+  await Gate.forUser(member).allows("view-reports");
+
+  // @ts-expect-error: a misspelt name is an error, defined or policy's alike.
+  await Gate.allows("view-repots");
+  // @ts-expect-error: a year is text.
+  await Gate.allows("view-term", 2026);
+  // @ts-expect-error: a year is needed.
+  await Gate.allows("view-term");
+  // @ts-expect-error: it takes nothing.
+  await Gate.allows("view-reports", team);
+  // @ts-expect-error: a team, not a seat.
+  await Gate.allows("close-team", seat);
+  // @ts-expect-error: moving needs where to.
+  await Gate.allows("move-seat", seat);
+
+  // What it was before stays: a policy's ability, checked against the model's policy (H25) — a misspelling of one isn't taken for a defined name.
+  await Gate.allows("update", seat);
+  // @ts-expect-error: a misspelt policy ability, though names on no model are named too.
+  await Gate.allows("updat", seat);
+  // @ts-expect-error: an ability on no model asked of a model whose policy hasn't it, with the wrong arguments.
+  await Gate.allows("close-team", team, team);
+}
+
+// before() callbacks written for H70's types, a model typed `AnyModel`, are still callbacks (H71's are given what's asked with, which for an ability on no model isn't a model).
+Gate.before((_user: Member, _ability: string, model: import("@coven-js/database").AnyModel) => model.constructor.name == "" ? false : null);
