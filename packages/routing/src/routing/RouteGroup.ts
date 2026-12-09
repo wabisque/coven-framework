@@ -29,6 +29,11 @@ export default class RouteGroup {
     return this;
   }
 
+  // The routes of the group need the user to be able to something (H71): `.middleware("can:view-reports")`'s sugar, as a route's `.can()`.
+  can(ability: string, ...parameters: string[]) {
+    return this.middleware(`can:${[ability, ...parameters].join(",")}`);
+  }
+
   where(constraints: Readonly<Record<string, string>>) {
     this.options = { ...this.options, where: { ...this.options.where, ...constraints } };
 
