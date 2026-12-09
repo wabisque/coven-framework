@@ -112,3 +112,24 @@ export async function authorisation(seat: Seat, team: Team, member: Member) {
   // @ts-expect-error: the policy's own helpers aren't abilities.
   await Gate.allows("deny", seat);
 }
+
+// before() callbacks (H70): the user is the model CovenAuth names; allowing, denying, saying why, or nothing, are what one gives back — anything else is an error.
+Gate.before((user, ability, model, ..._rest) => {
+  const id: number = user.id;
+  const name: string = ability;
+  void id;
+  void name;
+  void model;
+
+  return user.id == 1 ? true : null;
+});
+Gate.before(() => {});
+Gate.before(async () => false);
+Gate.before(() => undefined);
+Gate.before((_user) => (Math.random() > 0.5 ? Gate.forUser(null).inspect("update", new Seat({ id: 1 })) : null));
+// @ts-expect-error: a callback gives yes, no, a response or nothing — not text.
+Gate.before(() => "admin");
+// @ts-expect-error: nor a number.
+Gate.before(() => 1);
+// @ts-expect-error: and is given a callback, not a role.
+Gate.before("admin");

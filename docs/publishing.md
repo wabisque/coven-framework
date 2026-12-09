@@ -1,12 +1,12 @@
 # Publishing Coven to npm
 
-The 28 packages (`@coven-js/*`) are released together, at one version, under the MIT licence, as **public** packages. The way a version is cut and published is Mana's.
+The 30 packages (`@coven-js/*`) are released together, at one version, under the MIT licence, as **public** packages. The way a version is cut and published is Mana's.
 
 ## Once: npm and GitHub
 
 1. An npm account with **two-factor authentication**.
 2. The organisation `coven-js` (npmjs.com → your avatar → *Add Organization*, the free plan: public packages cost nothing). A scope is the organisation's name, so `@coven-js/coven` can only be published by its members. **If the name is taken**, choose another and the scope is renamed everywhere in one pass (it's the string `@coven-js/`).
-3. For CI, no token: npm trusts this repository's workflow itself ("trusted publishing", OIDC) and signs each version with its provenance. Once, from a terminal where you're logged in (`npm login`), run `node scripts/trust.mjs --apply` (without `--apply` it says what it would do; `--list` shows what's trusted): it runs `npm trust github` for each package, asking for your two-factor code. It needs the packages' `repository.url` to be the GitHub repository's (`wabisque/coven-framework`) and `ci.yml` to be the workflow. **A package npm has never seen can't be trusted yet**, so a new package's first version is published by hand (`node scripts/publish.mjs --publish`, below), then `trust.mjs` is run again. (`@coven-js/view`, new in 0.2.0, is one.)
+3. For CI, no token: npm trusts this repository's workflow itself ("trusted publishing", OIDC) and signs each version with its provenance. Once, from a terminal where you're logged in (`npm login`), run `node scripts/trust.mjs --apply` (without `--apply` it says what it would do; `--list` shows what's trusted): it runs `npm trust github` for each package, asking for your two-factor code. It needs the packages' `repository.url` to be the GitHub repository's (`wabisque/coven-framework`) and `ci.yml` to be the workflow. **A package npm has never seen can't be trusted yet**, so a new package's first version is published by hand (`node scripts/publish.mjs --publish`, below), then `trust.mjs` is run for it alone: `node scripts/trust.mjs --apply @coven-js/storage`. (`@coven-js/view`, new in 0.2.0, and `@coven-js/storage`, new in 0.4.0, are two.) Don't run it for the whole set again: every call is an account change, so npm wants a one-time code for each, which a token stored in `~/.npmrc` can't give (`EOTP`, with a notice about tokens that bypass 2FA), and the packages that already trust the workflow just fail.
 
 ## Each release
 
@@ -24,6 +24,19 @@ The 28 packages (`@coven-js/*`) are released together, at one version, under the
 1. Once: `npm trust github @coven-js/installer --repo wabisque/coven-project --file ci.yml --allow-publish --yes` (from a terminal where you're logged in; it asks for your two-factor code), as `scripts/trust.mjs` does for the packages.
 2. `npm run release -- 0.4.0` in the framework also sets the installer's `package.json` to 0.4.0 when coven-project is beside it (it says so; `--dry-run` says what it would do). Push the framework's tag, and wait for its CI to publish.
 3. In coven-project: commit the installer's version (`Release 0.4.0`), tag `v0.4.0` and `git push --follow-tags`. `.github/workflows/ci.yml` there runs the installer's tests on Node 24 and 26 (with the framework checked out beside it, at the same tag) and publishes by trusted publishing. By hand: `cd installer && node scripts/publish.mjs` (a dry run: it refuses if the versions differ, the tarball lacks the starter, the kits or the changelog, or it holds a key or a test) and `node scripts/publish.mjs --publish`.
+
+### A release with a new package in it (0.4.0 has `@coven-js/storage`)
+
+CI publishes by trusted publishing, which npm can't set up for a package it has never seen, so the new package goes first, by hand, and the rest by CI. From `main`, after `npm run release -- 0.4.0` (the commit and the tag are local until the last step):
+
+```sh
+npm run build                                   # builds every package
+cd packages/storage && npm publish --access public && cd ../..     # asks for your 2FA code; its dependencies aren't on npm at 0.4.0 yet, which doesn't stop the publish
+node scripts/trust.mjs --apply @coven-js/storage                   # npm asks for a one-time code in the browser
+git push --follow-tags                          # CI publishes the other 29, and skips storage: it's there
+```
+
+Use `npm login` (not a stored token) for the first two, so npm can ask for the code. Then the installer, as above.
 
 ### By hand
 

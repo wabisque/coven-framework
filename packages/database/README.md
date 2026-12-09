@@ -22,7 +22,11 @@ await DB.transaction(async () => {
 const sent = await DB.table("invoices").where("status", "sent").select("id", "total").get();
 ```
 
-See [`@coven-js/coven`](../coven/README.md#the-database) for the rest.
+```ts
+const page = await Student.query().orderBy("name").paginate(20);   // page.items, page.total, page.nextPageUrl() — and as JSON, { data, links, meta }
+```
+
+See [`@coven-js/coven`](../coven/README.md#the-database) for the rest, and [Pagination](../coven/README.md#pagination).
 
 Its suite runs its MySQL checks when MySQL answers at `DB_HOST` (with `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`
 and `DB_PASSWORD`; `127.0.0.1`, `3306`, `coven_test`, `root` and none unless they're set), and skips them

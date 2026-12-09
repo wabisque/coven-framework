@@ -125,13 +125,27 @@ function providerConfigOf(name: string, value: unknown): ProviderConfig {
 function guardConfigOf(name: string, value: unknown, providers: Readonly<Record<string, ProviderConfig>>): GuardConfig {
   const at = `The auth configuration's guards.${name}`;
 
-  if(!isRecord(value) || value.driver !== "session")
-    throw new Error(`${at} must be { driver: "session", provider }, the one driver there is for now.`);
+  if(!isRecord(value) || (value.driver !== "session" && value.driver !== "token"))
+    throw new Error(`${at} must be { driver: "session" or "token", provider }.`);
 
   if(typeof value.provider != "string" || !(value.provider in providers))
     throw new Error(`${at}.provider must name one of its providers (${Object.keys(providers).join(", ")}).`);
 
-  return { driver: "session", provider: value.provider };
+  if(value.driver == "session")
+    return { driver: "session", provider: value.provider };
+
+  const { table = "personal_access_tokens", connection = null, expire = null } = value;
+
+  if(typeof table != "string" || !table)
+    throw new Error(`${at}.table must name the table its tokens are kept in.`);
+
+  if(connection !== null && (typeof connection != "string" || !connection))
+    throw new Error(`${at}.connection must name a database connection, or be null.`);
+
+  if(expire !== null && (typeof expire != "number" || !Number.isInteger(expire) || expire < 1))
+    throw new Error(`${at}.expire must be the whole minutes a token lasts, or null.`);
+
+  return { driver: "token", provider: value.provider, table, connection, expire };
 }
 
 function passwordsConfigOf(name: string, value: unknown, providers: Readonly<Record<string, ProviderConfig>>): PasswordsConfig {
@@ -226,3 +240,26 @@ export function keyOf(user: AnyModel): number | string {
 
   return key;
 }
+
+// The migration `make:token-table` writes (H66): personal access tokens, as Sanctum's table — the user's key, the token's name and its secret's SHA-256, what it may do, and when it was last used and ends.
+export const STUB = `import { Migration, Schema } from "@coven-js/coven";
+
+export default class extends Migration {
+  async up() {
+    await Schema.create("personal_access_tokens", (table) => {
+      table.id();
+      table.foreignId("user_id").index();
+      table.string("name");
+      table.string("token", 64).unique();
+      table.text("abilities").nullable();
+      table.timestamp("last_used_at").nullable();
+      table.timestamp("expires_at").nullable().index();
+      table.timestamp("created_at").nullable();
+    });
+  }
+
+  async down() {
+    await Schema.dropIfExists("personal_access_tokens");
+  }
+}
+`;

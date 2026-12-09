@@ -2,10 +2,22 @@ import type { Binding } from "#database";
 import type Expression from "#query/Expression";
 import type QueryBuilder from "#query/QueryBuilder";
 
+export { default as AbstractPaginator } from "#query/AbstractPaginator";
 export { default as Expression } from "#query/Expression";
+export { default as LengthAwarePaginator } from "#query/LengthAwarePaginator";
 export { default as MultipleRecordsFoundError } from "#query/MultipleRecordsFoundError";
+export { default as Paginator } from "#query/Paginator";
 export { default as QueryBuilder } from "#query/QueryBuilder";
 export { default as RecordsNotFoundError } from "#query/RecordsNotFoundError";
+
+// What paginate() and simplePaginate() are given besides how many to a page (H69): the page (a request's `page` is read when it isn't given), the query string's key for it, and the path and query string its links are made from
+// (a request's, unless `query: false` or these are given).
+export interface PaginateOptions {
+  readonly page?: number | string;
+  readonly pageName?: string;
+  readonly path?: string;
+  readonly query?: Readonly<Record<string, string | readonly string[]>> | false;
+}
 
 // The app's tables, as TypeScript knows them (H9): empty until the app declares them, as CovenConfig is —
 //
