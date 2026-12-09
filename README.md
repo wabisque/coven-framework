@@ -1,11 +1,29 @@
 # Coven
 
-Coven is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel:
-a service container filled by service providers, and, as it's built, requests and responses, routes,
-middleware, validation and a database layer. This repository holds its packages and its documents.
-Ledger's API, `coven-project`, is its test bed.
+Coven is a framework for **web APIs**, written in TypeScript on Node, in the spirit of Laravel: routes and
+controllers, validation, a MySQL query builder and models with relations, sessions and personal access
+tokens, mail, queues, a scheduler, files (PDF, Excel, CSV), events, WebSockets and tests. If you know
+Laravel, most of it will feel familiar.
 
-**Using Coven?** Start with [`@coven-js/coven`](packages/coven/README.md), the package an app installs.
+## Make a project
+
+```sh
+npm install -g @coven-js/installer
+coven new school-management        # asks a few questions, makes the folder, its .env and its tables
+cd school-management
+npm run dev
+```
+
+You get a small, working API (registering, signing in, tokens for other apps, password reset, email
+confirmation) that passes its own tests. Node 22.18 or later, and MySQL, are needed.
+
+## Learn it
+
+- **[The guide](docs/guide/README.md)** — task by task, with code that was run: build your first API, validate
+  requests, shape responses, use the database, sign people in, test, and fix what goes wrong. Start with
+  [Getting started](docs/guide/01-getting-started.md), then [Your first API](docs/guide/02-your-first-api.md).
+- **[`@coven-js/coven`](packages/coven/README.md)** — the reference: every feature, in more detail than the guide.
+- **[`coven-project`](https://github.com/wabisque/coven-project)** — the starter `coven new` makes projects from.
 
 ## The packages
 

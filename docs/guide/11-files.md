@@ -1,0 +1,156 @@
+# Files: PDF, Excel and CSV
+
+Coven **makes** these three kinds of file with nothing to install. Every example below was run: the files came back with a `200` and the right first bytes (`%PDF-1.7`, the `PK` of an `.xlsx`, the CSV's header row).
+
+> **What Coven can't do yet: receive an uploaded file.** A request's body is read as JSON or as a form (`application/x-www-form-urlencoded`); a `multipart/form-data` upload (a student's photo, a scanned form) isn't read, and there is no `Storage` for keeping files either. If you need uploads, tell me: it's the largest gap in this chapter. In the meantime, a client can send a small file as a base64 string inside JSON.
+
+## Sending a file to the client
+
+```ts
+import { Response } from "@coven-js/coven";
+
+return Response.download(bytesOrText, "roster.csv");                    // a download: the type comes from the extension
+return Response.download(bytes, "report.pdf", { inline: true });       // shown in the browser's own viewer
+return await Response.file("/srv/school/handbook.pdf");                 // a file from disk (shown in the browser, unless `inline: false`)
+```
+
+`download` names the file in ASCII and in UTF-8 (so `Kwàbena.pdf` survives), and tells shared caches not to keep it. Both read the whole file into memory: right for a report, wrong for a 2 GB backup.
+
+> **Mistake:** calling `response.json(...)` and then fetching the file with `fetch(...).json()` on the front end. A download is bytes: `await response.blob()`, then an `<a download>` link or `URL.createObjectURL(blob)`.
+
+If your front end calls the API through `fetch`, a link such as `<a href="/api/reports/roster.csv">` works too, since the browser sends the session cookie with a link. A token client has to fetch with the header and save the blob.
+
+## CSV
+
+```ts
+import { Csv, Response } from "@coven-js/coven";
+
+const students = await Student.with("classroom").orderBy("last_name").get();
+
+const csv = Csv.table({
+  columns: [
+    { header: "Name", value: (student) => student.full_name },    // worked out
+    { header: "Grade", key: "grade" },                                      // a column of the row
+    { header: "Class", value: (student) => student.classroom?.name ?? "" },
+  ],
+  rows: students,
+}, { bom: true });                                                          // so Excel reads accents and Akan letters
+
+return Response.download(csv, "roster.csv");
+```
+
+The result:
+
+```
+Name,Grade,Class
+Ama Mensah,5,
+```
+
+- `{ bom: true }` is a small marker at the start of the file that makes **Excel read it as UTF-8**. Without it, `Ɛ`, `ɔ` and `é` often come out as rubbish.
+- `{ delimiter: ";" }` for Excel in a locale that expects semicolons.
+- **Safe by default:** a cell that starts with `=`, `+`, `-` or `@` gets a leading quote mark, since a student named `=HYPERLINK(…)` would otherwise run as a formula when someone opens the file (CSV injection).
+- `Csv.parse(text)` reads one back.
+
+## Excel
+
+```ts
+import { Response, Workbook } from "@coven-js/coven";
+
+const book = new Workbook({ creator: "Greenfield School", title: "Roster" });
+
+book.sheet("Roster")
+  .columns([
+    { header: "Name", key: "full_name" },                       // the first row: bold, frozen
+    { header: "Grade", key: "grade" },
+    { header: "Joined", key: "created_at", format: "date" },    // text, integer, number, money, percent, date, datetime, time
+  ], { filter: true, headerStyle: { fill: "1F4E79", colour: "FFFFFF", bold: true } })
+  .rows(students.map((student) => ({ full_name: student.full_name, grade: student.grade, created_at: student.created_at })));
+
+return Response.download(book.toBuffer(), "roster.xlsx");
+```
+
+More that you'll want:
+
+```ts
+sheet.row(["Total", null, { formula: "SUM(C2:C99)", result: 4210 }], { bold: true });   // Excel works the formula out
+sheet.merge("A1:D1");   sheet.freeze({ rows: 1 });   sheet.width(1, 30);
+sheet.print({ orientation: "landscape", fitToWidth: true, paper: "A4" });
+```
+
+> **Mistake:** storing money as a float. Keep it as **whole pesewas** (an integer, in `unsignedInteger`) or a `decimal` column, divide by 100 for the cell and use the `money` format. A sum of floats drifts by a fraction of a pesewa, and the accounts won't balance.
+
+## PDF
+
+Two ways, which mix in one document: build it from pieces, or write HTML and CSS.
+
+### From pieces: a report card
+
+```ts
+import { Pdf, Response } from "@coven-js/coven";
+
+const student = await Student.with("scores").findOrFail(id);
+
+const pdf = Pdf.document({ size: "A4", margin: 48, title: `Report card: ${student.full_name}`, author: "Greenfield School" })
+  .header("Greenfield School")
+  .footer("Page {page} of {pages}")
+  .heading(`Report card: ${student.full_name}`)
+  .paragraph([`Grade ${student.grade}`])
+  .table({
+    columns: [{ header: "Subject", key: "subject" }, { header: "Mark", key: "mark", width: 60 }],
+    rows: student.scores.map((score) => ({ subject: score.subject, mark: score.mark })).all(),
+    zebra: true,                                   // numbers are right-aligned; the heading repeats on every page
+  });
+
+return Response.download(pdf.toBuffer(), `report-${student.id}.pdf`);
+```
+
+(`.all()` turns the Collection that `map()` returns into a plain array, which `rows` takes.)
+
+Pieces: `heading`, `text`, `paragraph` (with `{ text, bold, italic, link, colour }` runs), `list`, `table`, `rule`, `space`, `image(bytes or path)`, `box`, `pageBreak`, `header`, `footer`. Paper: `A3`, `A4`, `A5`, `letter`, `legal`, `orientation: "landscape"`.
+
+### From HTML
+
+```ts
+const page = `<style>h1 { color: #1F4E79 } td { padding: 4px }</style>
+  <h1>${student.full_name}</h1><p>Grade ${student.grade}</p>`;
+
+return Response.download(Pdf.html(page, { author: "Greenfield School" }).toBuffer(), "report.pdf", { inline: true });
+```
+
+It reads a good deal of HTML and CSS: tables, lists, colours, borders, `@page`, fonts, even simple `flex` and `grid`. **It is not a browser.** No `position`, shadows, rounded corners, gradients, CSS variables, `calc()`, scripts or SVG; what it doesn't understand is skipped without an error. Draw one, look at it, adjust.
+
+> **Mistake:** putting what a user typed straight into HTML (`${student.full_name}` above is fine for a name you control, not for a free text field). Pictures are **never fetched** from a URL or read from disk unless you allow it with `resolveImage`, so a template can't make the PDF read `/etc/passwd`: give images as `data:` addresses or bytes.
+
+> **Mistake:** Akan and Ewe letters (`ɛ`, `ɔ`, `ŋ`) coming out as `?`. The built-in fonts (Helvetica, Times, Courier) cover Western European letters only. Register a TrueType font file, which is yours to license:
+> ```ts
+> pdf.registerFont("Noto Sans", { regular: "fonts/NotoSans-Regular.ttf", bold: "fonts/NotoSans-Bold.ttf" }, { fallback: true });
+> ```
+
+## Big files: don't make them in the request
+
+Laying out thousands of rows takes seconds, and while it does, that Node process answers nobody else. The **Files** option of `coven new` adds `app/Exports/Exporter.ts`, which makes the file on a worker thread:
+
+```ts
+const file = await Exporter.make("xlsx", { title: "Members", subtitle: "Greenfield", filename: "members", columns: ["Name", "Email"], rows }, { author: "Ama", foot: "Printed by Ama" });
+return Response.download(file, "members.xlsx");
+```
+
+It also stops one that takes longer than `exports.timeout` or too much memory, and answers `422` telling the user to ask for less. For one-off big files that isn't in your project, `Threads.run(new URL("./task.ts", import.meta.url), input)` runs a function on a thread (the input and answer are copied: plain data only, and the thread has **no app**: no `config()`, no database).
+
+You can add the option to a project that exists: see the starter's `kits/files`, or run `npx @coven-js/installer upgrade --dry-run --keep --with=files` and copy what it makes.
+
+## Attaching to an email
+
+Mail takes bytes: `this.attachData(pdf.toBuffer(), "report.pdf")` ([Mail](09-mail.md#attach-a-file)), up to 10 MiB.
+
+## Test it
+
+```ts
+const response = await client.get(`/api/students/${student.id}/report-card`);
+
+response.assertOk();
+assert.ok(response.body.startsWith("%PDF-"));                  // a PDF
+assert.ok(response.body.startsWith("PK"));                     // an .xlsx (it's a zip)
+```
+
+**Next: [Events and notifications](12-events-and-notifications.md).**

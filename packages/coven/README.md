@@ -1,11 +1,15 @@
 # @coven-js/coven
 
-Coven is a framework for web server applications, written in TypeScript on Node, in the spirit of Laravel.
-This package is all of Coven an app needs. It's being built: today it has the service container and the
-application, configuration, HTTP requests and responses, a server, routing, middleware, the error handler,
-validation, the database's connections, raw queries, transactions, query builder, schema builder,
-migrations, models, relations and factories, password hashing, sessions, cookies and CSRF protection, the
-cache and rate limiting, authentication, authorisation, mail, signed URLs, password resets, and the `coven` command line, with HTTP tests — and tests with the database — in `@coven-js/testing`.
+Coven is a framework for web APIs, written in TypeScript on Node, in the spirit of Laravel. This package is
+all of Coven an app needs: the service container and application, configuration, HTTP requests and
+responses, routing and middleware, validation, the database (a typed query builder, migrations, models,
+relations, factories), password hashing, sessions and CSRF protection, personal access tokens, the cache and
+rate limiting, authentication and authorisation, mail, queues, the scheduler, events, notifications,
+broadcasting, files (PDF, Excel, CSV), backups, health checks and the `coven` command line. HTTP tests are in
+`@coven-js/testing`.
+
+**New to Coven? Read [the guide](../../docs/guide/README.md) first.** It's organised by what you want to do.
+What follows is the reference: every feature, in the detail the guide leaves out.
 
 ```sh
 npm install @coven-js/coven
@@ -1645,7 +1649,7 @@ geolocation, payment off), `Cross-Origin-Opener-Policy: same-origin`; a `Content
 
 `Cors` allows no other origin until `config/cors.ts` lists it (`allowedOrigins`, `allowedOriginsPatterns`; `paths: ["api/*"]`, `allowedMethods`, `allowedHeaders`, `exposedHeaders`, `maxAge`,
 `supportsCredentials`). It answers a preflight (204), gives back the request's own origin (never `*` with credentials: `"*"` with `supportsCredentials` is refused when the app boots, as it would let any site
-act as the signed-in user), and sets `Vary: Origin`. A request with no `Origin` is untouched. Ledger's pages and API share an origin and need none of it.
+act as the signed-in user), and sets `Vary: Origin`. A request with no `Origin` is untouched. A front end that shares the API's origin needs none of it.
 
 ## Health and the audit
 
