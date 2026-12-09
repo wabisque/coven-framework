@@ -19,7 +19,7 @@ The 30 packages (`@coven-js/*`) are released together, at one version, under the
 
 ### The installer
 
-`@coven-js/installer` (`coven new`, `coven upgrade`) is in the **coven-project** repository, released at the framework's version. It carries the framework's `CHANGELOG.md` and version, so it's released *after* the framework.
+`@coven-js/installer` (`coven new`, `coven add`, `coven upgrade`) is in the **coven-project** repository, released at the framework's version. It carries the framework's `CHANGELOG.md` and version, so it's released *after* the framework.
 
 1. Once: `npm trust github @coven-js/installer --repo wabisque/coven-project --file ci.yml --allow-publish --yes` (from a terminal where you're logged in; it asks for your two-factor code), as `scripts/trust.mjs` does for the packages.
 2. `npm run release -- 0.4.0` in the framework also sets the installer's `package.json` to 0.4.0 when coven-project is beside it (it says so; `--dry-run` says what it would do). Push the framework's tag, and wait for its CI to publish.
