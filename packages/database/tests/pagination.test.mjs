@@ -1,5 +1,6 @@
 // Pagination (H69): paginate() and simplePaginate() on the query builder, models and relations, and what a page says — checked on a fake driver that keeps each query and answers a count and a page's rows,
 // so what's checked is what is asked of the database and what's made of the answers. (There's no MySQL needed: a count and a limit are the same SQL there.)
+import { test } from "node:test";
 import { check } from "@coven-js/suite/check";
 
 const { Application } = await import("@coven-js/foundation");
@@ -154,3 +155,126 @@ const parent = new Contact();
 parent.id = 7;
 const related = await asked(() => parent.related("children").paginate(10, { page: 2 }));
 check("a relation's page: its own condition in the count and the page", related.log[0].startsWith("select count(*) as `aggregate` from `contacts` where") && related.log[0].includes("`parent_id`") && related.log[1].includes("`parent_id`") && related.log[1].includes("limit 10 offset 10"), related.log.join("\n"));
+
+// ---------- On MySQL, when there's one at DB_HOST (as database.test.mjs says) ----------
+const connection = {
+  driver: "mysql",
+  host: process.env.DB_HOST ?? "127.0.0.1",
+  port: process.env.DB_PORT ?? "3306",
+  database: process.env.DB_DATABASE ?? "coven_test",
+  username: process.env.DB_USERNAME ?? "root",
+  password: process.env.DB_PASSWORD ?? "",
+};
+const probe = new DatabaseManager({ default: "mysql", connections: { mysql: connection } });
+const reachable = await probe.select("select 1").then(() => true, error => error);
+await probe.disconnect();
+
+if(reachable !== true) {
+  test(`MySQL: skipped, as it can't be reached: ${reachable.message}`, { skip: true }, () => {});
+} else {
+  const live = new DatabaseManager({ default: "mysql", connections: { mysql: connection } });
+  const real = new Application({ providers: [DatabaseServiceProvider], config: {} });
+
+  real.instance(DatabaseManager, live);
+
+  const builder = live.connection().schema();
+  const tables = ["coven_page_grades", "coven_page_students"];
+
+  try {
+    for(const name of tables)
+      await builder.dropIfExists(name);
+
+    await builder.create("coven_page_students", table => {
+      table.id();
+      table.string("name");
+      table.string("class");
+      table.boolean("active").default(true);
+    });
+    await builder.create("coven_page_grades", table => {
+      table.id();
+      table.foreignId("student_id").constrained("coven_page_students");
+      table.integer("mark");
+    });
+
+    // 45 students in three classes of 15, the last five of each class inactive; the first ten of the 45 have two grades, the rest one.
+    const students = [];
+
+    for(let number = 1; number <= 45; number++)
+      students.push({ name: `Student ${String(number).padStart(2, "0")}`, class: ["5A", "5B", "5C"][(number - 1) % 3], active: number <= 30 });
+
+    await live.connection().table("coven_page_students").insert(students);
+
+    const grades = [];
+
+    for(let id = 1; id <= 45; id++)
+      for(let mark = 0; mark < (id <= 10 ? 2 : 1); mark++)
+        grades.push({ student_id: id, mark: 50 + mark });
+
+    await live.connection().table("coven_page_grades").insert(grades);
+
+    class Student extends Model.table("coven_page_students", { timestamps: false }) {
+      relations = { grades: this.hasMany(() => Grade, { foreignKey: "student_id" }) };
+    }
+
+    class Grade extends Model.table("coven_page_grades", { timestamps: false }) {}
+
+    class ActiveStudent extends Model.table("coven_page_students", { timestamps: false }) {
+      static booted() {
+        this.addGlobalScope("active", query => query.where("active", 1));
+      }
+    }
+
+    const page = await live.connection().table("coven_page_students").orderBy("id").paginate(10, { page: 3 });
+    check("MySQL: a page of 45 rows: the third page of ten, in order, with the total and the last page", page.items.map(row => row.id).join() == "21,22,23,24,25,26,27,28,29,30" && page.total === 45 && page.lastPage === 5 && page.from() === 21 && page.to() === 30);
+
+    const last = await live.connection().table("coven_page_students").orderBy("id").paginate(10, { page: 5 });
+    const past = await live.connection().table("coven_page_students").orderBy("id").paginate(10, { page: 6 });
+    check("MySQL: …the last page what's left; one past it empty, with the total still said", last.items.length == 5 && !last.hasMorePages() && past.items.length == 0 && past.total === 45 && past.currentPage === 6);
+
+    const capped = await live.connection().table("coven_page_students").limit(7).offset(3).paginate(10, { page: 2 });
+    check("MySQL: a limit and offset the caller set cap neither the count nor the page", capped.total === 45 && capped.items.map(row => row.id).join() == "11,12,13,14,15,16,17,18,19,20");
+
+    const grouped = await live.connection().table("coven_page_students").select("class").groupBy("class").orderBy("class").paginate(2);
+    check("MySQL: a grouped query's total is its groups (3 classes), paged by them", grouped.total === 3 && grouped.lastPage === 2 && grouped.items.map(row => row.class).join() == "5A,5B");
+
+    const distinct = await live.connection().table("coven_page_students").distinct().select("class").paginate(10);
+    check("MySQL: a distinct query's total is its distinct rows", distinct.total === 3 && distinct.items.length == 3);
+
+    const having = await live.connection().table("coven_page_students").select("class").selectRaw("count(*) as pupils").groupBy("class").having("pupils", ">", 14).orderBy("class").paginate(10);
+    check("MySQL: a grouped query with a having is counted with its alias still there", having.total === 3 && having.items.length == 3 && Number(having.items[0].pupils) === 15);
+
+    const onlyHaving = await live.connection().table("coven_page_students").selectRaw("count(*) as pupils").having("pupils", ">", 3).paginate(10);
+    check("MySQL: …a having with no group by too (counted unwrapped, MySQL would refuse the alias)", onlyHaving.total === 1 && onlyHaving.items.length == 1 && Number(onlyHaving.items[0].pupils) === 45);
+
+    const counted = await Student.query().withCount("grades").having("grades_count", ">", 1).orderBy("id").paginate(4);
+    check("MySQL: withCount() with a having on its count: the 10 with two grades, paged", counted.total === 10 && counted.lastPage === 3 && counted.items.length == 4 && counted.items[0].grades_count === 2);
+
+    const eager = await Student.query().with("grades").orderBy("id").paginate(5, { page: 3 });
+    check("MySQL: with(): the page's models have their relation loaded — for the page only", eager.items.length == 5 && eager.items[0].id === 11 && eager.items.every(student => student.grades.length == 1) && eager.total === 45);
+
+    const scoped = await ActiveStudent.query().orderBy("id").paginate(10, { page: 3 });
+    check("MySQL: a global scope is in the count and the page: 30 active, three pages", scoped.total === 30 && scoped.lastPage === 3 && scoped.items.length == 10 && scoped.items.at(-1).id === 30);
+
+    const sorted = await Student.query().whereIn("class", ["5A", "5B"]).orderBy("name", "desc").paginate(10);
+    check("MySQL: conditions in both the count and the page, and a descending order", sorted.total === 30 && sorted.items[0].name == "Student 44");
+
+    const related = await Student.query().find(1);
+    const mine = await related.related("grades").paginate(1, { page: 2 });
+    check("MySQL: a relation's page: its own rows only", mine.total === 2 && mine.items.length == 1 && mine.items[0].mark === 51);
+
+    const simple = await Student.query().orderBy("id").simplePaginate(20, { page: 3 });
+    const simpleMiddle = await Student.query().orderBy("id").simplePaginate(20, { page: 2 });
+    check("MySQL: simplePaginate(): knows there's a next page by reading one more; none on the last", simple.items.length == 5 && !simple.hasMorePages() && simpleMiddle.items.length == 20 && simpleMiddle.hasMorePages() && simpleMiddle.items.at(-1).id === 40);
+
+    const absurd = await Student.query().orderBy("id").paginate(10, { page: 9007199254740991 });
+    check("MySQL: a page too far to count to is an empty page, not an error", absurd.items.length == 0 && absurd.total === 45 && absurd.currentPage === 9007199254740991);
+
+    const empty = await Student.query().where("name", "nobody").paginate(10);
+    check("MySQL: no rows: one empty page", empty.total === 0 && empty.lastPage === 1 && empty.isEmpty());
+  } finally {
+    for(const name of tables)
+      await builder.dropIfExists(name);
+
+    await live.disconnect();
+  }
+}
