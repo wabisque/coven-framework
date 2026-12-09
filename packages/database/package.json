@@ -51,6 +51,10 @@
     "./internal/pagination": {
       "types": "./build/internal/pagination.d.ts",
       "default": "./build/internal/pagination.js"
+    },
+    "./internal/generators": {
+      "types": "./build/internal/generators.d.ts",
+      "default": "./build/internal/generators.js"
     }
   },
   "scripts": {

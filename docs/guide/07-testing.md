@@ -11,7 +11,7 @@ APP_ENV=testing node --test tests/Feature/Students.test.ts    # one file
 
 ## The shape of a test
 
-This is `tests/Feature/Students.test.ts`, trimmed:
+`node coven make:test Students` writes `tests/Feature/Students.test.ts` with this setup and one test that passes as it is (`GET /up`); `--unit` writes `tests/Unit/Students.test.ts`, with nothing of the app started. `npm test` finds both. This is the Students test, trimmed:
 
 ```ts
 import { after, beforeEach, test } from "node:test";
@@ -82,7 +82,29 @@ When one fails, the message prints the response it got, so you see *why* before 
 
 ## Making data: factories
 
-There is no `make:factory` yet: copy `database/factories/StudentFactory.ts` and change it.
+`make:factory` writes one from the model's table, so the table has to be migrated first (it reads the columns from the database, to know which ones a row must be given):
+
+```sh
+node coven make:factory StudentFactory      # database/factories/StudentFactory.ts, for Student: the name says which model (--model=Student says it otherwise)
+```
+
+```ts
+// what it wrote for the students table: a value for each column an insert has to give
+export default class StudentFactory extends Factory.for(Student) {
+  definition() {
+    return {
+      first_name: `First name ${this.index}`,
+      last_name: `Last name ${this.index}`,
+      grade: 1,
+    };
+  }
+}
+```
+
+It leaves out what the database fills in (`id`, a column with a default, one that may be null, `created_at`), so what it writes compiles and saves. The values are placeholders of the right *type*: text with `this.index` in it (1 for the first student a test makes, 2 for the next, so a unique column stays unique), a date, an enum's first value, `false` for a column the model casts to a boolean. **Look at them and make them your school's:** `first_name: "Ama"` reads better in a failing test. A foreign key (`student_id`) is a `1` with a comment: the row it points at has to exist, so `StudentFactory.new().create()` first and pass its `id`, as `EnrolmentFactory.new().create({ student_id: student.id })`. The command warns about each one.
+
+> **Mistake:** running `make:factory` before the model's migration. It says `There's no table … in the database: migrate first`, as there is nothing to read; an empty factory would stop compiling the day the table came.
+
 
 ```ts
 await StudentFactory.new().create();                      // one, saved
