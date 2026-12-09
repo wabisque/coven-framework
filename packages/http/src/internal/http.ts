@@ -1,15 +1,19 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { tmpdir } from "node:os";
+import { isAbsolute, join } from "node:path";
 import type { IncomingMessage } from "node:http";
 import { Config } from "@coven-js/config";
 import type { Container } from "@coven-js/container";
 import { bindingKey } from "@coven-js/container";
 import { LogManager } from "@coven-js/log";
-import type { CookieOptions, HttpTimeouts, ProxySetting, RequestLogSettings, RequestSession, UserResolver, QueryValue } from "#http";
+import { isUploadedFile } from "@coven-js/validation/internal/files";
+import type { CookieOptions, FileDisks, HttpTimeouts, ProxySetting, RequestLogSettings, RequestSession, UploadSettings, UserResolver, QueryValue } from "#http";
 import ErrorHandler from "#http/ErrorHandler";
 import HttpError from "#http/HttpError";
 import JsonResource from "#http/JsonResource";
 import { resolved } from "#internal/resources";
 import type Request from "#http/Request";
+import type { Spool } from "#internal/multipart";
 import Response from "#http/Response";
 
 // A JSON body nested deeper than this is refused (400), so reading it can't overflow the stack.
@@ -48,6 +52,9 @@ export function setRouteParameters(request: Request, parameters: Readonly<Record
 
 // What finds a request's signed-in user, for request.user(): bound by @coven-js/auth's AuthServiceProvider (H20).
 export const USER_RESOLVER = bindingKey<UserResolver>("http.user-resolver");
+
+// What finds the disks files are kept on, for `file.store()`: bound by @coven-js/storage's StorageServiceProvider (H67).
+export const FILE_DISKS = bindingKey<FileDisks>("http.file-disks");
 
 // The request being answered, and its container scope, through whatever it awaits (H20): the kernel runs each
 // request in it, so Auth (and anything else) finds the request it's working for without being handed it —
@@ -156,6 +163,58 @@ export function onTerminate(request: Request, terminator: () => unknown) {
 
 export function terminatorsOf(request: Request): readonly (() => unknown)[] {
   return TERMINATORS.get(originOf(request)) ?? [];
+}
+
+// The temporary files a request's uploads were written to (H67), kept to be removed once the request has been answered.
+const SPOOLS = new WeakMap<Request, Spool>();
+
+export function setSpool(request: Request, spool: Spool) {
+  SPOOLS.set(originOf(request), spool);
+}
+
+// Removes what a request's uploads left on disk: the kernel does it however the request ended.
+export async function discardUploads(request: Request): Promise<void> {
+  await SPOOLS.get(originOf(request))?.remove();
+}
+
+// The limits on a form with files, from `config("http.uploads")` (H67), each checked and given its default.
+export function uploadLimitsOf(value: unknown): Required<UploadSettings> {
+  const defaults: Required<UploadSettings> = { maxBytes: 20 * 1_048_576, memoryBytes: 1_048_576, maxFiles: 20, tempPath: join(tmpdir(), "coven-uploads") };
+
+  if(value === undefined || value === null)
+    return defaults;
+
+  if(typeof value != "object" || Array.isArray(value))
+    throw new Error("The http configuration's uploads must be an object: { maxBytes, memoryBytes, maxFiles, tempPath }.");
+
+  const given = value as Record<string, unknown>;
+
+  for(const name of Object.keys(given))
+    if(!["maxBytes", "memoryBytes", "maxFiles", "tempPath"].includes(name))
+      throw new Error(`The http configuration's uploads has no "${name}": maxBytes, memoryBytes, maxFiles and tempPath.`);
+
+  const settings = { ...defaults };
+
+  for(const name of ["maxBytes", "memoryBytes", "maxFiles"] as const) {
+    const number = given[name];
+
+    if(number === undefined || number === null)
+      continue;
+
+    if(typeof number != "number" || !Number.isSafeInteger(number) || number < 0)
+      throw new Error(`The http configuration's uploads.${name} must be a whole number, 0 or more.`);
+
+    settings[name] = number;
+  }
+
+  if(given.tempPath !== undefined && given.tempPath !== null) {
+    if(typeof given.tempPath != "string" || given.tempPath === "" || !isAbsolute(given.tempPath))
+      throw new Error("The http configuration's uploads.tempPath must be an absolute path, where a request's uploads are kept while it's answered.");
+
+    settings.tempPath = given.tempPath;
+  }
+
+  return settings;
 }
 
 // An object with no prototype: a key from a request ("constructor", "toString") is only ever its own.
@@ -298,7 +357,7 @@ export function safeValue(value: unknown, depth = 0): unknown {
   if(Array.isArray(value))
     return Object.freeze(value.map(item => safeValue(item, depth + 1)));
 
-  if(typeof value != "object" || value === null)
+  if(typeof value != "object" || value === null || isUploadedFile(value))
     return value;
 
   const safe = nullObject();
@@ -478,15 +537,18 @@ export function dispositionOf(filename: string, inline: boolean): string {
 }
 
 // What `config("http")` says (H42): `maxBodyBytes`, `trustedProxies` and `timeouts`, each checked — a wrong one is an error naming it, at boot, not a surprise in production.
-export function httpSettingsOf(value: unknown): { maxBodyBytes?: number; trustedProxies?: ProxySetting; timeouts: HttpTimeouts } {
+export function httpSettingsOf(value: unknown): { maxBodyBytes?: number; trustedProxies?: ProxySetting; timeouts: HttpTimeouts; uploads?: UploadSettings } {
   if(value === undefined || value === null)
     return { timeouts: {} };
 
   if(typeof value != "object" || Array.isArray(value))
     throw new Error("The http configuration must be an object: config/http.ts's default export.");
 
-  const { maxBodyBytes, trustedProxies, timeouts = {} } = value as Record<string, unknown>;
-  const settings: { maxBodyBytes?: number; trustedProxies?: ProxySetting; timeouts: HttpTimeouts } = { timeouts: {} };
+  const { maxBodyBytes, trustedProxies, timeouts = {}, uploads } = value as Record<string, unknown>;
+  const settings: { maxBodyBytes?: number; trustedProxies?: ProxySetting; timeouts: HttpTimeouts; uploads?: UploadSettings } = { timeouts: {} };
+
+  if(uploads !== undefined)
+    settings.uploads = uploadLimitsOf(uploads);
 
   if(maxBodyBytes !== undefined) {
     if(typeof maxBodyBytes != "number" || !Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 0)

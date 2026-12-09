@@ -24,6 +24,10 @@
     ".": {
       "types": "./build/index.d.ts",
       "default": "./build/index.js"
+    },
+    "./internal/files": {
+      "types": "./build/internal/files.d.ts",
+      "default": "./build/internal/files.js"
     }
   },
   "scripts": {

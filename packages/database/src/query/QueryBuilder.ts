@@ -1,3 +1,4 @@
+import { Collection } from "@coven-js/collections";
 import type { Binding } from "#database";
 import type Connection from "#database/Connection";
 import type {
@@ -26,8 +27,11 @@ import type {
   WhereArgs,
   WhereObject,
   WhereValue,
+  PaginateOptions,
 } from "#query";
 import Expression from "#query/Expression";
+import LengthAwarePaginator from "#query/LengthAwarePaginator";
+import Paginator from "#query/Paginator";
 import MultipleRecordsFoundError from "#query/MultipleRecordsFoundError";
 import RecordsNotFoundError from "#query/RecordsNotFoundError";
 import {
@@ -41,6 +45,7 @@ import {
   compileUpdate,
   wrap,
 } from "#internal/grammar";
+import { cleanPerPage, paginationOf } from "#internal/pagination";
 import type { Conjunction, QueryState, Where } from "#internal/query";
 import {
   copyState,
@@ -372,6 +377,33 @@ export default class QueryBuilder<TScope extends Scope, TTable extends string, T
       throw new RangeError(`A page is a whole number from 1; it was ${page}.`);
 
     return this.limit(perPage).offset((page - 1) * perPage);
+  }
+
+  // A page of its rows and how many there are in all (H69), as Laravel's paginate(): the page is the request's `?page=` unless `page` is given (a page that isn't a whole number from 1 is the first, being what
+  // someone typed), and the links keep the request's query string, so a filter isn't lost on the next page. It counts first, on a copy with no limit or offset, and reads the page on another — through a model's query, so
+  // its scopes and the relations it loads apply — and reads none at all when the page is past the last. How many to a page is the caller's, so one that isn't a whole number from 1 is an error: cap a user's own.
+  async paginate(perPage = 15, options: PaginateOptions = {}): Promise<LengthAwarePaginator<TRow>> {
+    const size = cleanPerPage(perPage);
+    const settings = paginationOf(options);
+    const counting = this.clone();
+
+    counting.state.limit = null;
+    counting.state.offset = null;
+
+    const total = await counting.count();
+    const rows = (settings.page - 1) * size < total ? await this.clone().forPage(settings.page, size).get() : [];
+
+    return new LengthAwarePaginator(Collection.make<TRow>(rows), total, size, settings.page, settings);
+  }
+
+  // A page of its rows and whether there's another (H69), as Laravel's simplePaginate(): one row more than a page is read to know, and nothing is counted.
+  async simplePaginate(perPage = 15, options: PaginateOptions = {}): Promise<Paginator<TRow>> {
+    const size = cleanPerPage(perPage);
+    const settings = paginationOf(options);
+    const offset = (settings.page - 1) * size;
+    const rows = Number.isSafeInteger(offset) ? await this.clone().limit(size + 1).offset(offset).get() : [];
+
+    return new Paginator(Collection.make<TRow>(rows), size, settings.page, settings);
   }
 
   // Locks the rows it reads until the transaction ends (`for update`), so no other transaction changes them.

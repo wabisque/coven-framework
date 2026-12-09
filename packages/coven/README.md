@@ -154,7 +154,7 @@ const server = await serve(app, {
 await server.close();
 ```
 
-`Request` reads JSON and form-urlencoded bodies before the handler runs. `input()` is `unknown` until
+`Request` reads JSON, form-urlencoded and file-carrying (`multipart/form-data`, see [Files](#files-uploads-and-storage)) bodies before the handler runs. `input()` is `unknown` until
 validated, by dot paths (`input("lines.0.amount")`); `string()`, `integer()` and `boolean()` provide typed
 access, `only()` gives input nested as it was, and repeated query or form keys are arrays. Bodies are limited
 to 1 MB by default (`maxBodyBytes`); JSON that doesn't parse, or isn't an object or array, returns 400,
@@ -244,6 +244,8 @@ return new InvoiceCollection(invoices).additional({ total: invoices.sum("total")
 - Resources within what `toArray()` gives are worked out too, so a collection of another resource can sit in
   one. `toArray()` may be async.
 - A handler may return an object or array holding resources — `{ user: new UserResource(user), roles: RoleResource.collection(roles) }` — and each is worked out. `Response.json()` can't (it has no request), so given a resource it throws; return it instead.
+- **A page of results** (see [Pagination](#pagination)) is a collection answered as Laravel's is: `UserResource.collection(await User.query().paginate(20))` is `{ data: [...], links: {...}, meta: {...} }`. A
+  collection class of your own keeps its `toArray()`'s keys, with `links` and `meta` beside them, and `additional()` keys beside those.
 
 ## Validation
 
@@ -282,8 +284,9 @@ Route.post("/invoices", async request => {
   `integer`, `ip`, `json`, `lowercase`, `lt`, `lte`, `max`, `min`, `not_in`, `not_regex`, `nullable`,
   `numeric`, `present`, `prohibited`, `regex`, `required`, `required_if`, `required_unless`, `required_with`,
   `required_with_all`, `required_without`, `required_without_all`, `same`, `size`, `sometimes`,
-  `starts_with`, `string`, `uppercase`, `url`, `uuid`. Dates are ISO 8601; `exists` and `unique` come with the
-  database.
+  `starts_with`, `string`, `uppercase`, `url`, `uuid`; for files, `file`, `image`, `mimes`, `mimetypes`,
+  `extensions` and `dimensions` (see [Files](#files-uploads-and-storage)). Dates are ISO 8601; `exists` and
+  `unique` come with the database.
 - **Running:** each field's rules in order; rules other than `required` and its kin skip a missing or blank
   field, and a null one that's `nullable`; `bail` stops a field at its first failure; `sometimes` validates a
   field only when it's there.
@@ -671,11 +674,43 @@ Until it's declared, any table and column will do, their values `unknown`.
   `whereNull()`, `whereBetween()`, `whereColumn()`, `whereRaw()`, `whereDate()`, `whereYear()`, `whereMonth()`.
 - `groupBy()`, `having()`, `orderBy()`, `latest()`, `limit()`, `offset()`, `forPage()`, `lockForUpdate()`,
   `sharedLock()`, `distinct()`, `when()`, `toSql()`.
-- Reading: `get()`, `first()`, `sole()`, `find()`, `value()`, `pluck()`, `exists()`, `count()`, `min()`,
+- Reading: `get()`, `first()`, `sole()`, `find()`, `value()`, `pluck()`, `exists()`, `count()`, `paginate()`, `simplePaginate()` (see [Pagination](#pagination)), `min()`,
   `max()`, `sum()` (a number for a column of numbers, a DECIMAL's sum its digits), `avg()`.
 - Writing: `insert()`, `insertGetId()`, `insertOrIgnore()`, `upsert()`, `update()`, `increment()`,
   `decrement()`, `delete()`, `truncate()`. An object or array written to a column is written as JSON.
 - `selectRaw<{ owed: string }>("sum(total) as owed")` says its columns' types, as TypeScript can't read SQL.
+
+### Pagination
+
+`paginate()` reads a page of a query and says how many there are — on the query builder, a model's query, a relation's, and as a static on a model:
+
+```ts
+const page = await Student.query().where("class", "5B").orderBy("name").paginate(20);
+
+page.items;            // a Collection<Student>: this page's 20
+page.total;            // 134, counted for the whole query
+page.currentPage;      // 1 — the request's `?page=`
+page.lastPage;         // 7
+page.nextPageUrl();    // "/api/students?class=5B&page=2"
+await Student.paginate(20);                       // the same, with no conditions
+await Student.query().simplePaginate(20);         // no count: whether there is a next page, and no more
+```
+
+- **The page comes from the request.** `?page=` is read from the request being answered (outside one, a command or a seeder, it is page 1), or `paginate(20, { page: 3 })` says it. What was typed is never an error: a
+  page that isn't a whole number from 1 (`abc`, `0`, `-1`, `2.5`, `1e20`) is the first. A page past the last is an empty page that says which it is, not a 404.
+- **How many to a page is yours to say,** so `paginate(0)` is an error — and a user's own `?per_page=` is yours to clamp at both ends (`integer()` gives `0` and `-1` as they are): `paginate(Math.max(1, Math.min(request().integer("per_page", 15), 100)))`.
+- **Links keep the query string.** `?class=5B&page=2` links to `/api/students?class=5B&page=3`, so a filter isn't lost by turning the page (Laravel's `withQueryString()` is the default here; `query: false` keeps none,
+  and `path` and `query` say others). A key given twice (`?tag=a&tag=b`) stays given twice; the page's own key (`pageName`, "page" unless said) goes last. Links are the path and query string, with no host: the page is
+  the front end's.
+- **A page is an API's answer.** Returned from a handler it is `{ data, links, meta }`; so is `UserResource.collection(page)` — its resources worked out — whose `meta` is `current_page`, `from`, `last_page`,
+  `path`, `per_page`, `to` and `total`, and `links` `first`, `last`, `prev` and `next` (null where there isn't one). The links are a path and a query string (no host, and no `/api` a front end's client adds itself: use `meta.current_page + 1` rather than following `links.next` blindly). A `simplePaginate()` page has no `last_page`, `total` or `last` link. Laravel's `meta.links` (a list of buttons
+  with labels) is left out: a front end makes its own.
+- **How it asks.** The count runs on a copy with no limit or offset (so a `limit()` you set doesn't cap it) — grouped, `distinct` and `having` queries are counted by their groups and rows — and the page on another, so a model's
+  global scopes, its `with()` relations and a relation's own condition apply to both; no page is read at all when there are no rows or the page is past the last. `simplePaginate()` reads one row more than a page,
+  to know whether there's another, and counts nothing.
+- A page is iterable over its items, and has `from()`, `to()`, `count()`, `hasMorePages()`, `onFirstPage()`, `url(page)`, `firstPageUrl()`, `lastPageUrl()`, `previousPageUrl()` and `through(callback)` (the same page of
+  other items). `new LengthAwarePaginator(items, total, perPage, page, { path, query })` makes one of your own — a list you filtered in memory.
+- *Not built:* cursor pagination (`cursorPaginate()`), for tables too big to count and too busy for offsets — `simplePaginate()` is the nearest; and a pager component in Mana.
 
 ### Models
 
@@ -913,6 +948,8 @@ process.exitCode = await new ConsoleKernel(createApp(), { name: "node coven" }).
 node coven make:model Student --ulid -m        # app/Models/Student.ts, keyType ulid, and the migration creating `students`
 node coven make:controller Admin/StudentController --resource
 node coven make:request StoreStudentRequest    # …and make:resource, make:command
+node coven make:policy StudentPolicy           # app/Policies, for Student (--model=Student if the name doesn't say)
+node coven make:listener NotifyInviter --queued --event=InvitationAccepted
 node coven                            # the commands there are
 node coven migrate                    # run the migrations that haven't run; write database/tables.d.ts
 node coven migrate:rollback           # roll back the last batch (--step=2: the last two)
@@ -923,6 +960,25 @@ node coven db:seed                    # DatabaseSeeder, or --class=ContactSeeder
 node coven db:types                   # write the tables' types on their own
 node coven key:generate               # the app's key, in .env's APP_KEY
 ```
+
+The generators write a class in the folder its kind lives in (as Laravel's, `Admin/StudentController` is in a folder of its own), never over a file that's there, and say what is left to do —
+none registers itself:
+
+| Command | Writes | Left to you |
+| --- | --- | --- |
+| `make:controller` (`--resource`), `make:request`, `make:resource`, `make:command` | `app/Http/Controllers`, `Requests`, `Resources`, `app/Console/Commands` | — |
+| `make:model` (`-m`, `--ulid`, `--uuid`, `--table=`), `make:migration`, `make:seeder` | `app/Models`, `database/migrations`, `database/seeders` | `node coven migrate` |
+| `make:middleware` | `app/Http/Middleware` | `router.aliasMiddleware("name", Class)`, or use the class itself |
+| `make:policy` (`--model=`) | `app/Policies`, `Policy.for(Model)`; the model is the name without `Policy` | `Gate.policies(…)` and `CovenAuth`'s `policies` |
+| `make:job` | `app/Jobs` | — a worker finds it there |
+| `make:event` | `app/Events` | — |
+| `make:listener` (`--event=`, `--queued`) | `app/Handlers`; with `--queued`, a `QueuedListener` in `app/Listeners` | name it in the `listen()` of a provider that extends `EventServiceProvider` (add it to `bootstrap/app.ts`: the starter has none) |
+| `make:mail`, `make:notification`, `make:rule` | `app/Mail`, `app/Notifications`, `app/Rules` | — |
+| `make:provider` | `app/Providers` | add it to `bootstrap/app.ts` |
+
+A plain listener isn't in `app/Listeners` as in Laravel: the starter's `queue.paths` lists that folder, the worker takes every file in a jobs folder for a job, and refuses one that isn't. The files import
+the starter's `#app/…` paths for the model or event they name.
+
 
 Those that change the database refuse in production without `--force`; each takes `--database=` for another
 connection.
@@ -1564,6 +1620,7 @@ In production Coven sits behind a reverse proxy (nginx) that ends TLS. Say which
 export default {
   trustedProxies: env("TRUSTED_PROXIES", ""),     // "loopback", "10.0.0.5", "10.0.0.0/8", "loopback,10.0.0.5", or "*" — none by default
   maxBodyBytes: 1_048_576,
+  uploads: { maxBytes: 20 * 1_048_576, memoryBytes: 1_048_576, maxFiles: 20 },   // a form with files: see Files
   timeouts: { headers: 66_000, request: 120_000, keepAlive: 65_000, shutdown: 25_000, maxHeaderBytes: 16_384 },   // milliseconds
 };
 ```
@@ -1637,6 +1694,44 @@ schedule.command("backup:run").dailyAt("02:00").onOneServer().withoutOverlapping
   checks the file reads back whole first, and takes only a name a backup would have made — `../../etc/passwd` is no name. It was tried against a real MySQL: dropped, restored, every table, row, view and
   trigger back byte for byte.
 - **They're on the same disk as the database.** Copy them off the machine (`rsync`, `rclone`): the guide in coven-project's `deploy/README.md` has the lines.
+
+## Files: uploads and storage
+
+`@coven-js/storage` keeps files, and `@coven-js/http` reads the ones a form sends. A form with files is `multipart/form-data` (`<form enctype="multipart/form-data">`, or `FormData` in the browser); JSON can't carry one.
+
+```ts
+// app/Http/Controllers/AvatarController.ts
+const { avatar } = await request.validate({ avatar: "required|image|max:2048|dimensions:min_width=100,ratio=1" });   // max is in kilobytes
+
+const path = await avatar.store("avatars");                   // `avatars/3f9a….png`: a random name; the extension is the one its bytes say
+await user.update({ avatar_path: path });
+```
+
+- **Reading:** `request.file("avatar")` (an `UploadedFile` or null), `request.files("photos")`, `request.hasFile("avatar")`; files are also in `request.input()` and `request.all()`, so `request.validate()` and form requests judge them with the other fields. A field named `photos[]` is always a list (even of one file); a repeated name is a list as for any form. Text fields are held to `maxBodyBytes`, as any body.
+- **A file is judged by its bytes, not by what the client says.** `file.type` (`image/png`), `file.extension()` and, for a picture, `file.width` and `file.height` are worked out from the file's own start (PNG, JPEG, GIF, WebP, BMP, HEIC, PDF, zip and Office files, plain text); the client's `Content-Type` and extension (`file.clientType`, `file.clientExtension()`) are kept only to look at. A script named `me.png` is `text/plain`, and `image` refuses it. `file.name` is the client's name with any folder removed: show it, but **never build a path from it** — `store()` names the file itself. Text files (CSV, Markdown, plain text) can't be told apart by content, so the client's extension says which; HTML and SVG are recognised and are **not** an `image` unless `image:allow_svg` (an SVG can carry script).
+- **The rules** (size in kilobytes, as Laravel's): `file`; `image` (JPEG, PNG, GIF, BMP, WebP); `mimes:pdf,docx` (the extension of what the file really is, by its bytes); `mimetypes:application/pdf,image/*`; `extensions:jpg,png` (the extension of the name the client gave, as Laravel's — it says nothing of what the file is, so pair it with `mimes`); `dimensions:min_width=100,max_height=800,ratio=1` (or `width`, `height`, `min_height`, `max_width`, ratio as `3/2`); and `max`, `min`, `size`, `between` on a file are its size in KB. A validated `file` is an `UploadedFile` in the data's type.
+- **Reading is streamed:** the body is read as it arrives, one part at a time. A file up to `uploads.memoryBytes` (1 MB) is held in memory; a larger one is written to a private temporary file (`uploads.tempPath`, by default `coven-uploads` in the system's temporary folder; mode 0600 in a 0700 folder), so a request holds at most `maxFiles × memoryBytes` however large the files are. **Temporary files are removed when the request has been answered**, however it ended, so keep a file (`store()`, `Storage.putFile()`) in the action that gets it: don't hand it to a queued job, hand the job the stored path. Limits (`config/http.ts`'s `uploads`): `maxBytes` the whole request (20 MB; 413 beyond it, by `Content-Length` or as it arrives), `maxFiles` (20; 413), and `maxBodyBytes` for the text fields. A malformed body (no final boundary, a part with no name) is 400.
+- **What to know about the limits:** the body is read before middleware runs, so a visitor who isn't signed in can send a file up to `maxBytes` before `auth` refuses it: keep `maxBytes` as small as the biggest upload you accept. The server's `timeouts.request` (2 minutes) is also the longest an upload may take. Behind nginx, `client_max_body_size` (1m by default) refuses larger bodies first: set it to match (`client_max_body_size 20m;`). Put `uploads.tempPath` on the disk with room (not a RAM-backed `/tmp`) if files are large.
+
+### Storage
+
+`config/filesystems.ts` names the disks (a project made by `coven new` has it); the default is `local`, the folder `storage/app` — **private: nothing serves it**. A file is given back to a user only by a route of yours, after you've checked they may have it:
+
+```ts
+Route.get("/students/{student}/photo", async (request) => {
+  const student = await Student.findOrFail(request.route("student"));
+
+  await Gate.authorise("view", student);
+
+  return Storage.download(student.photo_path, "photo.png", { inline: true });
+});
+```
+
+- **`Storage`** is the default disk: `put(path, text | bytes | stream)`, `putFile(directory, file)`, `putFileAs(directory, file, name)`, `get`, `text`, `exists`, `missing`, `delete(...paths)`, `copy`, `move`, `size`, `lastModified`, `files(directory)`, `allFiles(directory)`, `deleteDirectory`, `download(path, name?, { type, inline })`; `Storage.disk("backups")` is another. An uploaded file's `store(directory, { disk })` and `storeAs(directory, name, { disk })` are `putFile` and `putFileAs`, through the disks of the request being answered. A file is copied to the disk as it's read (never held whole), and written to a temporary name and renamed, so it's never seen half written.
+- **Paths are relative to the disk and checked:** a leading slash, `.` or `..`, a backslash or a control character is a `StorageError` (`unsafe_path`), and a symbolic link that leads out of the disk is refused, so a path that was built from something a user sent can't reach outside it. (`putFile` makes the name itself, so it needn't be.) A file that isn't there is a `StorageError` (`not_found`).
+- **Disks and drivers:** `local` (`{ driver: "local", root: "storage/app" }`, relative to the app) and `memory`. Another driver (S3) is `Storage.extend("s3", (settings, name) => driver)`, a class with the methods of the `Filesystem` interface; a disk's configuration then names it, and no code that uses `Storage` changes. **Not built:** an S3 driver, a "public" disk (`storage:link`, files served by the web server), and responses streamed from a disk (`Storage.download()` reads the file whole).
+- **Tests:** `const disk = Storage.fake()` puts memory in place of the disk, and `await disk.assertExists(path)` / `assertMissing(path)` look at it; `UploadedFile.fake("notes.txt", "text")` and `UploadedFile.fakeImage("me.png", 200, 100)` make files, and `client.postMultipart("/avatar", { avatar: UploadedFile.fakeImage("me.png", 200, 200), title: "Mine" })` sends them as a browser would.
+- **Register** `StorageServiceProvider` (`coven new` does). The server's backups (`rsync`) should include `storage/app`: it holds what users uploaded, which the database doesn't.
 
 ## CSV and Excel
 

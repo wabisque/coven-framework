@@ -3,7 +3,7 @@
 import { Container } from "@coven-js/container";
 import { Application } from "@coven-js/foundation";
 import type { Collection } from "@coven-js/collections";
-import type { AnonymousResourceCollection, HttpServer, RequestHandler } from "@coven-js/http";
+import type { AnonymousResourceCollection, HttpServer, RequestHandler, UploadedFile } from "@coven-js/http";
 import { abort, ErrorHandler, FormRequest, HttpError, JsonResource, Request, Response, serve } from "@coven-js/http";
 import { ValidationError } from "@coven-js/validation";
 
@@ -94,3 +94,18 @@ class SignupRequest extends FormRequest.rules({ email: "required|email", "lines.
 declare const plain: Request;
 plain.input("anything");
 void SignupRequest;
+
+// Files (H67): a request's file is an UploadedFile or null, and a file rule types the validated field as one.
+export const photo: UploadedFile | null = request.file("photo");
+export const photos: UploadedFile[] = request.files("photos");
+export const sent: boolean = request.hasFile("photo");
+export const validatedFile = request.validate({ photo: "required|image|max:2048", note: "nullable|string" }).then(data => {
+  const file: UploadedFile = data.photo;
+  const note: string | null | undefined = data.note;
+  // @ts-expect-error a file isn't a string
+  const text: string = data.photo;
+
+  return [file, note, text];
+});
+export const kind: string = (photo as UploadedFile).type;
+export const width: number | null = (photo as UploadedFile).width;
