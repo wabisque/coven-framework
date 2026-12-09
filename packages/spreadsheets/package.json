@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/spreadsheets",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "CSV and Excel files for Coven applications",
   "repository": {
     "type": "git",
@@ -51,6 +51,6 @@
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/spreadsheets#readme",
   "dependencies": {},
   "devDependencies": {
-    "@coven-js/suite": "0.3.1"
+    "@coven-js/suite": "0.4.0"
   }
 }

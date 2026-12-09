@@ -7,6 +7,8 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
 ### Added
 
 - **`Gate.before()`, as Laravel's (H70).** A callback asked before a policy: `Gate.before((user) => user.role == "admin" ? true : null)` lets administrators do anything. `true` allows, `false` denies (a plain boolean for everyone denies everyone it gives `false`), an `AuthorisationResponse` does too in its words, and `null` or nothing leaves it to the policy. Callbacks run in order, the first to decide wins, `forUser()` shares them, and a guest is refused without one being called. It runs after the policy and the ability are found, so a model with no policy is still an error for an administrator.
@@ -243,7 +245,8 @@ The first release.
 - `@coven-js/container`'s `Factory` type is `BindingFactory`, so `@coven-js/coven` can export the models' `Factory`.
 - `@coven-js/coven`, the package an app installs, with the rest but testing.
 
-[Unreleased]: https://github.com/wabisque/coven-framework/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/wabisque/coven-framework/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/wabisque/coven-framework/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/wabisque/coven-framework/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/wabisque/coven-framework/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/wabisque/coven-framework/compare/v0.1.0...v0.2.0

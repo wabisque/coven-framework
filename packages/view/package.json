@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/view",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Coven's views: Mana templates rendered on the server, for pages and mails",
   "repository": {
     "type": "git",
@@ -55,14 +55,14 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/view#readme",
   "dependencies": {
-    "@coven-js/config": "0.3.1",
-    "@coven-js/container": "0.3.1",
-    "@coven-js/foundation": "0.3.1",
-    "@coven-js/http": "0.3.1",
-    "@coven-js/pdf": "0.3.1",
+    "@coven-js/config": "0.4.0",
+    "@coven-js/container": "0.4.0",
+    "@coven-js/foundation": "0.4.0",
+    "@coven-js/http": "0.4.0",
+    "@coven-js/pdf": "0.4.0",
     "@mana-js/mana": "0.2.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.3.1"
+    "@coven-js/suite": "0.4.0"
   }
 }

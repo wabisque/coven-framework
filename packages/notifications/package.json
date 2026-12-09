@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/notifications",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Notifications for Coven applications",
   "repository": {
     "type": "git",
@@ -52,16 +52,16 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/notifications#readme",
   "dependencies": {
-    "@coven-js/broadcasting": "0.3.1",
-    "@coven-js/config": "0.3.1",
-    "@coven-js/console": "0.3.1",
-    "@coven-js/container": "0.3.1",
-    "@coven-js/database": "0.3.1",
-    "@coven-js/foundation": "0.3.1",
-    "@coven-js/mail": "0.3.1",
-    "@coven-js/support": "0.3.1"
+    "@coven-js/broadcasting": "0.4.0",
+    "@coven-js/config": "0.4.0",
+    "@coven-js/console": "0.4.0",
+    "@coven-js/container": "0.4.0",
+    "@coven-js/database": "0.4.0",
+    "@coven-js/foundation": "0.4.0",
+    "@coven-js/mail": "0.4.0",
+    "@coven-js/support": "0.4.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.3.1"
+    "@coven-js/suite": "0.4.0"
   }
 }
