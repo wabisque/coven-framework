@@ -21,7 +21,7 @@ written: the students API in [chapter 2](02-your-first-api.md) is built and test
 8. [When something goes wrong](08-troubleshooting.md): an error you've met, and what it means.
 9. [Mail](09-mail.md): writing, sending and queueing email, SMTP, attachments.
 10. [Queues and the scheduler](10-queues-and-scheduler.md): jobs, workers, failed jobs, scheduled tasks.
-11. [Files: PDF, Excel and CSV](11-files.md): making and sending reports. (Uploads aren't supported yet.)
+11. [Files: uploads, storage, PDF, Excel and CSV](11-files.md): receiving a file, keeping it, giving it back; making and sending reports.
 12. [Events and notifications](12-events-and-notifications.md): reacting to what happened; telling people.
 13. [Who may do what](13-authorisation.md): policies and the Gate.
 14. [Putting it on a server](14-deployment.md): what runs, the order, deploying again, backups.
@@ -36,7 +36,8 @@ Not in the guide yet, only in the [reference](../../packages/coven/README.md): v
 | add a table, a model and an endpoint | [Your first API](02-your-first-api.md) |
 | check what a client sends | [Requests and validation](03-requests-and-validation.md) |
 | answer with JSON shaped the way I choose | [Responses and resources](04-responses-and-resources.md#api-resources) |
-| list rows a page at a time | [Your first API](02-your-first-api.md#5-the-controller) |
+| list rows a page at a time | [The database](05-database.md#pages-paginate) |
+| start a policy, middleware, job, mail… with a command | [All the commands](08-troubleshooting.md#all-the-commands) |
 | let a front end on the same domain sign in | [Signing in](06-authentication.md#the-session-way-and-csrf) |
 | let a mobile app, another domain or Postman sign in | [Signing in](06-authentication.md#the-token-way) |
 | understand `CSRF token mismatch` | [Signing in](06-authentication.md#why-you-get-a-419) |
@@ -44,9 +45,11 @@ Not in the guide yet, only in the [reference](../../packages/coven/README.md): v
 | write a test | [Testing](07-testing.md) |
 | send an email, or send it in the background | [Mail](09-mail.md) |
 | run something later, or every night | [Queues and the scheduler](10-queues-and-scheduler.md) |
-| make a PDF report card, an Excel roster or a CSV | [Files](11-files.md) |
+| let a user upload a photo or a document, and keep it | [Files](11-files.md#receiving-a-file) |
+| make a PDF report card, an Excel roster or a CSV | [Files](11-files.md#making-files-sending-one-to-the-client) |
 | do something after an event, or notify a user | [Events and notifications](12-events-and-notifications.md) |
 | let only some users do something | [Who may do what](13-authorisation.md) |
+| let administrators do anything | [Who may do what](13-authorisation.md#let-an-administrator-do-anything-gatebefore) |
 | put it on a server | [Putting it on a server](14-deployment.md) |
 
 ## How these pages are written

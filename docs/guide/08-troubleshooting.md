@@ -94,6 +94,9 @@ checks the app is set up to run in production and says what to do about each thi
 - **Queued mail never arrives**: `QUEUE_CONNECTION=database` queues it for `node coven queue:work`, which must be running (as a service). `sync` sends it inside the request.
 - **Mail is only printed, never sent**: `MAIL_MAILER=log` is the default (it prints in the server's terminal), so set `smtp` and the `MAIL_*` values ([Mail](09-mail.md)).
 - **The schedule never runs**: `schedule:run` must be called every minute (cron), or `schedule:work` kept running.
+- **`413 Payload Too Large`** on an upload: the request is over `UPLOAD_MAX_BYTES` (20 MB). Behind nginx a smaller one is refused first: raise `client_max_body_size` too ([Files](11-files.md#the-limits-and-what-a-413-is)).
+- **`queue:work` stops with "…is in a jobs folder, but its default export isn't a job"**: a plain listener is in `app/Listeners`. Plain listeners are in `app/Handlers` (`make:listener` does that); only queued ones are in `app/Listeners` ([Events](12-events-and-notifications.md#2-a-listener)).
+- **"There's no policy for X"** from `Gate`: the model's policy isn't registered in both places, or an administrator's `Gate.before()` can't hide it, on purpose ([Who may do what](13-authorisation.md#let-an-administrator-do-anything-gatebefore)).
 
 ## All the commands
 
@@ -102,13 +105,14 @@ checks the app is set up to run in production and says what to do about each thi
 | | |
 |---|---|
 | `make:controller`, `make:model`, `make:request`, `make:resource`, `make:migration`, `make:seeder`, `make:command` | start a file |
+| `make:policy`, `make:middleware`, `make:rule`, `make:job`, `make:event`, `make:listener`, `make:mail`, `make:notification`, `make:provider` | start a file; each says what is left to do (none registers itself) |
 | `migrate`, `migrate:status`, `migrate:rollback`, `migrate:fresh` | the database |
 | `db:seed`, `db:types` | seed it; refresh `tables.d.ts` |
 | `queue:work`, `queue:failed`, `queue:retry` | background jobs |
 | `schedule:list`, `schedule:run` | scheduled tasks |
 | `cache:clear`, `health:check`, `key:generate`, `doctor` | housekeeping |
 
-Not there yet: a command that lists your routes (read `routes/api.ts`), and generators for factories, mails, jobs, policies, middleware and tests (copy an existing file).
+Not there yet: a command that lists your routes (read `routes/api.ts`), and generators for factories and tests (copy an existing file).
 
 ## If you're stuck
 

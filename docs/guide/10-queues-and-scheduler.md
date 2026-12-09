@@ -9,7 +9,11 @@ Two ways of doing work **outside the request**:
 
 ### A job
 
-`app/Jobs/SendWelcome.ts` (the worker finds jobs in `app/Jobs`):
+```sh
+node coven make:job SendWelcome
+```
+
+makes `app/Jobs/SendWelcome.ts` (the worker finds jobs in `app/Jobs`); fill it in:
 
 ```ts
 import { Job, Mail } from "@coven-js/coven";

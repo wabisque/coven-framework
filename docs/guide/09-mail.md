@@ -4,7 +4,11 @@ A **mailable** is a class that says what an email contains. You send it with `Ma
 
 ## Write one
 
-Make `app/Mail/WelcomeMail.ts` (there's no generator yet: copy `VerifyEmailMail.ts`, which the sign-in kit made for you):
+```sh
+node coven make:mail WelcomeMail
+```
+
+makes `app/Mail/WelcomeMail.ts`; fill it in:
 
 ```ts
 import { config, Mailable } from "@coven-js/coven";

@@ -147,6 +147,7 @@ await Student
 | `.sum("mark")`, `.avg("mark")`, `.min()`, `.max()` | |
 | `.orderBy("name")`, `.orderByDesc("id")`, `.latest()`, `.oldest()` | `latest()` is newest first by `created_at` |
 | `.limit(10)`, `.offset(20)`, `.forPage(page, perPage)` | |
+| `.paginate(20)`, `.simplePaginate(20)` | a page, with how many there are: [below](#pages-paginate) |
 | `.when(value, query => …)` | add a condition only if `value` is there |
 
 More conditions: `orWhere`, `whereIn("grade", [4, 5])`, `whereNotIn`, `whereNull("email")`, `whereNotNull`, `whereBetween("grade", [4, 6])`, `whereDate`, `whereYear`, `whereMonth`, and a group:
@@ -157,23 +158,40 @@ await Student.where((query) => query.where("grade", 5).orWhere("status", "gradua
 
 > **Mistake:** `where("grade", "5 or 1=1")`. You can't make an SQL injection this way, since values are always sent apart from the SQL, but a column name is not a value: never put something a user typed into `orderBy(…)`. Check it against a list first.
 
-### There is no `paginate()` yet
+### Pages: `paginate()`
 
-Use `forPage` and a count:
+A list a page at a time is one call. The page is the request's `?page=`:
 
 ```ts
-const page = Math.max(request.integer("page", 1), 1);
-const query = Student.where("status", "active");
+const page = await Student.where("status", "active").orderBy("last_name").paginate(20);
 
-const [students, total] = await Promise.all([
-  query.clone().orderBy("last_name").forPage(page, 20).get(),
-  query.clone().count(),
-]);
+page.items;          // this page's students, a Collection
+page.total;          // how many there are in all, counted for the whole query
+page.currentPage;    // 1, or what `?page=` said
+page.lastPage;       // 3
+page.nextPageUrl();  // "/api/students?status=active&page=2"
 
-return StudentResource.collection(students).additional({ meta: { page, total, last_page: Math.ceil(total / 20) } });
+return StudentResource.collection(page);
 ```
 
-`clone()` matters: a query is used up by `get()`, so each question needs its own copy.
+and the client is answered with the students, where the other pages are, and how many there are:
+
+```json
+{
+  "data": [{ "id": 1, "full_name": "Ama Mensah" }],
+  "links": { "first": "/api/students?page=1", "last": "/api/students?page=3", "prev": null, "next": "/api/students?page=2" },
+  "meta": { "current_page": 1, "from": 1, "last_page": 3, "path": "/api/students", "per_page": 20, "to": 20, "total": 45 }
+}
+```
+
+- **What was typed is never an error.** `?page=abc`, `0`, `-1` and `2.5` are the first page. A page past the last is an empty one that says which page it is (`current_page`, `last_page`), not a 404.
+- **How many to a page is yours.** `paginate(0)` is an error, so if the client chooses (`?per_page=`), keep it within limits: `Math.max(1, Math.min(request.integer("per_page", 15), 100))`.
+- **The links keep the query string:** `?grade=3&page=2` links to `…?grade=3&page=3`. They are a path and a query, with no host.
+- `.simplePaginate(20)` doesn't count: it knows only whether there is a next page, for a table too big to count at every request.
+- It works on a model, a query and a relation (`student.related("grades").paginate(10)`), and a model's global scopes apply to the count and the page alike.
+- `Resource.collection(page)` is the way to answer: it keeps `links` and `meta` and works out each resource. A page returned as it is answers the same `{ data, links, meta }`, its students as their own JSON.
+
+> **Mistake:** the front end following `links.next` blindly when it calls the API through a client that adds `/api` itself: the links already start with `/api`, so it asks for `/api/api/students`. Ask for page `meta.current_page + 1` instead.
 
 ## Writing
 

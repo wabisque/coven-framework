@@ -143,6 +143,10 @@ test("a token opens the API", async () => {
 
 `withoutCookies()` matters: a request with the session cookie is the browser's, and is checked as one.
 
+## Testing an upload
+
+`client.postMultipart(url, { photo: UploadedFile.fakeImage("me.png", 200, 200) })` sends a form with a file, and `Storage.fake()` keeps what's stored in memory to look at: see [Files](11-files.md#test-an-upload).
+
 ## Testing logic with no HTTP
 
 Anything that isn't a route (a function, a model's method, a job) is called directly. You still want `useDatabase(app)` if it touches the database:

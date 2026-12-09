@@ -11,6 +11,10 @@ Neither is switched on in a new project, so the first step in each is to registe
 
 ### 1. The event
 
+```sh
+node coven make:event StudentEnrolled
+```
+
 A plain class carrying **what happened**, as ids and plain values:
 
 ```ts
@@ -28,7 +32,14 @@ export default class StudentEnrolled {
 
 ### 2. A listener
 
-Three kinds. The simplest is a function; a class with `handle(event)` is the same with a name; and a **queued listener** runs in the background by a worker:
+Three kinds. The simplest is a function; a class with `handle(event)` is the same with a name; and a **queued listener** runs in the background by a worker.
+
+```sh
+node coven make:listener SendEnrolmentNotice --queued --event=StudentEnrolled   # app/Listeners/SendEnrolmentNotice.ts, a queued one
+node coven make:listener LogEnrolment --event=StudentEnrolled                   # app/Handlers/LogEnrolment.ts, a plain one
+```
+
+**A queued listener is in `app/Listeners`, a plain one in `app/Handlers`.** The worker reads every file in `app/Jobs` and `app/Listeners` as a job and stops at one that isn't, so a plain listener there would stop `queue:work`. A queued listener, which is a job:
 
 ```ts
 // app/Listeners/SendEnrolmentNotice.ts
@@ -118,6 +129,7 @@ events.restore();                                       // the real ones again
 ```
 
 ```sh
+node coven make:notification EnrolmentConfirmed    # app/Notifications/EnrolmentConfirmed.ts
 node coven make:notifications-table      # for the in-app list
 node coven migrate
 ```
