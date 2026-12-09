@@ -100,6 +100,8 @@ node coven make:controller StudentController
 node coven make:request StoreStudentRequest
 node coven make:resource StudentResource
 node coven make:migration add_phone_to_students_table
+node coven make:policy StudentPolicy   # …and make:middleware, make:job, make:event, make:listener, make:mail,
+                                       # make:notification, make:rule, make:provider: see "All the commands"
 node coven migrate                     # run migrations that haven't run; rewrite database/tables.d.ts
 node coven migrate:rollback            # undo the last batch
 node coven migrate:fresh --seed        # drop everything, migrate, seed (development only)

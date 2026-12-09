@@ -105,7 +105,7 @@ Using it in an action:
 return new StudentResource(student);                   // 200, the resource's JSON, unwrapped
 return new StudentResource(student).status(201);       // 201
 return StudentResource.collection(students);           // an array of them
-return StudentResource.collection(students).additional({ meta: { page, total } });
+return StudentResource.collection(students).additional({ meta: { total: students.length } });
                                                        // { "data": [ … ], "meta": { … } }
 return { student: new StudentResource(student), grades: GradeResource.collection(grades) };
                                                        // a resource inside an object: each is worked out
@@ -157,6 +157,10 @@ return new StudentCollection(students).additional({ total: students.length });
 ```
 
 Most of the time `StudentResource.collection(students)` is all you need.
+
+### A page of results
+
+Give `collection()` a page (`await Student.query().paginate(15)`, [The database](05-database.md#pages-paginate)) and it answers `{ "data": [...], "links": {...}, "meta": {...} }` with each resource worked out. A collection of your own keeps the keys its `toArray()` gives, with `links` and `meta` beside them, and `additional()` keys beside those.
 
 ## Sending a resource where you can't return it
 

@@ -165,19 +165,20 @@ import Student from "#app/Models/Student";
 export default class StudentController {
   static readonly requests = { create: StoreStudentRequest, update: UpdateStudentRequest };
 
-  // GET /api/students?grade=3&search=ama&page=2
+  // GET /api/students?grade=3&search=ama&page=2&per_page=20
   async list(request: Request) {
-    const page = Math.max(request.integer("page", 1), 1);
-    const perPage = 15;
     const grade = request.integer("grade", 0);
     const search = request.string("search", "");
-    const query = Student.query()
-      .when(grade > 0, (students) => students.where("grade", grade))
-      .when(search != "", (students) => students.where((group) => group.where("first_name", "like", `%${search}%`).orWhere("last_name", "like", `%${search}%`)));
-    const total = await query.clone().count();
-    const students = await query.orderBy("last_name").orderBy("first_name").forPage(page, perPage).get();
+    // How many to a page is the client's to ask for, within limits: 0 and -1 are numbers too, so clamp at both ends.
+    const perPage = Math.max(1, Math.min(request.integer("per_page", 15), 100));
+    const students = await Student.query()
+      .when(grade > 0, (query) => query.where("grade", grade))
+      .when(search != "", (query) => query.where((group) => group.where("first_name", "like", `%${search}%`).orWhere("last_name", "like", `%${search}%`)))
+      .orderBy("last_name")
+      .orderBy("first_name")
+      .paginate(perPage);                  // the page is the request's ?page=
 
-    return StudentResource.collection(students).additional({ meta: { page, per_page: perPage, total } });
+    return StudentResource.collection(students);
   }
 
   // GET /api/students/{student}: a student that isn't there is a 404.
@@ -230,11 +231,11 @@ Read it once, slowly. Everything in it is something you will write again:
 - **`static readonly requests`** says which form request an action takes. `create(request: StoreStudentRequest)` is given the request already checked.
 - **`RouteParams<"/students/{student}">`** types the `{student}` in the URL. (It's a string: `Number(student)`.)
 - **`Student.findOrFail(id)`** is the student or a `404` ("That student isn't there."). You write no code for the missing case.
-- **`StudentResource.collection(students).additional({ meta })`** answers `{ "data": [...], "meta": {...} }`. Without `additional` it answers the bare array.
+- **`.paginate(perPage)`** reads one page of the query (the request's `?page=`, the first if it isn't a number) and counts all of it. **`StudentResource.collection(page)`** then answers `{ "data": [...], "links": {...}, "meta": {...} }`: the students, the addresses of the pages around this one (they keep `?grade=3&search=ama`, so a filter isn't lost by turning the page) and how many there are. [The database](05-database.md#pages-paginate) has the rest.
 - **`new StudentResource(student).status(201)`** answers with the student and `201 Created`.
 - **`return null`** answers `204 No Content`.
 - **A `ValidationError`** you throw yourself is answered like a failed rule: `422`, `{ "errors": { "email": ["…"] } }`. The email is checked by hand because a rule can't know which student is being changed.
-- **No pagination helper yet.** `forPage(page, perPage)` and a `count()` of the same query is how a page is made.
+- **`per_page` is clamped.** `request.integer("per_page", 15)` is whatever number the client wrote, `0` and `-1` included, and `paginate(0)` is an error (a page of nothing), so the action keeps it between 1 and 100.
 
 ## 6. The routes
 
@@ -310,7 +311,21 @@ test("the list: by grade and by search, a page at a time, with the total", async
   (await client.getJson("/api/students")).assertOk().assertJsonCount(3, "data").assertJsonPath("meta.total", 3);
   (await client.getJson("/api/students?grade=3")).assertJsonCount(2, "data").assertJsonPath("meta.total", 2);
   (await client.getJson("/api/students?search=esi")).assertJsonCount(1, "data").assertJsonPath("data.0.full_name", "Esi Mensah");
-  (await client.getJson("/api/students?page=2")).assertJsonCount(0, "data").assertJsonPath("meta.page", 2);
+  (await client.getJson("/api/students?page=2")).assertJsonCount(0, "data").assertJsonPath("meta.current_page", 2);
+});
+
+test("pages: the client chooses how many, within limits; a page that isn't a number is the first", async () => {
+  for(const first_name of ["Ama", "Esi", "Kofi"])
+    await StudentFactory.new().create({ first_name });
+
+  const second = (await client.getJson("/api/students?per_page=2&page=2")).assertOk();
+
+  second.assertJsonCount(1, "data").assertJsonPath("data.0.first_name", "Kofi").assertJsonPath("meta.last_page", 2).assertJsonPath("meta.from", 3);
+  second.assertJsonPath("links.prev", "/api/students?per_page=2&page=1").assertJsonPath("links.next", null);
+
+  (await client.getJson("/api/students?per_page=0")).assertOk().assertJsonPath("meta.per_page", 1);
+  (await client.getJson("/api/students?per_page=5000")).assertOk().assertJsonPath("meta.per_page", 100);
+  (await client.getJson("/api/students?page=abc")).assertOk().assertJsonPath("meta.current_page", 1);
 });
 
 test("adding a student: 201 with the student; what's missing or wrong is a 422 on its field", async () => {

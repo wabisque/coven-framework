@@ -1,10 +1,185 @@
-# Files: PDF, Excel and CSV
+# Files: uploads, storage, PDF, Excel and CSV
 
-Coven **makes** these three kinds of file with nothing to install. Every example below was run: the files came back with a `200` and the right first bytes (`%PDF-1.7`, the `PK` of an `.xlsx`, the CSV's header row).
+Coven **receives** files a user sends (a student's photo, a scanned form), **keeps** them, and **makes** three kinds of file for you (PDF, Excel and CSV) with nothing extra to install. Every example below was run, against a project made by `coven new` with the Auth and Files options.
 
-> **What Coven can't do yet: receive an uploaded file.** A request's body is read as JSON or as a form (`application/x-www-form-urlencoded`); a `multipart/form-data` upload (a student's photo, a scanned form) isn't read, and there is no `Storage` for keeping files either. If you need uploads, tell me: it's the largest gap in this chapter. In the meantime, a client can send a small file as a base64 string inside JSON.
+## Receiving a file
 
-## Sending a file to the client
+A form with a file is a `multipart/form-data` request: `FormData` in the browser, `<form enctype="multipart/form-data">`, `-F` in curl, "form-data" in Postman. JSON can't carry a file, so for an upload the client doesn't send JSON.
+
+We'll give each student a photo. First a column for where it's kept:
+
+```sh
+node coven make:migration add_photo_path_to_students_table
+```
+
+```ts
+await Schema.table("students", (table) => {
+  table.string("photo_path").nullable();
+});
+// down(): table.dropColumn("photo_path");
+```
+
+```sh
+node coven migrate
+```
+
+A form request says what's acceptable, as for any input ([Requests and validation](03-requests-and-validation.md)). A file has rules of its own:
+
+```ts
+// app/Http/Requests/UploadPhotoRequest.ts
+import { FormRequest } from "@coven-js/coven";
+
+// A student's photo: a picture, of at most 2 MB (`max` is in kilobytes), at least 100 pixels each way.
+export default class UploadPhotoRequest extends FormRequest.rules({
+  photo: "required|image|max:2048|dimensions:min_width=100,min_height=100",
+}) {}
+```
+
+and the action keeps it:
+
+```ts
+// in StudentController, with `static readonly requests = { …, uploadPhoto: UploadPhotoRequest }`
+import { Storage } from "@coven-js/coven";
+import UploadPhotoRequest from "#app/Http/Requests/UploadPhotoRequest";
+
+// POST /api/students/{student}/photo: a student's photo, replacing the one they had.
+async uploadPhoto(request: UploadPhotoRequest, { student: id }: RouteParams<"/students/{student}/photo">) {
+  const student = await Student.findOrFail(Number(id));
+  const { photo } = request.validated();                  // an UploadedFile
+  const previous = student.photo_path;
+
+  await student.update({ photo_path: await photo.store("photos") });   // `photos/3f9a….png`: a name Coven makes
+
+  if(previous)
+    await Storage.delete(previous);
+
+  return new StudentResource(student);
+}
+```
+
+```ts
+// routes/api.ts, beside the other student routes
+Route.post("/students/{student}/photo", [StudentController, "uploadPhoto"]).name("students.photo.upload").whereNumber("student");
+```
+
+(and `has_photo: student.photo_path !== null` in `StudentResource`, so a client can tell.)
+
+Reading a file without a form request: `request.file("photo")` is an `UploadedFile` or `null`; `request.files("photos")` is a list (a field named `photos[]` is always one); `request.hasFile("photo")`. Files are in `request.input()` and `request.all()` too, which is why `request.validate()` and form requests judge them with the other fields.
+
+### The rules for a file
+
+| Rule | Means |
+|---|---|
+| `file` | an uploaded file |
+| `image` | a JPEG, PNG, GIF, BMP or WebP (**not SVG**: it can carry scripts. `image:allow_svg` if you mean it) |
+| `mimes:pdf,docx` | what the file *really* is, by its bytes |
+| `mimetypes:application/pdf,image/*` | the same, by type |
+| `extensions:jpg,png` | the extension of the name the client gave (says nothing about the bytes: use `mimes` too) |
+| `dimensions:min_width=100,ratio=1` | a picture's size: `min_width`, `max_width`, `min_height`, `max_height`, `width`, `height`, `ratio` |
+| `max:2048`, `min:1`, `size:500`, `between:10,500` | **kilobytes**, as Laravel's, when the field is a file |
+
+> **Mistake:** trusting what the client says about a file. A script named `me.png` is sent with the type `image/png` by anyone who wants it to be. Coven works out `file.type`, `file.extension()` and a picture's `file.width` and `file.height` from **the file's own bytes**, and the rules above use those: the client's name and type are only `file.name` and `file.clientType`. The name Coven keeps a file under is its own, never the client's, so a name like `../../app.ts` can't go anywhere.
+
+## Keeping it: `Storage`
+
+`file.store("photos")` put the file on the **default disk**, which is the folder `storage/app` (the disks are in `config/filesystems.ts`). **That folder is private: nothing serves it.** A file goes back to a user only through a route of yours, after you've checked they may have it:
+
+```ts
+// in StudentController
+import { HttpError, Storage } from "@coven-js/coven";
+
+// GET /api/students/{student}/photo
+async photo(_request: Request, { student: id }: RouteParams<"/students/{student}/photo">) {
+  const student = await Student.findOrFail(Number(id));
+
+  if(student.photo_path === null)
+    throw new HttpError(404, "That student has no photo.");
+
+  return Storage.download(student.photo_path, "photo.png", { inline: true });   // shown in the browser; `inline: false` saves it
+}
+```
+
+(Put a `Gate.authorise("view", student)` before it: [Who may do what](13-authorisation.md).)
+
+`Storage` has what you'd expect of files:
+
+```ts
+await Storage.put("notes/welcome.txt", "Hello");        // text, bytes or a stream
+await Storage.text("notes/welcome.txt");                 // "Hello"
+await Storage.exists("notes/welcome.txt");               // true
+await Storage.delete("notes/welcome.txt");
+await Storage.files("photos");                           // what's in a folder
+await file.storeAs("reports", "term-1.pdf");             // a name you choose, for a file you made
+```
+
+Paths are inside the disk and checked: a leading `/`, `..` or a symbolic link that leads out is an error, so a path built from something a user typed can't reach outside it.
+
+> **Mistake:** making `storage/app` available to the web server so photos load straight from the URL. Everyone who learns a file's name can then read it, signed in or not, and "private" students' photos stop being private. Give files back through a route, as above.
+
+> **Mistake:** forgetting the files in the backup. They're in `storage/app`, not in the database: the server's backup must include that folder ([Putting it on a server](14-deployment.md)).
+
+`Storage.get(path)` and `Storage.download()` read the **whole file** into memory: right for photos and documents, wrong for a 2 GB backup. Another disk (S3) isn't built; `Storage.extend()` is where one would plug in.
+
+## The limits, and what a `413` is
+
+The starter's `config/http.ts` has what a form may be:
+
+```ts
+uploads: {
+  maxBytes: env("UPLOAD_MAX_BYTES", 20 * 1_048_576),   // the whole request, files included: 20 MB
+  memoryBytes: env("UPLOAD_MEMORY_BYTES", 1_048_576),  // a file up to 1 MB is held in memory; a bigger one goes to a temporary file
+  maxFiles: env("UPLOAD_MAX_FILES", 20),
+  tempPath: …/storage/framework/tmp,
+},
+```
+
+A request over `maxBytes` is answered **`413 Payload Too Large`**, and one that isn't a well-formed form is a `400`. The temporary files are removed when the request has been answered, so keep a file with `store()` in the action that gets it.
+
+- **Behind nginx:** nginx refuses a body over `client_max_body_size` (1 MB unless you say) before Coven sees it, with its own `413`. The Deployment option's `deploy/nginx.conf` sets it to 21 MB, one over `maxBytes`: change both together.
+- **Keep `maxBytes` as small as your biggest upload.** The body is read before the `auth` middleware runs, so someone who isn't signed in can still send a file up to `maxBytes` before they're turned away.
+- A request has **2 minutes** in all (`HTTP_REQUEST_TIMEOUT`): the slowest connection's upload must fit.
+
+## From the front end
+
+Send a `FormData`. Don't set `Content-Type` yourself: the browser writes `multipart/form-data` with the boundary its parts are split by, which only it knows.
+
+```ts
+const form = new FormData();
+form.append("photo", fileInput.files[0]);
+
+await fetch(`/api/students/${id}/photo`, { method: "POST", body: form, headers: { "X-XSRF-TOKEN": token }, credentials: "same-origin" });
+```
+
+(The Mana starter's `src/api/client.ts` does exactly this when you give it a `FormData`: `request("POST", "/students/1/photo", form)`, CSRF token and all.)
+
+## Test an upload
+
+`client.postMultipart()` sends a form, `UploadedFile.fakeImage()` and `UploadedFile.fake()` make files without any on disk, and `Storage.fake()` swaps the disk for one in memory that you can look at:
+
+```ts
+import { Storage, UploadedFile } from "@coven-js/coven";
+
+test("a photo is kept, replacing the old one; a text file is refused", async () => {
+  const disk = Storage.fake();
+  const student = await StudentFactory.new().create();
+  const photo = (name: string) => ({ photo: UploadedFile.fakeImage(name, 200, 200) });
+  const url = `/api/students/${student.id}/photo`;
+
+  (await client.postMultipart(url, photo("me.png"), { headers: { accept: "application/json" } })).assertOk().assertJsonPath("has_photo", true);
+
+  const first = (await student.refresh()).photo_path as string;
+
+  await disk.assertExists(first);
+  (await client.postMultipart(url, photo("again.png"), { headers: { accept: "application/json" } })).assertOk();
+  await disk.assertMissing(first);                                       // the old one is gone
+
+  const refused = await client.postMultipart(url, { photo: UploadedFile.fake("notes.txt", "hello") }, { headers: { accept: "application/json" } });
+
+  refused.assertUnprocessable().assertJsonValidationErrors(["photo"]);
+});
+```
+
+## Making files: sending one to the client
 
 ```ts
 import { Response } from "@coven-js/coven";
@@ -143,7 +318,7 @@ You can add the option to a project that exists: see the starter's `kits/files`,
 
 Mail takes bytes: `this.attachData(pdf.toBuffer(), "report.pdf")` ([Mail](09-mail.md#attach-a-file)), up to 10 MiB.
 
-## Test it
+## Test the reports
 
 ```ts
 const response = await client.get(`/api/students/${student.id}/report-card`);

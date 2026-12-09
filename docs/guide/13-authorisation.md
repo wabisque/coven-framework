@@ -25,6 +25,12 @@ node coven migrate        # also refreshes database/tables.d.ts, so `user.role` 
 
 ## 2. Write the policy
 
+```sh
+node coven make:policy StudentPolicy      # app/Policies/StudentPolicy.ts, for Student: the name says which model
+```
+
+(`--model=Student` says it when the policy's name doesn't. The command tells you what is left to do, which is the next step.) Then fill it in:
+
 ```ts
 // app/Policies/StudentPolicy.ts
 import { Policy } from "@coven-js/coven";
@@ -107,6 +113,7 @@ The answers a client sees (these are the real responses):
 | teacher | `PATCH` a graduated student | `403 {"message":"A graduated student's record is closed."}` |
 | teacher | `DELETE` any student | `403 {"message":"This action is unauthorised."}` |
 | admin | `DELETE` a student | `204` |
+| admin, with `Gate.before` (below) | `PATCH` a graduated student | `200`: `before()` decided first |
 
 > **Your earlier tests will now fail** ("removing a student" gets a `403`): they sign in as a user with the default role, `teacher`. In `tests/Feature/Students.test.ts`, make the signed-in user an administrator, `UserFactory.new().create({ email: "teacher@example.test", role: "admin" })`, and keep the teacher-versus-admin checks in a test file of their own, as at the end of this page.
 
@@ -122,6 +129,38 @@ await Gate.forUser(someoneElse).allows("update", student);   // for another user
 ```
 
 A **guest** is refused without the policy being asked at all. An ability with more than the model takes it as extra arguments: `move(user, student, toClassroom)` is asked as `Gate.allows("move", student, classroom)`.
+
+## Let an administrator do anything: `Gate.before`
+
+Writing `user.role == "admin"` into every method of every policy is how one gets forgotten. **`Gate.before()`** is asked first, before any policy, for every check:
+
+```ts
+// app/Providers/AppServiceProvider.ts, in boot(), after Gate.policies(…)
+Gate.before((user) => user.role == "admin" ? true : null);
+```
+
+It is given the user, the ability's name (`"update"`), the model and any arguments more, and answers:
+
+| It answers | Means |
+|---|---|
+| `true` | allowed: the policy isn't asked |
+| `false` | denied: the policy isn't asked |
+| `AuthorisationResponse.deny("Your account is suspended.")` | denied, in those words (`AuthorisationResponse.allow("…")` allows) |
+| `null`, or nothing | **no opinion**: the next callback, then the policy |
+
+So `? true : null` lets administrators through and leaves everyone else to their policies. Callbacks run in the order they're registered and the first to answer wins. It can be `async`.
+
+```ts
+Gate.before((user) => user.suspended ? AuthorisationResponse.deny("Your account is suspended.") : null);
+```
+
+> **Mistake:** `Gate.before((user) => user.role == "admin")`. That is `false` for everyone who isn't an administrator, and `false` means *denied*, so every teacher is refused everything, whatever their policy says. Answer `null` for "no opinion".
+
+Three things to know:
+
+- **A guest never reaches it.** A guest is refused without any callback being called, so `user` is always a user.
+- **It doesn't hide a mistake.** It runs after Coven has found the model's policy and the ability, so a model with no policy, or an ability the policy doesn't have, is still an error for an administrator. Otherwise the mistake would pass every test you run as an administrator and fail for the first teacher.
+- **It decides first.** With the callback above an administrator may also change a *graduated* student: the policy's "record is closed" never runs for them. A rule that must bind administrators too goes in `before()` as a `false` ahead of the administrator's `true`.
 
 ## In a form request
 
@@ -154,22 +193,58 @@ const query = user.role == "admin"
 
 ## What isn't there yet
 
-- No `Gate.before()` to let an administrator do everything, so check `user.role == "admin"` in each method (or write a small helper).
+- No `Gate.after()`: a policy always answers yes or no, so there would be nothing for it to change.
+- No policy-level `before()` (Laravel has one): use `Gate.before()` and look at the model.
 - No abilities that aren't about a model (Laravel's `Gate::define`): make a policy for the nearest model.
 - No `can()` on a route or a user, nor route-model binding: `findOrFail` the model first, as above.
 
 ## Test it
 
+In a test file of its own, because it signs in as more than one kind of user:
+
 ```ts
-test("a teacher can't remove a student", async () => {
-  await UserFactory.new().create({ email: "teacher@example.test", role: "teacher" });
-  const student = await StudentFactory.new().create();
+// tests/Feature/Authorisation.test.ts
+import { after, beforeEach, test } from "node:test";
+import { createTestClient, useDatabase } from "@coven-js/testing";
+import { createApp } from "#bootstrap/app";
+import StudentFactory from "#database/factories/StudentFactory";
+import UserFactory from "#database/factories/UserFactory";
 
-  await client.withoutCookies().getJson("/api/csrf-cookie");
-  await client.postJson("/api/login", { email: "teacher@example.test", password: "password" });
+// Who may do what to a student: a teacher is left to the policy, an administrator is let through by Gate.before().
+const app = createApp();
+const client = await createTestClient(app);
 
-  (await client.deleteJson(`/api/students/${student.id}`)).assertForbidden();
+useDatabase(app);
+beforeEach(() => client.withoutCookies().getJson("/api/csrf-cookie"));
+after(() => client.close());
+
+// Signs in as a new user with the role.
+async function signInAs(role: "teacher" | "admin") {
+  await UserFactory.new().create({ email: `${role}@example.test`, role });
+  (await client.postJson("/api/login", { email: `${role}@example.test`, password: "password" })).assertOk();
+}
+
+test("a teacher changes a student, but not one who has graduated, and removes none", async () => {
+  await signInAs("teacher");
+
+  const student = await StudentFactory.new().create({ grade: 3 });
+  const graduated = await StudentFactory.new().create({ status: "graduated" });
+
+  (await client.patchJson(`/api/students/${student.id}`, { grade: 4 })).assertOk();
+  (await client.patchJson(`/api/students/${graduated.id}`, { grade: 12 })).assertForbidden().assertJsonPath("message", "A graduated student's record is closed.");
+  (await client.deleteJson(`/api/students/${student.id}`)).assertForbidden().assertJsonPath("message", "This action is unauthorised.");
+});
+
+test("an administrator removes a student, and changes a graduated one: Gate.before() answered first, so the policy wasn't asked", async () => {
+  await signInAs("admin");
+
+  const graduated = await StudentFactory.new().create({ status: "graduated" });
+
+  (await client.patchJson(`/api/students/${graduated.id}`, { grade: 12 })).assertOk();
+  (await client.deleteJson(`/api/students/${graduated.id}`)).assertNoContent();
 });
 ```
+
+The first test is the one that catches `false` written where `null` was meant: the teacher would be refused everything, and its first `assertOk()` fails.
 
 **Next: [Putting it on a server](14-deployment.md).**
