@@ -978,6 +978,7 @@ Ledger's last module off the stub, and its largest: the chart of accounts (G), c
 - **URLs** in the packages, changelogs and docs are `wabisque/…`, and the git remotes too (the old `hex-framework` and `hex-project` addresses had only worked through GitHub's redirects).
 - *Not done, and said:* the trust is configured on npm's side by someone logged in, and so isn't proved until a tag has run.
 
+
 ### H53 — The school system's blockers: a password column
 
 *Decided 2026-12-05, with Wesley (the planning documents' review for the school management system), and done, not published:*
