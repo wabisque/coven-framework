@@ -154,7 +154,7 @@ const server = await serve(app, {
 await server.close();
 ```
 
-`Request` reads JSON and form-urlencoded bodies before the handler runs. `input()` is `unknown` until
+`Request` reads JSON, form-urlencoded and file-carrying (`multipart/form-data`, see [Files](#files-uploads-and-storage)) bodies before the handler runs. `input()` is `unknown` until
 validated, by dot paths (`input("lines.0.amount")`); `string()`, `integer()` and `boolean()` provide typed
 access, `only()` gives input nested as it was, and repeated query or form keys are arrays. Bodies are limited
 to 1 MB by default (`maxBodyBytes`); JSON that doesn't parse, or isn't an object or array, returns 400,
@@ -282,8 +282,9 @@ Route.post("/invoices", async request => {
   `integer`, `ip`, `json`, `lowercase`, `lt`, `lte`, `max`, `min`, `not_in`, `not_regex`, `nullable`,
   `numeric`, `present`, `prohibited`, `regex`, `required`, `required_if`, `required_unless`, `required_with`,
   `required_with_all`, `required_without`, `required_without_all`, `same`, `size`, `sometimes`,
-  `starts_with`, `string`, `uppercase`, `url`, `uuid`. Dates are ISO 8601; `exists` and `unique` come with the
-  database.
+  `starts_with`, `string`, `uppercase`, `url`, `uuid`; for files, `file`, `image`, `mimes`, `mimetypes`,
+  `extensions` and `dimensions` (see [Files](#files-uploads-and-storage)). Dates are ISO 8601; `exists` and
+  `unique` come with the database.
 - **Running:** each field's rules in order; rules other than `required` and its kin skip a missing or blank
   field, and a null one that's `nullable`; `bail` stops a field at its first failure; `sometimes` validates a
   field only when it's there.
@@ -1567,6 +1568,7 @@ In production Coven sits behind a reverse proxy (nginx) that ends TLS. Say which
 export default {
   trustedProxies: env("TRUSTED_PROXIES", ""),     // "loopback", "10.0.0.5", "10.0.0.0/8", "loopback,10.0.0.5", or "*" — none by default
   maxBodyBytes: 1_048_576,
+  uploads: { maxBytes: 20 * 1_048_576, memoryBytes: 1_048_576, maxFiles: 20 },   // a form with files: see Files
   timeouts: { headers: 66_000, request: 120_000, keepAlive: 65_000, shutdown: 25_000, maxHeaderBytes: 16_384 },   // milliseconds
 };
 ```
@@ -1640,6 +1642,44 @@ schedule.command("backup:run").dailyAt("02:00").onOneServer().withoutOverlapping
   checks the file reads back whole first, and takes only a name a backup would have made — `../../etc/passwd` is no name. It was tried against a real MySQL: dropped, restored, every table, row, view and
   trigger back byte for byte.
 - **They're on the same disk as the database.** Copy them off the machine (`rsync`, `rclone`): the guide in coven-project's `deploy/README.md` has the lines.
+
+## Files: uploads and storage
+
+`@coven-js/storage` keeps files, and `@coven-js/http` reads the ones a form sends. A form with files is `multipart/form-data` (`<form enctype="multipart/form-data">`, or `FormData` in the browser); JSON can't carry one.
+
+```ts
+// app/Http/Controllers/AvatarController.ts
+const { avatar } = await request.validate({ avatar: "required|image|max:2048|dimensions:min_width=100,ratio=1" });   // max is in kilobytes
+
+const path = await avatar.store("avatars");                   // `avatars/3f9a….png`: a random name; the extension is the one its bytes say
+await user.update({ avatar_path: path });
+```
+
+- **Reading:** `request.file("avatar")` (an `UploadedFile` or null), `request.files("photos")`, `request.hasFile("avatar")`; files are also in `request.input()` and `request.all()`, so `request.validate()` and form requests judge them with the other fields. A field named `photos[]` is always a list (even of one file); a repeated name is a list as for any form. Text fields are held to `maxBodyBytes`, as any body.
+- **A file is judged by its bytes, not by what the client says.** `file.type` (`image/png`), `file.extension()` and, for a picture, `file.width` and `file.height` are worked out from the file's own start (PNG, JPEG, GIF, WebP, BMP, HEIC, PDF, zip and Office files, plain text); the client's `Content-Type` and extension (`file.clientType`, `file.clientExtension()`) are kept only to look at. A script named `me.png` is `text/plain`, and `image` refuses it. `file.name` is the client's name with any folder removed: show it, but **never build a path from it** — `store()` names the file itself. Text files (CSV, Markdown, plain text) can't be told apart by content, so the client's extension says which; HTML and SVG are recognised and are **not** an `image` unless `image:allow_svg` (an SVG can carry script).
+- **The rules** (size in kilobytes, as Laravel's): `file`; `image` (JPEG, PNG, GIF, BMP, WebP); `mimes:pdf,docx` (the extension of what the file really is, by its bytes); `mimetypes:application/pdf,image/*`; `extensions:jpg,png` (the extension of the name the client gave, as Laravel's — it says nothing of what the file is, so pair it with `mimes`); `dimensions:min_width=100,max_height=800,ratio=1` (or `width`, `height`, `min_height`, `max_width`, ratio as `3/2`); and `max`, `min`, `size`, `between` on a file are its size in KB. A validated `file` is an `UploadedFile` in the data's type.
+- **Reading is streamed:** the body is read as it arrives, one part at a time. A file up to `uploads.memoryBytes` (1 MB) is held in memory; a larger one is written to a private temporary file (`uploads.tempPath`, by default `coven-uploads` in the system's temporary folder; mode 0600 in a 0700 folder), so a request holds at most `maxFiles × memoryBytes` however large the files are. **Temporary files are removed when the request has been answered**, however it ended, so keep a file (`store()`, `Storage.putFile()`) in the action that gets it: don't hand it to a queued job, hand the job the stored path. Limits (`config/http.ts`'s `uploads`): `maxBytes` the whole request (20 MB; 413 beyond it, by `Content-Length` or as it arrives), `maxFiles` (20; 413), and `maxBodyBytes` for the text fields. A malformed body (no final boundary, a part with no name) is 400.
+- **What to know about the limits:** the body is read before middleware runs, so a visitor who isn't signed in can send a file up to `maxBytes` before `auth` refuses it: keep `maxBytes` as small as the biggest upload you accept. The server's `timeouts.request` (2 minutes) is also the longest an upload may take. Behind nginx, `client_max_body_size` (1m by default) refuses larger bodies first: set it to match (`client_max_body_size 20m;`). Put `uploads.tempPath` on the disk with room (not a RAM-backed `/tmp`) if files are large.
+
+### Storage
+
+`config/filesystems.ts` names the disks (a project made by `coven new` has it); the default is `local`, the folder `storage/app` — **private: nothing serves it**. A file is given back to a user only by a route of yours, after you've checked they may have it:
+
+```ts
+Route.get("/students/{student}/photo", async (request) => {
+  const student = await Student.findOrFail(request.route("student"));
+
+  await Gate.authorise("view", student);
+
+  return Storage.download(student.photo_path, "photo.png", { inline: true });
+});
+```
+
+- **`Storage`** is the default disk: `put(path, text | bytes | stream)`, `putFile(directory, file)`, `putFileAs(directory, file, name)`, `get`, `text`, `exists`, `missing`, `delete(...paths)`, `copy`, `move`, `size`, `lastModified`, `files(directory)`, `allFiles(directory)`, `deleteDirectory`, `download(path, name?, { type, inline })`; `Storage.disk("backups")` is another. An uploaded file's `store(directory, { disk })` and `storeAs(directory, name, { disk })` are `putFile` and `putFileAs`, through the disks of the request being answered. A file is copied to the disk as it's read (never held whole), and written to a temporary name and renamed, so it's never seen half written.
+- **Paths are relative to the disk and checked:** a leading slash, `.` or `..`, a backslash or a control character is a `StorageError` (`unsafe_path`), and a symbolic link that leads out of the disk is refused, so a path that was built from something a user sent can't reach outside it. (`putFile` makes the name itself, so it needn't be.) A file that isn't there is a `StorageError` (`not_found`).
+- **Disks and drivers:** `local` (`{ driver: "local", root: "storage/app" }`, relative to the app) and `memory`. Another driver (S3) is `Storage.extend("s3", (settings, name) => driver)`, a class with the methods of the `Filesystem` interface; a disk's configuration then names it, and no code that uses `Storage` changes. **Not built:** an S3 driver, a "public" disk (`storage:link`, files served by the web server), and responses streamed from a disk (`Storage.download()` reads the file whole).
+- **Tests:** `const disk = Storage.fake()` puts memory in place of the disk, and `await disk.assertExists(path)` / `assertMissing(path)` look at it; `UploadedFile.fake("notes.txt", "text")` and `UploadedFile.fakeImage("me.png", 200, 100)` make files, and `client.postMultipart("/avatar", { avatar: UploadedFile.fakeImage("me.png", 200, 200), title: "Mine" })` sends them as a browser would.
+- **Register** `StorageServiceProvider` (`coven new` does). The server's backups (`rsync`) should include `storage/app`: it holds what users uploaded, which the database doesn't.
 
 ## CSV and Excel
 

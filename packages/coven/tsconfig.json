@@ -66,6 +66,9 @@
       "path": "../spreadsheets"
     },
     {
+      "path": "../storage"
+    },
+    {
       "path": "../pdf"
     },
     {
