@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { isEmpty } from "#internal/data";
+import { dimensionsHold, isImage, isUploadedFile, matchesType, normalExtension } from "#internal/files";
 
 // What a rule sees of the field it's checking (H7).
 export interface RuleContext {
@@ -52,9 +53,12 @@ function isInteger(value: unknown) {
   return typeof value == "number" ? Number.isInteger(value) : typeof value == "string" && INTEGER_TEXT.test(value.trim());
 }
 
-// A value's size, as the size rules measure it: a number's own value for a field with a numeric rule, an
+// A value's size, as the size rules measure it: a file's kilobytes, a number's own value for a field with a numeric rule, an
 // array's items, text's characters.
 function sizeOf(context: RuleContext, value: unknown): number | null {
+  if(isUploadedFile(value))
+    return value.size / 1024;
+
   if([...context.names].some(name => NUMERIC.has(name)) && isNumeric(value))
     return toNumber(value);
 
@@ -68,7 +72,10 @@ function sizeOf(context: RuleContext, value: unknown): number | null {
 }
 
 // What kind of size the size rules' messages speak of.
-export function sizeKind(context: RuleContext): "numeric" | "array" | "string" {
+export function sizeKind(context: RuleContext): "numeric" | "array" | "string" | "file" {
+  if(isUploadedFile(context.value))
+    return "file";
+
   if([...context.names].some(name => NUMERIC.has(name)))
     return "numeric";
 
@@ -247,12 +254,19 @@ export const RULES: Readonly<Record<string, RuleDefinition>> = {
     passes: context => /^\d+$/.test(asText(context.value)) && asText(context.value).length >= Number(context.params[0]) && asText(context.value).length <= Number(context.params[1]),
     replacements: context => ({ min: context.params[0] ?? "", max: context.params[1] ?? "" }),
   },
+  dimensions: { passes: context => isUploadedFile(context.value) && dimensionsHold(context.value, context.params) },
   distinct: { passes: context => context.siblings().filter(value => asText(value) === asText(context.value)).length <= 1 },
   email: { passes: text(value => EMAIL.test(value)) },
+  extensions: {
+    passes: context => isUploadedFile(context.value) && context.params.map(normalExtension).includes(normalExtension(context.value.clientExtension())),
+    replacements: context => ({ values: context.params.join(", ") }),
+  },
+  file: { passes: context => isUploadedFile(context.value) && context.value.isValid() },
   ends_with: { passes: context => typeof context.value == "string" && context.params.some(param => typeof context.value == "string" && context.value.endsWith(param)), replacements: context => ({ values: context.params.join(", ") }) },
   filled: { implicit: true, passes: context => !context.present || !isEmpty(context.value) },
   gt: { passes: context => compareSizes(context, (value, param) => value > param), replacements: comparedWith },
   gte: { passes: context => compareSizes(context, (value, param) => value >= param), replacements: comparedWith },
+  image: { passes: context => isUploadedFile(context.value) && context.value.isValid() && isImage(context.value, context.params.includes("allow_svg")) },
   in: { passes: context => context.params.includes(asText(context.value)) && (typeof context.value == "string" || typeof context.value == "number") },
   integer: { passes: context => isInteger(context.value) },
   ip: { passes: text(value => isIP(value) != 0) },
@@ -270,6 +284,14 @@ export const RULES: Readonly<Record<string, RuleDefinition>> = {
   lt: { passes: context => compareSizes(context, (value, param) => value < param), replacements: comparedWith },
   lte: { passes: context => compareSizes(context, (value, param) => value <= param), replacements: comparedWith },
   max: { passes: context => compareSizes(context, (value, param) => value <= param), replacements: context => ({ max: context.params[0] ?? "" }) },
+  mimes: {
+    passes: context => isUploadedFile(context.value) && context.value.isValid() && context.value.extension() != "" && context.params.map(normalExtension).includes(normalExtension(context.value.extension())),
+    replacements: context => ({ values: context.params.join(", ") }),
+  },
+  mimetypes: {
+    passes: context => isUploadedFile(context.value) && context.value.isValid() && matchesType(context.value.type, context.params),
+    replacements: context => ({ values: context.params.join(", ") }),
+  },
   min: { passes: context => compareSizes(context, (value, param) => value >= param), replacements: context => ({ min: context.params[0] ?? "" }) },
   not_in: { passes: context => !context.params.includes(asText(context.value)) },
   not_regex: { passes: context => typeof context.value == "string" && !regexOf(context.params[0] ?? "").test(context.value) },

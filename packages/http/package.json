@@ -56,6 +56,7 @@
     "@coven-js/collections": "0.3.1",
     "@coven-js/config": "0.3.1",
     "@coven-js/container": "0.3.1",
+    "@coven-js/database": "0.3.1",
     "@coven-js/foundation": "0.3.1",
     "@coven-js/log": "0.3.1",
     "@coven-js/validation": "0.3.1"

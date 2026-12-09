@@ -1,3 +1,4 @@
+import { AbstractPaginator } from "@coven-js/database";
 import type { ResourceOf } from "#http";
 import type AnonymousResourceCollection from "#http/AnonymousResourceCollection";
 import JsonResource from "#http/JsonResource";
@@ -33,6 +34,10 @@ export function anonymousCollection<TResource extends JsonResource<unknown>>(
 export async function resolved(value: unknown, request: Request): Promise<unknown> {
   if(value instanceof JsonResource)
     return resolved(await value.resolve(request), request);
+
+  // A page of results (H69), its items worked out — `page.through((student) => new StudentResource(student))` — with its links and meta: the answer a page is, whether a handler gives it, or an answer holds it.
+  if(value instanceof AbstractPaginator)
+    return { data: await resolved([...value.items], request), links: value.links(), meta: value.meta() };
 
   if(Array.isArray(value)) {
     const items: readonly unknown[] = value;

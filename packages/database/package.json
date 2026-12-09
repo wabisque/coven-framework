@@ -47,6 +47,10 @@
     "./internal/migrations": {
       "types": "./build/internal/migrations.d.ts",
       "default": "./build/internal/migrations.js"
+    },
+    "./internal/pagination": {
+      "types": "./build/internal/pagination.d.ts",
+      "default": "./build/internal/pagination.js"
     }
   },
   "scripts": {
