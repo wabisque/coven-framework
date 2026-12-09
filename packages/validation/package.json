@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/validation",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Coven's validation: Laravel's rules, typed",
   "repository": {
     "type": "git",
@@ -54,9 +54,9 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/validation#readme",
   "devDependencies": {
-    "@coven-js/suite": "0.3.1"
+    "@coven-js/suite": "0.4.0"
   },
   "dependencies": {
-    "@coven-js/database": "0.3.1"
+    "@coven-js/database": "0.4.0"
   }
 }

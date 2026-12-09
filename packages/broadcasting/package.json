@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/broadcasting",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Broadcasting over WebSockets for Coven applications",
   "repository": {
     "type": "git",
@@ -55,18 +55,18 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/broadcasting#readme",
   "dependencies": {
-    "@coven-js/config": "0.3.1",
-    "@coven-js/console": "0.3.1",
-    "@coven-js/container": "0.3.1",
-    "@coven-js/events": "0.3.1",
-    "@coven-js/foundation": "0.3.1",
-    "@coven-js/http": "0.3.1",
-    "@coven-js/log": "0.3.1",
-    "@coven-js/queue": "0.3.1",
-    "@coven-js/routing": "0.3.1",
-    "@coven-js/websockets": "0.3.1"
+    "@coven-js/config": "0.4.0",
+    "@coven-js/console": "0.4.0",
+    "@coven-js/container": "0.4.0",
+    "@coven-js/events": "0.4.0",
+    "@coven-js/foundation": "0.4.0",
+    "@coven-js/http": "0.4.0",
+    "@coven-js/log": "0.4.0",
+    "@coven-js/queue": "0.4.0",
+    "@coven-js/routing": "0.4.0",
+    "@coven-js/websockets": "0.4.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.3.1"
+    "@coven-js/suite": "0.4.0"
   }
 }

@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/cache",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "The cache and rate limiting for Coven applications",
   "repository": {
     "type": "git",
@@ -53,15 +53,15 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/cache#readme",
   "dependencies": {
-    "@coven-js/config": "0.3.1",
-    "@coven-js/console": "0.3.1",
-    "@coven-js/container": "0.3.1",
-    "@coven-js/database": "0.3.1",
-    "@coven-js/foundation": "0.3.1",
-    "@coven-js/http": "0.3.1",
-    "@coven-js/routing": "0.3.1"
+    "@coven-js/config": "0.4.0",
+    "@coven-js/console": "0.4.0",
+    "@coven-js/container": "0.4.0",
+    "@coven-js/database": "0.4.0",
+    "@coven-js/foundation": "0.4.0",
+    "@coven-js/http": "0.4.0",
+    "@coven-js/routing": "0.4.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.3.1"
+    "@coven-js/suite": "0.4.0"
   }
 }
