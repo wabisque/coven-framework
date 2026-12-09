@@ -914,6 +914,8 @@ process.exitCode = await new ConsoleKernel(createApp(), { name: "node coven" }).
 node coven make:model Student --ulid -m        # app/Models/Student.ts, keyType ulid, and the migration creating `students`
 node coven make:controller Admin/StudentController --resource
 node coven make:request StoreStudentRequest    # …and make:resource, make:command
+node coven make:policy StudentPolicy           # app/Policies, for Student (--model=Student if the name doesn't say)
+node coven make:listener NotifyInviter --queued --event=InvitationAccepted
 node coven                            # the commands there are
 node coven migrate                    # run the migrations that haven't run; write database/tables.d.ts
 node coven migrate:rollback           # roll back the last batch (--step=2: the last two)
@@ -924,6 +926,25 @@ node coven db:seed                    # DatabaseSeeder, or --class=ContactSeeder
 node coven db:types                   # write the tables' types on their own
 node coven key:generate               # the app's key, in .env's APP_KEY
 ```
+
+The generators write a class in the folder its kind lives in (as Laravel's, `Admin/StudentController` is in a folder of its own), never over a file that's there, and say what is left to do —
+none registers itself:
+
+| Command | Writes | Left to you |
+| --- | --- | --- |
+| `make:controller` (`--resource`), `make:request`, `make:resource`, `make:command` | `app/Http/Controllers`, `Requests`, `Resources`, `app/Console/Commands` | — |
+| `make:model` (`-m`, `--ulid`, `--uuid`, `--table=`), `make:migration`, `make:seeder` | `app/Models`, `database/migrations`, `database/seeders` | `node coven migrate` |
+| `make:middleware` | `app/Http/Middleware` | `router.aliasMiddleware("name", Class)`, or use the class itself |
+| `make:policy` (`--model=`) | `app/Policies`, `Policy.for(Model)`; the model is the name without `Policy` | `Gate.policies(…)` and `CovenAuth`'s `policies` |
+| `make:job` | `app/Jobs` | — a worker finds it there |
+| `make:event` | `app/Events` | — |
+| `make:listener` (`--event=`, `--queued`) | `app/Handlers`; with `--queued`, a `QueuedListener` in `app/Listeners` | name it in the `listen()` of a provider that extends `EventServiceProvider` (add it to `bootstrap/app.ts`: the starter has none) |
+| `make:mail`, `make:notification`, `make:rule` | `app/Mail`, `app/Notifications`, `app/Rules` | — |
+| `make:provider` | `app/Providers` | add it to `bootstrap/app.ts` |
+
+A plain listener isn't in `app/Listeners` as in Laravel: the starter's `queue.paths` lists that folder, the worker takes every file in a jobs folder for a job, and refuses one that isn't. The files import
+the starter's `#app/…` paths for the model or event they name.
+
 
 Those that change the database refuse in production without `--force`; each takes `--database=` for another
 connection.
