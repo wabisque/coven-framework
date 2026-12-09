@@ -139,8 +139,25 @@ try {
   const again2 = await coven(["make:job", "SendReminder"]);
   check("…and one that's there is kept, for the new ones too", again2.code == 1 && again2.out.includes("app/Jobs/SendReminder.ts is there already."), again2.out);
 
+  // make:test (H72): a feature test that passes as it is, and a unit one.
+  const feature = await coven(["make:test", "Students"]);
+  const featureFile = await read("tests/Feature/Students.test.ts");
+  check("make:test: tests/Feature/Students.test.ts, which npm test finds, the starter's setup (the app, a client, useDatabase) and a GET /up that passes as it is", feature.code == 0 && feature.out.includes("Made tests/Feature/Students.test.ts.") && featureFile.includes('import { createApp } from "#bootstrap/app";') && featureFile.includes("useDatabase(app);") && featureFile.includes('(await client.getJson("/up")).assertOk().assertJsonPath("status", "ok");'), feature.out);
+  const unit = await coven(["make:test", "Grading", "--unit"]);
+  const unitFile = await read("tests/Unit/Grading.test.ts");
+  check("--unit: tests/Unit/Grading.test.ts, node:test and assert, nothing of the app started", unit.code == 0 && unitFile.includes('import assert from "node:assert/strict";') && !unitFile.includes("bootstrap") && !unitFile.includes("createTestClient"), unit.out);
+  const suffixed = await coven(["make:test", "Admin/ReportsTest"]);
+  check("a trailing Test is dropped (ReportsTest is Reports.test.ts), and a name with a slash is in a folder", suffixed.code == 0 && suffixed.out.includes("Made tests/Feature/Admin/Reports.test.ts.") && (await read("tests/Feature/Admin/Reports.test.ts")).includes("// Reports: what a client sees."), suffixed.out);
+  check("one that's there is kept; a name that isn't a class's is refused", (await coven(["make:test", "Students"])).out.includes("tests/Feature/Students.test.ts is there already.") && (await coven(["make:test", "students"])).code == 1);
+
+  for(const file of ["tests/Feature/Students.test.ts", "tests/Unit/Grading.test.ts"]) {
+    const text = await read(file);
+
+    check(`${file}: a stub the starter's compiler accepts: nothing imported and not used, and its comments name what it's for`, [...text.matchAll(/^import (?:type )?(?:\{([^}]*)\}|(\w+)) from /gm)].every(([, names, single]) => (names ?? single).split(",").map(name => name.trim()).filter(Boolean).every(name => new RegExp(`\\b${name}\\b`).test(text.replace(/^import .*$/gm, "")))), file);
+  }
+
   const listing = await coven(["list"]);
-  check("they're all in the command list", ["make:middleware", "make:policy", "make:job", "make:event", "make:listener", "make:mail", "make:notification", "make:rule", "make:provider"].every(name => listing.out.includes(name)), listing.out);
+  check("they're all in the command list", ["make:middleware", "make:policy", "make:job", "make:event", "make:listener", "make:mail", "make:notification", "make:rule", "make:provider", "make:test"].every(name => listing.out.includes(name)), listing.out);
 } finally {
   await rm(base, { recursive: true });
 }

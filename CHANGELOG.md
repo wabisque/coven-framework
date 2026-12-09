@@ -7,6 +7,10 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+### Added
+
+- **`make:factory` and `make:test` (H72).** `node coven make:factory StudentFactory` (`--model=Student`, `--database=`) writes `database/factories/StudentFactory.ts` for a model with a `definition()` that gives each column an insert has to be given, read from the migrated table — none the database fills in (`id`, a default, a null), nor a ULID or UUID key or the timestamps the model makes — as a value of the column's type (`this.index` in text and numbers, so a unique column stays unique; an enum's first value; a date; `false` for a boolean cast), so the file compiles and saves. A foreign key is a `1` with a warning: make that row first. It refuses without the model, its table (migrate first), or for a view. `node coven make:test Students` writes `tests/Feature/Students.test.ts` (the app, a test client, `useDatabase()` and a `GET /up` that passes), `--unit` `tests/Unit/Students.test.ts`; a trailing `Test` is dropped.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

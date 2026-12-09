@@ -972,6 +972,8 @@ none registers itself:
 | --- | --- | --- |
 | `make:controller` (`--resource`), `make:request`, `make:resource`, `make:command` | `app/Http/Controllers`, `Requests`, `Resources`, `app/Console/Commands` | — |
 | `make:model` (`-m`, `--ulid`, `--uuid`, `--table=`), `make:migration`, `make:seeder` | `app/Models`, `database/migrations`, `database/seeders` | `node coven migrate` |
+| `make:factory` (`--model=`) | `database/factories`, `Factory.for(Model)`, a `definition()` with a value for each column a row has to be given — read from the migrated table | look at the values; a foreign key needs its row made first |
+| `make:test` (`--unit`) | `tests/Feature/` (the app, a client and `useDatabase()`, with a `GET /up` that passes), or `tests/Unit/` | `npm test` |
 | `make:middleware` | `app/Http/Middleware` | `router.aliasMiddleware("name", Class)`, or use the class itself |
 | `make:policy` (`--model=`) | `app/Policies`, `Policy.for(Model)`; the model is the name without `Policy` | `Gate.policies(…)` and `CovenAuth`'s `policies` |
 | `make:job` | `app/Jobs` | — a worker finds it there |
