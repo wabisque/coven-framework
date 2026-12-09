@@ -35,6 +35,7 @@ Each is in `packages/`, published under `@coven-js`, and all of them are release
 | [`testing`](packages/testing) | HTTP tests for an app, Laravel's way, on Node's test runner, and tests with the database | database, foundation, http |
 | [`routing`](packages/routing) | The router, the `Route` facade, controllers and middleware | container, foundation, http |
 | [`database`](packages/database) | Connections to MySQL, raw queries, transactions, the typed query builder, the schema builder, migrations and their commands, models, relations, collections and factories | config, console, foundation, `mysql2` |
+| [`storage`](packages/storage) | Files: disks, uploads kept privately, Laravel's `Storage` | config, container, foundation, http |
 | [`hashing`](packages/hashing) | Password hashing with scrypt, Node's own | — |
 | [`support`](packages/support) | `Str`: UUIDs and ULIDs, random and ordered | — |
 | [`websockets`](packages/websockets) | WebSockets (RFC 6455): the handshake, frames, connections | — |

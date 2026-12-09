@@ -5,8 +5,17 @@ import type { Application } from "@coven-js/foundation";
 import KeyGenerateCommand from "#commands/KeyGenerateCommand";
 import MakeCommandCommand from "#commands/MakeCommandCommand";
 import MakeControllerCommand from "#commands/MakeControllerCommand";
+import MakeEventCommand from "#commands/MakeEventCommand";
+import MakeJobCommand from "#commands/MakeJobCommand";
+import MakeListenerCommand from "#commands/MakeListenerCommand";
+import MakeMailCommand from "#commands/MakeMailCommand";
+import MakeMiddlewareCommand from "#commands/MakeMiddlewareCommand";
+import MakeNotificationCommand from "#commands/MakeNotificationCommand";
+import MakePolicyCommand from "#commands/MakePolicyCommand";
+import MakeProviderCommand from "#commands/MakeProviderCommand";
 import MakeRequestCommand from "#commands/MakeRequestCommand";
 import MakeResourceCommand from "#commands/MakeResourceCommand";
+import MakeRuleCommand from "#commands/MakeRuleCommand";
 import type { CommandClass, ConsoleKernelOptions, Writable } from "#console";
 import Command from "#console/Command";
 import CommandError from "#console/CommandError";
@@ -84,8 +93,17 @@ export default class ConsoleKernel {
       KeyGenerateCommand,
       MakeCommandCommand,
       MakeControllerCommand,
+      MakeEventCommand,
+      MakeJobCommand,
+      MakeListenerCommand,
+      MakeMailCommand,
+      MakeMiddlewareCommand,
+      MakeNotificationCommand,
+      MakePolicyCommand,
+      MakeProviderCommand,
       MakeRequestCommand,
       MakeResourceCommand,
+      MakeRuleCommand,
       ...registeredCommands(this.app),
       ...this.settings.commands ?? [],
       ...await this.discover(),

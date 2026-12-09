@@ -33,7 +33,14 @@ it; `await request.user()` is its signed-in user, or null.
 
 Request bodies default to a 1 MB limit (`maxBodyBytes`): a larger one, by its Content-Length or as it
 arrives, is 413 and closes the connection. JSON that doesn't parse, isn't an object or array, or is nested
-more than 256 deep is 400; any other non-empty body type 415.
+more than 256 deep is 400; any other non-empty body type 415 — except a form with files (`multipart/form-data`), which is read as it
+arrives: `request.file("photo")`, `request.files("photos")` and `request.hasFile("photo")` give `UploadedFile`s (judged by their own bytes:
+`file.type`, `file.extension()`, a picture's `width` and `height`; the client's say is `clientType` and `name`, trusted for nothing), a
+file up to `uploads.memoryBytes` held in memory and a larger one in a private temporary file, removed when the request has been answered.
+`config/http.ts`'s `uploads` (`maxBytes` 20 MB for the request, `memoryBytes`, `maxFiles`, `tempPath`) sets the limits (413 beyond them).
+Keeping a file is [`@coven-js/storage`](../storage/README.md)'s; the file rules are
+[`@coven-js/validation`](../validation/README.md)'s; the whole account is in the
+[reference](../coven/README.md#files-uploads-and-storage).
 
 Handlers may return a `Response`, bytes, JSON data, a string, `null` or `undefined` (204). An error is the
 app's `ErrorHandler`'s to report and render, always as JSON: `throw new HttpError(404)` or
@@ -45,7 +52,9 @@ application boot, returns the bound port and an idempotent `close()`, and regist
 A handler may give back a `JsonResource`, Laravel's API resource: its `toArray()`, awaited, is the JSON.
 `whenLoaded()`, `whenCounted()`, `when()`, `whenNotNull()` and `mergeWhen()` leave keys out (`MissingValue`);
 `collection()` gives an `AnonymousResourceCollection`, and `ResourceCollection` is one of an app's own, each
-over `@coven-js/collections`' `Collection`, answered as an array unless `additional()` wraps it in `data`.
+over `@coven-js/collections`' `Collection`, answered as an array unless `additional()` wraps it in `data`. A collection of
+a page of results (`paginate()`, from `@coven-js/database`) is answered as `{ data, links, meta }`: this package tells
+the database the request's `?page=`, path and query string, so a page's links keep a filter.
 
 `FormRequest` is Laravel's form request: `class LoginRequest extends FormRequest.rules({ … })`, with
 `authorise()`, `messages()`, `attributes()`, `prepareForValidation()` and `validated()`, typed from its rules.

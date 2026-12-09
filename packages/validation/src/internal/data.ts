@@ -1,4 +1,5 @@
 // Reading and writing data by dot paths, for validation: own keys only, so a prototype is never reached.
+import { isUploadedFile } from "#internal/files";
 
 // What a dot path reaches, and whether anything's there (a key, even if its value is null).
 export function lookup(data: unknown, path: string): { present: boolean; value: unknown } {
@@ -74,6 +75,10 @@ export function place(target: Record<string, unknown>, path: string, value: unkn
 export function isEmpty(value: unknown) {
   if(value === undefined || value === null)
     return true;
+
+  // An uploaded file is a value, whatever keys it has.
+  if(isUploadedFile(value))
+    return false;
 
   if(typeof value == "string")
     return value.trim() === "";

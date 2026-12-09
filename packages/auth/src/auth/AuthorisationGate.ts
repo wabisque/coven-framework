@@ -1,7 +1,7 @@
 import type { Container } from "@coven-js/container";
 import type { AnyModel } from "@coven-js/database";
 import { currentRequest } from "@coven-js/http/internal/http";
-import type { AbilityArguments, AbilityOf, AuthorisationGateOptions, AuthUser, PolicyClass } from "#auth";
+import type { AbilityArguments, AbilityOf, AuthorisationGateOptions, AuthUser, BeforeCallback, PolicyClass } from "#auth";
 import Auth from "#auth/Auth";
 import AuthorisationResponse from "#auth/AuthorisationResponse";
 import type Policy from "#auth/Policy";
@@ -13,11 +13,22 @@ export default class AuthorisationGate {
   private readonly container: Container;
   private readonly registered: Map<unknown, PolicyClass>;
   private readonly user: () => Promise<AuthUser | null>;
+  private readonly callbacks: BeforeCallback[];
 
-  constructor({ container, policies = new Map(), user = () => Auth.user() }: AuthorisationGateOptions) {
+  constructor({ container, policies = new Map(), user = () => Auth.user(), before = [] }: AuthorisationGateOptions) {
     this.container = container;
     this.registered = policies;
     this.user = user;
+    this.callbacks = before;
+  }
+
+  // A callback asked before a policy is (H70), as Laravel's Gate::before(): `Gate.before((user) => user.role == "admin" ? true : null)` in a provider's boot() lets administrators do anything. Called with the user, the ability and
+  // the model (and any arguments more) — in the order they were registered, the first to give an answer deciding, the ones after it not called. `true` allows, `false` denies, an AuthorisationResponse does too, in its words;
+  // null or nothing leaves it to the next, and then the policy. It isn't called for a guest, and a model with no policy or an ability its policy hasn't is still an error, so an administrator's checks can't hide one.
+  before(callback: BeforeCallback): this {
+    this.callbacks.push(callback);
+
+    return this;
   }
 
   // Registers policies, each for the model Policy.for() gave it; a model given two is an error.
@@ -48,10 +59,10 @@ export default class AuthorisationGate {
 
   // The same gate, asking for someone else: a user, or no one (a guest, refused everything).
   forUser(user: AuthUser | null): AuthorisationGate {
-    return new AuthorisationGate({ container: this.container, policies: this.registered, user: async () => user });
+    return new AuthorisationGate({ container: this.container, policies: this.registered, user: async () => user, before: this.callbacks });
   }
 
-  // The policy's answer: allowed or denied, and its words. A guest is denied without asking it; a model with no
+  // The policy's answer: allowed or denied, and its words — or a before() callback's, which is asked first. A guest is denied without asking either; a model with no
   // policy, or an ability its policy hasn't, is an error.
   async inspect<TModel extends AnyModel, TAbility extends AbilityOf<TModel>>(ability: TAbility, model: TModel, ...rest: AbilityArguments<TModel, TAbility>): Promise<AuthorisationResponse> {
     const policy = this.policyFor(model);
@@ -64,6 +75,16 @@ export default class AuthorisationGate {
 
     if(user === null)
       return AuthorisationResponse.deny();
+
+    for(const callback of this.callbacks) {
+      const decided = await callback(user, ability, model, ...rest);
+
+      if(decided instanceof AuthorisationResponse)
+        return decided;
+
+      if(typeof decided == "boolean")
+        return decided ? AuthorisationResponse.allow() : AuthorisationResponse.deny();
+    }
 
     const answer: unknown = await Reflect.apply(method, policy, [user, model, ...rest]);
 
