@@ -1214,7 +1214,25 @@ model with no policy is a type error. Models' types carry their table, so two al
 - A form request checks with it in `authorise()` — `await Gate.authorise("invite", organisation); return
   true;` keeps the policy's words, where `return Gate.allows(…)` answers Laravel's.
 
-Not yet: `Gate.before()` and `after()`, abilities on no model (Laravel's `Gate::define()`), `can()` on a user or
+- **`Gate.before()`** is asked before a policy is, as Laravel's: the way an administrator may do anything, or a suspended
+  account nothing, without writing it into every policy. In a provider's `boot()`:
+
+  ```ts
+  Gate.before((user) => user.role == "admin" ? true : null);
+  Gate.before((user) => user.suspended ? AuthorisationResponse.deny("Your account is suspended.") : null);
+  ```
+
+  It is given the user, the ability's name, the model and any arguments more. `true` allows and `false` denies, both
+  without asking the policy; an `AuthorisationResponse` does too, in its words; **`null` (or nothing) leaves it to the
+  policy.** Mind that `false` isn't nothing: `Gate.before((user) => user.role == "admin")` refuses every one who isn't an
+  administrator, whatever their policy says — write `? true : null`. Callbacks run in the order they were registered, the
+  first to decide wins, and an error one throws reaches whoever asked. A guest is refused as before, without a callback being
+  called, so `user` is always a user. Unlike Laravel's, it runs *after* the policy and ability are found, so a model with
+  no policy, or an ability its policy hasn't, is still an error for an administrator: the mistake shows in the first test,
+  not in production for the first teacher.
+
+Not yet: `Gate.after()` (a Coven policy always answers yes or no, so there'd be no answer for it to fill in, as Laravel's
+only does), policies' own `before()`, abilities on no model (Laravel's `Gate::define()`), `can()` on a user or
 a route (which needs route-model binding).
 
 ## Mail

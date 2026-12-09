@@ -47,6 +47,9 @@ interface CovenAuth { user: User; policies: [MembershipPolicy] }
 Gate.policies(MembershipPolicy);
 
 await Gate.authorise("update", membership);   // checked against MembershipPolicy; 403 in its words
+
+// Before any policy: administrators may do anything. `null` leaves it to the policy; `false` would deny.
+Gate.before((user) => user.role == "admin" ? true : null);
 ```
 
 See [Authentication](../coven/README.md#authentication) and [Authorisation](../coven/README.md#authorisation) for more.

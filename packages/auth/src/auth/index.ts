@@ -45,7 +45,14 @@ export interface AuthorisationGateOptions {
   policies?: Map<unknown, PolicyClass>;
   // Who's asking: the request's user unless said.
   user?: () => Promise<AuthUser | null>;
+  // The `before` callbacks (H70), shared as the policies are, so a gate forUser() makes — and one registered after it was made — applies them.
+  before?: BeforeCallback[];
 }
+
+// What Gate.before() takes (H70), as Laravel's: called with the user, the ability asked for, the model and any arguments more, before the policy is asked. `true` allows and `false` denies (an AuthorisationResponse
+// does too, saying why), without asking the policy; nothing — null, undefined, no return — leaves it to the policy, so `user.role == "admin" ? true : null` lets an administrator do anything and no one else's checks
+// change. Mind that `false` isn't nothing: `(user) => user.role == "admin"` refuses everyone who isn't one. Never called for a guest, who is refused without asking.
+export type BeforeCallback = (user: AuthUser, ability: string, model: AnyModel, ...rest: unknown[]) => PolicyResult | null | undefined | void | Promise<PolicyResult | null | undefined | void>;
 
 // The app's users, declared once (`declare module "@coven-js/coven" { interface CovenAuth { user: User } }`), as
 // CovenConfig is: what request.user() and Auth.user() give, and what Auth.attempt() takes the columns of. It's

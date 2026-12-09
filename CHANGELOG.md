@@ -9,6 +9,7 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ### Added
 
+- **`Gate.before()`, as Laravel's (H70).** A callback asked before a policy: `Gate.before((user) => user.role == "admin" ? true : null)` lets administrators do anything. `true` allows, `false` denies (a plain boolean for everyone denies everyone it gives `false`), an `AuthorisationResponse` does too in its words, and `null` or nothing leaves it to the policy. Callbacks run in order, the first to decide wins, `forUser()` shares them, and a guest is refused without one being called. It runs after the policy and the ability are found, so a model with no policy is still an error for an administrator.
 - **Personal access tokens, as Laravel Sanctum's (H66).** A `token` guard (`{ driver: "token", provider: "users" }` in `config/auth.ts`) signs a client in by `Authorization: Bearer <token>`, for a front end on another domain, a mobile app or a script; `Token.create(user, name, { abilities, expiresAt })` makes one (the app's own endpoint calls it), `Token.current()`, `Token.can()`, `Token.for()`, `Token.revoke()` and `Token.revokeAll()` use them, the `abilities:` and `ability:` middleware check what a token may do, and `node coven make:token-table` writes the table's migration. The secret is shown once and only its SHA-256 is kept.
 - `Auth.sessionGuard()`, the guard signing in and out is done through.
 

@@ -1,5 +1,5 @@
 import type { AnyModel } from "@coven-js/database";
-import type { AbilityArguments, AbilityOf, AuthUser, PolicyClass } from "#auth";
+import type { AbilityArguments, AbilityOf, AuthUser, BeforeCallback, PolicyClass } from "#auth";
 import AuthorisationGate from "#auth/AuthorisationGate";
 import type AuthorisationResponse from "#auth/AuthorisationResponse";
 import { gate } from "#internal/auth";
@@ -8,6 +8,7 @@ import { gate } from "#internal/auth";
 // the request's user unless forUser() names another.
 //
 //   Gate.policies(MembershipPolicy, OrganisationPolicy);        // AuthServiceProvider's boot(), or the app's
+//   Gate.before((user) => user.role == "admin" ? true : null);  // administrators may do anything; `null` leaves it to the policy
 //   await Gate.authorise("update", membership);                 // 403 in the policy's words if it says no
 //   if(await Gate.allows("invite", organisation)) …
 //
@@ -16,6 +17,11 @@ import { gate } from "#internal/auth";
 export default class Gate {
   static policies(...policies: PolicyClass[]): AuthorisationGate {
     return gate().policies(...policies);
+  }
+
+  // A callback asked before a policy is (H70): `Gate.before((user) => user.role == "admin" ? true : null)`. `true` allows, `false` denies, null or nothing leaves it to the policy.
+  static before(callback: BeforeCallback): AuthorisationGate {
+    return gate().before(callback);
   }
 
   static forUser(user: AuthUser | null): AuthorisationGate {
