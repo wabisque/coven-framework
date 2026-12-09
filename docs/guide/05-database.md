@@ -191,7 +191,7 @@ and the client is answered with the students, where the other pages are, and how
 - It works on a model, a query and a relation (`student.related("grades").paginate(10)`), and a model's global scopes apply to the count and the page alike.
 - `Resource.collection(page)` is the way to answer: it keeps `links` and `meta` and works out each resource. A page returned as it is answers the same `{ data, links, meta }`, its students as their own JSON.
 
-> **Mistake:** the front end following `links.next` blindly when it calls the API through a client that adds `/api` itself: the links already start with `/api`, so it asks for `/api/api/students`. Ask for page `meta.current_page + 1` instead.
+> **Mistake:** the front end following `links.next` blindly when it calls the API through a client that adds `/api` itself: the links already start with `/api`, so it asks for `/api/api/students`. Ask for page `meta.current_page + 1` instead. A Mana project's `getPage()` and `<Pager>` (in `src/api/page.ts` and `src/components/Pager.mana`) already do this.
 
 ## Writing
 
