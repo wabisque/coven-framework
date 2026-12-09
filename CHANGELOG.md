@@ -9,6 +9,7 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ### Added
 
+- **More generators (H68).** `make:middleware`, `make:policy` (`--model=`), `make:job`, `make:event`, `make:listener` (`--event=`, `--queued`), `make:mail`, `make:notification`, `make:rule` and `make:provider`, beside `make:controller`, `make:request`, `make:resource` and `make:command`. Each writes a class in its folder (`app/Policies`, `app/Jobs`, …), never over a file that's there, and says what is left to do (none registers itself). A plain listener is in `app/Handlers`, a queued one in `app/Listeners`.
 - **Personal access tokens, as Laravel Sanctum's (H66).** A `token` guard (`{ driver: "token", provider: "users" }` in `config/auth.ts`) signs a client in by `Authorization: Bearer <token>`, for a front end on another domain, a mobile app or a script; `Token.create(user, name, { abilities, expiresAt })` makes one (the app's own endpoint calls it), `Token.current()`, `Token.can()`, `Token.for()`, `Token.revoke()` and `Token.revokeAll()` use them, the `abilities:` and `ability:` middleware check what a token may do, and `node coven make:token-table` writes the table's migration. The secret is shown once and only its SHA-256 is kept.
 - `Auth.sessionGuard()`, the guard signing in and out is done through.
 

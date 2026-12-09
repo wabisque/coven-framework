@@ -19,4 +19,6 @@ export default class Greet extends Command.signature("greet {name} {--Y|yell}") 
 
 See [`@coven-js/coven`](../coven/README.md#the-command-line) for the rest.
 
-The kernel has one command of its own: `key:generate`, which writes a new app key to `.env`'s APP_KEY.
+The kernel has `key:generate`, which writes a new app key to `.env`'s APP_KEY, and the generators, so every app has them whichever packages it uses: `make:controller`, `make:request`, `make:resource`,
+`make:command`, `make:middleware`, `make:policy`, `make:job`, `make:event`, `make:listener`, `make:mail`, `make:notification`, `make:rule` and `make:provider`. Each writes a class in its folder, never over a file
+that's there, and says what is left to do. (`make:model`, `make:migration` and the `make:…-table` commands are in the package that knows their tables.)
