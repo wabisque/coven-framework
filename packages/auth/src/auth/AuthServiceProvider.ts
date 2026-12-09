@@ -9,6 +9,7 @@ import MakeTokenTableCommand from "#commands/MakeTokenTableCommand";
 import Authenticate from "#auth/Authenticate";
 import AuthManager from "#auth/AuthManager";
 import AuthorisationGate from "#auth/AuthorisationGate";
+import Authorise from "#auth/Authorise";
 import CheckAbilities from "#auth/CheckAbilities";
 import CheckForAnyAbility from "#auth/CheckForAnyAbility";
 import EnsureEmailIsVerified from "#auth/EnsureEmailIsVerified";
@@ -17,7 +18,7 @@ import { authConfigOf, setAuthApplication } from "#internal/auth";
 
 // An app's authentication (H20): an AuthManager for each request (a scoped binding), from `config("auth")`;
 // request.user() answered by its default guard; the middleware, aliased on the router — `auth`, `guest`,
-// `verified`, and for personal access tokens (H66) `abilities` and `ability`, and `make:token-table`; the sessions table's `user_id` read from the default guard's key in each session; the app's Gate,
+// `verified`, `can` (H71), and for personal access tokens (H66) `abilities` and `ability`, and `make:token-table`; the sessions table's `user_id` read from the default guard's key in each session; the app's Gate,
 // one for it, its policies registered with Gate.policies() (H25); and the Password and Gate facades pointed at
 // the app.
 export default class AuthServiceProvider extends ServiceProvider {
@@ -33,6 +34,7 @@ export default class AuthServiceProvider extends ServiceProvider {
     app.bind(EnsureEmailIsVerified, (scope) => new EnsureEmailIsVerified(scope.make(AuthManager)));
     app.bind(CheckAbilities, (scope) => new CheckAbilities(scope.make(AuthManager)));
     app.bind(CheckForAnyAbility, (scope) => new CheckForAnyAbility(scope.make(AuthManager)));
+    app.bind(Authorise, (scope) => new Authorise(scope.make(AuthManager), scope.make(AuthorisationGate)));
     app.singleton(AuthorisationGate, (container) => new AuthorisationGate({ container }));
     registerCommands(app, [MakeTokenTableCommand]);
     setAuthApplication(app);
@@ -48,7 +50,8 @@ export default class AuthServiceProvider extends ServiceProvider {
         .aliasMiddleware("guest", EnsureGuest)
         .aliasMiddleware("verified", EnsureEmailIsVerified)
         .aliasMiddleware("abilities", CheckAbilities)
-        .aliasMiddleware("ability", CheckForAnyAbility);
+        .aliasMiddleware("ability", CheckForAnyAbility)
+        .aliasMiddleware("can", Authorise);
 
     if(app.has(SessionManager))
       app.make(SessionManager).resolveUserIdWith((session) => {

@@ -16,6 +16,7 @@ import MakeProviderCommand from "#commands/MakeProviderCommand";
 import MakeRequestCommand from "#commands/MakeRequestCommand";
 import MakeResourceCommand from "#commands/MakeResourceCommand";
 import MakeRuleCommand from "#commands/MakeRuleCommand";
+import MakeTestCommand from "#commands/MakeTestCommand";
 import type { CommandClass, ConsoleKernelOptions, Writable } from "#console";
 import Command from "#console/Command";
 import CommandError from "#console/CommandError";
@@ -104,6 +105,7 @@ export default class ConsoleKernel {
       MakeRequestCommand,
       MakeResourceCommand,
       MakeRuleCommand,
+      MakeTestCommand,
       ...registeredCommands(this.app),
       ...this.settings.commands ?? [],
       ...await this.discover(),

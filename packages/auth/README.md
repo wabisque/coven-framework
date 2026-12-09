@@ -50,6 +50,11 @@ await Gate.authorise("update", membership);   // checked against MembershipPolic
 
 // Before any policy: administrators may do anything. `null` leaves it to the policy; `false` would deny.
 Gate.before((user) => user.role == "admin" ? true : null);
+
+// An ability on no model, named in CovenAuth's `abilities`: Gate.define(), asked by name, or a route's .can()
+Gate.define("view-reports", (user) => user.role == "admin");
+await Gate.allows("view-reports");
+Route.get("/reports", reports).can("view-reports");   // 403 in its words, 401 for no one signed in
 ```
 
 See [Authentication](../coven/README.md#authentication) and [Authorisation](../coven/README.md#authorisation) for more.

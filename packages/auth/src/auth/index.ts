@@ -15,6 +15,7 @@ export { default as AuthenticationError } from "#auth/AuthenticationError";
 export { default as AuthorisationError } from "#auth/AuthorisationError";
 export { default as AuthorisationGate } from "#auth/AuthorisationGate";
 export { default as AuthorisationResponse } from "#auth/AuthorisationResponse";
+export { default as Authorise } from "#auth/Authorise";
 export { default as Gate } from "#auth/Gate";
 export { default as Policy } from "#auth/Policy";
 export { default as CheckAbilities } from "#auth/CheckAbilities";
@@ -47,17 +48,29 @@ export interface AuthorisationGateOptions {
   user?: () => Promise<AuthUser | null>;
   // The `before` callbacks (H70), shared as the policies are, so a gate forUser() makes — and one registered after it was made — applies them.
   before?: BeforeCallback[];
+  // The abilities defined on no model (H71), shared as the policies are.
+  abilities?: Map<string, AbilityCallback>;
 }
 
-// What Gate.before() takes (H70), as Laravel's: called with the user, the ability asked for, the model and any arguments more, before the policy is asked. `true` allows and `false` denies (an AuthorisationResponse
+// What Gate.before() takes (H70), as Laravel's: called with the user, the ability asked for and what it's asked with (the model and any arguments more; for an ability on no model, H71, what that takes), before the policy or the definition is asked. `true` allows and `false` denies (an AuthorisationResponse
 // does too, saying why), without asking the policy; nothing — null, undefined, no return — leaves it to the policy, so `user.role == "admin" ? true : null` lets an administrator do anything and no one else's checks
 // change. Mind that `false` isn't nothing: `(user) => user.role == "admin"` refuses everyone who isn't one. Never called for a guest, who is refused without asking.
-export type BeforeCallback = (user: AuthUser, ability: string, model: AnyModel, ...rest: unknown[]) => PolicyResult | null | undefined | void | Promise<PolicyResult | null | undefined | void>;
+export type BeforeCallback = {
+  // A method's shape, so a callback typed for a model (`(user, ability, model: AnyModel) => …`, as it had to be before H71) is still one: what it's given may now be an ability on no model's arguments.
+  bivarianceHack(user: AuthUser, ability: string, ...args: unknown[]): PolicyResult | null | undefined | void | Promise<PolicyResult | null | undefined | void>;
+}["bivarianceHack"];
+
+// What Gate.define() takes (H71): given the user, and what the ability is asked with — what CovenAuth's `abilities` says that name takes.
+export type DefinedAbilityCallback<TAbility extends string = string> = (user: AuthUser, ...args: DefinedArguments<TAbility>) => PolicyResult | Promise<PolicyResult>;
+
+// A defined ability as the gate keeps it, whatever it takes.
+export type AbilityCallback = (user: AuthUser, ...args: never[]) => PolicyResult | Promise<PolicyResult>;
 
 // The app's users, declared once (`declare module "@coven-js/coven" { interface CovenAuth { user: User } }`), as
 // CovenConfig is: what request.user() and Auth.user() give, and what Auth.attempt() takes the columns of. It's
 // the model config/auth.ts's provider names. Its `policies`, the app's policies (H25) — `policies:
-// [MembershipPolicy, OrganisationPolicy]` — are what the Gate checks abilities against.
+// [MembershipPolicy, OrganisationPolicy]` — are what the Gate checks abilities against. Its `abilities`, those on no model (H71), are what
+// `Gate.define()` defines and the Gate checks by name.
 export interface CovenAuth {}
 
 // The model CovenAuth names; any model while it names none.
@@ -65,6 +78,15 @@ export type AuthUser = CovenAuth extends { user: infer TUser } ? TUser : AnyMode
 
 // The policies CovenAuth names, any of them; never while it names none.
 export type AuthPolicy = CovenAuth extends { policies: infer TPolicies extends readonly Policy[] } ? TPolicies[number] : never;
+
+// The abilities CovenAuth names on no model (H71): `abilities: { "view-reports": []; "close-term": [term: Term] }`, each name to what it's asked with after the user, as a policy's method is. Any name, asked with anything,
+// while CovenAuth names neither these nor policies; none named but these, once it names either.
+export type DefinedAbility = CovenAuth extends { abilities: infer TAbilities } ? keyof TAbilities & string : [AuthPolicy] extends [never] ? string : never;
+
+// What a defined ability is asked with, after the user.
+export type DefinedArguments<TAbility extends string> = CovenAuth extends { abilities: infer TAbilities }
+  ? TAbility extends keyof TAbilities ? TAbilities[TAbility] extends readonly unknown[] ? TAbilities[TAbility] : never : never
+  : unknown[];
 
 // What a policy's ability answers (H25): yes, no, or either saying why (`this.deny("…")`); awaited if it must be.
 export type PolicyResult = boolean | AuthorisationResponse;

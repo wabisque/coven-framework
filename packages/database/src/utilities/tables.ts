@@ -1,4 +1,5 @@
 import type Connection from "#database/Connection";
+import { columnOf, keyOf, typeOf } from "#internal/tableColumns";
 
 // The types of the database's tables, as a declaration file (H9): `CovenTables`, for the query builder, read from
 // MySQL's information_schema after migrating, to be written beside the app's code (`database/tables.d.ts`) and
@@ -61,61 +62,4 @@ export interface TableTypesOptions {
   readonly module?: string;
   // Tables left out, as the migrations' own table (step 3).
   readonly exclude?: readonly string[];
-}
-
-interface ColumnInfo {
-  table: string;
-  column: string;
-  type: string;
-  definition: string;
-  nullable: boolean;
-  default: unknown;
-  extra: string;
-}
-
-function columnOf(row: Readonly<Record<string, unknown>>): ColumnInfo {
-  const text = (key: string) => {
-    const value = row[key];
-
-    return typeof value == "string" ? value : value instanceof Uint8Array ? Buffer.from(value).toString() : "";
-  };
-
-  return {
-    table: text("table"),
-    column: text("column"),
-    type: text("type").toLowerCase(),
-    definition: text("definition"),
-    nullable: text("nullable") == "YES",
-    default: row["default"] ?? null,
-    extra: text("extra"),
-  };
-}
-
-const NUMBERS = new Set(["tinyint", "smallint", "mediumint", "int", "integer", "bigint", "float", "double", "real", "year"]);
-const BYTES = new Set(["binary", "varbinary", "tinyblob", "blob", "mediumblob", "longblob", "bit"]);
-
-function typeOf(type: string, definition: string) {
-  if(NUMBERS.has(type))
-    return "number";
-
-  if(type == "enum") {
-    const values = [...definition.matchAll(/'((?:[^']|'')*)'/g)].map((match) => JSON.stringify((match[1] ?? "").replaceAll("''", "'")));
-
-    return values.length ? values.join(" | ") : "string";
-  }
-
-  if(type == "json")
-    return "Json";
-
-  if(BYTES.has(type))
-    return "Buffer";
-
-  if(["geometry", "point", "linestring", "polygon", "multipoint", "multilinestring", "multipolygon", "geomcollection", "geometrycollection"].includes(type))
-    return "unknown";
-
-  return "string";
-}
-
-function keyOf(name: string) {
-  return /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
 }

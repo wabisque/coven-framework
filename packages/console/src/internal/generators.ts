@@ -119,3 +119,36 @@ export function modelOfPolicy(name: string): string | null {
 
 const lower = (className: string) => className.charAt(0).toLowerCase() + className.slice(1);
 const words = (className: string) => className.replace(/([a-z0-9])([A-Z])/g, "$1 $2");
+
+// What `make:test` (H72) writes: a Feature test that asks the app as a client does — `GET /up`, which every starter answers, so it passes as it is — beside the setup the starter's tests share (the app, a
+// test client, a database made clean for each test); a Unit test with nothing started. Both are for the starter's `npm test`, which finds `tests/**/*.test.ts`.
+export function featureTestStub(name: string): string {
+  return `import { after, test } from "node:test";
+import { createTestClient, useDatabase } from "@coven-js/testing";
+import { createApp } from "#bootstrap/app";
+
+// ${name}: what a client sees. Each test asks the app as a client does and checks the answer; useDatabase() gives each a database as it was after migrating (npm test migrates first).
+const app = createApp();
+const client = await createTestClient(app);
+
+useDatabase(app);
+after(() => client.close());
+
+// Replace this with what ${name} should do: client.getJson("/api/…"), postJson(…), then assertOk(), assertForbidden(), assertJsonPath("…", …).
+test("GET /up answers {status: ok}", async () => {
+  (await client.getJson("/up")).assertOk().assertJsonPath("status", "ok");
+});
+`;
+}
+
+export function unitTestStub(name: string): string {
+  return `import assert from "node:assert/strict";
+import { test } from "node:test";
+
+// ${name}: a unit on its own, with nothing of the app started: import what it tests and call it.
+test("${name} says what it checks", () => {
+  // Replace this with a call to what ${name} tests.
+  assert.equal([1, 2, 3].length, 3);
+});
+`;
+}
