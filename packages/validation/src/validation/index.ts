@@ -24,6 +24,7 @@ export type Rules = Readonly<Record<string, RuleList>>;
 
 // The rules there are, by name: what a rule string may name (H50), so a typo is an error where it's written, not at the first request.
 export type KnownRule =
+  | "dimensions" | "extensions" | "file" | "image" | "mimes" | "mimetypes"
   | "accepted" | "after" | "after_or_equal" | "alpha" | "alpha_dash" | "alpha_num" | "array" | "before"
   | "before_or_equal" | "between" | "boolean" | "confirmed" | "date" | "date_format" | "decimal" | "declined"
   | "different" | "digits" | "digits_between" | "distinct" | "email" | "ends_with" | "filled" | "gt"
@@ -73,8 +74,14 @@ type SplitComma<TText extends string> = TText extends `${infer IHead},${infer IR
 type TextRule = "string" | "email" | "url" | "uuid" | "ulid" | "ip" | "json" | "date" | "date_format" | "alpha" | "alpha_num" | "alpha_dash"
   | "regex" | "starts_with" | "ends_with" | "lowercase" | "uppercase" | "confirmed";
 
+// What the file rules make a field: the HTTP package says (as it does for a request's session), by declaring `file` here.
+export interface ValidatedTypes {}
+
+type FileType = ValidatedTypes extends { file: infer IFile } ? IFile : unknown;
+
 type Scalar<TList> =
-  Has<TList, "boolean" | "accepted" | "declined"> extends true ? boolean
+  Has<TList, "file" | "image" | "mimes" | "mimetypes" | "extensions" | "dimensions"> extends true ? FileType
+  : Has<TList, "boolean" | "accepted" | "declined"> extends true ? boolean
   : Has<TList, "integer" | "numeric" | "decimal"> extends true ? number
   : Has<TList, "array"> extends true ? unknown[]
   : [InValues<TList>] extends [never] ? Has<TList, TextRule> extends true ? string : unknown

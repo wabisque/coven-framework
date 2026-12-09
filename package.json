@@ -23,6 +23,7 @@
     "packages/routing",
     "packages/session",
     "packages/cache",
+    "packages/storage",
     "packages/mail",
     "packages/log",
     "packages/queue",

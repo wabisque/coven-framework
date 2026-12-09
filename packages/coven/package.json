@@ -68,6 +68,7 @@
     "@coven-js/schedule": "0.3.1",
     "@coven-js/session": "0.3.1",
     "@coven-js/spreadsheets": "0.3.1",
+    "@coven-js/storage": "0.3.1",
     "@coven-js/support": "0.3.1",
     "@coven-js/validation": "0.3.1",
     "@coven-js/view": "0.3.1",
