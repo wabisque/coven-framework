@@ -5,7 +5,7 @@ import { AssertionError } from "node:assert";
 import { check } from "@coven-js/suite/check";
 
 const { Application } = await import("@coven-js/foundation");
-const { Response } = await import("@coven-js/http");
+const { Response, UploadedFile } = await import("@coven-js/http");
 const { Route, RoutingServiceProvider } = await import("@coven-js/routing");
 const { createTestClient } = await import("@coven-js/testing");
 
@@ -14,6 +14,7 @@ const app = new Application({ providers: [RoutingServiceProvider], config: { app
 Route.get("/invoices", request => ({ data: [{ id: 1, number: "INV-1", lines: [{ amount: 5 }] }, { id: 2, number: "INV-2", lines: [] }], page: request.integer("page", 1), header: request.header("x-team") ?? null }));
 Route.post("/invoices", async request => Response.json(await request.validate({ number: "required|string", total: "required|numeric|min:0" }), 201));
 Route.post("/form", request => ({ seen: request.all(), type: request.header("content-type") }));
+Route.post("/upload", async request => ({ photo: request.file("photo")?.toJSON() ?? null, docs: request.files("docs").map(file => file.name), title: request.input("title"), valid: Object.keys(await request.validate({ photo: "required|image|dimensions:width=64" })) }));
 Route.delete("/invoices/{invoice}", () => null);
 Route.get("/old", () => Response.redirect("/new", 301));
 Route.get("/page", () => "<h1>Invoices</h1>");
@@ -83,6 +84,9 @@ check("…one removed is forgotten (assertCookieExpired()); withCookie() adds on
 
 const file = await client.getJson("/file");
 check("bytes(): a download that isn't text comes back whole — every byte, as it was; body is only its text", file.bytes().equals(Buffer.from([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0xfe, 0x80, 0xc3, 0x28])) && file.headers.get("content-type") == "application/pdf" && (await client.getJson("/page")).bytes().toString() == "<h1>Invoices</h1>");
+const upload = await client.postMultipart("/upload", { title: "Mine", photo: UploadedFile.fakeImage("me.png", 64, 64), docs: [UploadedFile.fake("a.txt", "a"), UploadedFile.fake("b.txt", "b")] }, { headers: { accept: "application/json" } });
+const wrong = await client.postMultipart("/upload", { photo: UploadedFile.fakeImage("me.png", 10, 10) }, { headers: { accept: "application/json" } });
+check("postMultipart(): fake files go as a browser sends them, and are judged by their bytes", upload.status == 200 && upload.json("photo.type") == "image/png" && upload.json("docs").join() == "a.txt,b.txt" && upload.json("title") == "Mine" && upload.json("valid").join() == "photo" && wrong.status == 422);
 await client.close();
 console.error = silence;
 check("close(): the app's no longer served", await client.getJson("/invoices").then(() => false, () => true));

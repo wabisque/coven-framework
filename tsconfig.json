@@ -75,6 +75,9 @@
       "path": "./packages/cache"
     },
     {
+      "path": "./packages/storage"
+    },
+    {
       "path": "./packages/mail"
     },
     {

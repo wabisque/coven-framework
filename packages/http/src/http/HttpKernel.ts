@@ -2,11 +2,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { finished } from "node:stream/promises";
 import { Config } from "@coven-js/config";
 import type { Application } from "@coven-js/foundation";
-import type { HttpKernelOptions, RequestHandler, RequestLogSettings } from "#http";
+import type { HttpKernelOptions, RequestHandler, RequestLogSettings, UploadSettings } from "#http";
 import Request from "#http/Request";
 import TrustedProxies from "#http/TrustedProxies";
 import type Response from "#http/Response";
-import { answerOf, errorHandlerOf, logRequest, requestLogOf, runWithRequest, terminatorsOf } from "#internal/http";
+import { answerOf, discardUploads, errorHandlerOf, logRequest, requestLogOf, runWithRequest, terminatorsOf, uploadLimitsOf } from "#internal/http";
 
 // Answers each request (H2): a container scope of its own, its Request read and bound in it, the handler
 // run — as the current request (H20), which currentRequest() finds through whatever it awaits — and what it
@@ -18,6 +18,7 @@ export default class HttpKernel {
   private readonly app: Application;
   private readonly handler: RequestHandler;
   private readonly maxBodyBytes: number;
+  private readonly uploads: Required<UploadSettings>;
   private requestLog: RequestLogSettings | null = null;
   private readonly proxies: TrustedProxies | null;
 
@@ -25,6 +26,7 @@ export default class HttpKernel {
     this.app = app;
     this.handler = handler;
     this.maxBodyBytes = options.maxBodyBytes ?? 1_048_576;
+    this.uploads = uploadLimitsOf(options.uploads);
     this.proxies = options.trustedProxies === undefined ? null : new TrustedProxies(options.trustedProxies);
 
     if(!Number.isSafeInteger(this.maxBodyBytes) || this.maxBodyBytes < 0)
@@ -44,7 +46,7 @@ export default class HttpKernel {
       current.trust(this.proxies);
 
       request = current;
-      await current.load(this.maxBodyBytes);
+      await current.load(this.maxBodyBytes, this.uploads);
       scope.instance(Request, current);
       response = await runWithRequest(current, scope, async () => {
         return answerOf(await this.handler(current, scope), current);
@@ -53,24 +55,30 @@ export default class HttpKernel {
       response = errorHandler.handle(error, request);
     }
 
-    if(request)
-      response.header("X-Request-Id", request.id);
-
+    // Whatever the request's uploads left on disk goes when it's been answered, however it ended (H67).
     try {
-      response.send(outgoing, incoming.method);
-    } catch(error) {
-      // A response node:http won't send (a header with a line break in it): a 500 instead, if nothing's gone.
-      if(outgoing.headersSent)
-        throw error;
+      if(request)
+        response.header("X-Request-Id", request.id);
 
-      errorHandler.handle(error, request).send(outgoing, incoming.method);
+      try {
+        response.send(outgoing, incoming.method);
+      } catch(error) {
+        // A response node:http won't send (a header with a line break in it): a 500 instead, if nothing's gone.
+        if(outgoing.headersSent)
+          throw error;
+
+        errorHandler.handle(error, request).send(outgoing, incoming.method);
+      }
+
+      if(request)
+        this.log(scope, request, response.status(), Math.round(performance.now() - started));
+
+      if(request)
+        await this.terminate(request, outgoing, error => errorHandler.report(error));
+    } finally {
+      if(request)
+        await discardUploads(request).catch(error => errorHandler.report(error));
     }
-
-    if(request)
-      this.log(scope, request, response.status(), Math.round(performance.now() - started));
-
-    if(request)
-      await this.terminate(request, outgoing, error => errorHandler.report(error));
   }
 
   // The request's line, if the app logs them; a failure to log is the log's, never the response's, which has gone.

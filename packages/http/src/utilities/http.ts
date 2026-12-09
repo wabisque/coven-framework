@@ -45,6 +45,7 @@ export async function serve(app: Application, options: ServeOptions): Promise<Ht
     ...options,
     maxBodyBytes: options.maxBodyBytes ?? settings.maxBodyBytes,
     trustedProxies: options.trustedProxies ?? settings.trustedProxies,
+    uploads: options.uploads ?? settings.uploads,
   });
 
   // A response that couldn't be sent at all leaves the connection broken; it's closed.

@@ -24,6 +24,7 @@ export * from "@coven-js/routing";
 export * from "@coven-js/schedule";
 export * from "@coven-js/session";
 export * from "@coven-js/spreadsheets";
+export * from "@coven-js/storage";
 export * from "@coven-js/support";
 export * from "@coven-js/validation";
 export * from "@coven-js/view";
