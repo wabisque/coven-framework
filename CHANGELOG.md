@@ -7,6 +7,10 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+### Added
+
+- **`coven add <option>` (H73).** `npx @coven-js/installer add deployment` (or `realtime`, `backups`, `files`, a comma-separated list too) gives a project made without an option what `coven new --with=` would have: the option's files the project doesn't have, its lines at the starter's markers in `bootstrap/`, `config/` and `routes/`, its `.env` keys, and any scripts and packages. It never replaces a file the project has (one of the same name is left, and said), and a marker it can't find is said with the lines to add by hand. `--dry-run` changes nothing. A project made before the installer recorded its options has them worked out from its files.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added
