@@ -2,10 +2,13 @@ import { randomBytes } from "node:crypto";
 import type { IncomingHttpHeaders, IncomingMessage } from "node:http";
 import type { Checked, Rules, Validated, ValidatorOptions } from "@coven-js/validation";
 import { validate } from "@coven-js/validation";
-import type { QueryValue, RequestSession, RequestUser } from "#http";
+import type { QueryValue, RequestSession, RequestUser, UploadSettings } from "#http";
 import HttpError from "#http/HttpError";
 import TrustedProxies from "#http/TrustedProxies";
-import { dataGet, dataSet, nullObject, parseCookies, originOf, readBody, requestScope, requestSession, routeParameters, safeValue, setOrigin, USER_RESOLVER, FALSE_TEXT, TRUE_TEXT, gather, jsonValues } from "#internal/http";
+import type UploadedFile from "#http/UploadedFile";
+import { dataGet, dataSet, nullObject, parseCookies, originOf, readBody, requestScope, requestSession, routeParameters, safeValue, setOrigin, setSpool, uploadLimitsOf, USER_RESOLVER, FALSE_TEXT, TRUE_TEXT, gather, jsonValues } from "#internal/http";
+import { boundaryOf, readMultipart, Spool } from "#internal/multipart";
+import { isUploadedFile } from "@coven-js/validation/internal/files";
 
 // A request (H2), over node:http's IncomingMessage, with Laravel's conveniences. Its body is read before the
 // handler runs (load(), which the kernel awaits), so reading input is synchronous. Input is `unknown`: the
@@ -149,6 +152,23 @@ export default class Request<TField extends string = string> {
     return this;
   }
 
+  // A file the form sent, by its field's name (the first, if several): `request.file("photo")`, as Laravel's; null if there's none (or the field isn't a file).
+  file(key: Field<TField>): UploadedFile | null {
+    return this.files(key)[0] ?? null;
+  }
+
+  // The files a field sent: one, several (`<input type="file" multiple>`), or none.
+  files(key: Field<TField>): UploadedFile[] {
+    const value = this.input(key);
+
+    return (Array.isArray(value) ? value : [value]).filter((item): item is UploadedFile => isUploadedFile(item));
+  }
+
+  // Whether the field sent a file.
+  hasFile(key: Field<TField>): boolean {
+    return this.files(key).length > 0;
+  }
+
   // Whether the input has the dot path, null included, as Laravel's has().
   has(key: Field<TField>): boolean {
     return this.input(key) !== undefined;
@@ -282,26 +302,48 @@ export default class Request<TField extends string = string> {
     return typeof accept == "string" && /(?:application|text)\/(?:[^,;]+\+)?json\b/i.test(accept);
   }
 
-  // Reads the body, once, up to `maxBodyBytes`: JSON (`application/json`, or a `+json` type) or a form
-  // (`application/x-www-form-urlencoded`). Empty JSON is `{}`; a JSON array is its items by index
+  // Reads the body, once, up to `maxBodyBytes`: JSON (`application/json`, or a `+json` type), a form
+  // (`application/x-www-form-urlencoded`), or a form with files (`multipart/form-data`, H67, up to `uploads`). Empty JSON is `{}`; a JSON array is its items by index
   // (`input("0.amount")`), as Laravel's; JSON that doesn't parse, or isn't an object or array, is 400; any
   // other type of body, 415; more than the limit, 413.
-  load(maxBodyBytes = 1_048_576): Promise<void> {
+  load(maxBodyBytes = 1_048_576, uploads?: UploadSettings): Promise<void> {
     if(!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 0)
       throw new RangeError("maxBodyBytes must be a non-negative safe integer.");
 
-    this.loading ??= this.loadBody(maxBodyBytes);
+    this.loading ??= this.loadBody(maxBodyBytes, uploadLimitsOf(uploads));
 
     return this.loading;
   }
 
-  private async loadBody(maxBodyBytes: number) {
+  private async loadBody(maxBodyBytes: number, uploads: Required<UploadSettings>) {
     const origin = originOf(this);
 
     // A copy's body is its origin's, read once, there.
     if(origin !== this) {
       await origin.load(maxBodyBytes);
       this.values = Object.freeze(Object.assign(nullObject(), origin.values, this.values));
+      return;
+    }
+
+    const given = this.header("content-type");
+    const boundary = boundaryOf(typeof given == "string" ? given : undefined);
+
+    // A form with files is read as it arrives; it isn't held whole as the others are.
+    if(boundary !== undefined) {
+      if(boundary === null)
+        throw new HttpError(400, "Bad Request");
+
+      const spool = new Spool(uploads.tempPath);
+
+      setSpool(this, spool);
+
+      const fields = await readMultipart(this.incoming, boundary, { maxBytes: uploads.maxBytes, maxFieldBytes: maxBodyBytes, maxFiles: uploads.maxFiles, memoryBytes: uploads.memoryBytes, tempPath: uploads.tempPath }, spool);
+
+      for(const [key, value] of Object.entries(fields))
+        if(Array.isArray(value))
+          fields[key] = Object.freeze(value);
+
+      this.values = Object.freeze(Object.assign(nullObject(), this.queryValues, fields));
       return;
     }
 

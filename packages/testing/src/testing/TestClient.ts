@@ -1,6 +1,7 @@
 import type { Application } from "@coven-js/foundation";
 import type { HttpServer } from "@coven-js/http";
-import type { TestRequestOptions } from "#testing";
+import { UploadedFile } from "@coven-js/http";
+import type { MultipartValue, TestRequestOptions } from "#testing";
 import TestResponse from "#testing/TestResponse";
 import { parseSetCookie } from "#internal/testing";
 
@@ -102,6 +103,27 @@ export default class TestClient {
     return this.json("DELETE", path, data, options);
   }
 
+  // A form with files, as a browser sends one (`multipart/form-data`, H67): text fields and `UploadedFile.fake(...)` files — a list of either for a field that repeats —
+  // `client.postMultipart("/avatar", { avatar: UploadedFile.fakeImage("me.png", 200, 200) })`.
+  postMultipart(path: string, data: Readonly<Record<string, MultipartValue>>, options: TestRequestOptions = {}) {
+    return this.multipart("POST", path, data, options);
+  }
+
+  async multipart(method: string, path: string, data: Readonly<Record<string, MultipartValue>>, options: TestRequestOptions = {}) {
+    const form = new FormData();
+
+    for(const [key, value] of Object.entries(data)) {
+      for(const item of Array.isArray(value) ? value : [value]) {
+        if(item instanceof UploadedFile)
+          form.append(key, new Blob([new Uint8Array(await item.bytes())], { type: item.clientType }), item.name);
+        else
+          form.append(key, String(item));
+      }
+    }
+
+    return this.call(method, path, form, options);
+  }
+
   // A request with JSON, asking for JSON back.
   json(method: string, path: string, data?: unknown, options: TestRequestOptions = {}) {
     const headers = { accept: "application/json", ...options.headers };
@@ -112,7 +134,7 @@ export default class TestClient {
   }
 
   // A request as it's given: its method, path (with its query), body and headers.
-  async call(method: string, path: string, body: string | URLSearchParams | null, options: TestRequestOptions = {}): Promise<TestResponse> {
+  async call(method: string, path: string, body: string | URLSearchParams | FormData | null, options: TestRequestOptions = {}): Promise<TestResponse> {
     const xsrf = this.jar.get("XSRF-TOKEN");
     const cookie = [...this.jar].map(([name, value]) => `${name}=${encodeURIComponent(value)}`).join("; ");
     const response = await fetch(new URL(path, `http://127.0.0.1:${this.port}`), {
