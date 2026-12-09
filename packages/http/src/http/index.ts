@@ -4,6 +4,7 @@ import type FormRequest from "#http/FormRequest";
 import type JsonResource from "#http/JsonResource";
 import type Request from "#http/Request";
 import type UploadedFile from "#http/UploadedFile";
+import "#internal/pagination";
 
 export { default as AnonymousResourceCollection } from "#http/AnonymousResourceCollection";
 export { default as ErrorHandler } from "#http/ErrorHandler";

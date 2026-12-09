@@ -244,6 +244,8 @@ return new InvoiceCollection(invoices).additional({ total: invoices.sum("total")
 - Resources within what `toArray()` gives are worked out too, so a collection of another resource can sit in
   one. `toArray()` may be async.
 - A handler may return an object or array holding resources — `{ user: new UserResource(user), roles: RoleResource.collection(roles) }` — and each is worked out. `Response.json()` can't (it has no request), so given a resource it throws; return it instead.
+- **A page of results** (see [Pagination](#pagination)) is a collection answered as Laravel's is: `UserResource.collection(await User.query().paginate(20))` is `{ data: [...], links: {...}, meta: {...} }`. A
+  collection class of your own keeps its `toArray()`'s keys, with `links` and `meta` beside them, and `additional()` keys beside those.
 
 ## Validation
 
@@ -672,11 +674,43 @@ Until it's declared, any table and column will do, their values `unknown`.
   `whereNull()`, `whereBetween()`, `whereColumn()`, `whereRaw()`, `whereDate()`, `whereYear()`, `whereMonth()`.
 - `groupBy()`, `having()`, `orderBy()`, `latest()`, `limit()`, `offset()`, `forPage()`, `lockForUpdate()`,
   `sharedLock()`, `distinct()`, `when()`, `toSql()`.
-- Reading: `get()`, `first()`, `sole()`, `find()`, `value()`, `pluck()`, `exists()`, `count()`, `min()`,
+- Reading: `get()`, `first()`, `sole()`, `find()`, `value()`, `pluck()`, `exists()`, `count()`, `paginate()`, `simplePaginate()` (see [Pagination](#pagination)), `min()`,
   `max()`, `sum()` (a number for a column of numbers, a DECIMAL's sum its digits), `avg()`.
 - Writing: `insert()`, `insertGetId()`, `insertOrIgnore()`, `upsert()`, `update()`, `increment()`,
   `decrement()`, `delete()`, `truncate()`. An object or array written to a column is written as JSON.
 - `selectRaw<{ owed: string }>("sum(total) as owed")` says its columns' types, as TypeScript can't read SQL.
+
+### Pagination
+
+`paginate()` reads a page of a query and says how many there are — on the query builder, a model's query, a relation's, and as a static on a model:
+
+```ts
+const page = await Student.query().where("class", "5B").orderBy("name").paginate(20);
+
+page.items;            // a Collection<Student>: this page's 20
+page.total;            // 134, counted for the whole query
+page.currentPage;      // 1 — the request's `?page=`
+page.lastPage;         // 7
+page.nextPageUrl();    // "/api/students?class=5B&page=2"
+await Student.paginate(20);                       // the same, with no conditions
+await Student.query().simplePaginate(20);         // no count: whether there is a next page, and no more
+```
+
+- **The page comes from the request.** `?page=` is read from the request being answered (outside one, a command or a seeder, it is page 1), or `paginate(20, { page: 3 })` says it. What was typed is never an error: a
+  page that isn't a whole number from 1 (`abc`, `0`, `-1`, `2.5`, `1e20`) is the first. A page past the last is an empty page that says which it is, not a 404.
+- **How many to a page is yours to say,** so `paginate(0)` is an error — and a user's own `?per_page=` is yours to clamp at both ends (`integer()` gives `0` and `-1` as they are): `paginate(Math.max(1, Math.min(request().integer("per_page", 15), 100)))`.
+- **Links keep the query string.** `?class=5B&page=2` links to `/api/students?class=5B&page=3`, so a filter isn't lost by turning the page (Laravel's `withQueryString()` is the default here; `query: false` keeps none,
+  and `path` and `query` say others). A key given twice (`?tag=a&tag=b`) stays given twice; the page's own key (`pageName`, "page" unless said) goes last. Links are the path and query string, with no host: the page is
+  the front end's.
+- **A page is an API's answer.** Returned from a handler it is `{ data, links, meta }`; so is `UserResource.collection(page)` — its resources worked out — whose `meta` is `current_page`, `from`, `last_page`,
+  `path`, `per_page`, `to` and `total`, and `links` `first`, `last`, `prev` and `next` (null where there isn't one). The links are a path and a query string (no host, and no `/api` a front end's client adds itself: use `meta.current_page + 1` rather than following `links.next` blindly). A `simplePaginate()` page has no `last_page`, `total` or `last` link. Laravel's `meta.links` (a list of buttons
+  with labels) is left out: a front end makes its own.
+- **How it asks.** The count runs on a copy with no limit or offset (so a `limit()` you set doesn't cap it) — grouped, `distinct` and `having` queries are counted by their groups and rows — and the page on another, so a model's
+  global scopes, its `with()` relations and a relation's own condition apply to both; no page is read at all when there are no rows or the page is past the last. `simplePaginate()` reads one row more than a page,
+  to know whether there's another, and counts nothing.
+- A page is iterable over its items, and has `from()`, `to()`, `count()`, `hasMorePages()`, `onFirstPage()`, `url(page)`, `firstPageUrl()`, `lastPageUrl()`, `previousPageUrl()` and `through(callback)` (the same page of
+  other items). `new LengthAwarePaginator(items, total, perPage, page, { path, query })` makes one of your own — a list you filtered in memory.
+- *Not built:* cursor pagination (`cursorPaginate()`), for tables too big to count and too busy for offsets — `simplePaginate()` is the nearest; and a pager component in Mana.
 
 ### Models
 
