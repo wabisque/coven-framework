@@ -88,6 +88,12 @@ export default class RouteDefinition {
     return this;
   }
 
+  // That the user may do something to use it (H71), as Laravel's `->can()`: sugar for `.middleware("can:view-reports")`, the `can` middleware @coven-js/auth aliases — an ability defined on no model
+  // (Gate.define()), with strings it's asked with after (`.can("view-term", "2026")`). 403 if it isn't theirs, 401 if no one's signed in.
+  can(ability: string, ...parameters: string[]) {
+    return this.middleware(`can:${[ability, ...parameters].join(",")}`);
+  }
+
   // Middleware it doesn't run through, though its group has it, as Laravel's withoutMiddleware(): by name
   // (whatever parameters it was given), class or function; the global list isn't a route's to leave. Without
   // any, those.

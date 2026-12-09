@@ -103,6 +103,10 @@ export default class Router {
     return new RouteGroup(this).middleware(...entries);
   }
 
+  can(ability: string, ...parameters: string[]) {
+    return new RouteGroup(this).can(ability, ...parameters);
+  }
+
   where(constraints: Readonly<Record<string, string>>) {
     return new RouteGroup(this).where(constraints);
   }

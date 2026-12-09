@@ -162,6 +162,76 @@ Three things to know:
 - **It doesn't hide a mistake.** It runs after Coven has found the model's policy and the ability, so a model with no policy, or an ability the policy doesn't have, is still an error for an administrator. Otherwise the mistake would pass every test you run as an administrator and fail for the first teacher.
 - **It decides first.** With the callback above an administrator may also change a *graduated* student: the policy's "record is closed" never runs for them. A rule that must bind administrators too goes in `before()` as a `false` ahead of the administrator's `true`.
 
+## Not about one student: `Gate.define`
+
+Some questions have no model in them: *may this person open the reports?* There is nothing to hang a policy on. **Define the ability** instead, and declare it beside the policies so its name is checked:
+
+```ts
+// config/auth.ts: in CovenAuth, under `policies`
+interface CovenAuth {
+  user: User;
+  policies: [StudentPolicy];
+  // What no model is asked about: each name, and what it is asked with after the user.
+  abilities: { "view-reports": []; "view-term": [term: string] };
+}
+```
+
+```ts
+// app/Providers/AppServiceProvider.ts, in boot(), beside Gate.policies()
+import { AuthorisationResponse, Gate } from "@coven-js/coven";
+
+Gate.define("view-reports", (user) => user.email_verified_at ? true : AuthorisationResponse.deny("Confirm your email to see the reports."));
+Gate.define("view-term", (_user, term) => term == "2026" ? true : AuthorisationResponse.deny(`${term} isn't open yet.`));
+```
+
+A definition answers as a policy's method does: `true`, `false` (*"This action is unauthorised."*), or `AuthorisationResponse.deny("…")` to say why. Ask it by name, with no model:
+
+```ts
+await Gate.allows("view-reports");
+await Gate.authorise("view-term", term);   // 403 in its words; `term` is a string, as `view-term` says
+```
+
+For a route that only needs the answer, say it on the route, **`.can()`**:
+
+```ts
+// routes/api.ts, inside the `auth` group
+Route.get("/reports", () => ({ reports: [] })).name("reports").can("view-reports");
+```
+
+The answers a client sees (the real ones, from the tests below):
+
+| Who | Request | Result |
+|---|---|---|
+| a teacher with a confirmed email | `GET /api/reports` | `200` |
+| a teacher who hasn't confirmed it | `GET /api/reports` | `403 {"message":"Confirm your email to see the reports."}` |
+| no one signed in | `GET /api/reports` | `401` |
+| a teacher | `GET /api/terms/2026` | `200` |
+| a teacher | `GET /api/terms/2027` | `403 {"message":"2027 isn't open yet."}` |
+| an administrator | `GET /api/terms/2027` | `200`: `Gate.before()` decided first, as ever |
+
+```ts
+// tests/Feature/Reports.test.ts (the top of the file is Authorisation.test.ts's: the app, the client, useDatabase)
+test("someone who has confirmed their email opens the reports; someone who hasn't is told to", async () => {
+  await signIn("confirmed@example.test");
+  (await client.getJson("/api/reports")).assertOk();
+
+  await client.postJson("/api/logout");
+  await signIn("waiting@example.test", true);           // signIn(email, unconfirmed): a new user, signed in
+  (await client.getJson("/api/reports")).assertForbidden().assertJsonPath("message", "Confirm your email to see the reports.");
+});
+
+test("a guest is signed in first: 401, not 403", async () => {
+  (await client.getJson("/api/reports")).assertUnauthorised();
+});
+```
+
+- **The name is checked.** `Gate.allows("view-repots")` is a type error, as is `Gate.authorise("view-term")` without its term, or with a number. A name you never defined is an error at run time too, not a quiet refusal.
+- **A name is defined once.** Defining it twice is an error; the second does not quietly win.
+- **A policy wins for its model.** `Gate.allows("update", student)` goes to `StudentPolicy`; an ability on no model is asked with no model first (or with one whose policy doesn't have that name).
+- **`Gate.before()` is asked first** for these too, and is given what the ability is asked with: `(user, ability, ...args)`.
+- **`.can()` takes only what a route can write down:** the ability's name, then strings it is asked with (`.can("view-term", "2026")`, which is `.middleware("can:view-term,2026")`). Not a student: for one, load it and `Gate.authorise()` in the controller, as above. Someone not signed in gets `401`, not `403`, as `auth` gives.
+- **Declare `abilities`, or the types won't let you define one.** An app that declares policies but no `abilities` gets a type error from `Gate.define()`, so that a misspelt policy ability is never taken for a defined name.
+
 ## In a form request
 
 Validate and authorise in one place: `authorise()` runs before the rules:
@@ -195,8 +265,8 @@ const query = user.role == "admin"
 
 - No `Gate.after()`: a policy always answers yes or no, so there would be nothing for it to change.
 - No policy-level `before()` (Laravel has one): use `Gate.before()` and look at the model.
-- No abilities that aren't about a model (Laravel's `Gate::define`): make a policy for the nearest model.
-- No `can()` on a route or a user, nor route-model binding: `findOrFail` the model first, as above.
+- No `can()` on a user (`user.can("update", student)`): `Gate.forUser(user).allows("update", student)` is the same.
+- No `can()` on a route for a student's ability, as there is no route-model binding: `findOrFail` the model first, as above. (A route's `.can()` is for what no model is in, above.)
 
 ## Test it
 

@@ -1282,7 +1282,7 @@ model with no policy is a type error. Models' types carry their table, so two al
   Gate.before((user) => user.suspended ? AuthorisationResponse.deny("Your account is suspended.") : null);
   ```
 
-  It is given the user, the ability's name, the model and any arguments more. `true` allows and `false` denies, both
+  It is given the user, the ability's name and what it's asked with (the model and any arguments more). `true` allows and `false` denies, both
   without asking the policy; an `AuthorisationResponse` does too, in its words; **`null` (or nothing) leaves it to the
   policy.** Mind that `false` isn't nothing: `Gate.before((user) => user.role == "admin")` refuses every one who isn't an
   administrator, whatever their policy says — write `? true : null`. Callbacks run in the order they were registered, the
@@ -1291,9 +1291,32 @@ model with no policy is a type error. Models' types carry their table, so two al
   no policy, or an ability its policy hasn't, is still an error for an administrator: the mistake shows in the first test,
   not in production for the first teacher.
 
+- **`Gate.define()`** is an ability on no model, as Laravel's: *may this user open the reports?* Declare its name in
+  `CovenAuth`'s `abilities` (each name to what it's asked with after the user), define it in a provider's `boot()`, and ask
+  it by name:
+
+  ```ts
+  interface CovenAuth { user: User; policies: [MembershipPolicy]; abilities: { "view-reports": []; "close-term": [term: Term] } }
+
+  Gate.define("view-reports", (user) => user.role == "admin");
+  Gate.define("close-term", (user, term) => term.closed ? AuthorisationResponse.deny("The term is closed already.") : user.role == "admin");
+
+  await Gate.allows("view-reports");
+  await Gate.authorise("close-term", term);          // 403 in its words
+  ```
+
+  It answers as a policy's method does (anything but `true` is a denial; a guest is refused without it being called) and
+  is checked in the same order: a policy's method for a model that has one by that name, else a definition, else an
+  error — a name never defined is not a quiet refusal, and `before()` can't hide it. A name is defined once; `Gate.has(name)`
+  says whether one is; `forUser()` shares them. With policies named in `CovenAuth` and no `abilities`, defining one is a
+  type error, so a misspelt policy ability is never taken for a defined name.
+- **`can`** is the middleware for a route: `Route.get("/reports", …).can("view-reports")`, or `.middleware("can:view-reports")`;
+  strings after the name are what it's asked with (`can:view-term,2026`). 403 in the ability's words, 401 for no one signed
+  in. Only for abilities on no model: a middleware's text can't carry one.
+
 Not yet: `Gate.after()` (a Coven policy always answers yes or no, so there'd be no answer for it to fill in, as Laravel's
-only does), policies' own `before()`, abilities on no model (Laravel's `Gate::define()`), `can()` on a user or
-a route (which needs route-model binding).
+only does), policies' own `before()`, `can()` on a user (`Gate.forUser(user).allows()` is the same), and a route's `can()`
+for a model's ability (which needs route-model binding).
 
 ## Mail
 
