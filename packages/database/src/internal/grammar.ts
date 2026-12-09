@@ -182,7 +182,7 @@ function limits(state: QueryState) {
 export function compileAggregate(state: QueryState, fn: "count" | "min" | "max" | "sum" | "avg", column: string | null): CompiledQuery {
   const writer = createWriter();
   const unordered = { ...state, orders: [], lock: null };
-  const wrapped = state.distinct || state.limit !== null || state.offset !== null;
+  const wrapped = state.distinct || state.limit !== null || state.offset !== null || state.havings.length > 0;
 
   if(fn == "count") {
     if(wrapped || state.groups.length) {

@@ -45,7 +45,9 @@ application boot, returns the bound port and an idempotent `close()`, and regist
 A handler may give back a `JsonResource`, Laravel's API resource: its `toArray()`, awaited, is the JSON.
 `whenLoaded()`, `whenCounted()`, `when()`, `whenNotNull()` and `mergeWhen()` leave keys out (`MissingValue`);
 `collection()` gives an `AnonymousResourceCollection`, and `ResourceCollection` is one of an app's own, each
-over `@coven-js/collections`' `Collection`, answered as an array unless `additional()` wraps it in `data`.
+over `@coven-js/collections`' `Collection`, answered as an array unless `additional()` wraps it in `data`. A collection of
+a page of results (`paginate()`, from `@coven-js/database`) is answered as `{ data, links, meta }`: this package tells
+the database the request's `?page=`, path and query string, so a page's links keep a filter.
 
 `FormRequest` is Laravel's form request: `class LoginRequest extends FormRequest.rules({ … })`, with
 `authorise()`, `messages()`, `attributes()`, `prepareForValidation()` and `validated()`, typed from its rules.

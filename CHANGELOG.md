@@ -9,6 +9,7 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ### Added
 
+- **Pagination, as Laravel's (H69).** `paginate(perPage, { page, pageName, path, query })` and `simplePaginate()` on the query builder, a model's query, a relation's and (as statics) `Model.paginate()`: a `LengthAwarePaginator` (items, `total`, `lastPage`, `from()`, `to()`, `nextPageUrl()` and the other links, `through()`) or a `Paginator` (a next page or none, with no count). The page is the request's `?page=` (a page that isn't a whole number from 1 is the first, never an error), links keep the request's query string, and a page as JSON — or `Resource.collection(page)` — is `{ data, links, meta }`. How many to a page must be a whole number from 1. `@coven-js/http` now depends on `@coven-js/database`.
 - **Personal access tokens, as Laravel Sanctum's (H66).** A `token` guard (`{ driver: "token", provider: "users" }` in `config/auth.ts`) signs a client in by `Authorization: Bearer <token>`, for a front end on another domain, a mobile app or a script; `Token.create(user, name, { abilities, expiresAt })` makes one (the app's own endpoint calls it), `Token.current()`, `Token.can()`, `Token.for()`, `Token.revoke()` and `Token.revokeAll()` use them, the `abilities:` and `ability:` middleware check what a token may do, and `node coven make:token-table` writes the table's migration. The secret is shown once and only its SHA-256 is kept.
 - `Auth.sessionGuard()`, the guard signing in and out is done through.
 

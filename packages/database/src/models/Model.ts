@@ -21,7 +21,7 @@ import type {
 } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
 import ModelQuery from "#models/ModelQuery";
-import type { ColumnRef, ColumnValue, Direction, Operator, WhereValue } from "#query";
+import type { ColumnRef, ColumnValue, Direction, LengthAwarePaginator, Operator, PaginateOptions, Paginator, WhereValue } from "#query";
 import type QueryBuilder from "#query/QueryBuilder";
 import type {
   AsModel,
@@ -200,6 +200,15 @@ export default abstract class Model<TTable extends string = string, TOptions = u
 
   static oldest<TModel extends AnyModel>(this: ModelConstructor<TModel>, column?: ColumnRef<ScopeOfModel<TModel>>): ModelQuery<TModel> {
     return Model.queryOf(this).oldest(column);
+  }
+
+  // A page of the table's models, and how many there are (H69): `Student.paginate(20)`, the query's paginate() with no conditions.
+  static paginate<TModel extends AnyModel>(this: ModelConstructor<TModel>, perPage?: number, options?: PaginateOptions): Promise<LengthAwarePaginator<TModel>> {
+    return Model.queryOf(this).paginate(perPage, options);
+  }
+
+  static simplePaginate<TModel extends AnyModel>(this: ModelConstructor<TModel>, perPage?: number, options?: PaginateOptions): Promise<Paginator<TModel>> {
+    return Model.queryOf(this).simplePaginate(perPage, options);
   }
 
   // Every model of the table.

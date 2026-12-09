@@ -30,7 +30,7 @@ export default class JsonResource<TResource> {
   declare readonly resource: TResource;
   private readonly missing: boolean;
   private statusCode = 200;
-  private extra: Readonly<Record<string, unknown>> | null = null;
+  protected extra: Readonly<Record<string, unknown>> | null = null;
 
   // A resource of null or undefined is null, as Laravel's: `new UserResource(await User.find(9))` answers null for no one, and a resource within another's toArray() is null the same way —
   // toArray() isn't asked, so it needn't check.
@@ -128,9 +128,12 @@ export default class JsonResource<TResource> {
   }
 
   async toResponse(request: Request): Promise<Response> {
-    const data = await this.resolve(request);
+    return Response.json(this.wrap(await this.resolve(request)), this.statusCode);
+  }
 
-    return Response.json(this.extra ? { data, ...this.extra } : data, this.statusCode);
+  // What's answered for what resolve() gave: it, unless additional() gave keys to go beside it, then under `data`.
+  protected wrap(data: unknown): unknown {
+    return this.extra ? { data, ...this.extra } : data;
   }
 }
 

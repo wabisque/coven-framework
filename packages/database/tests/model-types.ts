@@ -2,7 +2,7 @@
 // casts, statics giving back the model's own class, queries typed by its table, creates by its columns'
 // markers, events and observers by the model, and collections by its attributes. Checked by
 // `tsc -p packages/database/tests`, never run.
-import type { Cast, Collection } from "@coven-js/database";
+import type { Cast, Collection, LengthAwarePaginator, Paginator } from "@coven-js/database";
 import { Model, ModelQuery } from "@coven-js/database";
 
 type Equal<TFirst, TSecond> = (<T>() => T extends TFirst ? 1 : 2) extends (<T>() => T extends TSecond ? 1 : 2) ? true : false;
@@ -182,3 +182,25 @@ export class Aimless extends Model.table("contacts", { timestamps: false, scoped
 Person.observe({ created: (person) => person.title });
 // @ts-expect-error: Model.observe() is typed by its model: a method's argument is a Person, not an Invoice.
 Person.observe({ created: (invoice: Invoice) => invoice.number });
+
+// Pagination (H69): a page's items are the query's rows — a model's page holds models — and a simple page has no total.
+export async function pages() {
+  const page = await Person.query().paginate(20, { page: 2 });
+  const people = await Person.paginate();
+  const simple = await Person.simplePaginate(10);
+  const viaRelation = await Invoice.query().where("status", "sent").paginate();
+
+  same<typeof page, LengthAwarePaginator<Person>>(true);
+  same<typeof people, LengthAwarePaginator<Person>>(true);
+  same<typeof simple, Paginator<Person>>(true);
+  same<typeof viaRelation, LengthAwarePaginator<Invoice>>(true);
+  same<typeof page.total, number>(true);
+  same<typeof page.items, Collection<Person>>(true);
+  same<ReturnType<typeof page.through<string>>, LengthAwarePaginator<string>>(true);
+  const first: Person | undefined = page.items[0];
+  void first;
+  // @ts-expect-error: a simple page doesn't know how many there are.
+  void simple.total;
+  // @ts-expect-error: how many to a page is a number.
+  await Person.paginate("20");
+}

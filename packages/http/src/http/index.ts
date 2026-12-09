@@ -3,6 +3,7 @@ import type { Rules } from "@coven-js/validation";
 import type FormRequest from "#http/FormRequest";
 import type JsonResource from "#http/JsonResource";
 import type Request from "#http/Request";
+import "#internal/pagination";
 
 export { default as AnonymousResourceCollection } from "#http/AnonymousResourceCollection";
 export { default as ErrorHandler } from "#http/ErrorHandler";
