@@ -128,7 +128,7 @@ const unsafe = async action => (await failure(action))?.code == "unsafe_path";
 
   check("a disk the configuration doesn't have is an error naming the ones it has", (await failure(async () => new StorageManager(app, { default: "x", disks: { y: { driver: "memory" } } }).disk()))?.message.includes("has y"));
   check("a local disk with no root is refused", (await failure(async () => new StorageManager(app, { default: "d", disks: { d: { driver: "local" } } }).disk()))?.code == "invalid");
-  check("an unknown driver names the choices", (await failure(async () => new StorageManager(app, { default: "d", disks: { d: { driver: "s3" } } }).disk()))?.message.includes("Storage.extend"));
+  check("an unknown driver names the choices", (await failure(async () => new StorageManager(app, { default: "d", disks: { d: { driver: "ftp" } } }).disk()))?.message.includes("Storage.extend"));
   const extended = new StorageManager(app, { default: "d", disks: { d: { driver: "mine", flag: 7 } } });
 
   extended.extend("mine", settings => new LocalDriver(join(base, `mine-${settings.flag}`)));

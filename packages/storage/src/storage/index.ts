@@ -3,6 +3,7 @@ import type { Readable } from "node:stream";
 export { default as Disk } from "#storage/Disk";
 export { default as LocalDriver } from "#storage/LocalDriver";
 export { default as MemoryDriver } from "#storage/MemoryDriver";
+export { default as S3Driver } from "#storage/S3Driver";
 export { default as Storage } from "#storage/Storage";
 export { default as StorageError } from "#storage/StorageError";
 export { default as StorageManager } from "#storage/StorageManager";
@@ -31,10 +32,35 @@ export interface Filesystem {
   deleteDirectory(directory: string): Promise<void>;
 }
 
-// One disk, as `config/filesystems.ts` names it: its `driver` and that driver's settings — "local" (a `root` folder on this machine, relative to the app) or "memory" (for tests).
+// One disk, as `config/filesystems.ts` names it: its `driver` and that driver's settings — "local" (a `root` folder on this machine, relative to the app), "s3" (a bucket: `S3Settings`) or "memory" (for tests).
 export interface DiskConfig {
   driver: string;
   [setting: string]: unknown;
+}
+
+// An "s3" disk's settings (H74), `config/filesystems.ts`: AWS S3, or anything that speaks it (MinIO, Cloudflare R2, DigitalOcean Spaces, Backblaze B2) with an `endpoint`.
+export interface S3Settings extends DiskConfig {
+  driver: "s3";
+  bucket: string;
+  // "us-east-1"; "auto" for Cloudflare R2.
+  region: string;
+  // The access key id and its secret: from the environment, never in the file.
+  key: string;
+  secret: string;
+  // A temporary credential's session token.
+  token?: string;
+  // The service's address, if it isn't AWS's (`https://minio.example.com`); the bucket is then in the path.
+  endpoint?: string;
+  // The bucket in the path (`/bucket/key`) and not in the host name (`bucket.s3.…`): so with an `endpoint` or a bucket named with dots, unless said.
+  usePathStyleEndpoint?: boolean;
+  // A folder in the bucket this disk's files are kept under.
+  root?: string;
+  // The size of the parts a large file is sent in: 8 MiB, and no less than 5 MiB (S3's own least).
+  partSize?: number;
+  // Milliseconds a request may take (60000); how many times one that failed on the network or with a 5xx is tried again (2), and the milliseconds before the first (200), doubling.
+  timeout?: number;
+  retries?: number;
+  retryDelay?: number;
 }
 
 // The filesystems configuration, Laravel's config/filesystems.php's: the disk used unless another is named, and each disk.
