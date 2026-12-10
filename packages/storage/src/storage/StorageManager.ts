@@ -3,11 +3,12 @@ import type { DiskConfig, DiskDriverFactory, StorageConfig } from "#storage";
 import Disk from "#storage/Disk";
 import LocalDriver from "#storage/LocalDriver";
 import MemoryDriver from "#storage/MemoryDriver";
+import S3Driver from "#storage/S3Driver";
 import StorageError from "#storage/StorageError";
 import { rootIn } from "#internal/storage";
 
-// An app's disks (H67), as Laravel's FilesystemManager: each made when it's first asked for, from its configuration, and kept. `disk()` is the default one. Drivers are "local" and
-// "memory"; `extend()` adds another (S3's, say) without the app's code changing where it keeps files.
+// An app's disks (H67), as Laravel's FilesystemManager: each made when it's first asked for, from its configuration, and kept. `disk()` is the default one. Drivers are "local", "memory"
+// and "s3"; `extend()` adds another without the app's code changing where it keeps files.
 export default class StorageManager {
   readonly config: StorageConfig;
   private readonly app: Application;
@@ -60,8 +61,11 @@ export default class StorageManager {
     if(settings.driver == "memory")
       return new MemoryDriver();
 
+    if(settings.driver == "s3")
+      return new S3Driver(settings, name);
+
     if(settings.driver != "local")
-      throw new StorageError("invalid", `The filesystems configuration's disks.${name}.driver is ${JSON.stringify(settings.driver)}: "local" or "memory", or one added with Storage.extend().`);
+      throw new StorageError("invalid", `The filesystems configuration's disks.${name}.driver is ${JSON.stringify(settings.driver)}: "local", "memory" or "s3", or one added with Storage.extend().`);
 
     if(typeof settings.root != "string" || settings.root === "")
       throw new StorageError("invalid", `The filesystems configuration's disks.${name}.root must be the folder the disk's files are kept in (\`storage/app\`).`);
