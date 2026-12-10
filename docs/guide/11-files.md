@@ -118,7 +118,40 @@ Paths are inside the disk and checked: a leading `/`, `..` or a symbolic link th
 
 > **Mistake:** forgetting the files in the backup. They're in `storage/app`, not in the database: the server's backup must include that folder ([Putting it on a server](14-deployment.md)).
 
-`Storage.get(path)` and `Storage.download()` read the **whole file** into memory: right for photos and documents, wrong for a 2 GB backup. Another disk (S3) isn't built; `Storage.extend()` is where one would plug in.
+`Storage.get(path)` and `Storage.download()` read the **whole file** into memory: right for photos and documents, wrong for a 2 GB backup, on any disk.
+
+### Keeping files in S3
+
+`storage/app` is one server's disk: a second server, or a server that's rebuilt, doesn't have it. A bucket on **S3** (or anything that speaks it: MinIO, Cloudflare R2, DigitalOcean Spaces, Backblaze B2) is outside the server. It's another disk in `config/filesystems.ts`:
+
+```ts
+// config/filesystems.ts
+export default {
+  default: env("FILESYSTEM_DISK", "local"),
+  disks: {
+    local: { driver: "local", root: "storage/app" },
+    s3: {
+      driver: "s3",
+      bucket: env("AWS_BUCKET", ""),
+      region: env("AWS_DEFAULT_REGION", "us-east-1"),         // "auto" for Cloudflare R2
+      key: env("AWS_ACCESS_KEY_ID", ""),
+      secret: env("AWS_SECRET_ACCESS_KEY", ""),
+      // endpoint: env("AWS_ENDPOINT", ""),                  // MinIO, R2, Spaces: their address, https://…
+      // root: "school-files",                               // a folder in the bucket, to share one bucket
+    },
+  },
+};
+```
+
+Set `FILESYSTEM_DISK=s3` in `.env` and every `Storage.…` and `file.store()` in the chapter goes to the bucket, with no change to your code; `Storage.disk("s3")` names it when only some files belong there.
+
+- **The bucket stays private**, as `storage/app` does: leave "block public access" on, and give files back through a route that has checked ([Keeping it](#keeping-it-storage)). A disk makes no links of its own to give out.
+- **The key's permissions** are `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, `s3:ListBucket` and `s3:AbortMultipartUpload` on the bucket. Nothing more.
+- **A large upload goes up in parts** (`partSize`, 8 MiB), a part at a time, as it's read: it's never held whole. One that fails is abandoned. A crash can still leave parts behind, which S3 charges for: add a lifecycle rule to the bucket, "abort incomplete multipart uploads after 7 days".
+- **Requests that fail on the network or with a 5xx are tried again** (`retries`, twice). A refusal (a wrong key, a policy) isn't, and says what S3 said: `StorageError` with the code `failed`. A file that isn't there is `not_found`, as on any disk.
+- **A bucket has no folders.** `files("photos")` lists the keys that start with `photos/`; `deleteDirectory("photos")` deletes them.
+
+> **What I could and couldn't check.** The driver's signatures were compared with AWS's own signer (the one the AWS SDK for JavaScript uses) over 136 requests, and every request in the driver's tests is checked by a fake S3 that recomputes the signature, the body's hash and `Content-MD5` on its own. It hasn't been run against a real bucket (AWS, MinIO, R2): the first time you point an app at one, try `Storage.put`, `get`, `files` and `delete` before relying on it, and tell me what it says.
 
 ## The limits, and what a `413` is
 

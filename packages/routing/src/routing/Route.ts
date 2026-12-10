@@ -54,6 +54,10 @@ export default class Route {
     return router().middleware(...entries);
   }
 
+  static can(ability: string, ...parameters: string[]) {
+    return router().can(ability, ...parameters);
+  }
+
   static where(constraints: Readonly<Record<string, string>>) {
     return router().where(constraints);
   }

@@ -972,6 +972,8 @@ none registers itself:
 | --- | --- | --- |
 | `make:controller` (`--resource`), `make:request`, `make:resource`, `make:command` | `app/Http/Controllers`, `Requests`, `Resources`, `app/Console/Commands` | — |
 | `make:model` (`-m`, `--ulid`, `--uuid`, `--table=`), `make:migration`, `make:seeder` | `app/Models`, `database/migrations`, `database/seeders` | `node coven migrate` |
+| `make:factory` (`--model=`) | `database/factories`, `Factory.for(Model)`, a `definition()` with a value for each column a row has to be given — read from the migrated table | look at the values; a foreign key needs its row made first |
+| `make:test` (`--unit`) | `tests/Feature/` (the app, a client and `useDatabase()`, with a `GET /up` that passes), or `tests/Unit/` | `npm test` |
 | `make:middleware` | `app/Http/Middleware` | `router.aliasMiddleware("name", Class)`, or use the class itself |
 | `make:policy` (`--model=`) | `app/Policies`, `Policy.for(Model)`; the model is the name without `Policy` | `Gate.policies(…)` and `CovenAuth`'s `policies` |
 | `make:job` | `app/Jobs` | — a worker finds it there |
@@ -1282,7 +1284,7 @@ model with no policy is a type error. Models' types carry their table, so two al
   Gate.before((user) => user.suspended ? AuthorisationResponse.deny("Your account is suspended.") : null);
   ```
 
-  It is given the user, the ability's name, the model and any arguments more. `true` allows and `false` denies, both
+  It is given the user, the ability's name and what it's asked with (the model and any arguments more). `true` allows and `false` denies, both
   without asking the policy; an `AuthorisationResponse` does too, in its words; **`null` (or nothing) leaves it to the
   policy.** Mind that `false` isn't nothing: `Gate.before((user) => user.role == "admin")` refuses every one who isn't an
   administrator, whatever their policy says — write `? true : null`. Callbacks run in the order they were registered, the
@@ -1291,9 +1293,32 @@ model with no policy is a type error. Models' types carry their table, so two al
   no policy, or an ability its policy hasn't, is still an error for an administrator: the mistake shows in the first test,
   not in production for the first teacher.
 
+- **`Gate.define()`** is an ability on no model, as Laravel's: *may this user open the reports?* Declare its name in
+  `CovenAuth`'s `abilities` (each name to what it's asked with after the user), define it in a provider's `boot()`, and ask
+  it by name:
+
+  ```ts
+  interface CovenAuth { user: User; policies: [MembershipPolicy]; abilities: { "view-reports": []; "close-term": [term: Term] } }
+
+  Gate.define("view-reports", (user) => user.role == "admin");
+  Gate.define("close-term", (user, term) => term.closed ? AuthorisationResponse.deny("The term is closed already.") : user.role == "admin");
+
+  await Gate.allows("view-reports");
+  await Gate.authorise("close-term", term);          // 403 in its words
+  ```
+
+  It answers as a policy's method does (anything but `true` is a denial; a guest is refused without it being called) and
+  is checked in the same order: a policy's method for a model that has one by that name, else a definition, else an
+  error — a name never defined is not a quiet refusal, and `before()` can't hide it. A name is defined once; `Gate.has(name)`
+  says whether one is; `forUser()` shares them. With policies named in `CovenAuth` and no `abilities`, defining one is a
+  type error, so a misspelt policy ability is never taken for a defined name.
+- **`can`** is the middleware for a route: `Route.get("/reports", …).can("view-reports")`, or `.middleware("can:view-reports")`;
+  strings after the name are what it's asked with (`can:view-term,2026`). 403 in the ability's words, 401 for no one signed
+  in. Only for abilities on no model: a middleware's text can't carry one.
+
 Not yet: `Gate.after()` (a Coven policy always answers yes or no, so there'd be no answer for it to fill in, as Laravel's
-only does), policies' own `before()`, abilities on no model (Laravel's `Gate::define()`), `can()` on a user or
-a route (which needs route-model binding).
+only does), policies' own `before()`, `can()` on a user (`Gate.forUser(user).allows()` is the same), and a route's `can()`
+for a model's ability (which needs route-model binding).
 
 ## Mail
 
@@ -1733,7 +1758,7 @@ Route.get("/students/{student}/photo", async (request) => {
 
 - **`Storage`** is the default disk: `put(path, text | bytes | stream)`, `putFile(directory, file)`, `putFileAs(directory, file, name)`, `get`, `text`, `exists`, `missing`, `delete(...paths)`, `copy`, `move`, `size`, `lastModified`, `files(directory)`, `allFiles(directory)`, `deleteDirectory`, `download(path, name?, { type, inline })`; `Storage.disk("backups")` is another. An uploaded file's `store(directory, { disk })` and `storeAs(directory, name, { disk })` are `putFile` and `putFileAs`, through the disks of the request being answered. A file is copied to the disk as it's read (never held whole), and written to a temporary name and renamed, so it's never seen half written.
 - **Paths are relative to the disk and checked:** a leading slash, `.` or `..`, a backslash or a control character is a `StorageError` (`unsafe_path`), and a symbolic link that leads out of the disk is refused, so a path that was built from something a user sent can't reach outside it. (`putFile` makes the name itself, so it needn't be.) A file that isn't there is a `StorageError` (`not_found`).
-- **Disks and drivers:** `local` (`{ driver: "local", root: "storage/app" }`, relative to the app) and `memory`. Another driver (S3) is `Storage.extend("s3", (settings, name) => driver)`, a class with the methods of the `Filesystem` interface; a disk's configuration then names it, and no code that uses `Storage` changes. **Not built:** an S3 driver, a "public" disk (`storage:link`, files served by the web server), and responses streamed from a disk (`Storage.download()` reads the file whole).
+- **Disks and drivers:** `local` (`{ driver: "local", root: "storage/app" }`, relative to the app), `s3` (`{ driver: "s3", bucket, region, key, secret, endpoint?, root? }`: AWS S3, or MinIO, Cloudflare R2, Spaces and the like with an `endpoint`; requests signed by the driver, large uploads in parts, failures tried again, a refusal a `StorageError` with the code `failed`) and `memory`. Another driver is `Storage.extend("name", (settings, name) => driver)`, a class with the methods of the `Filesystem` interface; a disk's configuration then names it, and no code that uses `Storage` changes. **Not built:** a "public" disk (`storage:link`, files served by the web server), and responses streamed from a disk (`Storage.download()` reads the file whole).
 - **Tests:** `const disk = Storage.fake()` puts memory in place of the disk, and `await disk.assertExists(path)` / `assertMissing(path)` look at it; `UploadedFile.fake("notes.txt", "text")` and `UploadedFile.fakeImage("me.png", 200, 100)` make files, and `client.postMultipart("/avatar", { avatar: UploadedFile.fakeImage("me.png", 200, 200), title: "Mine" })` sends them as a browser would.
 - **Register** `StorageServiceProvider` (`coven new` does). The server's backups (`rsync`) should include `storage/app`: it holds what users uploaded, which the database doesn't.
 

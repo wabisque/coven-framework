@@ -4,13 +4,13 @@
 
 ## Get the deployment files
 
-A project made with the **Deployment** option has a `deploy/` folder. If yours doesn't (you said no at `coven new`), there is no `coven add` yet. The workaround:
+A project made with the **Deployment** option has a `deploy/` folder. If yours doesn't (you said no at `coven new`), add it from the project's folder:
 
 ```sh
-npx @coven-js/installer upgrade --dry-run --keep --with=deployment,<the options you already have>
+npx @coven-js/installer add deployment
 ```
 
-then copy `deploy/` and the two deploy tests it makes into your project. (Building `coven add deployment` is on the list.)
+It writes `deploy/` and the two deploy tests (`tests/Feature/Deploy.test.ts`, `Production.test.ts`), named after your app, and never replaces a file you have: one of the same name is left and said. `--dry-run` lists what it would add first. (It reads what the project was made with from `package.json`'s `"coven"` entry, which `coven new` writes; a project without one has it worked out from its files.)
 
 **`deploy/README.md` is the whole of the procedure**, in order, with each command. This chapter is the map to read it by.
 
