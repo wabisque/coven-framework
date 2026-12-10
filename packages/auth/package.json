@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/auth",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Authentication for Coven applications",
   "repository": {
     "type": "git",
@@ -54,17 +54,17 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/auth#readme",
   "dependencies": {
-    "@coven-js/config": "0.4.0",
-    "@coven-js/console": "0.4.0",
-    "@coven-js/container": "0.4.0",
-    "@coven-js/database": "0.4.0",
-    "@coven-js/foundation": "0.4.0",
-    "@coven-js/hashing": "0.4.0",
-    "@coven-js/http": "0.4.0",
-    "@coven-js/routing": "0.4.0",
-    "@coven-js/session": "0.4.0"
+    "@coven-js/config": "0.5.0",
+    "@coven-js/console": "0.5.0",
+    "@coven-js/container": "0.5.0",
+    "@coven-js/database": "0.5.0",
+    "@coven-js/foundation": "0.5.0",
+    "@coven-js/hashing": "0.5.0",
+    "@coven-js/http": "0.5.0",
+    "@coven-js/routing": "0.5.0",
+    "@coven-js/session": "0.5.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.4.0"
+    "@coven-js/suite": "0.5.0"
   }
 }

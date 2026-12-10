@@ -1,6 +1,6 @@
 {
   "name": "@coven-js/http",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "HTTP requests, responses, and serving for Coven applications",
   "repository": {
     "type": "git",
@@ -53,15 +53,15 @@
   },
   "homepage": "https://github.com/wabisque/coven-framework/tree/main/packages/http#readme",
   "dependencies": {
-    "@coven-js/collections": "0.4.0",
-    "@coven-js/config": "0.4.0",
-    "@coven-js/container": "0.4.0",
-    "@coven-js/database": "0.4.0",
-    "@coven-js/foundation": "0.4.0",
-    "@coven-js/log": "0.4.0",
-    "@coven-js/validation": "0.4.0"
+    "@coven-js/collections": "0.5.0",
+    "@coven-js/config": "0.5.0",
+    "@coven-js/container": "0.5.0",
+    "@coven-js/database": "0.5.0",
+    "@coven-js/foundation": "0.5.0",
+    "@coven-js/log": "0.5.0",
+    "@coven-js/validation": "0.5.0"
   },
   "devDependencies": {
-    "@coven-js/suite": "0.4.0"
+    "@coven-js/suite": "0.5.0"
   }
 }
