@@ -7,6 +7,8 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
 ### Added
 
 - **`Gate.define()` and the `can` middleware (H71).** An ability on no model: `Gate.define("view-reports", (user) => user.role == "admin")`, given the user and what it's asked with, answering `true`, `false` or an `AuthorisationResponse`; asked by name — `Gate.allows("view-reports")`, `Gate.authorise("close-term", term)` (also `denies()` and `inspect()`) — and declared once in `CovenAuth`'s `abilities` (`{ "view-reports": []; "close-term": [term: Term] }`), so a name or its arguments mistyped is a type error. A policy's method wins for a model whose policy has one by that name; a name never defined is an error, not a refusal; one is defined once; `Gate.has(name)`; shared by `forUser()`. `can:view-reports` (the `Authorise` middleware, aliased `can`; `can:view-term,2026` passes strings) and `.can("view-reports")` on a route, a group, a router and `Route`: 403 in the ability's words, 401 for no one signed in. Only abilities that take no model: a route's `can()` for a model's ability needs route-model binding, which isn't there. With policies declared and no `abilities`, defining an ability on no model is a type error until it's named.

@@ -27,6 +27,8 @@ The 30 packages (`@coven-js/*`) are released together, at one version, under the
 
 ### A release with a new package in it (0.4.0 has `@coven-js/storage`)
 
+(0.5.0 has no new package, so it's only the four steps of *Each release*, then the installer.)
+
 CI publishes by trusted publishing, which npm can't set up for a package it has never seen, so the new package goes first, by hand, and the rest by CI. From `main`, after `npm run release -- 0.4.0` (the commit and the tag are local until the last step):
 
 ```sh
