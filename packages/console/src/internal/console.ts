@@ -129,6 +129,34 @@ export function parseInput(definition: CommandDefinition, tokens: readonly strin
   const options: Record<string, unknown> = {};
   let rest = false;
 
+  // Sets an option from the value given with it (`--days=30`, `-Qhigh`), or else from the next token if that isn't another option's; the index it
+  // was read to, one on when the next token was its value.
+  const take = (option: OptionDefinition, inline: string | undefined, at: number) => {
+    if(option.mode == "flag") {
+      if(inline !== undefined)
+        throw new CommandError(`The "--${option.name}" option takes no value.`);
+
+      options[option.name] = true;
+      return at;
+    }
+
+    let value = inline;
+    let index = at;
+    const next = tokens[index + 1];
+
+    if(value === undefined && next !== undefined && !next.startsWith("-")) {
+      value = next;
+      index++;
+    }
+
+    if(option.mode == "list")
+      options[option.name] = [...listOf(options[option.name]), ...value === undefined ? [] : [value]];
+    else
+      options[option.name] = value ?? option.fallback;
+
+    return index;
+  };
+
   for(let index = 0; index < tokens.length; index++) {
     const token = tokens[index] ?? "";
 
@@ -142,33 +170,40 @@ export function parseInput(definition: CommandDefinition, tokens: readonly strin
       continue;
     }
 
-    const long = token.startsWith("--");
-    const [key = "", inline] = long ? splitOnce(token.slice(2), "=") : [token.slice(1, 2), token.length > 2 ? token.slice(2).replace(/^=/, "") : undefined];
-    const option = definition.options.find((candidate) => long ? candidate.name == key : candidate.shortcut == key);
+    // A long option is one; a short token is a run of them (`-mcr`), as Symfony's: each flag letter is set, and the first letter
+    // that takes a value takes what follows it in the token (`-Qhigh`, `-Q=high`), or else the next token (`-Q high`).
+    if(token.startsWith("--")) {
+      const [key = "", inline] = splitOnce(token.slice(2), "=");
+      const option = definition.options.find((candidate) => candidate.name == key);
 
-    if(!option)
-      throw new CommandError(`The "${long ? "--" : "-"}${key}" option doesn't exist.`);
+      if(!option)
+        throw new CommandError(`The "--${key}" option doesn't exist.`);
 
-    if(option.mode == "flag") {
-      if(inline !== undefined)
-        throw new CommandError(`The "--${option.name}" option takes no value.`);
-
-      options[option.name] = true;
+      index = take(option, inline, index);
       continue;
     }
 
-    let value = inline;
-    const next = tokens[index + 1];
+    const letters = token.slice(1);
 
-    if(value === undefined && next !== undefined && !next.startsWith("-")) {
-      value = next;
-      index++;
+    for(let at = 0; at < letters.length; at++) {
+      const key = letters.charAt(at);
+      const option = definition.options.find((candidate) => candidate.shortcut == key);
+
+      if(!option)
+        throw new CommandError(`The "-${key}" option doesn't exist.`);
+
+      const after = letters.slice(at + 1);
+
+      if(option.mode != "flag") {
+        index = take(option, after === "" ? undefined : after.replace(/^=/, ""), index);
+        break;
+      }
+
+      if(after.startsWith("="))
+        throw new CommandError(`The "--${option.name}" option takes no value.`);
+
+      take(option, undefined, index);
     }
-
-    if(option.mode == "list")
-      options[option.name] = [...listOf(options[option.name]), ...value === undefined ? [] : [value]];
-    else
-      options[option.name] = value ?? option.fallback;
   }
 
   const args: Record<string, unknown> = {};

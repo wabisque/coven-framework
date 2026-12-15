@@ -38,6 +38,18 @@ check("…after `--`, an argument may start with a dash", read(["--", "-acme"]).
 check("…a missing argument, too many, an option there isn't, a value for a flag: CommandErrors that say so", failure(() => read([]))?.message == 'Not enough arguments (missing: "organisation").' && failure(() => read(["a", "b", "c"]))?.message == "Too many arguments: invoices:remind takes 2, and was given 3." && failure(() => read(["a", "--force"])) instanceof CommandError && failure(() => read(["a", "--force"]))?.message == 'The "--force" option doesn\'t exist.' && failure(() => read(["a", "--dry-run=yes"]))?.message == 'The "--dry-run" option takes no value.');
 check("…a list argument takes the rest", JSON.stringify(parseInput(parseSignature("import {format} {files*}"), ["csv", "a", "b"]).arguments) == '{"format":"csv","files":["a","b"]}');
 
+// ---------- Short options run together ----------
+const bundle = parseSignature("make {name} {--m|migration} {--c|controller} {--r|resource} {--t|table=} {--T|tag=*}");
+const options = (tokens) => JSON.stringify(Object.fromEntries(Object.entries(parseInput(bundle, tokens).options).sort(([a], [b]) => a.localeCompare(b))));
+const only = (...names) => JSON.stringify({ controller: names.includes("c"), migration: names.includes("m"), resource: names.includes("r"), table: null, tag: [] });
+check("short options run together: -mcr sets each flag, in any order", options(["Student", "-mcr"]) == only("m", "c", "r") && options(["-rcm", "Student"]) == only("m", "c", "r") && options(["Student", "-mc"]) == only("m", "c") && options(["Student", "-m"]) == only("m"));
+check("…a letter that takes a value, last, takes the next token, or what follows it, with or without `=`", JSON.parse(options(["Student", "-mt", "users"])).table == "users" && JSON.parse(options(["Student", "-mtusers"])).table == "users" && JSON.parse(options(["Student", "-mt=users"])).table == "users" && JSON.parse(options(["Student", "-mt", "users"])).migration === true);
+check("…a letter that takes a value, first, takes the rest of the token: -tmc is a table", JSON.parse(options(["Student", "-tmc"])).table == "mc" && JSON.parse(options(["Student", "-tmc"])).migration === false);
+check("…a list one adds each time, bundled or not", JSON.stringify(JSON.parse(options(["Student", "-mTa", "-T", "b", "-Tc"])).tag) == '["a","b","c"]');
+check("…an argument is still found beside them, and after `--` a dash is just a dash", parseInput(bundle, ["-mc", "Student"]).arguments.name == "Student" && parseInput(bundle, ["-mc", "--", "-Student"]).arguments.name == "-Student");
+check("…an unknown letter errors, naming that letter, not the first", failure(() => parseInput(bundle, ["Student", "-mxc"]))?.message == 'The "-x" option doesn\'t exist.' && failure(() => parseInput(bundle, ["Student", "-x"]))?.message == 'The "-x" option doesn\'t exist.');
+check("…a value for a flag, bundled or not: an error saying so", failure(() => parseInput(bundle, ["Student", "-m=x"]))?.message == 'The "--migration" option takes no value.' && failure(() => parseInput(bundle, ["Student", "-mc=x"]))?.message == 'The "--controller" option takes no value.');
+
 // ---------- The kernel ----------
 class Sum extends Command {
   signature = "math:sum {numbers* : The numbers} {--round}";
