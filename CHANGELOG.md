@@ -7,6 +7,8 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 ### Added
 
 - **Pivot models (H76).** `Model.pivot("student_subject")` is a model over a pivot table, its timestamps off unless said; `belongsToMany(() => Subject, { using: () => StudentSubject, pivot: ["term"] })` names it. Each related model's `pivot` is then an instance of it, typed as it, and `attach()`, `sync()`, `updateExistingPivot()` and `detach()` write through it (its casts, a ULID key, its observers), one row at a time; without `using` nothing changes. `node coven make:model StudentSubject -pm` writes the model for `student_subject` and a migration with its own `id`, the two keys and the pair unique; `-c` also makes a controller and `-r` a resource one (`-mcr` is all three). The database guide has a section on pivot tables.
