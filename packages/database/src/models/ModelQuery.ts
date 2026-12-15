@@ -22,12 +22,12 @@ export default class ModelQuery<TModel extends AnyModel> extends QueryBuilder<Sc
   // The relations to load onto what it reads.
   private readonly eager: readonly EagerLoad[];
   // Whether its rows hold a belongs-to-many's pivot columns (`coven_pivot_…`), to read into each model's `pivot`.
-  private readonly pivot: boolean;
+  private readonly pivot: boolean | ModelConstructor<AnyModel>;
 
   // The global scopes it was told to leave out (`withoutGlobalScope()`), or all of them.
   private without: readonly GlobalScopeId[] | "all";
 
-  constructor(connection: Connection, state: QueryState, model: ModelConstructor<TModel>, options: { eager?: readonly EagerLoad[]; pivot?: boolean; without?: readonly GlobalScopeId[] | "all" } = {}) {
+  constructor(connection: Connection, state: QueryState, model: ModelConstructor<TModel>, options: { eager?: readonly EagerLoad[]; pivot?: boolean | ModelConstructor<AnyModel>; without?: readonly GlobalScopeId[] | "all" } = {}) {
     super(connection, state);
     bootModel(model);
     this.model = model;
@@ -269,7 +269,7 @@ export default class ModelQuery<TModel extends AnyModel> extends QueryBuilder<Sc
 
       const model = hydrate(this.model, attributes);
 
-      setRelation(model, "pivot", pivot);
+      setRelation(model, "pivot", typeof this.pivot == "function" ? hydrate(this.pivot, pivot) : pivot);
 
       return model;
     });
