@@ -46,8 +46,11 @@ export interface BelongsToManyDefinition<TRelated, TPivot> {
   readonly relatedKey: string | null;
   // The pivot's other columns, read into each related model's `pivot`.
   readonly pivot: readonly string[];
-  // Whether the pivot's `created_at` and `updated_at` are set as rows are attached.
+  // Whether the pivot's `created_at` and `updated_at` are set as rows are attached. With a `using` model, the model's own `timestamps` say.
   readonly timestamps: boolean;
+  // A model over the pivot table (H76): each related model's `pivot` is one, and attach(), sync(), updateExistingPivot() and detach() write through it, so its
+  // casts, its key (a ULID, say) and its observers apply. It names the table unless `table` does, and its primary key is read with the pivot's columns.
+  readonly using: (() => ModelConstructor<AnyModel>) | null;
   readonly [pivotType]?: TPivot;
 }
 
@@ -121,6 +124,9 @@ export type RelatedCreate<TRelated, TForeignKey extends string> = [TForeignKey] 
 export type PivotOf<TTable, TColumns extends string> = TTable extends ModelTable
   ? Readonly<Pick<Selectable<TableOf<TTable>>, TColumns & keyof Selectable<TableOf<TTable>>>> & Readonly<Record<string, unknown>>
   : Readonly<Record<TColumns, unknown>> & Readonly<Record<string, unknown>>;
+
+// What a pivot is given when it's written (attach(), sync()): the columns of a `using` model's, else of the ones named.
+export type PivotFill<TPivot> = TPivot extends AnyModel ? FillOfModel<TPivot> : Partial<TPivot>;
 
 // A pivot table's columns, when it's named; any name while it isn't.
 export type PivotColumn<TTable> = TTable extends ModelTable ? keyof Selectable<TableOf<TTable>> & string : string;

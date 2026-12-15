@@ -293,6 +293,63 @@ await subject.related("students").attach(student);              // belongsToMany
 await subject.related("students").sync([1, 2, 3]);              // exactly these
 ```
 
+### Many to many, and a model for the pivot
+
+A student takes many subjects and a subject has many students, so neither table can hold the other's key: a third table, the **pivot**, holds both. By Laravel's names it's the two models in snake case, in alphabetical order, **not plural**: `student_subject`, with a column for each key.
+
+```bash
+node coven make:model StudentSubject -pm
+# app/Models/StudentSubject.ts, and the migration: its own id, student_id and subject_id (foreign keys), the pair unique
+```
+
+`-p` makes a pivot model, `-m` its migration, and flags run together, so `-pm` is both. A name of two models (`StudentSubject`, `RoleUser`) gets their keys written in; any other name (`Enrolment`) gets a note where they go. The migration holds only the keys: a column the pivot has besides them goes in it too, before you migrate (the examples below use these two):
+
+```ts
+table.string("term").default("T1");
+table.boolean("passed").default(false);
+```
+
+Name it in the alphabetical order, `StudentSubject` and not `SubjectStudent`, or the relation won't find the table (`subject_student`) unless it says `table:` or names the model with `using`, below, which doesn't mind the order.
+
+Declare it on both models, and read it:
+
+```ts
+// app/Models/Student.ts
+relations = { subjects: this.belongsToMany(() => Subject, { pivot: ["term"] }) };
+
+const student = await Student.with("subjects").findOrFail(1);
+student.subjects[0]!.pivot.term;                                    // a column of the pivot, named in `pivot`
+
+await student.related("subjects").attach(5, { term: "T1" });        // a row in student_subject
+await student.related("subjects").sync([5, 6]);                     // exactly these
+await student.related("subjects").updateExistingPivot(5, { term: "T2" });
+await student.related("subjects").detach(5);
+```
+
+That's a pivot table without a model: `pivot` is a plain object of the columns you named, and the rows are written in one statement. Give the relation the **pivot model** (`using`) when the pivot has behaviour of its own: a cast, a ULID key, an observer.
+
+```ts
+// app/Models/StudentSubject.ts
+export default class StudentSubject extends Model.pivot("student_subject", { casts: { passed: "boolean" } }) {}
+
+// app/Models/Student.ts
+relations = { subjects: this.belongsToMany(() => Subject, { using: () => StudentSubject, pivot: ["term", "passed"] }) };
+
+student.subjects[0]!.pivot;           // a StudentSubject: its id, its casts (`passed` is a boolean)
+```
+
+With `using`:
+- the relation's pivot table is the model's, so `table` isn't needed;
+- each `pivot` is an instance of the model, typed as it, and `attach()` takes its attributes;
+- `attach()`, `sync()`, `updateExistingPivot()` and `detach()` write **through the model**, one row at a time, so its casts, a ULID key it makes and its observers apply (without `using` they are single statements, as before);
+- the pivot has an `id` of its own, which `make:model -pm` gives it. A pivot model's `timestamps` are off unless it says (`Model.pivot("x", { timestamps: true })`).
+
+`pivot: [...]` still names the columns read besides the two keys and the `id`.
+
+Written through the model, a `sync()` or an `attach()` of several isn't one statement, so it isn't all or nothing: if one row fails, the ones before it stay. Wrap it when that matters: `await DB.transaction(async () => { await student.related("subjects").sync([5, 6]); })`.
+
+`make:model` also takes `-c` for a controller (`StudentController`) and `-r` for a resource one, so `-mcr` is the model, its migration and a resource controller.
+
 ## Transactions
 
 Several writes that must all happen or none:

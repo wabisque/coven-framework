@@ -138,6 +138,38 @@ export function modelStub(name: string, table: string, key: "int" | "uuid" | "ul
   return `import { Model } from "@coven-js/coven";\n\nexport default class ${name} extends Model.table(${JSON.stringify(table)}${options}) {}\n`;
 }
 
+// A pivot model's class (H76): `Model.pivot()`, over the table it's for, with a key of its own kind (`--ulid`, `--uuid`) when it has one.
+export function pivotModelStub(name: string, table: string, key: "int" | "uuid" | "ulid") {
+  const options = key == "int" ? "" : `, { keyType: ${JSON.stringify(key)} }`;
+
+  return `import { Model } from "@coven-js/coven";\n\nexport default class ${name} extends Model.pivot(${JSON.stringify(table)}${options}) {}\n`;
+}
+
+// A pivot model's table, as Laravel names one: its class in snake case, not made plural — `StudentSubject` is `student_subject`.
+export function pivotTableOf(name: string) {
+  return name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
+
+// The two models a pivot's name says it links, when it says two (`StudentSubject`, `RoleUser`): their keys, `student_id` and `subject_id`. A name of one word
+// or of three could be split in more than one way, so it names neither.
+export function pivotKeysOf(name: string): [string, string] | null {
+  const words = name.match(/[A-Z][a-z0-9]*/g) ?? [];
+
+  return words.length == 2 && words.join("") == name ? [`${words[0]!.toLowerCase()}_id`, `${words[1]!.toLowerCase()}_id`] : null;
+}
+
+// What `make:model --pivot --migration` writes (H76): the pivot's table with its own key, each model's key, and the pair kept unique; without timestamps, as a
+// pivot model has none. A name that doesn't say its two models gets a note where their keys go.
+export function pivotMigrationStub(table: string, key: "int" | "uuid" | "ulid", keys: [string, string] | null) {
+  const head = 'import { Migration, Schema } from "@coven-js/coven";\n\nexport default class extends Migration {\n';
+  const own = key == "int" ? "table.id()" : `table.${key}("id").primary()`;
+  const links = keys
+    ? `      ${keys.map((column) => `table.foreignId(${JSON.stringify(column)}).constrained().cascadeOnDelete();`).join("\n      ")}\n      table.unique(${JSON.stringify(keys)});\n`
+    : '      // The two keys it links, as table.foreignId("student_id").constrained().cascadeOnDelete(), and table.unique(["student_id", "subject_id"]).\n';
+
+  return `${head}  async up() {\n    await Schema.create(${JSON.stringify(table)}, (table) => {\n      ${own};\n${links}    });\n  }\n\n  async down() {\n    await Schema.dropIfExists(${JSON.stringify(table)});\n  }\n}\n`;
+}
+
 // A class's table, as Laravel says it: snake case, plural — `StudentRecord` is `student_records`, `Category` `categories`.
 export function tableOf(name: string) {
   const snake = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();

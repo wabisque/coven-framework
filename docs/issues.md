@@ -45,5 +45,5 @@
 
 ## 2026-12-15
 
-- [ ] There are no ways to create pivot models using the cli tool. I don't even know whether pivot tables are possible.
-- [x] Chaining short options (`-mp`, `-mcr`) doesn't work. — *a token's letters are each an option now; `-mcr` is `-m -c -r` (H75). `make:model` has `-m` only until `-c`, `-r` and `-p` (H76)*
+- [x] There are no ways to create pivot models using the cli tool. I don't even know whether pivot tables are possible. — *they were possible (`belongsToMany()`), and the guide now says how; `Model.pivot()`, `using` on the relation, and `node coven make:model StudentSubject -pm` (`-c`, `-r`) (H76)*
+- [x] Chaining short options (`-mp`, `-mcr`) doesn't work. — *a token's letters are each an option now; `-mcr` is `-m -c -r` (H75); `make:model` has `-p`, `-c` and `-r` to run together (H76)*

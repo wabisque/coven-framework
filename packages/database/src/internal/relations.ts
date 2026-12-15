@@ -25,6 +25,8 @@ export interface PivotSettings {
   readonly relatedKey: string;
   readonly columns: readonly string[];
   readonly timestamps: boolean;
+  // The model over the pivot table, when a relation says `using` (H76): its `pivot`s are its instances, and the pivot is written through it.
+  readonly using: ModelConstructor<AnyModel> | null;
 }
 
 // A relation to load, and what to constrain its query with.
@@ -115,7 +117,10 @@ export function resolveRelation(model: ModelConstructor<AnyModel>, name: string)
         foreignKey: definition.foreignKey ?? `${snake(model.name)}_${parent.primaryKey}`,
         localKey: definition.localKey ?? parent.primaryKey,
       };
-    case "belongsToMany":
+    case "belongsToMany": {
+      const using = definition.using?.() ?? null;
+      const usingDefinition = using ? definitionOf(using) : null;
+
       return {
         kind: "belongsToMany",
         name,
@@ -123,15 +128,17 @@ export function resolveRelation(model: ModelConstructor<AnyModel>, name: string)
         parent,
         table: relatedDefinition.table,
         pivot: {
-          table: definition.table ?? [snake(model.name), snake(related.name)].sort().join("_"),
+          table: definition.table ?? usingDefinition?.table ?? [snake(model.name), snake(related.name)].sort().join("_"),
           foreignPivotKey: definition.foreignPivotKey ?? `${snake(model.name)}_${parent.primaryKey}`,
           relatedPivotKey: definition.relatedPivotKey ?? `${snake(related.name)}_${relatedDefinition.primaryKey}`,
           parentKey: definition.parentKey ?? parent.primaryKey,
           relatedKey: definition.relatedKey ?? relatedDefinition.primaryKey,
-          columns: definition.pivot,
-          timestamps: definition.timestamps,
+          columns: [...definition.pivot, ...usingDefinition ? [usingDefinition.primaryKey] : []],
+          timestamps: usingDefinition ? usingDefinition.timestamps : definition.timestamps,
+          using,
         },
       };
+    }
   }
 
   throw new Error(`${model.name}'s relation "${name}" is of no kind there is.`);
@@ -221,7 +228,7 @@ async function loadRelation(relation: ResolvedRelation, models: readonly AnyMode
     state.columns = pivotColumns(relation);
     state.wheres.push({ type: "in", boolean: "and", column: `${pivot.table}.${pivot.foreignPivotKey}`, values: keys, not: false });
 
-    const found = keys.length ? await run(new ModelQuery(connection, state, relation.related, { pivot: true }), constraint) : [];
+    const found = keys.length ? await run(new ModelQuery(connection, state, relation.related, { pivot: pivot.using ?? true }), constraint) : [];
     const groups = Collection.make(found).groupBy((model) => keyOf(pivotOf(model)[pivot.foreignPivotKey]));
 
     for(const model of models)
