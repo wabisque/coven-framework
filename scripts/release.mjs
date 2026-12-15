@@ -9,7 +9,7 @@
 // done by hand, so what's said about a release is written, not generated).
 //
 // The installer (`@coven-js/installer`, in the coven-project repository) is released at the same version: if that repository is beside this one, its installer's version is set too — a file in the
-// other repository, which this commit doesn't hold — and it says what's left to do there (commit it, tag it `v<version>`, push), where its own workflow publishes it.
+// other repository, which this commit doesn't hold — and it says what's left to do there (commit it, tag it `v<version>` as an annotated tag, push), where its own workflow publishes it.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -136,6 +136,6 @@ console.log(`release: tagged v${version}. Push it with \`git push --follow-tags\
 if(installerChanges) {
   installer.version = version;
   writeFileSync(installerPath, JSON.stringify(installer, null, 2) + "\n");
-  console.log(`release: set the installer to ${version} in ${installerPath}. In coven-project, once the framework's CI has published: commit it ("Release ${version}"), tag it v${version}, and \`git push --follow-tags\`: its workflow publishes @coven-js/installer.`);
+  console.log(`release: set the installer to ${version} in ${installerPath}. In coven-project, once the framework's CI has published: commit it ("Release ${version}"), tag it **annotated** (\`git tag -a v${version} -m "Release ${version}"\`: \`--follow-tags\` leaves a plain \`git tag v${version}\` behind), and \`git push --follow-tags\`: its workflow publishes @coven-js/installer.`);
 } else if(installer === null)
   console.log("release: no coven-project beside this repository, so the installer's version wasn't set; release it at the same version by hand.");

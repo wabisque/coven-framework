@@ -42,3 +42,8 @@
 - [x] There are no helpers for ordinals, money, phone numbers or SMS length. — *`Num.ordinal()`, `Num.currency()`, `Num.currencyFromMinor()`, `Phone.e164()` and `Sms.segments()` (H54)*
 - [x] Models have no scopes. — *Local scopes `scopeInGrade(query, …)` called `Student.scope("inGrade", 3)`; global scopes as classes (`scopedBy` in the options, or `addGlobalScope()` in `booted()`), `withoutGlobalScope()`; observers in the options (`observedBy`) (H55)*
 - [x] A migration can't create a view or a trigger, `db:types` doesn't read a view as a table, and `migrate:fresh` may not drop views. — *`Schema.createView()`, `createOrReplaceView()`, `createTrigger()` and their drops and `has…`; `db:types` writes a view's columns as `Generated<…>`; `readOnly: true` on a model over a view; `migrate:fresh` drops views (H57)*
+
+## 2026-12-15
+
+- [x] There are no ways to create pivot models using the cli tool. I don't even know whether pivot tables are possible. — *they were possible (`belongsToMany()`), and the guide now says how; `Model.pivot()`, `using` on the relation, and `node coven make:model StudentSubject -pm` (`-c`, `-r`) (H76)*
+- [x] Chaining short options (`-mp`, `-mcr`) doesn't work. — *a token's letters are each an option now; `-mcr` is `-m -c -r` (H75); `make:model` has `-p`, `-c` and `-r` to run together (H76)*

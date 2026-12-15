@@ -114,6 +114,17 @@ export default abstract class Model<TTable extends string = string, TOptions = u
     return made;
   }
 
+  // The class to extend for a pivot table's model (H76): `Model.table()` with its `timestamps` off unless said, since a pivot's rows are made as
+  // models are linked, not as records of their own. It has its own `id` (the table needs one: `make:model -pm`), and is named in a relation's `using`.
+  static pivot<TTable extends ModelTable, TOptions extends ModelOptions<TTable> = {}>(table: TTable, options?: TOptions): ModelClass<TTable, TOptions extends { readonly timestamps: boolean } ? TOptions : TOptions & { readonly timestamps: false }> {
+    const made: unknown = Model.table(table, { ...options, timestamps: options?.timestamps ?? false });
+
+    if(!isModelClass<ModelClass<TTable, TOptions extends { readonly timestamps: boolean } ? TOptions : TOptions & { readonly timestamps: false }>>(made))
+      throw new Error("A model class wasn't made.");
+
+    return made;
+  }
+
   // Runs once, before a model class's first instance or query: where it registers its events
   // (`static override booted() { this.creating(…) }`).
   static booted(): void {}
@@ -565,7 +576,10 @@ export default abstract class Model<TTable extends string = string, TOptions = u
   // To models through a pivot table holding both keys: an organisation's members (`organisation_user`), the
   // pivot's own columns read into each one's `pivot`. Named, the pivot `table`'s keys and columns are checked
   // against it, and the pivot typed by it; `parentKey` is this model's column, `relatedKey` the related one's.
-  belongsToMany<TThis extends AnyModel, TRelated extends AnyModel, TTable extends ModelTable | undefined = undefined, TColumns extends PivotColumn<TTable> = never>(
+  // With `using` (H76), a model over the pivot table (`Model.pivot()`): each one's `pivot` is one of its instances, typed by it, and attach(), sync(),
+  // updateExistingPivot() and detach() write through it. It names the table, unless `table` does; `pivot` still names the columns read besides the two keys
+  // and its primary key.
+  belongsToMany<TThis extends AnyModel, TRelated extends AnyModel, TTable extends ModelTable | undefined = undefined, TColumns extends PivotColumn<TTable> = never, TUsing extends AnyModel = never>(
     this: TThis,
     related: () => ModelConstructor<TRelated>,
     options: {
@@ -576,8 +590,9 @@ export default abstract class Model<TTable extends string = string, TOptions = u
       relatedKey?: ColumnOfModel<TRelated>;
       pivot?: readonly TColumns[];
       timestamps?: boolean;
+      using?: () => ModelConstructor<TUsing>;
     } = {},
-  ): BelongsToManyDefinition<TRelated, PivotOf<TTable, TColumns>> {
+  ): BelongsToManyDefinition<TRelated, [TUsing] extends [never] ? PivotOf<TTable, TColumns> : TUsing> {
     return {
       kind: "belongsToMany",
       related,
@@ -588,6 +603,7 @@ export default abstract class Model<TTable extends string = string, TOptions = u
       relatedKey: options.relatedKey ?? null,
       pivot: options.pivot ?? [],
       timestamps: options.timestamps ?? false,
+      using: options.using ?? null,
     };
   }
 

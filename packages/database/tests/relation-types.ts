@@ -76,6 +76,15 @@ class Organisation extends Model.table("organisations", { timestamps: false }) {
   };
 }
 
+// A pivot model (H76): `using` names it, and each related model's pivot is one of its instances.
+class Membership extends Model.pivot("organisation_user") {}
+
+class Company extends Model.table("organisations", { timestamps: false }) {
+  readonly relations = {
+    members: this.belongsToMany(() => User, { using: () => Membership, pivot: ["role"] }),
+  };
+}
+
 export async function relations() {
   // Checked keys keep their relations typed.
   const checked = await Checked.with("contact.parent", "lines").findOrFail(4);
@@ -113,6 +122,19 @@ export async function relations() {
   // Belongs-to-many: each related model with its pivot, typed by the pivot table.
   const organisation = await Organisation.with("members").findOrFail(1);
   same<typeof organisation.members[number]["pivot"]["role"], "owner" | "member">(true);
+
+  // A pivot model: the pivot is one of its instances, and what it's written with is its attributes.
+  const company = await Company.with("members").findOrFail(1);
+  same<typeof company.members[number]["pivot"], Membership>(true);
+  same<typeof company.members[number]["pivot"]["role"], "owner" | "member">(true);
+  const pivoted = company.related("members");
+  await pivoted.attach(2, { role: "member" });
+  await pivoted.sync({ 2: { role: "owner" } });
+  await pivoted.updateExistingPivot(2, { role: "owner" });
+  // @ts-expect-error: a role the pivot model hasn't.
+  await pivoted.attach(4, { role: "admin" });
+  // @ts-expect-error: a column the pivot model hasn't.
+  await pivoted.attach(4, { rank: 1 });
 
   // Querying by relations.
   const customers = await Customer.whereHas("bills", (query) => query.where("status", "sent")).withCount("bills").get();
