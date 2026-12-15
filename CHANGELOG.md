@@ -7,6 +7,10 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+### Fixed
+
+- **Short options can be run together (H75).** `node coven make:model Student -mcr` is `-m -c -r`: a token's letters are each an option, a flag set and a letter that takes a value taking the rest of the token (`-tusers`, `-t=users`) or the next one. Before, the first letter was the option and the rest its value, so `-mcr` failed with `The "--migration" option takes no value.` An unknown letter in the run is named. Nothing that was given as before changes meaning; `-h` is still only the whole token.
+
 ## [0.5.0] - 2026-12-10
 
 ### Added
