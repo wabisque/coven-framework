@@ -22,12 +22,12 @@ The 30 packages (`@coven-js/*`) are released together, at one version, under the
 `@coven-js/installer` (`coven new`, `coven add`, `coven upgrade`) is in the **coven-project** repository, released at the framework's version. It carries the framework's `CHANGELOG.md` and version, so it's released *after* the framework.
 
 1. Once: `npm trust github @coven-js/installer --repo wabisque/coven-project --file ci.yml --allow-publish --yes` (from a terminal where you're logged in; it asks for your two-factor code), as `scripts/trust.mjs` does for the packages.
-2. `npm run release -- 0.6.0` in the framework also sets the installer's `package.json` to 0.6.0 when coven-project is beside it (it says so; `--dry-run` says what it would do). Push the framework's tag, and wait for its CI to publish.
-3. In coven-project: commit the installer's version (`Release 0.6.0`), tag it **annotated** — `git tag -a v0.6.0 -m "Release 0.6.0"`; `git push --follow-tags` pushes only annotated tags, so a plain `git tag v0.5.0` stays on your machine, and nothing publishes (0.5.0's did, for a while) — and `git push --follow-tags`. Check `git ls-remote --tags origin` shows it. `.github/workflows/ci.yml` there runs the installer's tests on Node 24 and 26 (with the framework checked out beside it, at the same tag) and publishes by trusted publishing. By hand: `cd installer && node scripts/publish.mjs` (a dry run: it refuses if the versions differ, the tarball lacks the starter, the kits or the changelog, or it holds a key or a test) and `node scripts/publish.mjs --publish`.
+2. `npm run release -- 0.7.0` in the framework also sets the installer's `package.json` to 0.7.0 when coven-project is beside it (it says so; `--dry-run` says what it would do). Push the framework's tag, and wait for its CI to publish.
+3. In coven-project: commit the installer's version (`Release 0.7.0`), tag it **annotated** — `git tag -a v0.7.0 -m "Release 0.7.0"`; `git push --follow-tags` pushes only annotated tags, so a plain `git tag v0.5.0` stays on your machine, and nothing publishes (0.5.0's did, for a while) — and `git push --follow-tags`. Check `git ls-remote --tags origin` shows it. `.github/workflows/ci.yml` there runs the installer's tests on Node 24 and 26 (with the framework checked out beside it, at the same tag) and publishes by trusted publishing. By hand: `cd installer && node scripts/publish.mjs` (a dry run: it refuses if the versions differ, the tarball lacks the starter, the kits or the changelog, or it holds a key or a test) and `node scripts/publish.mjs --publish`.
 
 ### A release with a new package in it (0.4.0 has `@coven-js/storage`)
 
-(0.6.0 has no new package, as 0.5.0 had none, so it's only the four steps of *Each release*, then the installer.)
+(0.7.0 has no new package, as 0.6.0 and 0.5.0 had none, so it's only the four steps of *Each release*, then the installer.)
 
 CI publishes by trusted publishing, which npm can't set up for a package it has never seen, so the new package goes first, by hand, and the rest by CI. From `main`, after `npm run release -- 0.4.0` (the commit and the tag are local until the last step):
 
