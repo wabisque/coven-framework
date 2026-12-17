@@ -8,8 +8,11 @@ export default class AccessToken {
   readonly lastUsedAt: Date | null;
   readonly expiresAt: Date | null;
   readonly createdAt: Date;
+  // The row's columns that aren't the token's own (H77): what the app added to its table (`school_id`, `device`) and `Token.create()` was given, as the database gave them, not cast.
+  // Not in `toJSON()`: they're the app's to tell a client, or not.
+  readonly attributes: Readonly<Record<string, unknown>>;
 
-  constructor(attributes: { id: number; userId: number | string; name: string; abilities: readonly string[]; lastUsedAt: Date | null; expiresAt: Date | null; createdAt: Date }) {
+  constructor(attributes: { id: number; userId: number | string; name: string; abilities: readonly string[]; lastUsedAt: Date | null; expiresAt: Date | null; createdAt: Date; attributes?: Readonly<Record<string, unknown>> }) {
     this.id = attributes.id;
     this.userId = attributes.userId;
     this.name = attributes.name;
@@ -17,6 +20,7 @@ export default class AccessToken {
     this.lastUsedAt = attributes.lastUsedAt;
     this.expiresAt = attributes.expiresAt;
     this.createdAt = attributes.createdAt;
+    this.attributes = attributes.attributes ?? {};
   }
 
   // Whether the token may do this: it has the ability, or `*`.

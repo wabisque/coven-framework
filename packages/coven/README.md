@@ -1203,7 +1203,8 @@ Route.middleware("auth:api").group(() => {                       // a token's re
 });
 Route.middleware("auth:web,api").group(...);                     // the session's page, or a token: whichever has a user
 
-await Token.current();             // the request's AccessToken: name, abilities, lastUsedAt, expiresAt
+await Token.create(user, "phone", { attributes: { school_id: 3 } });   // columns of your own on the token table, written with it
+await Token.current();             // the request's AccessToken: name, abilities, lastUsedAt, expiresAt, attributes (those columns)
 await Token.can("orders:read");    // true for a session's request, which is the app's own page
 await Token.for(user);             // their tokens, the newest first — never the secrets
 await Token.revoke(user, id);      // take one back (a user's own only); Token.revokeAll(user)
