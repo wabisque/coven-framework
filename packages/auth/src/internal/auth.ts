@@ -241,6 +241,9 @@ export function keyOf(user: AnyModel): number | string {
   return key;
 }
 
+// The columns the token table is made of (H66), which a token's own attributes (H77) can't name: they're the token's, and a column of the app's own is anything else.
+export const TOKEN_COLUMNS: readonly string[] = ["id", "user_id", "name", "token", "abilities", "last_used_at", "expires_at", "created_at"];
+
 // The migration `make:token-table` writes (H66): personal access tokens, as Sanctum's table — the user's key, the token's name and its secret's SHA-256, what it may do, and when it was last used and ends.
 export const STUB = `import { Migration, Schema } from "@coven-js/coven";
 

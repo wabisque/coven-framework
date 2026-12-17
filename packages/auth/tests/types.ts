@@ -2,7 +2,7 @@
 // Auth.attempt() taking its columns and a password; and of authorisation (H25): the Gate's abilities checked
 // against the policy CovenAuth names for the model given, and what each takes. Checked by
 // `tsc -p packages/auth/tests`, never run.
-import { Auth, AuthorisationResponse, Gate, Password, Policy } from "@coven-js/auth";
+import { Auth, AuthorisationResponse, Gate, Password, Policy, Token } from "@coven-js/auth";
 import { Model } from "@coven-js/database";
 import type { Request } from "@coven-js/http";
 
@@ -182,3 +182,27 @@ export async function definedAbilities(seat: Seat, team: Team, member: Member) {
 
 // before() callbacks written for H70's types, a model typed `AnyModel`, are still callbacks (H71's are given what's asked with, which for an ability on no model isn't a model).
 Gate.before((_user: Member, _ability: string, model: import("@coven-js/database").AnyModel) => model.constructor.name == "" ? false : null);
+
+// A token's own attributes (H77): given as columns of the app's own, read back as what the database gave (unknown), never settable on the token.
+export async function tokenAttributes(user: Member) {
+  const made = await Token.create(user, "phone", { abilities: ["grades:read"], attributes: { school_id: 3, device: "iPhone", note: null } });
+  const school: unknown = made.token.attributes.school_id;
+  const current = await Token.current();
+
+  if(current) {
+    const device: unknown = current.attributes["device"];
+    const keys: string[] = Object.keys(current.attributes);
+
+    // @ts-expect-error: a token's attributes are read, not written.
+    current.attributes.device = "Pixel";
+    // @ts-expect-error: attributes are unknown until the app narrows them.
+    const text: string = current.attributes.device;
+
+    return [school, device, keys, text];
+  }
+
+  // @ts-expect-error: attributes are an object of columns, not a list.
+  await Token.create(user, "phone", { attributes: ["school_id"] });
+
+  return [school];
+}
