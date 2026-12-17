@@ -190,6 +190,36 @@ await Token.current();                // the token this request came with: name,
 
 If you gave tokens an end (`expire`), schedule `AccessTokenRepository.deleteExpired()` to clear the dead ones (see the scheduler chapter).
 
+### Extra columns on a token
+
+A token can carry columns of your own: the school it was made for, the device, anything the app wants to know when the token comes back. Add them to the table (`make:token-table` writes the standard columns; the rest is yours), then give them to `Token.create()`:
+
+```ts
+// a migration, after the token table's
+await Schema.table("personal_access_tokens", (table) => {
+  table.bigInteger("school_id").unsigned().nullable();
+  table.string("device").default("unknown");
+});
+
+const { plainText } = await Token.create(user, input.device_name, {
+  abilities: ["grades:read"],
+  attributes: { school_id: user.school_id, device: input.device_name },
+});
+
+// on a request signed in by that token (or in Token.for(user)):
+const token = await Token.current();
+token?.attributes.school_id;            // 3, as the database gave it
+```
+
+They're written in the same `INSERT` that makes the token, so there is never a token without them, and a column the table hasn't makes `create()` fail, with no token made.
+
+- **`attributes` is the row's other columns, uncast** (`unknown` in TypeScript: narrow it where you use it). A `bigint` or a date is what the database driver returns (a number, for a `bigint` here).
+- **The token `create()` gives back has what you gave it; a column's default shows when the token is read.** `made.token.attributes` is your `{ school_id, device }`, while `Token.current()` on the next request also has a column you left out, with its default (`device: "unknown"`).
+- **A column that needs a value needs a default, or an attribute.** A `NOT NULL` column with neither makes `Token.create()` fail (MySQL: `Field 'school_id' doesn't have a default value`).
+- **The token's own columns can't be attributes** (`id`, `user_id`, `name`, `token`, `abilities`, `last_used_at`, `expires_at`, `created_at`): `Token.create()` says which and makes nothing.
+- **They aren't in `token.toJSON()`**, so a list of a user's devices doesn't tell the client what you keep: add what you mean to show.
+- **A foreign key from the table works**, and can keep a token to its user's school: `table.foreign(["user_id", "school_id"]).references("id", "school_id").on("users").cascadeOnDelete()`, with `table.unique(["id", "school_id"])` on `users` (MySQL needs an index on what's referenced). A token for a user with another school is refused by MySQL. **Only if `school_id` is `NOT NULL` and given on every `create()`:** MySQL doesn't check a composite key while one of its columns is `NULL`, so with the nullable column of the example above, a token made with no school passes. (A token made with another school's is refused either way.)
+
 ### A page on another domain
 
 Add its origin to `CORS_ORIGINS` in `.env` (comma separated, never `*`): the browser asks the API's permission before it sends a call from another origin, and without this, every call fails in the browser's console with a CORS error, before it reaches Coven.

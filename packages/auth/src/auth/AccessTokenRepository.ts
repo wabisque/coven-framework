@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Connection } from "@coven-js/database";
 import AccessToken from "#auth/AccessToken";
-import { createdAt, hashOf, utcText } from "#internal/auth";
+import { createdAt, hashOf, TOKEN_COLUMNS, utcText } from "#internal/auth";
 
 // The text of a token as a client holds it: the id of its row, `|`, and its secret.
 const FORMAT = /^(\d+)\|([A-Za-z0-9_-]{32,})$/;
@@ -18,11 +18,19 @@ export default class AccessTokenRepository {
     this.table = table;
   }
 
-  // A token for the user, in a row of its own: the token, and its text — which is all there is of the secret, to give once.
-  async create(userId: number | string, name: string, abilities: readonly string[], expiresAt: Date | null): Promise<{ token: AccessToken; plainText: string }> {
+  // A token for the user, in a row of its own: the token, and its text — which is all there is of the secret, to give once. `attributes` are the app's own columns of the table (H77), written
+  // in the same insert; one that names a column of the token's own is refused, and one that's `undefined` is left out.
+  async create(userId: number | string, name: string, abilities: readonly string[], expiresAt: Date | null, attributes: Readonly<Record<string, unknown>> = {}): Promise<{ token: AccessToken; plainText: string }> {
+    const own = Object.fromEntries(Object.entries(attributes).filter(([, value]) => value !== undefined));
+    const taken = Object.keys(own).filter((column) => TOKEN_COLUMNS.includes(column));
+
+    if(taken.length)
+      throw new Error(`A token's attributes can't name ${taken.map((column) => `"${column}"`).join(", ")}: ${taken.length == 1 ? "it's" : "they're"} the token table's own (${TOKEN_COLUMNS.join(", ")}).`);
+
     const secret = randomBytes(32).toString("base64url");
     const now = new Date();
     const id = await this.query().insertGetId({
+      ...own,
       user_id: userId,
       name,
       token: hashOf(secret),
@@ -31,7 +39,7 @@ export default class AccessTokenRepository {
       created_at: utcText(now),
     });
 
-    return { token: new AccessToken({ id, userId, name, abilities: [...abilities], lastUsedAt: null, expiresAt, createdAt: now }), plainText: `${id}|${secret}` };
+    return { token: new AccessToken({ id, userId, name, abilities: [...abilities], lastUsedAt: null, expiresAt, createdAt: now, attributes: own }), plainText: `${id}|${secret}` };
   }
 
   // The token a client's text is, or null: its row is there, its secret is the one kept, and it hasn't ended.
@@ -104,6 +112,7 @@ export default class AccessTokenRepository {
       lastUsedAt: used === null ? null : new Date(used),
       expiresAt: expires === null ? null : new Date(expires),
       createdAt: new Date(created),
+      attributes: Object.fromEntries(Object.entries(row).filter(([column]) => !TOKEN_COLUMNS.includes(column))),
     });
   }
 }

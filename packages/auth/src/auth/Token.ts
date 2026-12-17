@@ -10,14 +10,14 @@ export interface NewAccessToken {
 
 // Personal access tokens (H66), as Laravel Sanctum's `createToken()` and `currentAccessToken()`, for the request being answered and the token guard of `config/auth.ts` (the first, or the one
 // named with `guard`). It's the app's own endpoint that makes one — `const { plainText } = await Token.create(user, "phone")` — after whatever proves who the client is.
-//   Token.create(user, name, { abilities, expiresAt })   a new token, for the user
-//   Token.current()                                       the token the request carries (null for a session's request)
+//   Token.create(user, name, { abilities, expiresAt, attributes })   a new token, for the user; `attributes` are columns of its own that the app added to the table (`{ school_id: 3 }`)
+//   Token.current()                                       the token the request carries (null for a session's request), its `attributes` among what it has
 //   Token.can("orders:read")                              whether it may — true for a request signed in by the session, which is the app's own page
 //   Token.for(user)                                       the user's tokens, the newest first
 //   Token.revoke(user, id) / Token.revokeAll(user)        take one, or all of them, back
 export default class Token {
-  static async create(user: AuthUser, name: string, options: { abilities?: readonly string[]; expiresAt?: Date | null; guard?: string } = {}): Promise<NewAccessToken> {
-    return manager().tokenGuard(options.guard).tokens.create(keyOf(user), name, options.abilities ?? ["*"], options.expiresAt ?? null);
+  static async create(user: AuthUser, name: string, options: { abilities?: readonly string[]; expiresAt?: Date | null; attributes?: Readonly<Record<string, unknown>>; guard?: string } = {}): Promise<NewAccessToken> {
+    return manager().tokenGuard(options.guard).tokens.create(keyOf(user), name, options.abilities ?? ["*"], options.expiresAt ?? null, options.attributes);
   }
 
   static async current(guard?: string): Promise<AccessToken | null> {
