@@ -7,6 +7,12 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
+### Added
+
+- **A token's own attributes (H77).** Columns the app added to the token table can be given to `Token.create(user, name, { abilities, attributes: { school_id: 3 } })`, written in the same insert that makes the token, and read back as `token.attributes` (from `Token.current()`, `Token.for()` or `AccessTokenRepository.find()`): the row's other columns, as the database gave them. The table's own columns (`id`, `user_id`, `name`, `token`, `abilities`, `last_used_at`, `expires_at`, `created_at`) are refused as attributes, an `undefined` is left out, and `toJSON()` doesn't carry them. A table with no extra columns, and a call with no attributes, are as before.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added
