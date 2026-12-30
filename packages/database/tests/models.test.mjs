@@ -3,6 +3,7 @@
 // driver, its SQL checked — then the same on MySQL, when there's MySQL at DB_HOST (as database.test.mjs says),
 // skipped otherwise.
 import { test } from "node:test";
+import { inspect } from "node:util";
 import { check } from "@coven-js/suite/check";
 
 const { Application } = await import("@coven-js/foundation");
@@ -88,6 +89,9 @@ invoice.count = "7.9";
 check("…set as properties, through their casts; a missing one is undefined", invoice.getAttribute("status") == "sent" && invoice.count === 7 && invoice.missing === undefined && "status" in invoice && !("missing" in invoice));
 check("its own members, getters and fields are its own, not attributes", invoice.late === true && invoice.label == "made" && !("label" in invoice.getAttributes()) && typeof invoice.save == "function");
 check("toJSON(): cast attributes, the hidden left out, the appended added", JSON.stringify(Object.assign(new Invoice({ number: "A", secret: "x" }))) == '{"number":"A","late":false}' && invoice.toJSON().sent_at instanceof Date);
+const shown = inspect(new Invoice({ number: "A", secret: "x" }));
+check("inspect (H78): a model is shown by its class and its attributes as toJSON() has them, the hidden left out, not as a proxy", shown == "Invoice { number: 'A', late: false }" && !shown.includes("Proxy"));
+check("…nested, a model in a collection or an object is shown so too, and past the depth as `[Invoice]`", inspect({ one: new Invoice({ number: "B" }) }) == "{ one: Invoice { number: 'B', late: false } }" && inspect({ a: { b: new Invoice({ number: "C" }) } }, { depth: 1 }).includes("[Invoice]"));
 const ama = new Person({ name: "Ama Mensah", email: "ama@example.com" });
 check("a custom attribute is a getter on the class: worked out of the columns, and in its JSON when appended (H55)", ama.title == "Ama Mensah <ama@example.com>" && JSON.stringify(ama) == '{"name":"Ama Mensah","email":"ama@example.com","title":"Ama Mensah <ama@example.com>","initials":"AM"}', JSON.stringify(ama));
 ama.title = "Kofi Boateng <kofi@example.com>";

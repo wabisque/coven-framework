@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream";
 import type Command from "#console/Command";
 
 export { default as Command } from "#console/Command";
@@ -29,6 +30,8 @@ export interface ConsoleKernelOptions {
   // Where it writes; the process's own unless said, for a test.
   readonly stdout?: Writable;
   readonly stderr?: Writable;
+  // What it reads, for a command that asks (`tinker`); the process's own unless said, for a test.
+  readonly stdin?: Readable;
   // Its name in its own help, as the app runs it: `node coven.ts` unless said.
   readonly name?: string;
 }
