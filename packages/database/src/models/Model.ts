@@ -306,27 +306,17 @@ export default abstract class Model<TTable extends string = string, TOptions = u
 
   // The first model with these attributes, or a new one (not saved) with them and `values`.
   static firstOrNew<TModel extends AnyModel>(this: ModelConstructor<TModel>, attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
-    return Model.foundOrNew(this, attributes, values);
+    return Model.queryOf(this).firstOrNew(attributes, values);
   }
 
   // The first model with these attributes, or a new one with them and `values`, saved.
-  static async firstOrCreate<TModel extends AnyModel>(this: ModelConstructor<TModel>, attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
-    const model = await Model.foundOrNew(this, attributes, values);
-
-    if(!model.exists)
-      await model.save();
-
-    return model;
+  static firstOrCreate<TModel extends AnyModel>(this: ModelConstructor<TModel>, attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
+    return Model.queryOf(this).firstOrCreate(attributes, values);
   }
 
   // The first model with these attributes, updated with `values` — or a new one with both — saved.
-  static async updateOrCreate<TModel extends AnyModel>(this: ModelConstructor<TModel>, attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
-    const model = await Model.foundOrNew(this, attributes, {});
-
-    model.fill(values);
-    await model.save();
-
-    return model;
+  static updateOrCreate<TModel extends AnyModel>(this: ModelConstructor<TModel>, attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
+    return Model.queryOf(this).updateOrCreate(attributes, values);
   }
 
   // Deletes the models with these keys, each with its events, giving back how many it deleted.
@@ -679,28 +669,6 @@ export default abstract class Model<TTable extends string = string, TOptions = u
     const definition = definitionOf(model);
 
     return new ModelQuery<TModel>(connectionOf(definition), emptyState(definition.table), model);
-  }
-
-  private static async foundOrNew<TModel extends AnyModel>(model: ModelConstructor<TModel>, attributes: FillOfModel<TModel>, values: FillOfModel<TModel>): Promise<TModel> {
-    const found = await Model.matching(model, attributes).first();
-
-    if(found)
-      return found;
-
-    const made = new model();
-
-    made.fill({ ...attributes, ...values });
-
-    return made;
-  }
-
-  // A query for the models with these attributes, each set through its cast first.
-  private static matching<TModel extends AnyModel>(model: ModelConstructor<TModel>, attributes: FillOfModel<TModel>): ModelQuery<TModel> {
-    const probe = new model();
-
-    probe.fill(attributes);
-
-    return Model.queryOf(model).whereAttributes(probe.getAttributes());
   }
 
   // A relation's query for a model, of its kind.
