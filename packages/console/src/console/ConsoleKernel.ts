@@ -1,5 +1,6 @@
 import { readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
+import type { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import type { Application } from "@coven-js/foundation";
 import KeyGenerateCommand from "#commands/KeyGenerateCommand";
@@ -17,6 +18,7 @@ import MakeRequestCommand from "#commands/MakeRequestCommand";
 import MakeResourceCommand from "#commands/MakeResourceCommand";
 import MakeRuleCommand from "#commands/MakeRuleCommand";
 import MakeTestCommand from "#commands/MakeTestCommand";
+import TinkerCommand from "#commands/TinkerCommand";
 import type { CommandClass, ConsoleKernelOptions, Writable } from "#console";
 import Command from "#console/Command";
 import CommandError from "#console/CommandError";
@@ -35,6 +37,7 @@ export default class ConsoleKernel {
   private readonly settings: ConsoleKernelOptions;
   private readonly stdout: Writable;
   private readonly stderr: Writable;
+  private readonly stdin: Readable | undefined;
   private found: Map<string, { command: CommandClass; definition: CommandDefinition; description: string }> | null = null;
 
   constructor(app: Application, options: ConsoleKernelOptions = {}) {
@@ -42,6 +45,7 @@ export default class ConsoleKernel {
     this.settings = options;
     this.stdout = options.stdout ?? process.stdout;
     this.stderr = options.stderr ?? process.stderr;
+    this.stdin = options.stdin;
   }
 
   // Runs the command line's command, giving back its exit code: 0 for success, a CommandError's own, 1 for
@@ -68,6 +72,7 @@ export default class ConsoleKernel {
 
     const command = this.app.has(found.command) ? this.app.make(found.command) : new found.command();
     const input = parseInput(found.definition, argv);
+    const given = this.stdin;
 
     setCommandState(command, {
       app: this.app,
@@ -75,6 +80,10 @@ export default class ConsoleKernel {
       options: input.options,
       stdout: this.stdout,
       stderr: this.stderr,
+      // Only a command that reads it touches the process's own stdin: asking for it is what starts it flowing.
+      get stdin() {
+        return given ?? process.stdin;
+      },
       ansi: ansiFor(this.stdout),
       call: (other, args) => this.call(other, args),
     });
@@ -106,6 +115,7 @@ export default class ConsoleKernel {
       MakeResourceCommand,
       MakeRuleCommand,
       MakeTestCommand,
+      TinkerCommand,
       ...registeredCommands(this.app),
       ...this.settings.commands ?? [],
       ...await this.discover(),

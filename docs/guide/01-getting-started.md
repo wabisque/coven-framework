@@ -106,9 +106,34 @@ node coven migrate                     # run migrations that haven't run; rewrit
 node coven migrate:rollback            # undo the last batch
 node coven migrate:fresh --seed        # drop everything, migrate, seed (development only)
 node coven db:seed
+node coven tinker                      # a prompt in the app, for a quick try
 ```
 
 Commands that change the database refuse in production unless you add `--force`.
+
+### Trying something out: `tinker`
+
+`node coven tinker` opens a prompt in your app, with `await` at the top level, your models by their names, and the facades (`DB`, `Hash`, `Cache`, `Schema`, …) already in reach:
+
+```
+$ node coven tinker
+Coven tinker. Models: Student, Subject, User. The facades, `app`, and `await` are in reach; .exit leaves.
+coven> await Student.where("grade", ">", 70).count()
+12
+coven> const ama = await Student.where("name", "Ama").first()
+coven> ama
+Student { id: 3, name: 'Ama', grade: 81 }
+coven> .exit
+```
+
+`node coven tinker --execute="await Student.count()"` runs one expression, prints it and ends, for a script. It is JavaScript, not TypeScript: no type annotations at the prompt.
+
+- It doesn't open in production without `--force`.
+- Anything that answers for a *request*, `Auth` and `Token.create()` among them, doesn't work here: there's no request, and it says so. Make a token in a route or a test.
+- An error doesn't end the session, whether it's thrown, a rejected `await`, or one that nothing caught.
+- It changes your real database, as any code you run does: use a development one.
+- Where Node has a global of a name Coven uses (`Storage`, `Request`, `Event`, `URL`), Coven's is the one in reach, and the banner says which.
+- A terminal session's history is kept in `storage/framework/tinker_history`.
 
 ## Keeping a project up to date
 

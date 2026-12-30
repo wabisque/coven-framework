@@ -7,6 +7,14 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-30
+
+### Added
+
+- **`node coven tinker` (H78).** A prompt in the app, as Laravel's: the app is booted, and in reach are `app`, the facades and helpers `@coven-js/coven` has (`DB`, `Hash`, `Cache`, `Schema`, …) and every model in `app/Models` by its name, `await` at the top level: `coven> await Student.where("grade", ">", 70).count()`. `--execute="…"` runs one expression, prints its value and ends. It refuses in production without `--force`, doesn't end on an error at the prompt (a thrown one, a rejected `await`, one nothing caught), and keeps a terminal session's history in `storage/framework/tinker_history`. A request's facades (`Auth`, `Token.create()`) don't work at it: there is no request. Where Node has a global of the name (`Storage`, `Request`, `Event`, …) Coven's is the one in reach, and the banner says so.
+- **A model is shown by its attributes.** `console.log(student)` and a prompt show `Student { id: 1, name: 'Ama' }`, the hidden attributes left out, where it was `Proxy(Student {})`.
+- **`ConsoleKernel` takes `stdin`,** a `Readable`, beside `stdout` and `stderr`: what a command that reads (`tinker`) reads, `process.stdin` unless said, and only a command that asks for it touches that.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

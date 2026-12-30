@@ -1,3 +1,4 @@
+import { inspect, type InspectOptions } from "node:util";
 import type { Collection } from "@coven-js/collections";
 import type {
   AnyModel,
@@ -657,6 +658,19 @@ export default abstract class Model<TTable extends string = string, TOptions = u
 
   toJSON(): Record<string, unknown> {
     return this.toArray();
+  }
+
+  // What `console.log(model)` and a `tinker` prompt show (H78): `Student { id: 1, name: 'Ama' }`, its attributes as `toArray()` has them,
+  // the hidden ones left out; not the proxy it is.
+  [inspect.custom](depth: number, options: InspectOptions, show: typeof inspect): string {
+    if(depth < 0)
+      return `[${this.constructor.name}]`;
+
+    try {
+      return `${this.constructor.name} ${show(this.toArray(), { ...options, depth: options.depth == null ? null : options.depth - 1 })}`;
+    } catch {
+      return `${this.constructor.name} {}`;
+    }
   }
 
   // ---------- Within ----------
