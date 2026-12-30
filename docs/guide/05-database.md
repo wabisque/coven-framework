@@ -210,7 +210,7 @@ await Student.where("status", "withdrawn").delete();               // returns ho
 await Student.destroy(4, 7);                                       // by id
 ```
 
-Other shapes: `Student.firstOrCreate({ email }, { first_name, … })` (find by the first object, or make with both), `Student.updateOrCreate(…)`, `DB.table("students").insert([ {…}, {…} ])` for many rows in one go.
+Other shapes: `Student.firstOrCreate({ email }, { first_name, … })` (find by the first object, or make with both), `Student.updateOrCreate(…)` (all three work on a query too: `Student.where("active", true).firstOrCreate(…)` looks among its rows), `DB.table("students").insert([ {…}, {…} ])` for many rows in one go.
 
 You can ask what a model changed:
 
@@ -285,6 +285,7 @@ await Classroom.has("students", ">=", 20).get();    // full classrooms
 
 ```ts
 await student.related("scores").create({ subject: "Science", mark: 91 });   // student_id is filled in
+await student.related("scores").updateOrCreate({ subject: "Science" }, { mark: 94 });   // among this student's scores only; firstOrCreate() and firstOrNew() likewise
 
 student.related("classroom").associate(classroom);
 await student.save();

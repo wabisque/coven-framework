@@ -199,6 +199,31 @@ if(reachable !== true) {
 
   check("MySQL: related() queries", await ama.related("bills").where("status", "draft").count() == 1 && (await bill.related("person").first()).name == "Ama" && (await bill.related("lines").orderByDesc("amount").first()).amount == 500);
 
+  // firstOrNew(), firstOrCreate() and updateOrCreate() on a query, and on a has-many's (H79).
+  const billCount = await Bill.count();
+  const lineCount = await Line.count();
+  const unsaved = await ama.related("bills").firstOrNew({ status: "void" });
+  check("MySQL: related().firstOrNew(): a new model with the parent's key, not saved", !unsaved.exists && unsaved.person_id == ama.id && unsaved.status == "void" && await Bill.count() == billCount);
+
+  const own = await kofi.related("bills").firstOrCreate({ status: "sent" });
+  check("MySQL: related().firstOrCreate(): looks among the parent's models only", own.person_id == kofi.id && own.id != bill.id && !own.wasRecentlyCreated && await Bill.count() == billCount);
+
+  const paid = await ama.related("bills").firstOrCreate({ status: "paid" });
+  const paidAgain = await ama.related("bills").firstOrCreate({ status: "paid" });
+  check("MySQL: related().firstOrCreate(): makes one with the parent's key, saved, once", paid.exists && paid.wasRecentlyCreated && paid.person_id == ama.id && paidAgain.id == paid.id && await Bill.where("person_id", ama.id).count() == 3);
+
+  const edited = await bill.related("lines").updateOrCreate({ amount: 500 }, { amount: 510 });
+  const added = await bill.related("lines").updateOrCreate({ amount: 999 }, { amount: 1000 });
+  check("MySQL: related().updateOrCreate(): updates the one found, or makes one with the key", edited.bill_id == bill.id && (await Line.find(edited.id)).amount == 510 && added.wasRecentlyCreated && added.amount == 1000 && added.bill_id == bill.id && await bill.related("lines").count() == 3);
+
+  const sentBill = await Bill.where("status", "sent").firstOrCreate({ person_id: ama.id });
+  const draftBill = await Bill.where("status", "draft").firstOrCreate({ person_id: kofi.id });
+  check("MySQL: firstOrCreate() on a query: its own constraints narrow the lookup", sentBill.id == bill.id && draftBill.wasRecentlyCreated && draftBill.id != own.id && draftBill.person_id == kofi.id);
+
+  await Line.destroy(added.id);
+  await Bill.destroy(paid.id, draftBill.id);
+  check("MySQL: the rows made are gone again", await Bill.count() == billCount && await Line.count() == lineCount);
+
   const counted = await Person.withCount("bills").whereHas("bills", query => query.where("status", "sent")).orderBy("id").get();
   check("MySQL: whereHas() and withCount()", counted.length == 2 && counted[0].bills_count == 2 && counted[1].bills_count == 1);
   check("MySQL: has() with a count, doesntHave()", (await Person.has("bills", ">", 1).pluck("name")).join() == "Ama" && (await Person.doesntHave("parent").pluck("name")).join() == "Ama" && (await Person.whereDoesntHave("bills", query => query.where("status", "draft")).pluck("name")).join() == "Kofi");

@@ -44,8 +44,19 @@ export default class HasOneOrMany<TRelated extends AnyModel, TForeignKey extends
 
   // Gives a model the parent's key, and saves it.
   async save(model: TRelated): Promise<TRelated> {
-    modelState(model).attributes[this.foreignKey] = modelState(this.parent).attributes[this.localKey];
+    this.tie(model);
     await model.save();
+
+    return model;
+  }
+
+  // A new model with the parent's key, as firstOrNew(), firstOrCreate() and updateOrCreate() make one.
+  protected override newModel(): TRelated {
+    return this.tie(super.newModel());
+  }
+
+  private tie(model: TRelated): TRelated {
+    modelState(model).attributes[this.foreignKey] = modelState(this.parent).attributes[this.localKey];
 
     return model;
   }
