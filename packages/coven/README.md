@@ -963,6 +963,7 @@ node coven make:migration add_due_on_to_invoices_table
 node coven db:seed                    # DatabaseSeeder, or --class=ContactSeeder
 node coven db:types                   # write the tables' types on their own
 node coven key:generate               # the app's key, in .env's APP_KEY
+node coven tinker                     # a prompt in the app: models, facades, `await`; --execute="…" for one expression
 ```
 
 The generators write a class in the folder its kind lives in (as Laravel's, `Admin/StudentController` is in a folder of its own), never over a file that's there, and say what is left to do —

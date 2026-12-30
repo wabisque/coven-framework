@@ -1,7 +1,7 @@
 // What TypeScript makes of a command's signature (H12): its arguments and options, by name, typed by how
 // they're written. Checked by `tsc -p packages/console/tests`, never run.
 import type { ArgumentValue, OptionValue } from "@coven-js/console";
-import { Command } from "@coven-js/console";
+import { Command, type ConsoleKernel } from "@coven-js/console";
 
 type Equal<TFirst, TSecond> = (<T>() => T extends TFirst ? 1 : 2) extends (<T>() => T extends TSecond ? 1 : 2) ? true : false;
 const same = <TFirst, TSecond>(_check: Equal<TFirst, TSecond>) => {};
@@ -66,3 +66,10 @@ export class Import extends Command.signature(`import
     return `${file} ${format} ${dry}`;
   }
 }
+
+// What `tinker` reads (H78): a stream, as `stdout` is a place to write.
+type KernelOptions = NonNullable<ConstructorParameters<typeof ConsoleKernel>[1]>;
+
+export const readsFromAStream: KernelOptions = { stdin: process.stdin };
+// @ts-expect-error a stream it reads from, not text
+export const readsFromText: KernelOptions = { stdin: "1 + 1" };

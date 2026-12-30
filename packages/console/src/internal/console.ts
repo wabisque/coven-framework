@@ -1,3 +1,4 @@
+import type { Readable } from "node:stream";
 import type { Application } from "@coven-js/foundation";
 import type { CommandClass, Writable } from "#console";
 import CommandError from "#console/CommandError";
@@ -33,6 +34,7 @@ export interface CommandState {
   readonly options: Readonly<Record<string, unknown>>;
   readonly stdout: Writable;
   readonly stderr: Writable;
+  readonly stdin: Readable;
   readonly ansi: boolean;
   readonly call: (name: string, argv: readonly string[]) => Promise<number>;
 }
