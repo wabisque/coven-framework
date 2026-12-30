@@ -77,7 +77,8 @@ check("the prompt: a banner naming the models, a prompt, each line's value in or
   && session.out.indexOf("\n2\n") < session.out.indexOf("42") && session.out.indexOf("42") < session.out.indexOf("'last'"));
 check("…a line that awaits is done before the next starts: `s` is there, 41 + 1", session.out.includes("42\n"));
 check("…a model that can't be loaded is a warning, the rest still there", session.out.includes("WARN") && session.out.includes("Broken.mjs"));
-check("…Coven's names that hide Node's own are said", session.out.includes("in place of Node's own") && session.out.includes("Storage"));
+// `Storage` is a global by default only from Node 25 (behind a flag in 24), so it's `Request`, which every Node has, that's asked for here.
+check("…Coven's names that hide Node's own are said", session.out.includes("in place of Node's own") && /Coven's [^\n]*\bRequest\b/.test(session.out));
 check("…it's plain text, no colour, to a pipe", !session.out.includes("\u001b["));
 
 const ended = await run(["tinker"], ["1", ".exit", "2"], { end: false });
