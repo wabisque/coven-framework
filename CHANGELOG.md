@@ -7,6 +7,12 @@ A change an app has to do something about (a renamed option, a migration to run,
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
+### Added
+
+- **`firstOrNew()`, `firstOrCreate()` and `updateOrCreate()` on a query, and on a has-one or has-many relation (H79).** They were statics only (`Student.firstOrCreate(…)`); now `Student.where("active", true).firstOrCreate({ email }, { … })` looks among its own rows, and `country.related("regions").updateOrCreate({ key }, seed)` looks among the parent's, a model made having the parent's key. The statics are unchanged. Many-to-many and belongs-to relations don't have them yet.
+
 ## [0.8.0] - 2026-12-30
 
 ### Added

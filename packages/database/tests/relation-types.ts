@@ -150,6 +150,14 @@ export async function relations() {
   same<typeof line, Line>(true);
   // @ts-expect-error: amount is missing; invoice_id is filled in.
   await lines.create({ account_id: 3 });
+  // firstOrNew(), firstOrCreate() and updateOrCreate() on a query, a relation's too: the model, found by the first object.
+  same<Awaited<ReturnType<typeof lines.firstOrCreate>>, Line>(true);
+  same<Awaited<ReturnType<typeof lines.updateOrCreate>>, Line>(true);
+  same<Awaited<ReturnType<typeof lines.firstOrNew>>, Line>(true);
+  await lines.updateOrCreate({ account_id: 3 }, { amount: 500 });
+  await Line.where("amount", ">", 0).firstOrCreate({ account_id: 3 });
+  // @ts-expect-error: a column the lines haven't.
+  await lines.firstOrCreate({ code: "x" });
   const contact: BelongsTo<Customer> = bill.related("contact");
   contact.associate(new Customer({ name: "Ama" }));
   const members: BelongsToMany<User, { readonly role: "owner" | "member" } & Readonly<Record<string, unknown>>> = organisation.related("members");

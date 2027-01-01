@@ -1,6 +1,6 @@
 import { Collection } from "@coven-js/collections";
 import type Connection from "#database/Connection";
-import type { AnyModel, GlobalScopeId, KeyOfModel, LocalScopeArgs, LocalScopeName, ModelConstructor, ScopeOfModel, TableOfModel } from "#models";
+import type { AnyModel, FillOfModel, GlobalScopeId, KeyOfModel, LocalScopeArgs, LocalScopeName, ModelConstructor, ScopeOfModel, TableOfModel } from "#models";
 import ModelNotFoundError from "#models/ModelNotFoundError";
 import type { CompiledQuery, Operator, TableOf, Updatable } from "#query";
 import Expression from "#query/Expression";
@@ -164,6 +164,53 @@ export default class ModelQuery<TModel extends AnyModel> extends QueryBuilder<Sc
     }
 
     return this;
+  }
+
+  // ---------- Finding or making (H79) ----------
+
+  // The first model of this query with these attributes (each set through its cast first), or a new one — not saved — with
+  // them and `values`, as Laravel's `firstOrNew()`. On a relation's query (`country.related("regions")`) it looks among
+  // the parent's models only, and a new one has the parent's key.
+  async firstOrNew(attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
+    const probe = new this.model();
+
+    probe.fill(attributes);
+
+    const found = await this.clone().whereAttributes(probe.getAttributes()).first();
+
+    if(found)
+      return found;
+
+    const made = this.newModel();
+
+    made.fill({ ...attributes, ...values });
+
+    return made;
+  }
+
+  // The first model of this query with these attributes, or a new one with them and `values`, saved.
+  async firstOrCreate(attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
+    const model = await this.firstOrNew(attributes, values);
+
+    if(!model.exists)
+      await model.save();
+
+    return model;
+  }
+
+  // The first model of this query with these attributes, updated with `values` — or a new one with both — saved.
+  async updateOrCreate(attributes: FillOfModel<TModel>, values: FillOfModel<TModel> = {}): Promise<TModel> {
+    const model = await this.firstOrNew(attributes);
+
+    model.fill(values);
+    await model.save();
+
+    return model;
+  }
+
+  // A new model of this query's, as firstOrNew() makes one: a relation gives it what ties it to its parent.
+  protected newModel(): TModel {
+    return new this.model();
   }
 
   // ---------- Relations ----------
